@@ -2,7 +2,7 @@ const path=require('node:path'),fs=require('node:fs');
 const modules=path.join(path.dirname(process.execPath),'..','node_modules');
 const {chromium}=require(path.join(modules,'playwright'));
 const {pathToFileURL}=require('node:url');
-const url=pathToFileURL(path.join(__dirname,'../outputs/index.html')).href
+const url=pathToFileURL(path.join(__dirname,'source-bundle','StyleLab','index.html')).href
 const launch=async(extraArgs=[])=>chromium.launch({executablePath:'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',headless:true,args:['--disable-background-networking','--no-first-run','--disable-default-apps','--disable-component-update','--disable-sync','--no-default-browser-check',...extraArgs]});
 const prep=async (b,w=1440,h=960,options={})=>{
  const p=await b.newPage({viewport:{width:w,height:h},locale:'zh-CN',...options})

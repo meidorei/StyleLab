@@ -2,11 +2,11 @@
 const {path,launch,url}=require('./common.cjs');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
-const split=pathToFileURL(path.join(__dirname,'source-bundle','StyleLab','index.html')).href;
+const preview=pathToFileURL(path.join(__dirname,'..','index.html')).href;
 (async()=>{const browser=await launch();try{
  for(const [width,height,compat] of [[1280,850,false],[390,844,false],[320,680,true],[1366,768,true]]){
   const touch=width<600;
-  const file=touch?split:url;
+  const file=touch?preview:url;
   const p=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,locale:'zh-CN'});
   p.setDefaultTimeout(4400);
   const errors=[];

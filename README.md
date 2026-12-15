@@ -1,70 +1,92 @@
 # StyleLab · 界面设计图鉴
 
-**[下载分文件版 ZIP](https://raw.githubusercontent.com/meidorei/StyleLab/main/outputs/StyleLab-source.zip)** · [保存单文件版 HTML](https://raw.githubusercontent.com/meidorei/StyleLab/main/outputs/index.html)
+StyleLab 是一个可以离线使用的界面设计网站，收录了 **287 个可交互示例**。你可以放慢开关的回弹动画，拖动分隔线调整图文比例，也可以给同一个音乐播放器换几种风格，看看配色和材质如何改变按钮的立体感。
 
-下载 ZIP 后完整解压，用浏览器打开 `StyleLab/index.html` 就能离线使用，无需启动服务器或安装依赖。只想保存一个文件时，右键点击上方的 HTML 链接，选择「链接另存为」，保存为 `index.html` 后打开。
+**[下载离线版 ZIP](https://raw.githubusercontent.com/meidorei/StyleLab/main/outputs/StyleLab-source.zip)**　完整解压后，用浏览器打开 `StyleLab/index.html` 即可。已经下载仓库的话，直接打开根目录的 `index.html`。无需安装依赖或启动服务器。
 
-图鉴收录 **287 个可交互示例**，其中有 171 种视觉风格、42 个动态效果、18 个页面布局和 56 个交互体验。每种视觉风格都能套用到 16 个共享场景，共有 **2,736 种风格与场景组合**。
+![探索风格首页，展示玻璃拟态、极简主义、新粗野主义、音乐播放器、旅行杂志和设备控制卡片](docs/gallery-preview.jpg)
 
-| 你想做什么 | 使用哪个文件 |
-| --- | --- |
-| 在项目里浏览和体验 | 打开根目录的 [index.html](index.html)，保留旁边的 `css/`、`js/` 和 `media/` |
-| 只带走一个文件 | 复制 [outputs/index.html](outputs/index.html)，样式、脚本、图标和图片都已内嵌 |
-| 查看分开的 HTML、CSS 和 JS 文件 | 完整解压 [StyleLab-source.zip](outputs/StyleLab-source.zip)，打开 `StyleLab/index.html`。压缩包只包含网页及资源 |
-| 修改项目或重新构建 | 编辑 [work/src/](work/src/)，按[开发与验证指南](AGENTS.md)中的步骤生成两个版本 |
+## 从一张卡片开始
 
-## 用同一份内容比较风格
+在「探索风格」里，按 `/` 搜索中英文名称，或按风格类别、默认场景和参考来源筛选。手机上点右上角的放大镜就能搜索。卡片上的控件可以直接操作，点标题还能查看设计思路、操作提示和配色。
 
-1. 在「探索风格」搜索「玻璃拟态」。手机上先点右上角的放大镜。在搜索结果中点「体验」进入个人钱包。
-2. 切换到「旅行」账户，筛选支出。点击「跟随风格」，看到「已固定」后，用「上一个」「下一个」切换风格。账户和筛选条件会保留，方便比较同一组数据的呈现方式。
-3. 打开「入场动效」。悬停或用方向键浏览时，小图标会演示动效。勾选表示当前选择。选定后可用右侧播放键重播。
-4. 点击「已固定」恢复跟随风格。在「演示场景」菜单中，「推荐」标记当前风格的默认场景。手动切换场景会自动固定你的选择。
+| 类别 | 数量 | 试试这些操作 |
+| --- | ---: | --- |
+| 视觉风格 | 171 | 打开「玻璃拟态」，翻转银行卡，拖动滑块调整背景的模糊程度。 |
+| 动态效果 | 42 | 把「弹簧回弹」的播放速度调到 0.5×，观察开关圆钮怎样越过终点再回落。 |
+| 页面布局 | 18 | 拖动「分屏布局」中间的分隔线，看看文字一侧变窄时，标题字号如何变化。 |
+| 交互体验 | 56 | 在「拖拽排序」里拖动手柄，也可以聚焦手柄后用方向键调整顺序。 |
 
-![组合实验室中的玻璃拟态个人钱包，已固定场景并展开入场动效菜单](docs/lab-preview.jpg)
+## 在组合实验室里切换风格
 
-桌面上可用预览区上方的电脑和手机图标切换宽屏、窄屏。点「重置当前演示」会恢复该场景的初始数据，点「重置组合」会回到玻璃拟态的项目任务清单。
+**171 种视觉风格 × 16 个演示场景，共 2,736 种组合。** 你可以翻阅旅行杂志、编辑海报，或在项目看板里试用「允许撤销」和「二次确认」两种删除方式。
 
-在图鉴里，点示例标题可查看设计要点、色板和操作提示。例如打开[弹簧回弹](index.html#demo/spring)，调慢速度，观察开关滑块怎样越过终点再回落。想并排操作时，可将最多 3 个示例加入「风格对比」。
+以「个人钱包」为例，试试哪种设计最方便查账。
 
-## 试试这些场景
+1. 在首页默认的「精选排序」下找到「玻璃拟态」，点「体验」进入个人钱包。
+2. 切到「旅行」账户，筛选「支出」，点开「民宿订金」。
+3. 点「跟随风格」将场景固定，再点两次「下一个」，依次试用极简主义和新粗野主义。切换时账户和筛选条件会保留，方便比较哪种设计让这笔支出最醒目。
 
-下面的链接指向本地分文件版。GitHub 上点击 HTML 链接会看到源码。下载任一版本后，可在浏览器的文件地址末尾加上 `#lab/风格ID/场景ID`。例如 `index.html#lab/spotify/sound` 会直接打开音乐播放场景。
+![组合实验室里的玻璃拟态钱包，旅行账户已筛选支出并展开民宿订金明细，左侧是入场动效菜单](docs/lab-preview.jpg)
 
-| 场景 | 可以试的操作 | 场景 | 可以试的操作 |
-| --- | --- | --- | --- |
-| [旅行杂志](index.html#lab/japan-edit/journal) | 翻阅目的地、收藏文章 | [电子书架](index.html#lab/ink/books) | 调整字号、标记进度 |
-| [设计商店](index.html#lab/minimal/shop) | 加入购物袋、调整数量、模拟结算 | [展览预约](index.html#lab/brutal/tickets) | 选择场次、生成体验票 |
-| [音乐播放](index.html#lab/spotify/sound) | 试听本地合成的旋律、拖动进度条 | [影像放映](index.html#lab/netflix/cinema) | 播放无声镜头序列、加入片单 |
-| [社区动态](index.html#lab/red/feed) | 关注作者、评论动态 | [会话窗口](index.html#lab/claude/chat) | 输入配色问题、查看模拟回复 |
-| [文档工作区](index.html#lab/notion/notes) | 编辑正文、预览排版 | [海报编辑](index.html#lab/figma/canvas) | 修改标题、配色并导出 SVG |
-| [数据看板](index.html#lab/stripe-fin/report) | 切换指标、展开明细 | [个人钱包](index.html#lab/glass/wallet?lock=1) | 隐藏余额、筛选收支 |
-| [城市出行](index.html#lab/uber/guide) | 比较不同出行方式 | [设备控制](index.html#lab/apple/home) | 切换房间、调节灯光 |
-| [设计练习](index.html#lab/duo/quiz) | 答题、查看解析 | [项目任务](index.html#lab/linear/tasks?layout=board&lock=1) | 新增任务、改变阶段、撤销删除 |
+在桌面上，用预览区上方的电脑和手机图标切换宽屏与窄屏。还可以在「入场动效」里选择一种效果，点播放键重看。
 
-## 保存与分享
+<details>
+<summary>查看全部 16 个场景和本地入口</summary>
 
-- 「我的收藏」、对比列表、深浅主题和网格或列表偏好使用浏览器本地存储。更换设备、浏览器或文件位置后，原记录可能不可用。
-- 演示中的草稿、订单、聊天和任务等只保留在当前页面会话中。刷新会恢复示例数据。支付、预约、聊天和设备控制均为本地演示。
-- 「复制当前组合链接」记录风格、场景和相关选项，不包含你输入的内容。`file://` 链接指向本机路径。跨设备分享时，把单文件版和 `#lab/…` 片段一起发给对方。
-- 「复制组合提示词」可带走当前设计说明。带「场景配色」的演示还可以复制单个色值或整组 CSS 变量。「项目任务」提供布局和删除交互选项。
+打开网站后，把下表中的地址片段接在 `index.html` 后面。例如 `index.html#lab/spotify/sound` 会直接打开音乐播放器。
 
-## 键盘操作
+| 场景 | 可以做什么 | 地址片段 |
+| --- | --- | --- |
+| 旅行杂志 | 翻阅目的地，收藏文章 | `#lab/japan-edit/journal` |
+| 电子书架 | 调整字号，标记阅读进度 | `#lab/ink/books` |
+| 设计商店 | 加入购物袋，调整数量，模拟结算 | `#lab/minimal/shop` |
+| 展览预约 | 选择场次，生成体验票 | `#lab/brutal/tickets` |
+| 音乐播放 | 试听旋律，拖动进度条 | `#lab/spotify/sound` |
+| 影像放映 | 播放无声镜头序列，加入片单 | `#lab/netflix/cinema` |
+| 社区动态 | 关注作者，评论动态 | `#lab/red/feed` |
+| 会话窗口 | 输入问题，查看模拟回复 | `#lab/claude/chat` |
+| 文档工作区 | 编辑正文，预览排版 | `#lab/notion/notes` |
+| 海报编辑 | 修改标题与配色，导出 SVG | `#lab/figma/canvas` |
+| 数据看板 | 切换指标，展开明细 | `#lab/stripe-fin/report` |
+| 个人钱包 | 隐藏余额，筛选收支 | `#lab/glass/wallet?lock=1` |
+| 城市出行 | 比较路线和预计到达时间 | `#lab/uber/guide` |
+| 设备控制 | 切换房间，调节灯光 | `#lab/apple/home` |
+| 设计练习 | 答题，查看解析 | `#lab/duo/quiz` |
+| 项目任务 | 新增任务，改变阶段，撤销删除 | `#lab/linear/tasks?layout=board&lock=1` |
+
+</details>
+
+## 并排比较，收藏喜欢的设计
+
+点击卡片上的「加入对比」，就能在「风格对比」中并排操作最多 **3 个示例**，每个都能单独重置。也可以直接选预设「页面布局」，试着放大便当盒中的一个模块、拖动分屏线、收起侧栏，看看三种布局怎样为主要内容腾出空间。
+
+![深色模式下的风格对比，便当盒布局、分屏布局和侧栏导航并排显示，附有操作提示和色板](docs/compare-preview.jpg)
+
+- **收藏示例**　点爱心后，随时可以在「我的收藏」里找到它。收藏、对比列表和显示偏好保存在当前浏览器中。
+- **复用配色**　在示例详情里复制单个色值或整套色板。在实验室的「场景配色」里可以复制 CSS 变量，也可以用「复制组合提示词」保存设计说明。
+- **分享组合**　「复制当前组合链接」会记录风格、场景和相关选项。离线打开时，只需把链接中从 `#lab/` 开始的部分发给同样有网站副本的人，对方可将它接在自己的 `index.html` 后面。
+
+支付、预约、聊天和设备控制均为本地模拟。刷新页面会重置草稿、任务和订单等演示数据，分享链接也不会包含这些内容。
+
+<details>
+<summary>常用快捷键与动效设置</summary>
 
 | 快捷键 | 操作 |
 | --- | --- |
 | `/`、`Ctrl+K` 或 `⌘K` | 聚焦搜索框 |
-| `←` / `→` | 在示例详情中切换上一个或下一个示例 |
-| `Alt+↑` / `Alt+↓` | 在组合实验室切换上一个或下一个风格 |
+| `←` / `→` | 在详情中切换示例 |
+| `Alt+↑` / `Alt+↓` | 在组合实验室切换风格 |
 | `Enter` 或空格 | 打开已聚焦的下拉菜单 |
-| `↑` / `↓`，再按 `Enter` | 浏览菜单选项并确认选择 |
-| `Esc` | 先收起已展开的菜单并保留原值，再按可关闭所在弹窗或退出全屏体验 |
+| `↑` / `↓`，再按 `Enter` | 浏览并选择菜单项 |
+| `Esc` | 取消菜单选择、关闭弹窗或退出全屏体验 |
 
-输入框、菜单和示例内部控件优先处理自己的按键。页面遵循系统的「减少动态效果」偏好，可用页面提示栏临时开启完整动效。
+输入框、菜单和示例内部控件优先处理自己的按键。网站遵循系统的「减少动态效果」偏好，可以通过页面提示栏临时开启完整动效。
 
-## 查找设计参考
+</details>
 
-在「筛选」中选择参考来源、风格类别或默认场景。也可以直接搜索仓库名、中英文名称或别名。有外部参考的风格会在组合实验室下方显示「查看各仓库中的风格名称」，展开后可查看原名。
+## 设计参考与素材
 
-[来源索引](work/src/library/sources.js)记录了 [UI Style Gallery](https://github.com/blueicx/ui-style-gallery)、[Style Atlas](https://github.com/weepwood/style-atlas)、[wd-ui](https://github.com/itxd/wd-ui)、[Design Matrix](https://github.com/Carlsir/design-matrix)、[UI Explorer](https://github.com/Chinto-lgtm/ui-explorer) 和 [UI Moments](https://github.com/guanmo-ai/ui-moments) 的参考名称。多个名称可能指向同一示例，来源数量会有重叠。演示在本地实现，只有访问外部仓库链接时才需要联网。
+在「筛选」中选定参考来源，或直接搜索仓库名，就能找到对应的示例。[来源索引](work/src/library/sources.js)收录了 [UI Style Gallery](https://github.com/blueicx/ui-style-gallery)、[Style Atlas](https://github.com/weepwood/style-atlas)、[wd-ui](https://github.com/itxd/wd-ui)、[Design Matrix](https://github.com/Carlsir/design-matrix)、[UI Explorer](https://github.com/Chinto-lgtm/ui-explorer) 和 [UI Moments](https://github.com/guanmo-ai/ui-moments) 中的参考名称。
 
-图标使用 Lucide，许可文本保留在生成的 HTML 末尾。页面插图由内置 `image_gen` 工具生成，[素材清单](work/media.json)记录了图片名称和生成提示词。
+图标使用 Lucide，许可文本保留在 `index.html` 末尾。页面插图由 `image_gen` 生成，提示词见[素材清单](work/media.json)。修改网站或运行测试请参阅[开发与验证指南](AGENTS.md)。

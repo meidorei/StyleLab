@@ -4,7 +4,7 @@
 
 ## 源码与产物
 
-**在 [work/src/](work/src/) 修改网页。** 根目录预览和单文件版由同一份源码生成。只改根目录的文件会导致预览和测试版本不一致。
+**在 [work/src/](work/src/) 修改网页。** 根目录预览和离线 ZIP 都来自构建暂存目录。只改根目录的文件会导致预览和测试版本不一致。
 
 | 路径 | 用途 |
 | --- | --- |
@@ -16,9 +16,8 @@
 | [work/src/studio/](work/src/studio/)、[work/src/lab.js](work/src/lab.js) | 组合实验室外壳、共享场景及状态。项目任务由 `lab.js` 和 `lab.css` 单独实现 |
 | [work/src/interactions/](work/src/interactions/) | 控件、手势与加载动效示例 |
 | [work/icons.txt](work/icons.txt)、[work/media.json](work/media.json)、[work/src/media/](work/src/media/) | 图标清单、素材元数据和构建时使用的 WebP 文件 |
-| `outputs/index.html` | 内嵌 CSS、JS、图标和图片的独立页面 |
-| `work/source-bundle/StyleLab/` | 分文件版的暂存目录。核对差异后同步至根目录 `index.html`、`css/`、`js/`、`media/` |
-| `outputs/StyleLab-source.zip` | 分文件网页压缩包，顶层目录为 `StyleLab/`。开发脚本和测试留在项目内 |
+| `work/source-bundle/StyleLab/` | 网站暂存目录。核对差异后同步至根目录 `index.html`、`css/`、`js/`、`media/` |
+| `outputs/StyleLab-source.zip` | 离线网站压缩包，顶层目录为 `StyleLab/`。开发脚本和测试留在项目内 |
 | `work/qa/` | 测试截图与解压验收目录。README 使用的截图单独放在 `docs/` |
 
 ## 构建与同步
@@ -29,11 +28,10 @@
 
 ```powershell
 node work/build.cjs
-node work/source-bundle.cjs
 ```
 
-1. [build.cjs](work/build.cjs) 按清单拼接并检查脚本语法，覆盖 `outputs/index.html`。它直接读取已提交的 WebP，无需原始 PNG。
-2. [source-bundle.cjs](work/source-bundle.cjs) 核对当前 CSS、JS 和图片是否包含在单文件版中，写入分文件暂存目录。JS 保留子目录，CSS 平铺并把路径分隔符转为 `-`，例如 `library/selects.css` 对应 `css/library-selects.css`。这样各样式表能从相同位置引用图片。
+1. [build.cjs](work/build.cjs) 按清单读取源码和已提交的 WebP，生成图标与素材引用，检查脚本语法，写入并核对暂存目录中的文件。[source-bundle.cjs](work/source-bundle.cjs) 保留为兼容入口，两条命令任选其一。
+2. JS 保留子目录，CSS 平铺并把路径分隔符转为 `-`，例如 `library/selects.css` 对应 `css/library-selects.css`。这样各样式表能从相同位置引用图片。
 3. 对照暂存目录与根目录，保护已有改动，只同步已检查的变更。检查生成的 `js/icons.js`、`css/media.css` 和入口文件。移除或重命名模块时也要检查遗留文件，构建脚本不会清空目录。
 4. 根目录同步和更新 ZIP 都是独立步骤。修改文档时无需重新生成网页。修改网页时按下方测试范围验证对应版本。
 
@@ -56,20 +54,20 @@ node work/source-bundle.cjs
 
 | 检查范围 | 从根目录运行 | 读取的版本 |
 | --- | --- | --- |
-| 交互、详情、收藏、对比、搜索 | `node work/smoke.cjs` | 单文件 |
-| 全部 287 个示例的详情、控件名称、键盘、减少动效、异常存储及链接 | `node work/final-audit.cjs` | 单文件 |
-| 视觉、动效、布局和交互专项 | `node work/visual-test.cjs`、`node work/motion-test.cjs`、`node work/layout-test.cjs`、`node work/ux-test.cjs` | 单文件 |
-| 手势、控件、加载动效和触屏 | `node work/moments-test.cjs`、`node work/touch.cjs` | 单文件 |
-| 16 个场景的交互流程、任务布局 | `node work/studio-test.cjs`、`node work/lab-test.cjs` | 单文件 |
-| 下拉菜单的原生与兼容路径、快捷键和草稿保留 | `node work/selects-test.cjs` | 单文件及分文件暂存版 |
-| 封面状态与整页联动、风格与场景组合的渲染 | `node work/covers-test.cjs`、`node work/studio-matrix.cjs` | 分文件暂存版 |
-| 资源加载、基本交互和像素一致性 | `node work/package-test.cjs`、`node work/equivalence.cjs` | 根目录预览与单文件 |
+| 交互、详情、收藏、对比、搜索 | `node work/smoke.cjs` | 暂存目录 |
+| 全部 287 个示例的详情、控件名称、键盘、减少动效、异常存储及链接 | `node work/final-audit.cjs` | 暂存目录 |
+| 视觉、动效、布局和交互专项 | `node work/visual-test.cjs`、`node work/motion-test.cjs`、`node work/layout-test.cjs`、`node work/ux-test.cjs` | 暂存目录 |
+| 手势、控件、加载动效和触屏 | `node work/moments-test.cjs`、`node work/touch.cjs` | 暂存目录 |
+| 16 个场景的交互流程、任务布局 | `node work/studio-test.cjs`、`node work/lab-test.cjs` | 暂存目录 |
+| 下拉菜单的原生与兼容路径、快捷键和草稿保留 | `node work/selects-test.cjs` | 桌面用暂存目录，触屏用根目录预览 |
+| 封面状态与整页联动、风格与场景组合的渲染 | `node work/covers-test.cjs`、`node work/studio-matrix.cjs` | 暂存目录 |
+| 资源加载、基本交互和像素一致性 | `node work/package-test.cjs`、`node work/equivalence.cjs` | 根目录预览与暂存目录 |
 
 [expected.cjs](work/expected.cjs) 独立记录分类数量、总数、场景数和图片数。增删内容后按实际变化同步断言与 README。另查 `covers-test.cjs` 的封面数量和状态数、`studio-matrix.cjs` 的来源映射、`studio-test.cjs` 与 `selects-test.cjs` 的筛选项断言。矩阵检查在 1440 和 390 像素下渲染全部 2,736 种组合，在 320 和 940 像素下补查默认场景。具体操作流程由场景专项测试覆盖。
 
 ## 压缩包验收
 
-需要刷新交付包时，先确认暂存目录与根目录一致。以下 PowerShell 命令会覆盖同名 ZIP 和验收目录内的同名文件。两项 `ship-` 测试从 `work/qa/release-check/StyleLab/index.html` 读取解压后的页面，不会自动解压。
+需要刷新交付包时，先确认暂存目录与根目录一致。以下 PowerShell 命令会覆盖同名 ZIP 和验收目录内的同名文件。两项 `ship-` 测试把 `work/qa/release-check/StyleLab/index.html` 与暂存目录中的页面对比，不会自动解压。
 
 ```powershell
 Compress-Archive -LiteralPath .\work\source-bundle\StyleLab -DestinationPath .\outputs\StyleLab-source.zip -Force

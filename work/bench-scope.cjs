@@ -1,12 +1,15 @@
-const {launch,prep,fs,path}=require('./common.cjs');
-const {pathToFileURL}=require('node:url');
+const {launch,prep}=require('./common.cjs');
 (async()=>{const b=await launch();try{
  const selectors={hero:'.hero-object',headphones:'.d-minimal .headset',aurora:'.d-glass,.d-fluent,.sw-glass,[data-skin=glass],[data-skin=fluent]',travel:'.sc .photo::before',sunny:'.weather-card .sunny'};
- const html=fs.readFileSync('outputs/index.html','utf8');
- const scoped=html.replace(/:root\{--media-.*?;\}/s,m=>m.slice(6,-1).split('\n').map(t=>selectors[t.split(':')[0].slice(8)]+'{'+t+'}').join('\n'));
- const f=path.resolve('work/qa/scope.html');fs.writeFileSync(f,scoped)
- const p=await b.newPage({viewport:{width:1280,height:800},reducedMotion:'reduce'});
- await p.goto(pathToFileURL(f).href,{waitUntil:'load'});
+ const p=await prep(b,1280,800,{reducedMotion:'reduce'});
+ await p.evaluate(selectors=>{
+  const style=document.createElement('style');
+  for(const [name,selector] of Object.entries(selectors)){
+   const image=new URL('media/'+name+'.webp',document.baseURI);
+   style.textContent+=':root{--media-'+name+':initial}'+selector+'{--media-'+name+':url("'+image+'")}';
+  }
+  document.head.append(style);
+ },selectors);
  await p.waitForTimeout(450);
  console.log(await p.evaluate(()=>[...document.querySelectorAll('.hero-object,.headset,.d-glass,.sunny,.sc .photo')].slice(0,5).map(e=>[e.className,getComputedStyle(e,e.matches('.photo')?'::before':null).backgroundImage.length])))
  for(const lazy of ['none','auto','none']){

@@ -1,4 +1,4 @@
-// Source paths, in load order. Both offline targets use this exact manifest.
+// Source paths, in page load order.
 const css=[
   'site','dialogs','responsive','scenes','visual','motion','layout','ux','lab',
   'library/materials','library/covers','library/gallery',
