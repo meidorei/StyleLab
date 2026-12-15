@@ -1,0 +1,97 @@
+.pd-avatar{width:38px;flex:none;aspect-ratio:1;border-radius:50%}
+.post-stream{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(172px,1fr);gap:var(--pgap);align-items:start}
+.post-list,.post-aside,.pd-post,.post-comments,.post-focus{display:flex;flex-direction:column;gap:16px;min-width:0}
+.post-list,.post-aside{max-height:clamp(435px,55cqw,686px);overflow:auto;overscroll-behavior:auto;scrollbar-width:thin;padding-right:5px}
+.post-focus{max-width:720px;margin-inline:auto;width:100%}
+.pd-post{padding-bottom:14px;border-bottom:1px solid var(--rule);gap:12px}
+.pd-post small,.post-aside small,.chat-rooms small{display:block}
+.pd-post h3{margin-bottom:7px;font-size:1.29em}
+.post-words p{line-height:1.65}
+.pd-app .post-picture,.pd-app .post-tile{display:block;width:100%;text-align:left}
+.post-picture .lab-art{width:100%;height:clamp(156px,25cqw,350px)}
+.pd-app .post-follow,.post-heart{color:var(--accent-ink);font-weight:650;font-size:.88em}
+.pd-app .post-follow{background:var(--veil);padding:5px 10px;flex-shrink:0}
+.pd-app .post-follow[aria-pressed=true]{background:var(--wash);font-weight:500;color:var(--dim)}
+.post-heart[aria-pressed=true]{color:var(--signal)}
+.post-aside{padding:10px 0;gap:10px}
+.post-aside button,.chat-rooms button{justify-content:flex-start;gap:10px;padding:7px;text-align:left;font-size:.93em}
+.post-aside button:hover{background:var(--wash)}
+.post-comments b{margin-right:10px}
+.post-comments p{margin:5px 0;font-size:.94em}
+.post-tiles{columns:3;column-gap:15px}
+.post-tiles>div{break-inside:avoid;display:inline-block;width:100%;margin-bottom:9px}
+.post-tiles .lab-art{aspect-ratio:1.1;margin-bottom:9px}
+.post-tiles>div:nth-child(3n+1) .lab-art{aspect-ratio:.81}
+.post-tiles>div:nth-child(3n+2) .lab-art{aspect-ratio:1.35}
+.post-stories{display:flex;gap:clamp(10px,1.75cqw,24px);overflow:auto;padding:6px 3px;scrollbar-width:thin}
+.post-stories button{flex-direction:column;flex-shrink:0;font-size:12px;padding-inline:3px}
+.post-stories .pd-avatar{width:clamp(42px,5.4cqw,82px);outline:2px solid var(--signal);outline-offset:2px}
+[data-look=stories] .post-picture .lab-art{height:clamp(195px,35cqw,420px)}
+[data-look=forum] .post-heart{padding:2px 13px;background:var(--wash);border-radius:999px}
+[data-look=article] .pd-post{border:var(--stroke) solid var(--rule);border-radius:var(--radius);padding:15px;background:var(--sheet)}
+[data-look=article] .post-list{background:var(--wash);padding:8px}
+[data-look=line] .post-words{padding-left:47px}
+[data-design=red] .post-tiles{columns:2}
+/* A short filtered list needs a predictable row, even with unequal photo heights. */
+.post-tiles:not(:has(>div:nth-child(3))){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-block:auto}
+.post-tiles>div:only-child{max-width:440px;justify-self:center}
+.post-tiles:not(:has(>div:nth-child(3))) .lab-art{aspect-ratio:1.15}
+.chat-stage{display:grid;grid-template-columns:minmax(164px,26%) minmax(0,1fr);flex:1;gap:var(--pgap)}
+.chat-stage.bot{display:flex}
+.chat-rooms{background:var(--wash);border-radius:var(--radius);padding:12px;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.chat-rooms h4{margin:9px 7px 16px}
+.chat-rooms button[aria-pressed=true]{background:var(--sheet);box-shadow:var(--relief)}
+.chat-window{display:flex;flex-direction:column;flex:1;gap:14px;min-width:0}
+.chat-scroll{overflow:auto;max-height:clamp(310px,38cqw,545px);min-height:235px;flex:1;overflow-anchor:none;scrollbar-width:thin;align-content:flex-start;padding:5px 6px 12px 0}
+.chat-line{display:flex;align-items:flex-start;gap:10px;margin-bottom:16px}
+.chat-line.mine{justify-content:flex-end}
+.chat-line>span{padding:11px 15px;border-radius:3px var(--radius) var(--radius) var(--radius);background:var(--wash);max-width:82%;line-height:1.73;white-space:pre-wrap}
+.chat-line.mine>span{background:var(--signal);color:var(--on-signal);border-radius:var(--radius) 3px var(--radius) var(--radius)}
+.chat-form{display:flex;align-items:center;gap:10px;border:var(--stroke) solid var(--rule);background:var(--sheet);padding:7px;border-radius:var(--radius)}
+.pd-app .chat-form input:not([type=range]){border:none;background:none;flex:1}
+.chat-form .pd-primary{padding:0;width:42px;font-size:18px;flex:none}
+.chat-form:focus-within{border-color:var(--signal)}
+.chat-window>small{text-align:center}
+.chat-suggestions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chat-suggestions button{font-size:13px;border:1px solid var(--rule);padding:6px 11px}
+.bot .chat-line.theirs>span{background:transparent;padding-inline:0}
+.bot .pd-empty{min-height:230px;padding-top:20px}
+.bot .pd-empty h2{font-size:clamp(24px,3.65cqw,51px)}
+.bot .pd-empty p{font-size:.97em}
+.bot .chat-window{max-width:760px;margin-inline:auto}
+[data-look=weui] .chat-line.mine>span,[data-look=bubble] .chat-line.mine>span{background:var(--second);color:var(--on-second)}
+[data-look=channel] .chat-rooms{background:var(--ground);color:var(--on-ground)}
+[data-look=channel] .chat-rooms small{color:inherit;opacity:.85}
+[data-look=channel] .chat-rooms button[aria-pressed=true]{color:var(--pen)}
+[data-design=claude] .bot .pd-empty>.ico{color:var(--signal);width:48px;height:48px}
+[data-design=raycast] .bot .chat-form{order:-1}
+@container product (max-width:660px){
+ .post-stream,.chat-stage{grid-template-columns:minmax(0,1fr)}
+ .post-tiles{columns:2}
+ .post-list{padding-right:1px;max-height:520px}
+ .post-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .post-aside h4{grid-column:1/-1}
+ .post-aside .pd-avatar{display:none}
+ .chat-rooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;gap:4px}
+ .chat-rooms h4,.chat-rooms small{display:none}
+ .chat-rooms button{padding:4px;justify-content:center;gap:6px;font-size:12px}
+ .chat-rooms .pd-avatar{width:25px}
+ .chat-line{margin-bottom:12px}
+ .chat-line>span{padding:9px 12px;max-width:80%}
+ .chat-stage .pd-empty{min-height:180px}
+ .chat-window{gap:10px}
+ .chat-window input{font-size:14px}
+ .chat-suggestions button{padding:5px 9px;font-size:12px}
+ .chat-scroll{max-height:320px;min-height:195px}
+}
+@container product (max-width:385px){
+ .chat-rooms button{flex-direction:column}
+ .pd-post .pd-avatar{width:29px}
+ .pd-post>.pd-between:first-child{align-items:start}
+ .pd-post .post-follow{font-size:12px;padding:4px 7px}
+ .pd-post small{font-size:11px}
+ .post-tiles{column-gap:10px}
+ .post-tile b{font-size:13px}
+ .pd-app .chat-form .pd-primary{width:36px;min-height:36px}
+ .chat-form{gap:3px}
+}

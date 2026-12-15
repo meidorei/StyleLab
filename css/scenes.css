@@ -1,0 +1,45 @@
+/* Scaled demo canvas. All typography inside follows the width of its own stage. */
+.sample{width:100%;aspect-ratio:1.6;position:relative;isolation:isolate;container-type:inline-size;overflow:hidden;border-radius:inherit;color-scheme:light;text-align:left;--speed:1;--t:calc(1s * var(--speed));line-height:1.3}
+.sample.mini{pointer-events:none;user-select:none}
+.sc{position:absolute;inset:0;color:#181923;overflow:hidden;font:500 3.2cqw/1.35 Arial,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;isolation:isolate;--serif:Georgia,"Times New Roman","Noto Serif SC","Songti SC",serif;--mono:Consolas,"Courier New",monospace}
+.sc button,.sc input,.sc textarea,.sc select{font:inherit;color:inherit;line-height:inherit;letter-spacing:inherit}
+.sc button{display:inline-flex;justify-content:center;align-items:center;gap:1.5cqw}
+.sc button,.sc [tabindex]{transition:transform .2s,background-color .22s,box-shadow .22s}
+.sc button:focus-visible,.sc input:focus-visible,.sc [tabindex]:focus-visible{outline:2px solid #6d52f7;outline-offset:.5cqw;box-shadow:0 0 0 2px #fff}
+.sc button:active:not(:disabled){transform:scale(.96)}
+.sc .ico{height:1.15em;width:1.15em}
+.sc .row,.sc .between,.sc .center,.sc .seg,.sc .col{display:flex;align-items:center}
+.sc .col{flex-direction:column}
+.sc .between{justify-content:space-between}
+.sc .center{justify-content:center}
+.sc .abs{position:absolute}
+.sc .photo{display:block;position:relative;overflow:hidden;isolation:isolate;background:#ddd}
+.sc .photo:before{content:"";position:absolute;inset:0;z-index:-1;background:var(--media-travel) no-repeat var(--posx) var(--posy)/max(201%, 1px) auto;transform:scale(1.012)}
+.sc .photo{container-type:size}
+.sc .photo:before{background-size:max(201cqw,302cqh) auto}
+.photo-0,.photo-2{--posx:left}.photo-1,.photo-3{--posx:right}.photo-0,.photo-1{--posy:top}.photo-2,.photo-3{--posy:bottom}
+.sc .full{position:absolute;inset:0;width:100%;height:100%}
+.sc .round{border-radius:50%}
+.sc .seg{gap:.7cqw}
+.sc .seg button{padding:1.5cqw 2.1cqw;border-radius:1.2cqw}
+.sc .serif{font-family:var(--serif)}
+.sc .mono{font-family:var(--mono)}
+.sc .pill{border-radius:100px}
+.sc .small-label{font-size:2.6cqw;letter-spacing:.06em}
+.sc .heavy{font-weight:800}
+.sc .muted{opacity:.62}
+.sc .padded{padding:6cqw}
+.sc .swabs{display:flex;gap:2cqw}
+.sc .swabs button{width:5.7cqw;aspect-ratio:1;border-radius:50%}
+.sc .swabs .picked{outline:.35cqw solid currentColor;outline-offset:.6cqw}
+.sc .ico.filled{fill:currentColor}
+.sc button[data-act]:hover:not(:disabled){filter:brightness(.95)}
+.live .sc button:disabled{cursor:not-allowed}
+.sc [data-act]{-webkit-user-select:none;user-select:none}
+.sc input[type="range"]{cursor:ew-resize}
+.sc input[type="text"],.sc input[type="email"],.sc input[type="search"]{user-select:text}
+@keyframes sl-appear{from{opacity:0;transform:translateY(1.6cqw)}to{opacity:1;transform:none}}
+.live .fade-on{animation:sl-appear .34s ease-out both}
+@media(prefers-reduced-motion:reduce){
+  :root:not([data-motion=allow]) *:not(.explicit,.explicit *),:root:not([data-motion=allow]) *:not(.explicit,.explicit *)::after,:root:not([data-motion=allow]) *:not(.explicit,.explicit *)::before{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}

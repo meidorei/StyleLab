@@ -1,0 +1,79 @@
+/* Each product has its own industrial design. The same model is used on the small canvas. */
+[data-design=apple] .lamp-model i,[data-design=liquid] .lamp-model i,[data-design=vision] .lamp-model i{left:17%;width:66%;height:22%;border-radius:50%;background:linear-gradient(100deg,#6d7076,#faf8f4 29%,#bbb,#686c72)}
+[data-design=apple] .lamp-model span,[data-design=liquid] .lamp-model span,[data-design=vision] .lamp-model span{
+ top:3%;height:87%;border-radius:48%;background:radial-gradient(circle at 35% 23%,#fff,#c2c5ce 36%,#777986 74%,#bbb 93%);
+ box-shadow:inset 3px 4px 3px #fff9,inset -4px -4px 8px #0001
+}
+:is([data-design=apple],[data-design=liquid],[data-design=vision]) .lamp-model span:after{
+ inset:0;height:100%;width:100%;background:radial-gradient(ellipse at 40% 38%,#fff 6%,var(--lamp) 62%,transparent);box-shadow:0 0 26px var(--lamp)
+}
+[data-design=vision] .lamp-model span{background:repeating-linear-gradient(90deg,#fff4 0 2px,transparent 3px 7px),#fff4;backdrop-filter:blur(8px)}
+[data-design=liquid] .lamp-model span{transform:rotate(-30deg);border-radius:64% 36% 52% 48%}
+[data-design=liquid] .lamp-model span:after{border-radius:inherit}
+:is([data-design=solar],[data-design=wellness],[data-design=m3]) .lamp-model i{background:linear-gradient(90deg,#705645,#cfb491,#826247);left:36%;width:28%;border-radius:1px;height:40%}
+:is([data-design=solar],[data-design=wellness],[data-design=m3]) .lamp-model i:before{content:"";position:absolute;left:-60%;bottom:0;width:220%;height:18%;border-radius:50%;background:#ad875d}
+:is([data-design=solar],[data-design=wellness],[data-design=m3]) .lamp-model span{
+ height:77%;left:6%;width:88%;background:repeating-linear-gradient(0deg,#57371033 0 1px,transparent 1px 8px),radial-gradient(ellipse at 50% 50%,#fffddd,#89775f);
+ border-radius:42% 42% 42% 42%/60% 60% 46% 46%
+}
+:is([data-design=solar],[data-design=wellness],[data-design=m3]) .lamp-model span:after{
+ inset:0;width:auto;height:auto;box-shadow:0 0 25px var(--lamp);border-radius:inherit;mix-blend-mode:screen
+}
+[data-design=m3] .lamp-model span{background:linear-gradient(110deg,#7390b2,#aec5a0);clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);border-radius:5%}
+[data-design=m3] .pd-device .pd-box:first-child{background:var(--veil);border:none;border-radius:32px 32px 12px 12px}
+[data-design=solar] .pd-lamp:after,[data-design=wellness] .pd-lamp:after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(152deg,#0d1c1026 0 19px,transparent 23px 60px)}
+:is([data-design=industrial],[data-design=german],[data-design=retro-digital]) .lamp-model i{
+ left:6%;width:88%;height:10%;border-radius:25%;background:linear-gradient(#b4b3ae,#363538)
+}
+:is([data-design=industrial],[data-design=german],[data-design=retro-digital]) .lamp-model i:after{content:"";position:absolute;left:23%;width:8%;bottom:100%;height:630%;transform:skew(15deg);background:linear-gradient(90deg,#989795,#dcd9cf,#363538)}
+:is([data-design=industrial],[data-design=german],[data-design=retro-digital]) .lamp-model span{
+ width:69%;left:29%;top:3%;height:41%;border-radius:5%;transform:rotate(-25deg);
+ background:linear-gradient(120deg,var(--signal),color-mix(in srgb,var(--signal) 60%,#131313));clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)
+}
+[data-design=industrial] .lamp-model span{background:repeating-linear-gradient(118deg,#f7c136 0 8px,#272720 8px 16px)}
+[data-design=industrial] .pd-device .pd-box{border-radius:0}
+[data-design=retro-digital] .pd-level{color:var(--signal);text-shadow:0 0 6px color-mix(in srgb,var(--signal) 32%,transparent);font-family:var(--code)}
+
+:is([data-design=moments],[data-design=moments-light]) .lamp-model i{display:none}
+:is([data-design=moments],[data-design=moments-light]) .lamp-model span{height:94%;border-radius:50%;background:repeating-conic-gradient(white 0deg 1deg,transparent 1.2deg 11.25deg)}
+:is([data-design=moments],[data-design=moments-light]) .lamp-model span:before{content:"";position:absolute;inset:8%;background:#28272e;border-radius:50%;box-shadow:0 0 0 4px #29282e}
+:is([data-design=moments],[data-design=moments-light]) .lamp-model span:after{inset:14%;width:auto;height:auto;box-shadow:inset 0 0 18px #fff6;background:radial-gradient(ellipse at 60% 38%,#f4f7ff,var(--lamp) 62%,#202025)}
+[data-design=aurora] .lamp-model span,[data-design=clay] .lamp-model span{background:radial-gradient(ellipse at 27% 1%,#fffeec,var(--lamp) 44%,#5a3981 96%);height:59%;border-radius:50% 50% 16% 16%/80% 80% 24% 24%}
+[data-design=clay] .lamp-model i,[data-design=aurora] .lamp-model i{background:linear-gradient(95deg,#a787c7,#efecf9,#9079b5)}
+[data-design=clay] .pd-lamp{background:linear-gradient(24deg,#9774cc,#c0abeb)}
+[data-design=clay] .lamp-status{color:var(--pen)}
+[data-design=aurora] .pd-lamp{background:linear-gradient(130deg,#261b4b,#201f69,#15515f)}
+[data-design=pixel8] .lamp-model i{border-radius:0;background:linear-gradient(90deg,#394433,#85965a 30%,#526243);clip-path:polygon(30% 0,70% 0,70% 83%,100% 83%,100% 100%,0 100%,0 83%,30% 83%)}
+[data-design=pixel8] .lamp-model span{border-radius:0;background:repeating-linear-gradient(90deg,#98b56a 0 20%,#b4d57b 20% 40%);clip-path:polygon(25% 0,75% 0,75% 24%,88% 24%,88% 50%,100% 50%,100% 100%,0 100%,0 50%,12% 50%,12% 24%,25% 24%)}
+[data-design=pixel8] .lamp-toggle{color:white;border-radius:0}
+[data-design=bento-ui] .pd-device .pd-box:nth-child(2){background:var(--wash)}
+[data-design=bento-ui] .pd-home{gap:1.3cqw}
+[data-design=bento-ui] .pd-device{gap:1.3cqw}
+[data-design=bento-ui] .pd-device .device-switch:not([aria-pressed=true]){background:var(--ground)}
+[data-design=bento-ui] .pd-device>.device-switch:last-child{background:var(--signal);color:var(--on-signal)}
+[data-design=bento-ui] .pd-device>.device-switch:last-child small{color:inherit}
+[data-design=bento-ui] .mc-house>div:last-child{background:var(--second);color:var(--on-second)}
+[data-design=apple] .pd-lamp{background:linear-gradient(140deg,#edf1f7,#c4c0cd);color:#12141a}
+[data-design=apple] .lamp-toggle{color:white}
+[data-design=apple] .pd-app{background:transparent;border:0;box-shadow:none}
+[data-design=apple] .pd-box{box-shadow:0 6px 18px #1b253d09;border:0}
+[data-design=apple] .mc-house>div:first-child{background:radial-gradient(ellipse at center,var(--lamp),#e9ecf4 73%)}
+[data-design=apple] .mc-house{grid-template-columns:1fr 1.28fr}
+[data-design=vision] .pd-app{background:color-mix(in srgb,var(--sheet) 62%,transparent)}
+[data-design=vision] .pd-lamp{background:#14142670}
+[data-design=vision] .pd-box{background:#fff1;box-shadow:inset 0 1px 1px #fff7}
+:is([data-design=german],[data-design=industrial],[data-design=solar],[data-design=moments-light]) .mc-house>div:first-child{order:2}
+@container product (min-width:760px){
+ :is([data-design=german],[data-design=industrial],[data-design=solar],[data-design=moments-light]) .pd-home{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ :is([data-design=german],[data-design=industrial],[data-design=solar],[data-design=moments-light]) .pd-lamp{order:2}
+ [data-design=m3] .pd-lamp{border-radius:45% 45% 9% 9%/35% 35% 9% 9%}
+ [data-design=m3] .lamp-status{align-self:center}
+ [data-design=wellness] .pd-lamp{border-radius:48% 48% 30px 30px/38% 38% 30px 30px}
+ [data-design=wellness] .lamp-status{align-self:center}
+ [data-design=vision] .pd-lamp{border-radius:50%}
+ [data-design=vision] .lamp-status{align-self:center}
+ [data-design=vision] .pd-device{padding:3%}
+ [data-design=apple] .pd-device{grid-template-rows:auto auto auto}
+ [data-design=apple] .pd-device .pd-box:nth-child(2){grid-row:3}
+ [data-design=apple] .pd-device .device-switch{padding:20px}
+}

@@ -1,0 +1,50 @@
+const {launch,prep,snap}=require('./common.cjs');
+const assert=require('node:assert/strict');
+(async()=>{const b=await launch();try{
+ for(const [w,h] of [[1360,850],[390,844]]){
+ const p=await prep(b,w,h);p.setDefaultTimeout(2100);
+ let errors=[];p.on('pageerror',e=>errors.push(e.message))
+ await p.click('[data-cat=ux]');
+ const sc=id=>p.locator('.d-'+id), btn=(id,act)=>sc(id).locator('[data-act="'+act+'"]'),click=(id,act)=>btn(id,act).first().click(),input=id=>sc(id).locator('input').first();
+ const contents=async id=>sc(id).innerText();
+ const check=async (id,pat)=>assert.match(await contents(id),pat,id);
+ const drag=async (el,dx,dy)=>{
+  await el.scrollIntoViewIfNeeded();const r=await el.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+dx,y+dy,{steps:12});await p.mouse.up()
+ };
+ await input('command').fill('theme');await input('command').press('Enter');await check('command',/已切换到浅色/);
+ await input('command').press('ArrowDown');await input('command').press('Enter');await check('command',/已创建/);
+ await click('wizard','ans-1');await click('wizard','next');await click('wizard','ans-2');await click('wizard','next');await check('wizard',/山间.*3 天/);
+ await click('wizard','prev');await click('wizard','next');await click('wizard','next');await check('wizard',/已生成/);
+ await drag(btn('drag','grip-0'),0,95);
+ assert.deepEqual(await sc('drag').locator('.drag-item span').allTextContents(),['Choose colors','Build layout','Sketch ideas']);
+ await btn('drag','grip-0').press('ArrowUp');await click('drag','up-0');assert.match(await sc('drag').locator('.drag-item').first().innerText(),/Sketch/);
+ await click('undo','hide-1');await check('undo',/已归档/);await click('undo','undo');assert.equal(await sc('undo').locator('button').count(),3);
+ await click('confirm','confirm');await p.keyboard.press('Escape');await check('confirm',/未发布/);
+ await click('confirm','confirm');await click('confirm','delete');await check('confirm',/草稿已移除/);await click('confirm','reset');
+ await input('searchbox').fill('zzz');await check('searchbox',/没有匹配/);await click('searchbox','clear');await input('searchbox').fill('sea');await check('searchbox',/1 个结果/);await click('searchbox','place-0');await click('searchbox','back');assert.equal(await input('searchbox').inputValue(),'sea');
+ for(let i=0;i<3;i++)await click('filter','tag-'+i);await check('filter',/1 款/);await click('filter','reset');await check('filter',/4 款/);
+ await click('toggle','sw-0');assert.equal(await btn('toggle','sw-2').isDisabled(),true);await click('toggle','sw-0');await click('toggle','sw-2');assert.equal(await btn('toggle','sw-2').getAttribute('aria-checked'),'true');
+ await click('rating','pick-1');await p.mouse.move(1,1);await check('rating',/很不满意/);
+ await click('validation','submit');await check('validation',/至少/);await input('validation').fill('a b');await check('validation',/只可/);await input('validation').fill('studio-01');await click('validation','submit');await check('validation',/已创建/);
+ await click('hold','hold');await check('hold',/提前/);
+ await btn('hold','hold').press('Space',{delay:1260});await check('hold',/已确认完成/);await click('hold','reset');await click('hold','two');await click('hold','done');await check('hold',/已确认完成/);
+ await drag(btn('swipe','show'),-75,0);await p.waitForTimeout(290);await click('swipe','archive');await check('swipe',/已归档/);await click('swipe','reset');await click('swipe','show');
+ await click('disclosure','next');await input('disclosure').press('End');await click('disclosure','pick-2');await click('disclosure','next');await check('disclosure',/100%.*3×/);
+ await click('empty','next');await check('empty',/我的新清单/);await click('empty','next');await check('empty',/还没有/);
+ await click('loadmore','add');await click('loadmore','add');await btn('loadmore','reset').waitFor();await check('loadmore',/9 \/ 9/);
+ await click('bulk','sel-1');await click('bulk','finish');await click('bulk','all');await click('bulk','finish');await check('bulk',/全部已完成/);
+ await click('inline','edit');await input('inline').fill('  ');assert.equal(await btn('inline','save').isDisabled(),true);await input('inline').fill('cancel');await p.keyboard.press('Escape');await check('inline',/周末/);
+ await click('inline','edit');await input('inline').fill('<b>123</b>');await input('inline').press('Enter');await check('inline',/<b>123<\/b>/);
+ await click('tour','next');await click('tour','next');await check('tour',/常用收藏/);await click('tour','next');await click('tour','reset');
+ await click('drawer','next');await click('drawer','mode-2');await check('drawer',/公交/);
+ await click('drawer','next');await p.waitForTimeout(360);await drag(sc('drawer').locator('.u-handle'),0,35);await check('drawer',/选择出行方式/);
+ await click('color','other');const hex=await sc('color').locator('.color-block b').innerText();
+ await input('color').press('End');assert.notEqual(hex,await sc('color').locator('.color-block b').innerText());
+ await sc('context').locator('.context-file').click({button:'right'});await click('context','star');await check('context',/★/);await click('context','menu');await click('context','move');await check('context',/已移至归档/);
+ await input('compareSlider').press('Home');assert.equal(await sc('compareSlider').evaluate(el=>el.style.getPropertyValue('--divide')),'6%');
+ const overflow=await p.locator('.sc').evaluateAll(nodes=>nodes.filter(el=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1).map(el=>el.className))
+ assert.deepEqual(errors,[]);console.log('UX OK',w,'overflow',overflow);
+ await p.close()
+ }
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

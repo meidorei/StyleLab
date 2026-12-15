@@ -1,0 +1,10 @@
+:root{
+  --media-hero:url("../media/hero.webp");
+  --media-headphones:url("../media/headphones.webp");
+  --media-aurora:url("../media/aurora.webp");
+  --media-travel:url("../media/travel.webp");
+  --media-sunny:url("../media/sunny.webp");
+  --media-records:url("../media/records.webp");
+  --media-goods:url("../media/goods.webp");
+  --media-habitat:url("../media/habitat.webp");
+}

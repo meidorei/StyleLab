@@ -1,0 +1,53 @@
+.pd-docs,.pd-editor{display:grid;grid-template-columns:minmax(150px,26%) minmax(0,1fr);gap:var(--pgap);flex:1;min-height:365px}
+.doc-tree,.doc-pad{display:flex;flex-direction:column;gap:9px;min-width:0}
+.doc-tree{background:var(--wash);padding:14px 8px;border-radius:var(--radius);overflow:auto;scrollbar-width:thin;max-height:500px}
+.doc-tree small{margin:0 9px 7px}
+.pd-app .doc-tree button{font-size:.91em;padding:9px 10px;justify-content:start;text-align:left;flex:none;line-height:1.5}
+.doc-tree button span{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.doc-tree button[aria-pressed=true]{color:var(--pen);background:var(--veil);box-shadow:inset 3px 0 var(--signal);font-weight:680}
+.doc-tree button:hover{background:var(--sheet)}
+.doc-pad{padding-inline:1cqw}
+.pd-app input.doc-title:not([type=range]),.pd-app textarea.doc-content{display:block;width:100%;background:transparent;border:0;border-radius:0;padding:4px}
+.pd-app input.doc-title:not([type=range]),.doc-readable h2{font-family:var(--title-font);font-size:clamp(24px,3.65cqw,54px);font-weight:var(--weight);letter-spacing:var(--spacing)}
+.pd-app textarea.doc-content,.doc-readable{flex:1;min-height:222px;line-height:1.95;resize:vertical;white-space:pre-wrap}
+.doc-readable p{margin:1em 0}
+.heavy-text .doc-content,.heavy-text .doc-readable p{font-weight:700}
+.doc-length{border-top:1px solid var(--rule);padding:10px 0 0;flex-wrap:wrap}
+.is-code .doc-pad{font-family:var(--code)}
+.is-code .doc-content{color:var(--pen)}
+.is-code .doc-length{border-color:var(--signal)}
+.is-code .doc-tree{border-radius:0;background:color-mix(in srgb,var(--ground) 55%,var(--sheet))}
+.is-web .doc-tree{padding:10px;background:var(--veil)}
+.is-web .doc-tree button[aria-pressed=true]{background:var(--sheet);box-shadow:0 3px 7px #13131a1a}
+[data-design=safari] .pd-docs{display:flex;flex-direction:column}
+[data-design=safari] .doc-tree{flex-direction:row}
+[data-design=safari] .doc-tree small{display:none}
+[data-look=sketch] textarea.doc-content{background:repeating-linear-gradient(transparent 0 calc(1.95em - 1px),var(--rule) 1.95em);background-position:0 4px}
+.pd-editor{grid-template-columns:minmax(0,1.7fr) minmax(218px,1fr)}
+.pd-board{display:grid;place-items:center;background:radial-gradient(var(--rule) 1px,transparent 1px) 0 0/12px 12px,var(--wash);padding:clamp(16px,3cqw,36px);border:1px solid var(--rule);border-radius:var(--radius)}
+.pd-board svg{width:min(100%,345px);height:auto;box-shadow:0 8px 28px #0a14252b;outline:1px solid var(--rule)}
+[data-look=editor] .pd-board svg{outline:2px solid var(--signal);outline-offset:2px}
+.pd-inspector{padding:5px 0;justify-content:center;gap:clamp(14px,2.2cqw,30px)}
+.pd-inspector label,.pd-inspector b{font-size:.93em;font-weight:630}
+.pd-inspector input{display:block;width:100%;margin-top:9px}
+.pd-inspector output{font-family:var(--code);font-size:13px}
+.pd-inspector .pd-tabs{margin-top:4px;display:grid;grid-template-columns:repeat(2,1fr)}
+.pd-inspector .pd-tabs button{border-color:var(--rule)}
+.pd-inspector .pd-tabs button[aria-pressed=true]{background:var(--signal);color:var(--on-signal)}
+.poster-colors{display:flex;gap:6px;align-items:center;margin-top:7px}
+.poster-colors button{padding:4px;border:2px solid transparent;width:24%;border-radius:10px}
+.poster-colors button[aria-pressed=true]{border-color:var(--pen)}
+.poster-colors i{border:1px solid var(--rule);border-radius:6px;display:block;width:100%;height:29px}
+@container product (max-width:625px){
+ .pd-docs{display:flex;flex-direction:column}
+ .doc-tree{padding:4px;flex-direction:row;gap:5px}
+ .doc-tree small{display:none}
+ .doc-pad{padding:0}
+ .pd-app .doc-tree button{font-size:13px;max-width:142px}
+ .pd-editor{grid-template-columns:minmax(0,1fr)}
+ .pd-board svg{width:min(95%,240px)}
+ .pd-inspector{display:grid;grid-template-columns:1fr 1fr}
+ .pd-inspector :is(label:first-child,div:nth-child(2),div:nth-child(3)){grid-column:1/-1}
+ .pd-inspector .pd-tabs{grid-template-columns:repeat(4,1fr)}
+ .pd-inspector .pd-tabs button{padding:5px}
+}

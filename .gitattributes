@@ -1,0 +1,5 @@
+# The split and inline builds are checked against the exact source bytes.
+* -text
+*.webp binary
+*.jpg binary
+*.zip binary

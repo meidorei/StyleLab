@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="StyleLab 界面设计图鉴。体验可操作的完整页面，组合视觉风格、演示场景和动效，收藏灵感并并排对比。">
+<title>StyleLab · 界面设计图鉴</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%236452f6' d='M3 9 18 1 33 9 18 17ZM3 18 8 15 18 20 28 15 33 18 18 26ZM3 27 8 24 18 29 28 24 33 27 18 35Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/media.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/dialogs.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/scenes.css">
+<link rel="stylesheet" href="css/visual.css">
+<link rel="stylesheet" href="css/motion.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/ux.css">
+<link rel="stylesheet" href="css/lab.css">
+<link rel="stylesheet" href="css/library-materials.css">
+<link rel="stylesheet" href="css/library-covers.css">
+<link rel="stylesheet" href="css/library-gallery.css">
+<link rel="stylesheet" href="css/studio-shell.css">
+<link rel="stylesheet" href="css/studio-shared.css">
+<link rel="stylesheet" href="css/studio-print.css">
+<link rel="stylesheet" href="css/studio-shop.css">
+<link rel="stylesheet" href="css/studio-sound.css">
+<link rel="stylesheet" href="css/studio-feed.css">
+<link rel="stylesheet" href="css/studio-workspace.css">
+<link rel="stylesheet" href="css/studio-metrics.css">
+<link rel="stylesheet" href="css/studio-play.css">
+<link rel="stylesheet" href="css/studio-equipment.css">
+<link rel="stylesheet" href="css/studio-variants.css">
+<link rel="stylesheet" href="css/interactions-controls.css">
+<link rel="stylesheet" href="css/interactions-gestures.css">
+<link rel="stylesheet" href="css/interactions-loaders.css">
+<link rel="stylesheet" href="css/library-selects.css">
+</head>
+<body>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("stylelab-theme")==="dark"?"dark":"light"}catch{}</script>
+<a class="skip" href="#catalog">跳至示例</a>
+<header class="main-header">
+  <div class="wrap topbar">
+    <a class="brand" data-route="explore" href="#explore" aria-label="StyleLab 首页">
+      <svg viewBox="0 0 36 36" width="35" height="35" fill="none" aria-hidden="true">
+        <path fill="#5746F5" d="M1.9 25.7 17 17.8a2.2 2.2 0 0 1 2 0l15.1 7.9a1.2 1.2 0 0 1 0 2.1L19 35.3a2.2 2.2 0 0 1-2 0L1.9 27.8a1.2 1.2 0 0 1 0-2.1"/>
+        <path fill="#7C65FF" stroke="var(--paper)" stroke-width="2" d="M1.9 16.9 17 9a2.2 2.2 0 0 1 2 0l15.1 7.9a1.2 1.2 0 0 1 0 2.1L19 26.5a2.2 2.2 0 0 1-2 0L1.9 19a1.2 1.2 0 0 1 0-2.1Z"/>
+        <path fill="#6851FE" stroke="var(--paper)" stroke-width="2" paint-order="stroke" d="M1.9 8.1 17 .6a2.2 2.2 0 0 1 2 0l15.1 7.5a1.2 1.2 0 0 1 0 2.1L19 17.7a2.2 2.2 0 0 1-2 0L1.9 10.2a1.2 1.2 0 0 1 0-2.1Z"/>
+      </svg>
+      <span>StyleLab</span>
+    </a>
+    <nav aria-label="主导航" id="nav">
+      <a href="#explore" data-route="explore">探索风格</a>
+      <a href="#lab" data-route="lab">组合实验室</a>
+      <a href="#saved" data-route="saved">我的收藏<span class="nav-count" id="saved-count" hidden></span></a>
+      <a href="#compare" data-route="compare">风格对比<span class="nav-count" id="compare-count" hidden></span></a>
+    </nav>
+    <div class="utilities">
+      <button type="button" class="icon-button small-screen" data-do="show-search" aria-label="搜索" aria-expanded="false" data-icon="Search"></button>
+      <div class="search-area" role="search">
+        <span data-icon="Search"></span>
+        <input id="query" type="search" placeholder="搜索风格、动效、布局…" aria-label="搜索示例" maxlength="80" autocomplete="off" spellcheck="false">
+        <kbd id="search-key">/</kbd>
+        <button class="search-clear" aria-label="清空搜索" data-do="clear-query" data-icon="X" hidden></button>
+        <button class="cancel-search small-screen" data-do="hide-search">取消</button>
+      </div>
+      <button type="button" class="icon-button" id="theme" data-do="theme" aria-label="切换深色模式" data-icon="Moon"></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="motion-preference" hidden></div>
+  <section class="intro" aria-labelledby="headline">
+    <div class="intro-copy">
+      <h1 id="headline"></h1>
+      <p id="summary"></p>
+      <div class="start-tools">
+        <button class="action solid" data-start="lab"><span data-icon="SlidersHorizontal"></span>进入组合实验室</button>
+        <button class="action" data-start="random"><span data-icon="Shuffle"></span>随机体验</button>
+      </div>
+    </div>
+    <div class="intro-art" aria-hidden="true"><div class="hero-object"></div></div>
+  </section>
+  <div id="explorer">
+    <section id="catalog" class="toolbar" aria-label="筛选与排列" tabindex="-1">
+      <div class="filter-scroll"><div class="filters" role="group" aria-label="示例类别"></div></div>
+      <div class="ordering">
+        <button class="refine-trigger" aria-controls="refine" aria-expanded="false" data-refine><span data-icon="ListFilter"></span>筛选<span class="refine-count" hidden></span></button>
+        <span class="sep"></span>
+        <div class="sort">
+          <button id="sort-trigger" type="button" aria-expanded="false" aria-controls="sort-menu"></button>
+          <div id="sort-menu" class="popup-menu" hidden></div>
+        </div>
+        <span class="sep"></span>
+        <div class="view-controls" role="group" aria-label="展示方式">
+          <button data-view="grid" title="网格视图" aria-label="网格视图" data-icon="LayoutGrid"></button>
+          <button data-view="list" title="列表视图" aria-label="列表视图" data-icon="List"></button>
+        </div>
+      </div>
+    </section>
+    <section id="refine" aria-label="高级筛选" hidden></section>
+    <div id="refine-summary" hidden></div>
+    <div id="search-feedback" hidden></div>
+    <div class="sr" id="status" role="status"></div>
+    <section id="gallery" aria-label="设计示例"></section>
+    <div id="no-result" hidden></div>
+  </div>
+  <section id="lab" aria-label="组合实验室" hidden></section>
+  <section id="comparison" aria-label="风格对比" hidden></section>
+  <footer><span>StyleLab <span>·</span> 界面设计图鉴</span><button data-do="top">回到顶部 <span data-icon="ArrowUp"></span></button></footer>
+</main>
+<button class="to-top icon-button" data-do="top" data-icon="ArrowUp" aria-label="回到顶部" title="回到顶部" hidden></button>
+<dialog id="detail" aria-labelledby="example-title"></dialog>
+<dialog id="picker" aria-labelledby="picker-title"></dialog>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<noscript>请允许浏览器运行 JavaScript 以体验全部设计示例。</noscript>
+<script src="js/icons.js"></script>
+<script src="js/foundations.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/visual.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/ux.js"></script>
+<script src="js/library/registry.js"></script>
+<script src="js/library/classics.js"></script>
+<script src="js/library/movements.js"></script>
+<script src="js/library/products.js"></script>
+<script src="js/library/finishes.js"></script>
+<script src="js/library/editions.js"></script>
+<script src="js/interactions/controls.js"></script>
+<script src="js/interactions/gestures.js"></script>
+<script src="js/interactions/loaders.js"></script>
+<script src="js/library/sources.js"></script>
+<script src="js/library/materials.js"></script>
+<script src="js/library/presets.js"></script>
+<script src="js/library/covers.js"></script>
+<script src="js/studio/shared.js"></script>
+<script src="js/studio/print.js"></script>
+<script src="js/studio/shop.js"></script>
+<script src="js/studio/sound.js"></script>
+<script src="js/studio/feed.js"></script>
+<script src="js/studio/workspace.js"></script>
+<script src="js/studio/metrics.js"></script>
+<script src="js/studio/play.js"></script>
+<script src="js/lab.js"></script>
+<script src="js/library/selects.js"></script>
+<script src="js/studio/shell.js"></script>
+<script src="js/library/gallery.js"></script>
+<script src="js/app.js"></script>
+<!--
+StyleLab · 本地可交互示例。页面内不需要任何网络服务。
+
+Icons · Lucide
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+—
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Original artwork was generated with the built-in image_gen tool. Local WebP assets and generation prompts
+
+hero.webp
+Use case: stylized-concept. Asset type: ultra-wide elegant sculptural hero illustration for an interface design gallery, transparent PNG, maximum 3:1 landscape. Render one art-directed, airy horizontal arrangement of separate floating 3D shapes, like a premium contemporary Swiss design festival identity photographed in a bright white studio. There is NO text and NO ground plane. From left to right: a little floating mirror-chrome ball, a medium-size tilted crystal clear sky-blue tinted thick glass rounded cube with polished prismatic bevels, the largest hero in the center a fat lavender-to-electric-violet donut torus made of glossy translucent fluted glass with dozens of sharp regular radial ribs and a big visible hole, rotated diagonally, and on the right a slightly smaller bold juicy orange extruded eight-spoked asterisk with smooth rounded edges tilted in perspective, and one small floating violet ball. Dynamic, asymmetrical, spaced almost touching, gently bobbing at different heights, very subtle overlap. The torus and the asterisk are the stars. Use the full width, large, keep the ENTIRE silhouettes with a thin clear margin inside frame at every edge. Rich clean saturated color, true photoreal polished acrylic surfaces with beautiful controlled white specular highlights, soft shadows on surfaces, realistic refraction, colored caustics, gentle light from upper left, crisp octane quality. All separate shapes are clean and iconic. Transparent background, isolated. No floor shadows, no gradients in background, no extra shards, no supports, no words, no symbols other than the asterisk, no logo.
+
+headphones.webp
+Use case: product-mockup. Asset: isolated object photo on true transparent background for a minimalist product store webpage. A single pair of modern premium over-ear studio headphones with very clean Nordic industrial design, unbranded. Beautiful three-quarter profile, floating in the air at a stylish 25-degree lean, as if gently tossed. Nearest earcup toward the lower right, headband arcs high to the left, cushion on the far side visible. Matte pale cool silver aluminum oval shells with no logos, off-white breathable knit fabric padded headband, detailed thick dove-grey fabric ear cushions, little mirror-polished chrome metal connectors. Expensive, serene and tactile. Soft high key studio lighting from upper left, deep natural ambient occlusion in cushions, nice subtle highlights and shading, photoreal premium commercial product shot, crisp 85mm lens. Full complete silhouette centered in a square image with a tiny transparent margin, no edge crop. Isolated transparent background. No floor or ground, no cast ground shadow, no type, no labels, no logo, no text, no cables, no stand, no people or props.
+
+aurora.webp
+Use case: stylized-concept. Generate a polished high-end abstract wallpaper for the background behind a glass UI. Wide horizontal 16:10, full bleed. Extreme macro view of broad undulating smooth flowing iridescent organic glass folds crossing diagonally from lower-left to upper-right at different depths. One sweeping luminous liquid opal pink and peach glowing crest along the left, a large dreamy ultramarine violet, cobalt and periwinkle flowing valley through the middle, and luminous blue cyan lavender silky loop curves on the right. A rich saturated but airy light and dark contrast. Soft beautiful refracted light, subtle pearl sheen on smooth areas, glowing pastel edges, blended gradients like a premium modern designer desktop wallpaper. Creamy smooth large-scale shapes, dreamy focus. No straight lines. No objects, text, numbers, watermarks, UI elements, frames, glass cards, logos, grain, flower, or background seams.
+
+travel.webp
+Use case: photorealistic-natural. One 3:2 wide landscape contact sheet of four distinct, beautiful, vivid analogue travel photographs arranged as a strict 2x2 borderless grid. This will be the image grid in a travel magazine app. All four photographs are equally sized landscape rectangles exactly edge-to-edge at 50% width and 50% height. No gaps, no strokes, NO WHITE SPACE OR FRAMES. Top left photo: pale cool gray morning sky over towering jagged snow-covered alpine peaks bathed in warm golden sunlight rising above layered shadowed navy ridgelines and pine woods, majestic with subtle mist in the valley at the bottom. Top right: dramatic editorial vivid ultramarine sea in bright sun with a tiny white sailboat, on the bottom right a sunlit Mediterranean headland with umbrella pines and a warm orange coastal villa. Bottom left: minimalist close-up architectural photograph of curving warm beige modernist desert concrete facade and an arch, golden hour and hard-edged graphic shadows against very pale azure sky. Bottom right: fresh, rolling vivid green tea hills with one tall tree and a tiny white path on a sunny spring day, low morning mist. Quiet refined art direction, film color, travel editorial photography, highly detailed. No people, signs, words, numbers, labels, captions, logos or watermarks anywhere.
+
+sunny.webp
+Use case: stylized-concept. Asset: a single gorgeous large floating 3D weather icon for a cheerful premium weather widget. An adorable plump little white puffy cloud with three overlapping soft round bumps and a big sunny tangerine yellow sun peeking from behind on upper right, with six short pill-shaped chunky sun rays. The cloud has two tiny shiny vertical black oval eyes, a very small upward curved smile, and little pastel pink circular cheeks. Two floating shiny blue raindrops with soft edges just below the cloud. Premium 3D illustration in soft clay style. Slight 3/4 angle with a gentle playful tilt, lit by diffuse warm studio lighting from upper left, delicate subsurface scattering, rounded forms shading to lavender-blue ambient occlusion underneath. Very minimal, centered, complete silhouette in square image, small amount of empty space around edges, true transparent background, no ground. No arms or legs, no extra elements, no text, no symbols or watermark.
+
+records.webp
+Use case: stylized-concept. Asset type: single high-resolution square album-art sprite sheet used in a music player and cultural gallery. A perfectly aligned 2 × 2 grid, four distinct SQUARE artworks, split at exactly 50% width and 50% height. No gaps, no rounded corners, no frames, no outlines. Each square fills to the edges, complete coverage. No typography or letters or logos anywhere. Top left: dramatically art-directed indie album photograph, motion-blurred side profile of a short black haired young adult woman in a high-necked black coat, silhouetted and rim lit against an intense clean persimmon red-orange colored cyc studio, horizontal long exposure streaks in her hair, black-red, poetic and iconic. Top right: macro Polaroid looking up into giant soft pink garden cosmos flowers on thin stalks below a pure cobalt sky in the sun, nostalgic subtle 35mm grain, serene. Bottom left: abstract surreal reflective chrome silver organically tied knot sculpture floating against a buttery chartreuse lime backdrop in a photography studio, clear flowing curves and beautiful reflections. Bottom right: cinematic midnight blue still, a tiny single warmly lit modernist cabin in the dark on a misty volcanic hillside with streaks of twilight above, immense feeling of quiet. Premium recording label art direction with strong graphic silhouettes. Avoid any text, design elements, UI, gaps or overlaps.
+
+goods.webp
+Use case: product-mockup. Asset type: one strictly square product catalog 2x2 sprite sheet of four square product images for a contemporary Japanese design shop. Grid split exactly in half vertically and horizontally with no gaps and no border, touching edge to edge. Photoreal high-end product art direction, individual everyday objects shot like icons with evocative sunlit color-block backdrops, generous breathing room around each item and crisp contact shadows. Top left quadrant: one poppy orange-red glossy lacquered mushroom table lamp with rounded dome and short flared base on warm matte pale peach seamless background, straight-on. Top right: one really beautiful cobalt-blue sculptural chunky loop-handled porcelain mug on pale lavender studio floor and backdrop, slight top-down view. Bottom left: one small bone white portable analog radio with circular tuning dial, woven linen grille and carry handle, minimal Scandinavian industrial design, on sage green seamless backdrop. Bottom right: a sculptural translucent amber double bulb borosilicate glass flower vase holding a single green stem with a white daisy, light buttery yellow background. Keep each object complete and centered within its quadrant, fitting inside central 72%, no truncation or overlapping neighboring cells. No typography, no logo, no watermark, no people, no collage edges.
+
+habitat.webp
+Use case: photorealistic-natural. Asset: one borderless full bleed photographic contact sheet in 3:2 landscape orientation for lifestyle journal and community demonstrations. Exactly FOUR independent wide rectangular images in a perfect grid 2×2. Each quadrant fills exactly a quarter of the canvas, 50% horizontal and vertical, no lines, no page margins, no dividers, no words or letters. Distinct yet harmonious art-directed analog film photographs with tactile color, soft contrast, elegant cropping. TOP LEFT: a peaceful sunlit brutalist Kyoto loft looking over a Japanese moss garden through an enormous picture window, natural wood low table, linen sofa, deep olive greens, soft pools of sun. TOP RIGHT: close editorial overhead of a single turquoise espresso cup with rich hot coffee and a crisp golden croissant on a small plate on striped white and blue bistro cloth, sunlit golden hour. BOTTOM LEFT: glowing Shanghai street in the evening after rain from a low angle, a bicyclist in yellow jacket crossing under teal and vermilion shop lights, cinematic, slightly blurred, signage is abstract bokeh only. BOTTOM RIGHT: beautiful translucent golden orange California poppies and green stems blowing against a warm white sky, photographed up close against the sun on 35mm film, poetic and sunny. No captions, no letters, no watermarks, photographic images only.
+-->
+</body>
+</html>

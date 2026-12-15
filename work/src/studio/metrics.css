@@ -1,0 +1,55 @@
+.pd-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,1.7cqw,20px)}
+.pd-totals button{flex-direction:column;align-items:flex-start;text-align:left;gap:6px;border:var(--stroke) solid var(--rule);padding:clamp(10px,1.8cqw,24px);background:var(--sheet);box-shadow:var(--press)}
+.pd-totals button[aria-pressed=true]{border-color:var(--signal);background:var(--veil);box-shadow:inset 0 -3px var(--signal)}
+.pd-totals strong{font-size:clamp(21px,3.3cqw,46px);letter-spacing:-.045em;line-height:1.13;font-variant-numeric:tabular-nums}
+.pd-day{margin-left:15px;display:inline-block;font-variant-numeric:tabular-nums}
+.pd-chart{position:relative;cursor:ew-resize}
+.pd-graph{display:block;width:100%;height:auto;pointer-events:none;overflow:visible}
+.pd-app .pd-chart input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.pd-chart:focus-within{outline:2px solid var(--signal)}
+.pd-rows{font-size:max(13px,.91em);font-variant-numeric:tabular-nums}
+.pd-rows>div,.pd-rows>button{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;align-items:center;gap:6px;justify-items:end;text-align:right;width:100%;padding:8px 10px;border-bottom:1px solid var(--rule);border-radius:0}
+.pd-rows>div{background:var(--wash);padding-block:1px}
+.pd-rows>div>:first-child,.pd-rows>button>:first-child{justify-self:start}
+.pd-rows>button[aria-pressed=true]{color:var(--accent-ink);background:var(--veil)}
+.pd-rows>button:hover{background:var(--wash)}
+[data-design=dense] .pd-rows>button,[data-look=terminal] .pd-rows>button{min-height:30px;padding-block:5px}
+[data-look=hud] .pd-trend{position:relative;background:linear-gradient(to right,var(--signal) 10px,transparent 11px) left top/100% 3px no-repeat,linear-gradient(to left,var(--signal) 10px,transparent 11px) right bottom/100% 3px no-repeat,var(--sheet)}
+[data-design=linear-eng] .pd-graph{filter:drop-shadow(0 0 5px #6767e077)}
+.pd-ledger{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:5cqw;flex:1;padding:1.8cqw .5cqw}
+.pd-app .pd-wallet{aspect-ratio:1.74;min-height:170px;width:100%;display:flex;align-items:stretch;justify-content:space-between;flex-direction:column;gap:14px;padding:clamp(18px,3cqw,36px);text-align:left;background:radial-gradient(ellipse at 105% 125%,var(--second),transparent 58%),linear-gradient(153deg,transparent 53%,#fff1 53.1%),var(--signal);color:var(--on-signal);border-radius:var(--panel-radius);box-shadow:var(--relief);letter-spacing:.015em}
+.pd-wallet strong{font-size:clamp(26px,4cqw,62px);letter-spacing:-.06em;line-height:1.1}
+.pd-wallet[aria-pressed=true]{background:var(--pen);color:var(--sheet)}
+.pd-wallet .pd-between:last-child{font:600 15px var(--code)}
+.pd-flow{padding:1.3cqw 0;flex-wrap:wrap}
+.pd-flow b,.pd-ledger-list small{display:block}
+.pd-flow b{font-size:clamp(17px,2.3cqw,28px);letter-spacing:-.025em}
+.pd-ledger-list button{width:100%;padding:11px 4px;display:grid;grid-template-columns:auto 1fr auto auto;text-align:left;gap:12px;border-radius:0;border-bottom:1px solid var(--rule)}
+.pd-ledger-icon{border-radius:40%;display:grid;place-items:center;background:var(--veil);width:36px;height:36px}
+.pd-ledger-list button[aria-pressed=true]{background:var(--veil)}
+.pd-ledger-list button:hover{background:var(--wash)}
+[data-design=glass] .pd-wallet:not([aria-pressed=true]),[data-design=bloom-glass] .pd-wallet:not([aria-pressed=true]){background:linear-gradient(145deg,#202a7b59,#10044c6e),var(--media-aurora) center/cover;border:2px solid #fffd;text-shadow:0 2px 10px #1b163d75;box-shadow:0 16px 26px #31256733,inset 0 0 22px #fff5}
+[data-design=revolut] .pd-wallet{border-radius:28px}
+[data-design=alipay] .pd-flow{background:var(--veil);padding:14px;border-radius:var(--radius)}
+@container product (max-width:690px){
+ .pd-ledger{grid-template-columns:1fr;gap:24px}
+ .pd-app .pd-wallet{max-width:430px;aspect-ratio:1.9}
+ .pd-wallet strong{font-size:34px}
+ .pd-totals button{padding:11px}
+ .pd-graph{height:118px}
+ .pd-day{margin:0;display:block;font-size:13px}
+ .pd-trend{padding:8px}
+ .pd-trend small{font-size:11px}
+ .pd-ledger-list button{gap:8px}
+}
+@container product (max-width:425px){
+ .pd-totals strong{font-size:4.35cqw}
+ .pd-totals small{font-size:11px}
+ .pd-totals button{padding:10px 5px;gap:4px}
+ .pd-rows{font-size:12px}
+ .pd-rows>button,.pd-rows>div{padding-inline:3px;gap:2px}
+ .pd-rows>div button{gap:1px}
+ .pd-graph{height:auto;aspect-ratio:2.2}
+ .pd-chart{padding:7px 0}
+ .pd-ledger-list button{font-size:13px}
+}

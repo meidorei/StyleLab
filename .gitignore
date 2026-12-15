@@ -1,0 +1,19 @@
+# Original artwork paths and optional local source images
+/work/media.local.json
+/work/originals/
+
+# Local previews, test runs and extracted copies of the published files
+/work/qa/
+/work/source-bundle/
+/work/package-ship/
+/work/package-test/
+/work/package-ship.zip
+
+# Machine-specific files
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
