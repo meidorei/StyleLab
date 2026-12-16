@@ -2,6 +2,7 @@
 const {path,launch,url}=require('./common.cjs');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
+const expected=require('./expected.cjs');
 const preview=pathToFileURL(path.join(__dirname,'..','index.html')).href;
 (async()=>{const browser=await launch();try{
  for(const [width,height,compat] of [[1280,850,false],[390,844,false],[320,680,true],[1366,768,true]]){
@@ -87,8 +88,8 @@ const preview=pathToFileURL(path.join(__dirname,'..','index.html')).href;
   await use('.lab-choice>button');
   await open('#picker [data-filter=scene]',17);await press('Escape');await closed();
   assert.equal(await p.locator('#picker[open]').count(),1);
-  await open('#picker [data-filter=source]',9);await choose(2);
-  assert.equal(await p.locator('#picker [data-use-theme]').count(),100);
+  await open('#picker [data-filter=scope]',3);await choose(1);
+  assert.equal(await p.locator('#picker [data-use-theme]').count(),expected.classic);
   await press('Escape');
   await use('nav [data-route=explore]');await use('[data-refine]');
   await open('#refine [data-filter=family]',9);await choose(1);

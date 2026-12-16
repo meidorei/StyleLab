@@ -240,7 +240,7 @@ function gotoPage(name,historyChange=true,from=null){
  if(detail.open)closeDetail(false);
  page=name;resetFilters();hideSearch();
  if(from&&page!=='compare'){
-   Object.assign(libraryFilter,{source:from.source,family:from.family,scene:from.scene});
+   Object.assign(libraryFilter,from.filters);
    cat=from.cat;q=query.value=from.q;sort=from.sort;
    $('#refine').hidden=!from.refined;
    $('[data-refine]').setAttribute('aria-expanded',from.refined);
@@ -282,7 +282,7 @@ document.addEventListener('click',e=>{
   }
   return;
  }
- if(a.cat){cat=a.cat;if(!['visual','all'].includes(cat)){libraryFilter.family='';libraryFilter.scene='';if(libraryFilter.source==='local')libraryFilter.source=''}renderGrid();target.scrollIntoView({block:'nearest',inline:'nearest'});return}
+ if(a.cat){cat=a.cat;if(!['visual','all'].includes(cat))resetLibraryFilters();renderGrid();target.scrollIntoView({block:'nearest',inline:'nearest'});return}
  if(a.view){display=a.view;storage.set('view',display);$gallery.classList.toggle('as-list',display==='list');measureCards();renderFilters();return}
  if(a.sort){setSort(a.sort);menu(false);$('#sort-trigger').focus({preventScroll:true});return}
  if(target.id==='sort-trigger'){menu($('#sort-menu').hidden);return}
@@ -385,7 +385,6 @@ function openDetail(id,origin,push=true,resume=null){
   `+(item.design?studyPage(item):`<div class="detail-content"><section class="demo-area" aria-label="互动区域"><div class="motion-preference" hidden></div><div class="detail-box">${sample(item,true)}</div>${demoTools(item)}</section>
   <section class="detail-panel"><div><h2 id="example-title">${item.zh}</h2><span class="english" lang="en">${item.en}</span></div>
   <p class="explanation">${item.desc}</p>${tipBlock(item)}${showTags(item)}${showPalette(item)}
-  ${sourceLinks(item)}
   <div class="panel-actions"><div class="action-group">${fav(id,true)}${pin(id,true)}</div><button class="action solid" data-brief="${id}">${ic('Copy')}复制设计提示词</button></div></section></div>`);
   updateMotionPreference();
   if(!detail.open)detail.showModal();

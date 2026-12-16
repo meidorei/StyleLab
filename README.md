@@ -10,7 +10,7 @@ StyleLab 是一本可以离线操作的界面设计图鉴。打开 **171 份风�
 
 首页默认按类别分组，卡片标题旁会标明「风格」「动效」「布局」或「交互」。试着点「玻璃拟态」封面翻转银行卡，再点分组标题右侧的「动效 ↓」跳到动态效果。点「风格 ↑」返回，银行卡仍会显示背面。
 
-在顶部选择类别就能单独浏览这一类。用「筛选」限定风格类别、场景与参考来源，或按 `/` 搜索名称、设计要点或「余额卡面」这样的标注。手机上点右上角的放大镜。
+在顶部选择类别就能单独浏览这一类。用「筛选」限定浏览范围、风格类别和默认场景，或按 `/` 搜索名称、设计要点或「余额卡面」这样的标注。手机上点右上角的放大镜。
 
 点「按类别」可换成精选、名称或随机排序。「我的收藏」默认按收藏时间从新到旧排列，也能切换到「按类别」。
 
@@ -116,9 +116,7 @@ StyleLab 是一本可以离线操作的界面设计图鉴。打开 **171 份风�
 
 </details>
 
-## 设计参考与素材
-
-在「筛选」中选定参考来源，或直接搜索仓库名，就能找到对应的示例。[来源索引](work/src/library/sources.js)收录了 [UI Style Gallery](https://github.com/blueicx/ui-style-gallery)、[Style Atlas](https://github.com/weepwood/style-atlas)、[wd-ui](https://github.com/itxd/wd-ui)、[Design Matrix](https://github.com/Carlsir/design-matrix)、[UI Explorer](https://github.com/Chinto-lgtm/ui-explorer) 和 [UI Moments](https://github.com/guanmo-ai/ui-moments) 中的参考名称。
+## 素材与开发
 
 图标使用 Lucide，许可文本保留在 `index.html` 末尾。图片素材由 `image_gen` 生成，提示词见[素材清单](work/media.json)。展览、练习和作者头像等矢量插图见[插图源码](work/src/studio/illustrations.js)。
 

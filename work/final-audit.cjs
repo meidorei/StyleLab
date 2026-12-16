@@ -17,6 +17,7 @@ const assert=require('node:assert/strict');
      item.querySelector('[data-open]').click();
      const d=document.querySelector('#detail');
      const sel=q=>d.querySelector(q);
+     if(sel('.study-context a[href^="http"],.detail-panel a[href^="http"]'))report.bad.push([id,'external link in details']);
      if(!d.open||!sel('.sample.live')||sel('.sample.live').dataset.scene!==id||!sel('.try-tip')||sel('.try-tip').textContent.length<9||sel('#example-title').textContent!==item.querySelector('h2').textContent||sel('.sc').clientWidth<100||sel('.sc').clientHeight<80||!sel('.color-set button')||!sel('[data-reset-scene]'))report.bad.push(id);
      const missing=Array.from(d.querySelectorAll('button')).filter(b=>!(b.innerText.trim()||b.title||b.getAttribute('aria-label')||b.getAttribute('aria-labelledby')));
      if(missing.length)report.emptyButtons.push([id,missing.map(el=>el.outerHTML.slice(0,95))]);

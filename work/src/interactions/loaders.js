@@ -60,7 +60,7 @@ function runStudy(a,start){
 for(const row of loaderStudies.trim().split('\n')){
  const [id,zh,en,desc,palette,count]=row.split('|'),[ground,ink,accent]=palette.split(' ');
  const [use,icon,title,description,busy,done,receipt,art,kind,tip]=loaderUsage[id];
- add('motion',[id,zh,en,desc,tip,'加载反馈 '+use,palette,'UI Moments loader loading 加载器 过渡动画'].join('|'));
+ add('motion',[id,zh,en,desc,tip,'加载反馈 '+use,palette,'loader loading 加载器 过渡动画'].join('|'));
  const colors=`background:#${ground};color:#${ink};--highlight:#${accent};--ml-bg:#${ground};--ml-ink:#${ink}`;
  const shape=`<span class="ml-object" aria-hidden="true">${fills(+count,i=>`<i style="--i:${i};--wave:${Math.floor(i/5)+i%5}">${id==='floating-type'?'LOADING'[i]:''}</i>`)}</span>`;
  demo(id,s=>{

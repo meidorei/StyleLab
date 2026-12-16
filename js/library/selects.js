@@ -14,7 +14,7 @@ function motionSymbol(key){
 function filterIcon(field,key){
   if(!key)return ic('LayoutGrid');
   if(field==='scene')return ic(scenes[key][1]);
-  if(field==='source')return ic(key==='local'?'Layers':key==='saved'?'Heart':'CodeXml');
+  if(field==='scope')return ic(key==='saved'?'Heart':'Layers');
   const families={simple:'Square',type:'Type',object:'Box',colour:'Palette',retro:'Radio',tech:'Terminal',art:'Paintbrush',brand:'Shapes'};
   return ic(families[key]);
 }
@@ -79,7 +79,7 @@ if(!nativeMenus){
     [...list.children].forEach((row,i)=>row.setAttribute('aria-selected',i===active.index));
     const anchor=field.closest('.lab-fx')||field;
     const rect=anchor.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=innerHeight;
-    const min=select.hasAttribute('data-speed')?112:select.dataset.filter==='source'?222:178;
+    const min=select.hasAttribute('data-speed')?112:178;
     list.style.minWidth=Math.min(vw-20,Math.max(rect.width,min))+'px';
     list.style.maxHeight='';
     (field.closest('dialog')||document.body).append(list);

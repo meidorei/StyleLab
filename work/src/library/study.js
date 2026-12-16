@@ -125,7 +125,6 @@ function studyPage(item){
       <button class="action try-lab" data-use-theme="${id}">${ic('ListChecks')}应用到任务工作台</button>
       ${iconAction('Link','复制风格链接','data-study-link')}
      </div>
-     ${sourceLinks(item,true)}
     </div>
    </section>
   </div>`;

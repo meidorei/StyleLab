@@ -95,7 +95,10 @@ function miniProduct(item,offset){
 function miniWave(size,n){
   return fills(size,i=>'<i style="height:'+(16+noteAt(songs[n][4],i*2)*3.7)+'%"></i>');
 }
-for(const item of samples.filter(x=>x.design&&!x.design.original)){
+for(const item of samples){
+  if(item.category!=='visual')continue;
+  if(!item.design)throw Error('No full preview for '+item.id);
+  if(item.design.original)continue;
   demo(item.id,s=>`<div class="skin mc" ${paintStyle(item)} data-mini="${item.design.scene}"><div class="mc-window">${miniProduct(item,s.n)}</div></div>`,{
     count:sceneSamples[item.design.scene].count,
     action(api,act,el){

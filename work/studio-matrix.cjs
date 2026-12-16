@@ -17,13 +17,13 @@ const bundle=path.join(__dirname,'source-bundle','StyleLab','index.html');
   assert.equal((await readArtwork(p)).length,expected.media);
   const counts=await p.evaluate(()=>({
    designs:designs.size,scenes:Object.keys(scenes).length,demos:demos.size,entries:samples.length,
-   sources:Object.fromEntries([...origins].map(([k,v])=>[k,[v.entries.length,new Set(v.entries).size]])),
+   families:Object.fromEntries(Object.keys(styleFamilies).map(key=>[key,[...designs.values()].filter(d=>d.family===key).length])),
    unused:[...demos.keys()].filter(k=>!byId.has(k)),
    missing:samples.filter(x=>!demos.has(x.id)).map(x=>x.id),
    actionable:[...designs.values()].filter(d=>!Object.hasOwn(scenes,d.scene)).length
   }));
   console.log(counts);
-  assert.deepEqual(counts.sources,{gallery:[100,100],atlas:[56,50],wd:[29,29],matrix:[30,30],explorer:[33,33],moments:[58,58]});
+  assert.deepEqual(counts.families,expected.families);
   assert.equal(counts.designs,expected.categories.visual);assert.equal(counts.entries,expected.total);
   assert.equal(counts.demos,expected.total);assert.equal(counts.scenes,expected.scenes);
   assert.equal(counts.actionable,0);assert.deepEqual(counts.unused,[]);assert.deepEqual(counts.missing,[]);
@@ -34,14 +34,15 @@ const bundle=path.join(__dirname,'source-bundle','StyleLab','index.html');
     return Math.max(x/y,y/x);
    };
    for(const [id,style] of designs){
-    if(!style.original&&!byId.get(id).sources.length)result.push([id,'no reference']);
+    const item=byId.get(id);
+    if(!matches(item,item.zh)||!matches(item,item.en))result.push([id,'unsearchable title']);
     const [ground,panel,ink,primary,secondary]=style.colors;
     const pairs=[[panel,ink],...[ground,primary,secondary].map(c=>[c,overColor(c)])];
     for(const [surface,text] of pairs)if(contrast(surface,text)<4.5)result.push([id,surface,text]);
    }
    return result;
   });
-  assert.deepEqual(issues,[],'Style sources and base palette contrast');
+  assert.deepEqual(issues,[],'Searchable style names and base palette contrast');
   const failures=[];
   for(const width of [1440,390,320,940]){
    await p.setViewportSize({width,height:930});
@@ -68,6 +69,7 @@ const bundle=path.join(__dirname,'source-bundle','StyleLab','index.html');
     for(const [id,design] of designs){
      Object.assign(labState,{theme:id,scene:design.scene,locked:false,compact:false});
      sessions.clear();renderLab();
+     if(!$('.lab-notes .study-summary')||$('.lab-notes a[href]'))errors.push([id,'unexpected design notes']);
      const host=$('.lab-window .product-shell,.lab-window .task-product');
      check('default/'+id,host,id,design.scene);
      const shell=$('.lab-shell'),side=$('.lab-side'),choice=$('.lab-choice');

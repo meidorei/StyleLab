@@ -28,7 +28,7 @@ function openExperience(id,button,scene=''){
   if(page!=='lab'){
     labPool=(page==='compare'?pins.map(i=>byId.get(i)):visible).filter(x=>x.design);
     if(labPool.length<2||!labPool.some(x=>x.id===id))labPool=labStyles;
-    labOrigin={page,cat,q,sort,source:libraryFilter.source,family:libraryFilter.family,scene:libraryFilter.scene,scroll:window.scrollY,refined:!$('#refine').hidden,id};
+    labOrigin={page,cat,q,sort,filters:{...libraryFilter},scroll:window.scrollY,refined:!$('#refine').hidden,id};
   }
   const state=labState;
   const fromStudy=studyItem?.id===id&&!button?.closest('.sample');
@@ -180,7 +180,7 @@ function renderLab(animate=false){
     <p class="lab-caption">${ic('MousePointerClick')}${s.scene==='tasks'?'切换组合时保留任务，刷新页面后恢复示例数据。':scenes[s.scene][2]}</p>
    </div>
    <section class="lab-notes"><div><h2>${item.zh}</h2><span>${styleFamilies[item.design.family]}</span></div>
-    <p>${studyApplication(item,s.scene)}</p>${studySummary(item)}${sourceLinks(item,true)}</section>
+    <p>${studyApplication(item,s.scene)}</p>${studySummary(item)}</section>
   </div>`;
   mountProduct();
   if(animate){if(s.scene==='tasks')labAnim();else productMotion()}

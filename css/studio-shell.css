@@ -1,4 +1,4 @@
-.lab-heading,.lab-cycle,.lab-cycle button,.ref-links,.ref-links a,.lab-notes>div,.studio-palette>div{display:flex;align-items:center}
+.lab-heading,.lab-cycle,.lab-cycle button,.lab-notes>div,.studio-palette>div{display:flex;align-items:center}
 .lab-headline{padding:28px 0 23px;flex-direction:row;align-items:center}
 .lab-heading{gap:13px}
 .lab-heading .icon-button{border:1px solid var(--line);border-radius:50%}
@@ -47,10 +47,6 @@
 .lab-notes h2{font-size:18px;letter-spacing:-.02em;color:var(--ink)}
 .lab-notes p{font-size:14px}
 .lab-notes>div:first-child>span{padding:3px 8px;border-radius:6px;background:var(--light);font-size:12px}
-.ref-links{gap:7px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
-.ref-links .ico{width:13px;height:13px}
-.ref-links a{gap:2px;color:var(--body)}
-.ref-links a:hover{color:var(--primary);text-decoration:underline}
 .lab-window.device>.product-shell{max-width:min(390px,96%);margin-inline:auto;border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
 .extended-task{
  --bg:var(--finish);--pane:var(--layer);--text:var(--pen);--sub:var(--dim);--accent:var(--signal);--txt:var(--on-signal);
@@ -137,13 +133,6 @@ body.lab-focus .lab-topline{position:sticky;top:0;z-index:5}
 body.lab-focus .pd-frame,body.lab-focus .task-product{min-height:calc(100dvh - 57px)}
 body.lab-focus .pd-frame{align-items:center;justify-content:center}
 body.lab-focus .pd-app{align-self:center}
-.ref-names{color:var(--body);font-size:13px}
-.ref-names summary{cursor:pointer;width:fit-content;padding:4px 0}
-.ref-names summary:hover{color:var(--primary)}
-.ref-names dl{margin:9px 0 2px}
-.ref-names dl div{display:grid;grid-template-columns:minmax(108px,24%) 1fr;gap:15px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
-.ref-names dt{font-weight:650}
-.ref-names dd{margin:0;overflow-wrap:anywhere}
 
 .lab-topline .lab-message-return{display:inline-flex;width:auto;height:auto;gap:6px;align-items:center;justify-self:start;padding:7px 10px;border-radius:9px;min-height:36px;font-size:14px;font-weight:650;background:var(--pale);color:var(--primary);white-space:nowrap}
 .lab-message-return:hover{box-shadow:inset 0 0 0 1px currentColor}

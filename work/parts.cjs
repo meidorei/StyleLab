@@ -12,7 +12,7 @@ const js=[
   'library/registry','library/classics','library/movements','library/products',
   'library/finishes','library/editions',
   'interactions/controls','interactions/gestures','interactions/loaders',
-  'library/sources','library/materials','library/presets','library/covers',
+  'library/aliases','library/materials','library/presets','library/covers',
   'studio/shared','studio/illustrations','studio/print','studio/shop','studio/sound',
   'studio/feed','studio/posters','studio/workspace','studio/metrics','studio/wallet','studio/play',
   'lab','library/selects','studio/shell','library/gallery',

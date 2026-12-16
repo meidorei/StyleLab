@@ -51,7 +51,6 @@
       linear-gradient(transparent,var(--shade)) bottom/100% 7px no-repeat scroll,var(--paper)
   }
   .menu-field #lab-effect::picker(select){min-width:max(178px,calc(anchor-size(width) + var(--play-gap) + var(--play-width)))}
-  .menu-field select[data-filter=source]::picker(select){min-width:max(222px,anchor-size(width))}
   .menu-field select[data-speed]::picker(select){min-width:112px}
   @media(forced-colors:active){
     .menu-field option:focus-visible,.menu-field select:open{outline:2px solid Highlight;outline-offset:-2px}

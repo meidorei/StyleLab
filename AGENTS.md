@@ -12,7 +12,7 @@
 | [work/parts.cjs](work/parts.cjs) | CSS、JS 的加载顺序。新增文件时写入相对 `work/src/` 的路径，省略扩展名 |
 | [work/src/foundations.js](work/src/foundations.js)、[catalog.js](work/src/catalog.js)、[scenes.js](work/src/scenes.js) | 公共工具、基础条目、图鉴及详情中各示例的渲染和事件 |
 | [work/src/app.js](work/src/app.js) | 搜索、导航、收藏、对比、详情与浏览器存储 |
-| [work/src/library/](work/src/library/) | 风格和场景注册、来源映射、材质、封面、筛选与下拉菜单 |
+| [work/src/library/](work/src/library/) | 风格和场景注册、搜索别名、材质、封面、筛选与下拉菜单 |
 | [work/src/studio/](work/src/studio/)、[work/src/lab.js](work/src/lab.js) | 组合实验室外壳、共享场景及状态。项目任务由 `lab.js` 和 `lab.css` 单独实现 |
 | [work/src/interactions/](work/src/interactions/) | 控件、手势与加载动效示例 |
 | [work/icons.txt](work/icons.txt)、[work/media.json](work/media.json)、[work/src/media/](work/src/media/) | 图标清单、素材元数据和构建时使用的 WebP 文件 |
@@ -43,7 +43,7 @@ node work/build.cjs
 - 保持中文界面、图标按钮的可访问名称、可见焦点和减少动态效果支持。条目 ID 要稳定、唯一，收藏、对比和 `#demo/<id>` 链接都依赖它。
 - **新增视觉风格**时，参考 [products.js](work/src/library/products.js) 等风格表，按 `stylesFor` 的格式填写 `id|中文名|英文名|默认场景|材质|五个色值|设计说明`。五色依次为背景、表面、文字、主色、辅助色，以空格分隔，使用不带 `#` 的六位十六进制值。场景与类别见 [registry.js](work/src/library/registry.js)。
 - 以 `spotify` 为例，它属于 `brand` 类别，默认场景为 `sound`，材质为 `stage`。[materials.js](work/src/library/materials.js) 把材质写入 `data-look`，并把五色转换成 `--ground`、`--sheet`、`--pen`、`--signal`、`--second`。调整造型时查看 [materials.css](work/src/library/materials.css) 和 [studio/variants.css](work/src/studio/variants.css)。
-- [classics.js](work/src/library/classics.js) 将原有 36 个视觉条目接入实验室，保留原来的小型演示。其余 135 个风格由 `stylesFor` 创建条目，[covers.js](work/src/library/covers.js) 按场景注册封面，无需在 `catalog.js` 重复添加。参考仓库和原名在 [sources.js](work/src/library/sources.js) 维护。当前矩阵测试检查非原有风格的来源映射及基础色板对比度。
+- [classics.js](work/src/library/classics.js) 将原有 36 个视觉条目接入实验室，保留原来的小型演示。其余 135 个风格由 `stylesFor` 创建条目，[covers.js](work/src/library/covers.js) 按场景注册封面，无需在 `catalog.js` 重复添加。可在 [aliases.js](work/src/library/aliases.js) 中补充搜索别名。当前矩阵测试检查风格分类及基础色板对比度。
 - **新增场景**时，在 `registry.js` 登记名称、图标、提示和标签，参考 [studio/shared.js](work/src/studio/shared.js) 用 `product(key, definition)` 注册实现。在 [presets.js](work/src/library/presets.js) 和 `covers.js` 补齐预览状态及进入整页时的选择。`mount` 创建的定时器、动画或监听器由它返回的清理函数释放。
 - **新增动效、布局或交互**时，将条目与实现、样式关联。例如 `catalog.js` 中的 `spring` 对应 `motion.js` 的 `motion('spring', …)` 和 `motion.css` 的 `.d-spring`。`interactions/` 的扩展示例随模块注册。动态引用的 Lucide 图标要列入 `work/icons.txt`。
 - **修改下拉菜单**时，检查 [selects.js](work/src/library/selects.js) 和 [selects.css](work/src/library/selects.css)。`selectField` 在支持 `base-select` 的浏览器使用可定制的原生菜单，其他浏览器使用兼容列表。两条路径都通过 `select` 传递值与事件。验证菜单展开、键盘取消、触屏滚动、深浅主题及弹窗内焦点。
@@ -63,7 +63,7 @@ node work/build.cjs
 | 封面状态与整页联动、风格与场景组合的渲染 | `node work/covers-test.cjs`、`node work/studio-matrix.cjs` | 暂存目录 |
 | 资源加载、基本交互和像素一致性 | `node work/package-test.cjs`、`node work/equivalence.cjs` | 根目录预览与暂存目录 |
 
-[expected.cjs](work/expected.cjs) 独立记录分类数量、总数、场景数和图片数。增删内容后按实际变化同步断言与 README。另查 `covers-test.cjs` 的封面数量和状态数、`studio-matrix.cjs` 的来源映射、`studio-test.cjs` 与 `selects-test.cjs` 的筛选项断言。矩阵检查在 1440 和 390 像素下渲染全部 2,736 种组合，在 320 和 940 像素下补查默认场景。具体操作流程由场景专项测试覆盖。
+[expected.cjs](work/expected.cjs) 独立记录分类数量、总数、场景数和图片数。增删内容后按实际变化同步断言与 README。另查 `covers-test.cjs` 的封面数量和状态数、`studio-matrix.cjs` 的风格分类数量、`studio-test.cjs` 与 `selects-test.cjs` 的筛选项断言。矩阵检查在 1440 和 390 像素下渲染全部 2,736 种组合，在 320 和 940 像素下补查默认场景。具体操作流程由场景专项测试覆盖。
 
 ## 压缩包验收
 

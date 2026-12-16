@@ -23,6 +23,6 @@ vscode|代码工作台|VS Code|notes|editor|17191d 23252b edeff2 6abaff eab57a|�
 primer|GitHub 代码协作|Primer|tasks|engine|0d1117 161b22 e6edf3 58a6ff 3fb950|用冷灰细框组织列表，蓝色链接、绿色状态和等宽编号标记协作进度。
 fluent2|流畅设计 2|Fluent 2|tasks|mica|e5ebfa ffffff 1c2636 125bad 779fe9|淡色背景与轻阴影表达分组，蓝色勾选态和圆角操作形成现代办公界面。
 astryx|轻量社交组件|Astryx|feed|stories|f0f3f6 ffffff 192230 125cde 92dafa|大圆角操作区和紧凑的作者行围绕动态内容排列，常用动作保持同等触达。
-moments|墨色交互展台|UI Moments Dark|home|dark|0b0b0c 1b1b1e fafafb e4e5e9 9394fa|在炭黑舞台上只为当前操作留出亮色，刻度和灯光提供即时反馈。
-moments-light|浅色交互展台|UI Moments Light|home|clean|f9f9fa ffffff 19191c 30303b 8898ef|柔灰线框、黑白开关和少量蓝紫光让操作本身成为视觉中心。
+moments|墨色交互展台|Dark Control Showcase|home|dark|0b0b0c 1b1b1e fafafb e4e5e9 9394fa|在炭黑舞台上只为当前操作留出亮色，刻度和灯光提供即时反馈。
+moments-light|浅色交互展台|Light Control Showcase|home|clean|f9f9fa ffffff 19191c 30303b 8898ef|柔灰线框、黑白开关和少量蓝紫光让操作本身成为视觉中心。
 `);

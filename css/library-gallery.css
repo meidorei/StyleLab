@@ -16,7 +16,7 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 .filter-scroll,.ordering,.toolbar{min-width:0}
 .filters button,.visit-button,.refine-trigger{touch-action:manipulation}
 .toolbar{margin-bottom:23px}
-.refine-trigger,.visit-button,#refine-summary,#refine-summary button,#refine-summary a,#refine button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.refine-trigger,.visit-button,#refine-summary,#refine-summary button,#refine button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .refine-trigger{font-size:14px;min-height:40px;font-weight:550;color:var(--body);white-space:nowrap}
 .refine-trigger[aria-expanded=true],.refine-trigger:hover{color:var(--primary)}
 .refine-trigger .ico{width:18px;height:18px}
@@ -28,7 +28,6 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 #refine button .ico{width:16px}
 #refine-summary{justify-content:start;gap:10px 12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:-4px 0 21px}
 #refine-summary button{color:var(--primary);background:var(--pale);padding:6px 10px;border-radius:8px}
-#refine-summary a:hover{text-decoration:underline}
 #refine-summary .ico{width:14px;height:14px}
 .card-text{min-width:0}
 #gallery .card-info{gap:7px;margin-top:13px}
@@ -59,7 +58,6 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 #detail .detail-panel{gap:16px}
 #detail .panel-actions{display:grid;grid-template-columns:1fr}
 #detail .detail-experience button{padding:8px 6px}
-#detail .ref-links{gap:6px 10px}
 #detail .english{overflow-wrap:anywhere}
 #detail .detail-panel h2{overflow-wrap:anywhere}
 #detail .try-lab{color:var(--body);background:var(--paper);border-color:var(--line)}
