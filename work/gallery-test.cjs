@@ -1,0 +1,151 @@
+const {launch,prep,readArtwork}=require('./common.cjs');
+const assert=require('node:assert/strict');
+const {categories,total}=require('./expected.cjs');
+
+const names={visual:'风格',motion:'动效',layout:'布局',ux:'交互'};
+const keys=Object.keys(names);
+const cards=p=>p.locator('#gallery .demo-card');
+async function checkGroups(p,counts){
+ const expected=keys.filter(k=>counts[k]);
+ const groups=p.locator('#gallery .gallery-group');
+ assert.deepEqual(await groups.evaluateAll(list=>list.map(el=>el.dataset.group)),expected);
+ for(const key of expected){
+  const group=p.locator('[data-group='+key+']');
+  assert.equal(await group.getAttribute('aria-labelledby'),'group-'+key);
+  assert.equal(await group.locator('h2#group-'+key+' span').textContent(),String(counts[key]));
+  assert.equal(await group.locator('.demo-card').count(),counts[key]);
+  const labels=group.locator('.card-kind[data-card-type='+key+']');
+  assert.deepEqual(await labels.allTextContents(),Array(counts[key]).fill(names[key]));
+  assert.deepEqual(await group.locator('[data-group-jump]').evaluateAll(list=>list.map(el=>[el.dataset.groupJump,el.querySelector('span').textContent])),
+   expected.filter(k=>k!==key).map(k=>[k,String(counts[k])]));
+ }
+}
+async function jump(p,from,to,method='click'){
+ const link=p.locator('[data-group='+from+'] [data-group-jump='+to+']');
+ if(method==='keyboard')await link.press('Enter');
+ else await link[method]();
+ const heading=await p.evaluate(()=>{
+  const el=document.activeElement,header=document.querySelector('.main-header').getBoundingClientRect();
+  const rect=el.getBoundingClientRect(),card=el.closest('.gallery-group')?.querySelector('.cover').getBoundingClientRect();
+  return [el.id,rect.top>=header.bottom,card?.top>rect.bottom&&card.top<innerHeight];
+ });
+ assert.deepEqual(heading,['group-'+to,true,true],from+' to '+to);
+}
+async function checkSize(p,view,width){
+ await p.setViewportSize({width,height:840});
+ const problems=await p.evaluate(async()=>{
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const errors=[],gallery=document.querySelector('#gallery');
+  // Include deferred cards in the layout check, then return to the normal scroll behaviour.
+  gallery.classList.remove('measured');
+  if(document.documentElement.scrollWidth>innerWidth)errors.push('page overflow');
+  for(const bar of gallery.querySelectorAll('.group-bar')){
+   if(bar.scrollWidth>bar.clientWidth+1||bar.querySelector('h2').offsetHeight>35)errors.push(bar.innerText);
+  }
+  for(const card of gallery.querySelectorAll('.demo-card')){
+   const rect=el=>card.querySelector(el).getBoundingClientRect();
+   const label=rect('.card-kind'),title=rect('.card-name h2'),tools=rect('.card-buttons');
+   const collision=label.right>tools.left&&label.bottom>tools.top&&label.top<tools.bottom&&label.left<tools.right;
+   if(!label.width||!label.height||label.top>=title.bottom||title.right>label.left||collision||label.right>card.getBoundingClientRect().right+1)errors.push(card.dataset.card);
+  }
+  gallery.classList.add('measured');
+  return errors;
+ });
+ assert.deepEqual(problems,[],view+' at '+width);
+}
+
+(async()=>{
+ const b=await launch();
+ try{
+  const p=await prep(b,1440,960,{reducedMotion:'reduce',hasTouch:true});
+  p.setDefaultTimeout(6000);
+  await readArtwork(p);
+  const choose=async key=>{await p.click('#sort-trigger');await p.click('[data-sort='+key+']')};
+  const order=()=>cards(p).evaluateAll(els=>els.map(el=>el.dataset.card));
+  assert.equal(await p.textContent('#sort-trigger'),'按类别');
+  await checkGroups(p,categories);
+  const original=await order();
+  assert.equal(original.length,total);
+  assert.equal(new Set(original).size,total);
+  assert.deepEqual(await cards(p).evaluateAll(els=>els.filter(el=>el.querySelector('.card-kind').dataset.cardType!==byId.get(el.dataset.card).category).map(el=>el.dataset.card)),[]);
+  await p.click('#gallery .bank-card');
+  await jump(p,'visual','motion','keyboard');
+  await p.click('.d-spring button');
+  await p.click('.card-name [data-open=spring]');
+  assert.equal(await p.innerText('#detail .index'),'1 / '+categories.motion);
+  await p.keyboard.press('ArrowLeft');
+  assert.equal(await p.innerText('#detail .index'),categories.motion+' / '+categories.motion);
+  assert.equal(await p.textContent('#detail .dialog-cat span'),'动态效果');
+  await p.keyboard.press('Escape');
+  await jump(p,'motion','layout');
+  await jump(p,'layout','ux');
+  await jump(p,'ux','motion');
+  assert.equal(await p.textContent('.d-spring .spring-state'),'OFF');
+  await jump(p,'motion','visual');
+  assert.equal(await p.getAttribute('.d-glass','data-step'),'1');
+  console.log('Grouped cards, in-group detail navigation and cover states OK');
+
+  for(const view of ['grid','list']){
+   await p.click('[data-view='+view+']');
+   await p.click('#theme');
+   await jump(p,'visual','ux','tap');
+   await p.waitForSelector('[data-group=ux] .group-top');
+   assert.ok(await p.locator('.to-top').isHidden());
+   for(const width of [1440,1061,941,761,581,390,366,320])await checkSize(p,view,width);
+   await jump(p,'ux','layout','tap');
+   await p.tap('[data-group=layout] .group-top');
+   await p.waitForFunction(()=>scrollY===0);
+   await p.setViewportSize({width:1440,height:960});
+  }
+  assert.equal(await p.getAttribute('.d-glass','data-step'),'1');
+  await p.click('[data-view=grid]');
+  await p.click('[data-cat=motion]');
+  await checkGroups(p,{motion:categories.motion});
+  await p.click('[data-cat=all]');
+  await p.fill('#query','图片');
+  const found=await cards(p).evaluateAll(els=>els.reduce((counts,el)=>{
+   const kind=byId.get(el.dataset.card).category;
+   counts[kind]=(counts[kind]||0)+1;
+   return counts;
+  },{}));
+  assert.equal(Object.keys(found).length,keys.length);
+  await checkGroups(p,found);
+  await jump(p,'visual','ux');
+  await p.fill('#query','动效 弹簧回弹');
+  await checkGroups(p,{motion:1});
+  await p.fill('#query','no-such-card-987');
+  assert.ok(await p.locator('#no-result').isVisible());
+  await checkGroups(p,{});
+  await p.click('[data-do=reset]');
+  assert.deepEqual(await order(),original);
+  console.log('Sticky group links, touch, grid/list labels, filters and search OK');
+
+  for(const mode of ['featured','alpha','random']){
+   await choose(mode);
+   assert.equal(await p.locator('.gallery-group').count(),0);
+   assert.equal(await p.locator('.card-kind').count(),total);
+   const ids=await order();
+   if(mode==='featured')assert.deepEqual(ids.slice(6,9),['spring','bento','command']);
+   if(mode==='alpha'){
+    const titles=await p.locator('#gallery .card-en').allTextContents();
+    assert.deepEqual(titles,titles.slice().sort((a,b)=>a.localeCompare(b,'en')));
+   }
+   assert.deepEqual(ids.sort(),original.slice().sort());
+  }
+  await choose('category');
+  assert.deepEqual(await order(),original);
+  await p.click('[data-collect=glass]');
+  await jump(p,'visual','motion');
+  await p.click('[data-collect=spring]');
+  await p.click('nav [data-route=saved]');
+  assert.equal(await p.textContent('#sort-trigger'),'最近收藏');
+  assert.deepEqual(await order(),['spring','glass']);
+  await choose('category');
+  await checkGroups(p,{visual:1,motion:1});
+  await p.click('[data-collect=glass]');
+  await checkGroups(p,{motion:1});
+  await p.click('nav [data-route=explore]');
+  await checkGroups(p,categories);
+  console.log('Sort options and saved order OK');
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

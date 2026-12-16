@@ -11,7 +11,7 @@ for(const type of ['pointerdown','click','input','keydown','focusin'])$gallery.a
 function measureCards(){
  if(!$gallery.childElementCount||!CSS.supports('contain-intrinsic-block-size','1px'))return;
  $gallery.classList.remove('measured');
- const cards=Array.from($gallery.children);
+ const cards=$$('.demo-card',$gallery);
  const heights=cards.map(card=>{
   const height=card.getBoundingClientRect().height;
   if(display!=='list')return height;
@@ -31,9 +31,10 @@ const readList=key=>{
   const v=storage.get(key,[]);return Array.isArray(v)?[...new Set(v.filter(id=>byId.has(id)))]:[]
 };
 let saved=readList('saved'),pins=readList('compare').slice(0,3);
-let page='explore',cat='all',display=storage.get('view','grid')==='list'?'list':'grid',sort='featured',q='',visible=[],randomOrder=[],dialogItems=[],activeId='',focusOrigin;
-const sortLabels={featured:'精选排序',alpha:'名称 A–Z',category:'按类别',random:'随机排列'};
-const groupOrder=['visual','motion','layout','ux'];
+let page='explore',cat='all',display=storage.get('view','grid')==='list'?'list':'grid',sort='category',q='',visible=[],randomOrder=[],dialogItems=[],activeId='',focusOrigin;
+const sortLabels={category:'按类别',featured:'精选排序',alpha:'名称 A–Z',random:'随机排列'};
+const groupOrder=Object.keys(categories).filter(key=>key!=='all');
+const shortCategory={all:'全部',visual:'风格',motion:'动效',layout:'布局',ux:'交互'};
 const highlights='glass minimal brutal spotify japan-edit bento-ui spring bento command apple riso candy neo swiss mesh alipay stripe figma red clay editorial dark ripple split wizard pixel ink skeuo reveal masonry drag'.split(' ');
 const priority=new Map([...highlights,...samples.map(x=>x.id).filter(id=>!highlights.includes(id))].map((id,i)=>[id,i]));
 const rank=item=>priority.get(item.id);
@@ -132,19 +133,42 @@ function togglePin(id){
 function galleryCard(item){
   const {id,zh,en,desc,category,tags}=item;
   const guide=styleNotes.get(id);
-  return `<article class="demo-card" data-card="${id}" aria-label="${zh}">
+  const label=`<span class="card-kind" data-card-type="${category}">${ic(categories[category][1])}${shortCategory[category]}</span>`;
+  return `<article class="demo-card" data-card="${id}" aria-label="${catName(category)} · ${zh}">
     <div class="cover">${sample(item,true)}</div>
     <div class="card-info"><div class="card-text">
-      <div class="card-title"><h2><button data-open="${id}" aria-label="${guide?'查看'+zh+'用法':'展开'+zh+'示例'}">${zh}</button></h2><span class="card-en" lang="en">${en}</span></div>
-      <div class="list-desc">${desc}<p>${catName(category)}　·　${tags.join(' / ')}</p></div></div>
+      <div class="card-title"><div class="card-name"><h2><button data-open="${id}" aria-label="${guide?'查看'+zh+'用法':'展开'+zh+'示例'}">${zh}</button></h2>${label}</div><span class="card-en" lang="en">${en}</span></div>
+      <div class="list-desc">${desc}<p>${tags.join(' / ')}</p></div></div>
       <div class="card-buttons">${guide?`<button class="study-open" data-open="${id}" aria-label="查看${zh}风格指南">${ic('BookOpen')}用法</button>`:''}${pin(id)}${guide?'':iconAction('Maximize2','展开'+zh+'示例','data-open="'+id+'"')}${fav(id)}</div>
     </div>
     ${guide?`<div class="card-application">${featuredDemo(item,'visit-button')}<span>${guide.lead}</span></div>`:''}
   </article>`;
 }
+// Keep the grouped view in the same order as its detail navigation.
+function galleryMarkup(items){
+  if(sort!=='category')return items.map(galleryCard).join('');
+  const groups=groupOrder.map(key=>({key,items:items.filter(item=>item.category===key)})).filter(group=>group.items.length);
+  return groups.map(({key,items},index)=>{
+    const links=groups.map(({key:other,items:results},i)=>{
+      if(i===index)return '';
+      return `<button type="button" data-group-jump="${other}" aria-label="跳至${catName(other)}，${results.length} 个示例">
+        ${shortCategory[other]}<span>${results.length}</span>${ic(i>index?'ArrowDown':'ArrowUp')}
+      </button>`;
+    }).join('');
+    return `<section class="gallery-group" data-group="${key}" aria-labelledby="group-${key}">
+      <div class="group-bar">
+        <h2 id="group-${key}" tabindex="-1">${ic(categories[key][1])}${catName(key)}<span>${items.length}</span></h2>
+        <div class="group-rule"></div>
+        ${links?`<div class="group-jumps" role="group" aria-label="跳至其他类别">${links}</div>`:''}
+        <button type="button" class="group-top" data-do="top" aria-label="回到顶部" title="回到顶部">${ic('ArrowUp')}</button>
+      </div>
+      <div class="group-cards">${items.map(galleryCard).join('')}</div>
+    </section>`;
+  }).join('');
+}
 function matches(item,value){
  if(!value.trim())return true;
- const haystack=item.search+(item.design?' '+styleNotes.get(item.id).keywords:'');
+ const haystack=item.search+' '+shortCategory[item.category]+(item.design?' '+styleNotes.get(item.id).keywords:'');
  const normalized=haystack.toLowerCase().replace(/[-\s]/g,'');
  return value.trim().toLowerCase().split(/\s+/).every(token=>normalized.includes(token.replace(/[-\s]/g,'')));
 }
@@ -157,11 +181,12 @@ function filtered(){
  return list;
 }
 function renderFilters(){
-  if(!$('.filters').children.length)$('.filters').innerHTML=Object.entries(categories).map(([key,[label,icon]])=>`<button data-cat="${key}" aria-label="${label}">${ic(icon)}<span class="long-cat">${label}</span><span class="short-cat">${key==="motion"?"动效":key==="layout"?"布局":label.slice(0,2)}</span></button>`).join('');
+  if(!$('.filters').children.length)$('.filters').innerHTML=Object.entries(categories).map(([key,[label,icon]])=>`<button data-cat="${key}" aria-label="${label}">${ic(icon)}<span class="long-cat">${label}</span><span class="short-cat">${shortCategory[key]}</span></button>`).join('');
   $$('[data-cat]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.cat===cat));
   $$('[data-view]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.view===display));
-  $('#sort-trigger').innerHTML=sortLabels[sort]+ic('ChevronDown');
-  $('#sort-menu').innerHTML=Object.entries(sortLabels).map(([key,text])=>`<button data-sort="${key}" aria-pressed="${key===sort}">${text}${key===sort?ic('Check'):''}</button>`).join('');
+  const labels=page==='saved'?{...sortLabels,featured:'最近收藏'}:sortLabels;
+  $('#sort-trigger').innerHTML=labels[sort]+ic('ChevronDown');
+  $('#sort-menu').innerHTML=Object.entries(labels).map(([key,text])=>`<button data-sort="${key}" aria-pressed="${key===sort}">${text}${key===sort?ic('Check'):''}</button>`).join('');
 }
 function emptyState(){
  const isSaved=page==='saved'&&!saved.length;
@@ -173,11 +198,12 @@ function renderGrid(){
   renderLibraryFilters(visible.length);
   if(page==='explore'){
    $('[data-start=guide] span:last-child').textContent=visible.some(v=>v.design)?'阅读风格指南':'查看设计示例';
-   const kind={all:'设计',visual:'视觉风格',motion:'动效',layout:'布局',ux:'交互'}[cat];
+   const kind=shortCategory[cat];
    const count=samples.filter(v=>v.category===cat).length;
    const summary=$('#summary');
-   if(cat==='all')summary.innerHTML='<span>'+designs.size+' 种视觉风格，'+Object.keys(scenes).length+' 个场景。</span><span>解析配色、排版和交互。</span>';
-   else summary.textContent=cat==='visual'?count+' 种风格，查看实际用法、设计参数与交互细节。':count+' 个'+kind+'示例，点击或拖动控件来体验。';
+   if(cat==='all')summary.innerHTML='<span>在 '+samples.length+' 个实例中体验</span><span>风格、动效、布局与交互。</span>';
+   else if(cat==='visual')summary.innerHTML='<span>'+count+' 种视觉风格，'+Object.keys(scenes).length+' 个场景。</span><span>解析配色、排版和交互。</span>';
+   else summary.textContent=count+' 个'+kind+'示例，点击或拖动控件来体验。';
   }
   const message=$('#search-feedback'),clear=$('.search-clear');
   message.hidden=!q.trim();message.innerHTML='“'+esc(q.trim())+'”　找到 '+visible.length+' 个示例 <button data-do="clear-query">清除搜索</button>';
@@ -186,7 +212,7 @@ function renderGrid(){
   $gallery.classList.toggle('as-list',display==='list');
   disconnect($gallery);
   $gallery.classList.remove('measured');
-  $gallery.innerHTML=visible.map(galleryCard).join('');
+  $gallery.innerHTML=galleryMarkup(visible);
   $$('.sample.live',$gallery).forEach(connect);
   measureCards();
   $('#no-result').hidden=visible.length!==0;
@@ -203,7 +229,7 @@ function setSort(value){
 function menu(open){
  $('#sort-trigger').setAttribute('aria-expanded',open);$('#sort-menu').hidden=!open;
 }
-function resetFilters(){clearLibrary();query.value=q='';$('.search-clear').hidden=true;$('#search-key').hidden=false;cat='all';sort='featured';$('.filter-scroll').scrollLeft=0}
+function resetFilters(){clearLibrary();query.value=q='';$('.search-clear').hidden=true;$('#search-key').hidden=false;cat='all';sort=page==='saved'?'featured':'category';$('.filter-scroll').scrollLeft=0}
 function gotoPage(name,historyChange=true,from=null){
  const labLink=name.startsWith('lab/')&&loadLabAddress(name);
  if(labLink)name='lab';
@@ -248,6 +274,14 @@ document.addEventListener('click',e=>{
  if(!target)return;
  const a=target.dataset;
  if(a.route||a.go){e.preventDefault();gotoPage(a.route||a.go);hideNotice();return}
+ if(a.groupJump){
+  const heading=$('#group-'+a.groupJump,$gallery);
+  if(heading){
+    heading.focus({preventScroll:true});
+    heading.closest('.gallery-group').scrollIntoView({block:'start',behavior:'instant'});
+  }
+  return;
+ }
  if(a.cat){cat=a.cat;if(!['visual','all'].includes(cat)){libraryFilter.family='';libraryFilter.scene='';if(libraryFilter.source==='local')libraryFilter.source=''}renderGrid();target.scrollIntoView({block:'nearest',inline:'nearest'});return}
  if(a.view){display=a.view;storage.set('view',display);$gallery.classList.toggle('as-list',display==='list');measureCards();renderFilters();return}
  if(a.sort){setSort(a.sort);menu(false);$('#sort-trigger').focus({preventScroll:true});return}
@@ -264,7 +298,10 @@ document.addEventListener('click',e=>{
    setTheme(theme);try{localStorage.setItem('stylelab-theme',theme)}catch{}
  }
  if(a.do==='reset'){resetFilters();renderGrid()}
- if(a.do==='top')window.scrollTo({top:0,behavior:softMotion.matches?'instant':'smooth'});
+ if(a.do==='top'){
+  $('.brand').focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:softMotion.matches?'instant':'smooth'});
+ }
  if(a.do==='show-search')showSearch();
  if(a.do==='hide-search')hideSearch();
  if(a.do==='clear-query'){query.value='';onSearch();if(innerWidth>760||$('.searching'))query.focus()}
@@ -329,7 +366,7 @@ function openDetail(id,origin,push=true,resume=null){
     focusOrigin=origin||null;
     dialogItems=page==='compare'?pins.map(i=>byId.get(i)):visible.slice();
     if(!dialogItems.includes(item))dialogItems=featured.slice();
-    if(item.design)dialogItems=dialogItems.filter(i=>i.design);
+    if(item.design||(sort==='category'&&page!=='compare'))dialogItems=dialogItems.filter(i=>i.category===item.category);
     if(push)rememberDetail();
   }else if(push&&!pendingDetailLink)history.replaceState(history.state,'','#demo/'+id);
   activeId=id;

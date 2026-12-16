@@ -172,3 +172,102 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
  #picker[data-mode=theme] .picker-results{max-height:38dvh}
  #picker[data-mode=theme] .picker-body{padding-bottom:12px}
 }
+
+/* The type stays in the caption so every control on the live cover remains reachable. */
+:root{--kind-visual:#5941cb;--kind-motion:#a7470b;--kind-layout:#155eae;--kind-ux:#087263}
+:root[data-theme=dark]{--kind-visual:#b7aaff;--kind-motion:#ffb172;--kind-layout:#8dc0ff;--kind-ux:#71dcc2}
+:is([data-card-type=visual],[data-group=visual],[data-cat=visual]){--kind-ink:var(--kind-visual)}
+:is([data-card-type=motion],[data-group=motion],[data-cat=motion]){--kind-ink:var(--kind-motion)}
+:is([data-card-type=layout],[data-group=layout],[data-cat=layout]){--kind-ink:var(--kind-layout)}
+:is([data-card-type=ux],[data-group=ux],[data-cat=ux]){--kind-ink:var(--kind-ux)}
+.filters button[aria-pressed=false] .ico{color:var(--kind-ink,currentColor)}
+.card-name,.card-kind,.group-bar,.group-bar h2,.group-jumps,.group-jumps button{display:flex;align-items:center}
+.card-name{gap:4px 9px;flex-wrap:wrap;max-width:100%}
+.card-name h2{min-width:0;text-wrap:balance}
+.card-kind,.group-bar h2 .ico{color:var(--kind-ink);background:color-mix(in srgb,var(--kind-ink) 9%,var(--paper))}
+.card-kind{flex:none;font-size:12px;font-weight:610;line-height:1.5;gap:4px;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.card-kind .ico{width:13px;height:13px;stroke-width:2}
+.gallery-group,.group-cards{grid-template-columns:inherit;gap:inherit;min-width:0}
+.gallery-group{grid-column:1/-1;scroll-margin-top:-20px}
+.group-cards{display:grid}
+/* Paint the first rows with the destination heading on a long jump. */
+#gallery.measured .group-bar:focus-within+.group-cards>.demo-card:nth-child(-n+6),
+#gallery.measured .group-bar:focus-within+.group-cards>.demo-card:nth-child(-n+6) .cover{content-visibility:visible}
+.group-bar{gap:17px;padding-block:10px 12px;margin:0 0 6px;position:sticky;top:var(--header);z-index:3;background:var(--paper)}
+.gallery-group:first-child .group-bar{margin-top:-9px}
+.gallery-group+.gallery-group{margin-top:10px}
+#gallery.as-list .gallery-group+.gallery-group{margin-top:24px}
+.group-bar h2{gap:10px;font-size:20px;font-weight:710;letter-spacing:-.02em;line-height:1.4;scroll-margin-top:10px;border-radius:6px}
+.group-bar h2 .ico{height:32px;width:32px;border-radius:10px;padding:6px;stroke-width:2}
+.group-bar span{font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0;font-variant-numeric:tabular-nums}
+.group-bar h2 span{font-size:15px}
+.group-rule{flex:1;height:1px;background:var(--line)}
+.group-jumps{gap:5px}
+.group-jumps button{min-height:34px;gap:6px;padding-inline:8px;border-radius:8px;color:var(--body);font-size:14px;font-weight:550;white-space:nowrap}
+.group-jumps button:last-child{padding-right:2px}
+.group-jumps button .ico{width:14px;height:14px;color:var(--muted)}
+.group-jumps button:is(:hover,:focus-visible){color:var(--primary);background:var(--pale)}
+.group-jumps button:is(:hover,:focus-visible) :is(span,.ico){color:inherit}
+.gallery-group .demo-card :is(button,input,select,textarea,[tabindex]){scroll-margin-top:56px}
+.group-top{display:none;align-items:center;justify-content:center;width:32px;height:32px;flex:none;border-radius:9px;background:var(--light);color:var(--body)}
+.group-top:is(:hover,:focus-visible){color:var(--primary);background:var(--pale)}
+.group-top .ico{width:17px;height:17px}
+@media(min-height:561px){
+ body:has(.gallery-group)>.to-top{display:none}
+ body:has(>.to-top:not([hidden])) .group-top{display:flex}
+}
+@media(min-height:561px) and (max-width:365px){
+ body:has(>.to-top:not([hidden])) .group-bar:has(.group-jumps) h2 .ico{display:none}
+}
+@media(max-width:1080px){
+ .card-name{column-gap:6px}
+ .card-kind{padding:1px 6px;gap:3px}
+ .group-bar{gap:12px}
+ .group-bar h2{font-size:18px}
+}
+@media(max-width:760px){
+ .group-bar{margin-bottom:2px;padding-block:7px 9px;gap:10px}
+ .gallery-group:first-child .group-bar{margin-top:-5px}
+ .group-bar h2{gap:7px;font-size:17px}
+ .group-bar h2 .ico{width:28px;height:28px;padding:5px;border-radius:8px}
+ .group-bar h2 span{font-size:13px}
+ .group-jumps{gap:1px}
+ .group-jumps button{gap:3px;padding-inline:5px;font-size:13px;min-height:36px}
+ .group-jumps button span{display:none}
+ .group-jumps button .ico{width:13px;height:13px}
+ #gallery.as-list .card-kind .ico{display:none}
+}
+@media(max-width:385px){
+ .group-bar{gap:6px}
+ .group-bar h2{gap:5px;font-size:16px}
+ .group-jumps button{font-size:12px;padding-inline:4px;gap:2px}
+ .card-kind .ico{display:none}
+}
+@media(max-height:560px){
+ .group-bar{position:relative;top:auto}
+ .gallery-group .demo-card :is(button,input,select,textarea,[tabindex]){scroll-margin-top:0}
+}
+/* The narrowest columns occur just above a grid breakpoint. */
+#gallery:not(.as-list) .card-info{container:gallery-line / inline-size}
+@container gallery-line (max-width:335px){
+ .card-kind .ico{display:none}
+ .card-name{column-gap:6px}
+ .card-kind{padding-inline:5px}
+ .card-buttons .study-open{padding-inline:8px}
+}
+@container gallery-line (max-width:306px){
+ #gallery .card-title h2{font-size:15px}
+ .card-buttons .study-open .ico{display:none}
+ .card-buttons .study-open{margin-right:1px}
+}
+@container gallery-line (max-width:268px){
+ #gallery .card-info .card-buttons .icon-button{width:30px}
+ #gallery .card-title h2 button{letter-spacing:-.025em}
+ .card-buttons .study-open{padding-inline:6px}
+ .card-name{column-gap:4px}
+ .card-kind{padding-inline:4px}
+}
+@media(max-width:350px){
+ #gallery.as-list .card-kind{padding-inline:4px}
+ #gallery.as-list .card-name{column-gap:4px}
+}
