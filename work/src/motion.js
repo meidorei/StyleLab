@@ -14,16 +14,20 @@ function posOf(e,node){
  return [Math.min(1,Math.max(0,(e.clientX-box.x)/box.width)),Math.min(1,Math.max(0,(e.clientY-box.y)/box.height))];
 }
 const playButton=(label='播放效果',icon='Play',cls='motion-play')=>icoBtn(icon,'play',label,cls);
-motion('spring',()=>`<div class="spring-wrap">${btn('<span class="spring-handle">'+ic('Check')+'</span>','play','切换弹簧开关','spring-track')}<span class="spring-state">ON</span></div>`,a=>{
+motion('spring',()=>`<div class="spring-wrap">${btn('<span class="spring-handle">'+ic('Check')+'</span>','play','切换弹簧开关','spring-track',true)}<span class="spring-state">ON</span></div>`,a=>{
  const ball=a.find('.spring-handle'),off=a.s.n===0;
  a.step(+off);a.find('.spring-state').textContent=off?'OFF':'ON';
  a.find('button').setAttribute('aria-pressed',!off);
  move(a,ball,[0,1.13,.94,1.026,.991,1].map((p,i)=>({transform:'translateX('+((off?1-p:p)*153)+'%) scaleX('+[1,1.04,.97,1.015,.99,1][i]+')',offset:[0,.36,.56,.72,.87,1][i],easing:'cubic-bezier(.24,.72,.45,1)'})),920,{easing:'linear'});
 });
-motion('ripple',()=>btn(ic('MousePointerClick')+' Click me','play','点击产生涟漪','water-btn'),(a,act,el,e)=>{
+motion('ripple',()=>btn(ic('Bookmark')+'<b>收藏地点</b>','play','点击产生涟漪并收藏地点','water-btn',false),(a,act,el,e)=>{
  const b=a.find('.water-btn'),[x,y]=e?.detail?posOf(e,b):[.5,.5],r=document.createElement('span');
  r.style.left=x*100+'%';r.style.top=y*100+'%';r.className='water-disc';b.append(r);
- if(softMotion.matches){a.step(1-a.s.n);r.remove();return}
+ a.step(1-a.s.n);
+ b.setAttribute('aria-pressed',!!a.s.n);
+ b.setAttribute('aria-label',a.s.n?'取消收藏地点':'点击产生涟漪并收藏地点');
+ b.querySelector('b').textContent=a.s.n?'已收藏':'收藏地点';
+ if(softMotion.matches){r.remove();return}
  move(a,r,[{transform:'translate(-50%,-50%) scale(0)',opacity:.6},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],920,{easing:'ease-out'});
  a.later(()=>r.remove(),930*speed(a))
 });
@@ -57,14 +61,22 @@ motion('parallax',()=>btn(landscape()+'<span class="land-text">Horizon</span><sp
  if(a.s.dragged){a.s.dragged=false;return}
  a.step(1-a.s.n);a.all('.land-sun,.range').forEach((el,i)=>{const d=[1.5,4,8,13][i];move(a,el,[{translate:'0cqw'},{translate:d+'cqw'},{translate:-d+'cqw'},{translate:'0cqw'}],1850,{easing:'ease-in-out'})})
 },{pointerdown(a,e){a.s.x=e.clientX;a.s.dragged=false;a.view.setPointerCapture(e.pointerId)},pointermove(a,e){if(a.s.x==null||softMotion.matches)return;const delta=(e.clientX-a.s.x)/a.root.clientWidth;if(Math.abs(delta)>.03)a.s.dragged=true;panMountain(a,delta*1.7)},pointerup(a){a.s.x=null;panMountain(a,0)},pointercancel(a){a.s.x=null;a.s.dragged=false;panMountain(a,0)}});
-motion('flip',()=>btn('<span><small>ENGLISH　/　01</small><b>Serenity</b><em>/səˈrenəti/</em>'+ic('RotateCw')+'</span><span><small>释义　/　01</small><b>宁静</b><em>平和而安宁的状态</em>'+ic('RotateCw')+'</span>','play','翻转单词卡片','wordcard'),a=>a.step(1-a.s.n));
-motion('reveal',s=>`<div class="reveal-base">${photo(s.n,'full')}</div><div class="mask-unit">${photo((s.n+1)%4,'full')}</div><b class="reveal-label">${journeys[s.n]}</b>${playButton('切换图片','ArrowRight')}`,a=>{
- const next=(a.s.n+1)%4,top=a.find('.mask-unit');
- a.cancel();top.innerHTML=photo(next,'full');
+motion('flip',()=>btn('<span lang="en"><small>ENGLISH　/　01</small><b>Serenity</b><em>/səˈrenəti/</em>'+ic('RotateCw')+'</span><span><small>释义　/　01</small><b>宁静</b><em>平和而安宁的状态</em>'+ic('RotateCw')+'</span>','play','Serenity，翻转查看释义','wordcard',false),a=>{
+ a.step(1-a.s.n);
+ const card=a.find('.wordcard');
+ card.setAttribute('aria-pressed',!!a.s.n);
+ card.setAttribute('aria-label',a.s.n?'宁静，平和而安宁的状态，翻转查看英文':'Serenity，翻转查看释义');
+});
+const revealFrame=i=>photo(i,'full')+'<b class="reveal-label">'+journeys[i]+'</b>';
+motion('reveal',s=>`<div class="reveal-base">${revealFrame(s.n)}</div><div class="mask-unit" aria-hidden="true"></div>${playButton('切换图片','ArrowRight')}`,a=>{
+ const current=a.s.n,next=(current+1)%4,top=a.find('.mask-unit'),base=a.find('.reveal-base');
+ a.cancel();
  top.getAnimations().forEach(t=>t.cancel());
+ base.innerHTML=revealFrame(current);top.innerHTML=revealFrame(next);
  const anim=move(a,top,[{clipPath:'circle(0% at 88% 80%)'},{clipPath:'circle(130% at 88% 80%)'}],960,{fill:'forwards',easing:'cubic-bezier(.7,0,.18,1)'});
- a.step(next);a.find('.reveal-label').textContent=journeys[next];
- a.later(()=>{a.find('.reveal-base').innerHTML=photo(next,'full');anim?.cancel()},anim?970*speed(a):0)
+ a.step(next);
+ const done=()=>{base.innerHTML=revealFrame(next);top.replaceChildren();anim?.cancel()};
+ if(anim)a.later(done,970*speed(a));else done();
 });
 const lines=['Hello, World!','Design in motion.','试试逐字呈现。','Less, but better.'];
 motion('typing',()=>`<div class="type-card"><div class="between"><span class="type-lamps"></span>${playButton('开始打字')}</div><div class="console-line"><i>›</i> <span>Hello, World!</span><b></b></div></div>`,a=>{
@@ -93,7 +105,7 @@ motion('counter',()=>`<div class="step-box"><div class="between"><b>${ic('Activi
  a.find('[data-act="less"]').disabled=a.s.total===0;a.find('[data-act="more"]').disabled=a.s.total===10000;
  interpolate(a,from,a.s.total,el,n=>n.toLocaleString('en-US'));
 });
-motion('shimmer',s=>`<div class="sk-card"><div class="between"><b>Discover</b>${playButton('重新加载','RefreshCw')}</div><div class="sk-body"><div class="sk-pic">${photo(s.n,'full')}</div><div class="sk-info"><b>${journeys[s.n]}</b><span>Field notes · 5 min</span><span>Travel journal</span></div></div></div>`,a=>{
+motion('shimmer',s=>`<div class="sk-card"><div class="between"><b>Discover</b>${playButton('重新加载','RefreshCw')}</div><div class="sk-body"><div class="sk-pic">${photo(s.n,'full')}</div><div class="sk-info"><b>${journeys[s.n]}</b><span>${['雪线上的第一束光','沿着海岸遇见帆影','阳光经过拱门','茶园深处的清晨'][s.n]}</span><span>旅途札记 · ${[5,4,3,6][s.n]} 分钟</span></div></div></div>`,a=>{
  a.cancel();a.root.classList.add('loading');a.find('.sk-body').setAttribute('aria-busy','true');
  a.later(()=>{a.root.classList.remove('loading');a.s.n=(a.s.n+1)%4;a.redraw()},1300*speed(a))
 });
@@ -104,6 +116,8 @@ motion('path',()=>btn(sv('100 62.5','<path d="'+arcPath+'" fill="none" stroke="#
    const s=(d?100-i:i)*len/100,p=path.getPointAtLength(s),q=path.getPointAtLength(Math.min(s+.5,len)),r=path.getPointAtLength(Math.max(0,s-.5));
    return{left:p.x+'%',top:p.y/62.5*100+'%',rotate:(45+Math.atan2(q.y-r.y,q.x-r.x)*180/Math.PI+(d?180:0))+'deg'}
  });
+ const cities=a.all('.route-cities b');
+ cities[0].textContent=d?'TYO':'SHA';cities[1].textContent=d?'SHA':'TYO';
  a.step(1-d);move(a,'.plane-dot',frames,1750,{easing:'ease-in-out'});
 });
 
@@ -124,7 +138,7 @@ motion('confetti',()=>btn(ic('Trophy')+'<b>Complete</b>','play','完成并庆祝
  a.step(1-a.s.n);a.find('b').textContent=a.s.n?'You did it!':'Complete';particles(a,44,false);
  move(a,'button',[{scale:.91},{scale:1.14},{scale:1}],470)
 });
-motion('like',()=>btn(ic('Heart')+'<span>128</span>','play','点赞或取消','heart-button'),a=>{
+motion('like',()=>btn(ic('Heart')+'<span>128</span>','play','点赞或取消','heart-button',false),a=>{
  a.step(1-a.s.n);a.find('button').setAttribute('aria-pressed',!!a.s.n);
  a.find('span').textContent=128+a.s.n;
  if(a.s.n)particles(a,14,true);
@@ -144,6 +158,8 @@ motion('shared',()=>fills(4,i=>btn(photo(i,'full'),'pic-'+i,'查看'+journeys[i]
  const index=a.all('button').indexOf(el);
  a.s.current=opening?index:null;
  el.classList.toggle('expanded',opening);
+ if(opening)el.insertAdjacentHTML('beforeend','<span class="shared-caption">'+journeys[index]+ic('Minimize2')+'</span>');
+ else el.querySelector('.shared-caption')?.remove();
  el.setAttribute('aria-label',opening?'缩小图片':'查看'+journeys[index]);
  a.all('button').forEach(b=>b.inert=opening&&b!==el);
  const dest=el.getBoundingClientRect();

@@ -1,5 +1,5 @@
 // URL describes the configuration only. Text, tasks and orders never leave the page.
-let labPool=[],labOrigin=null;
+let labPool=[],labOrigin=null,messageOrigin=null;
 function labAddress(){
   const {theme,scene,mode,motion,deletion,locked}=labState;
   const opts=new URLSearchParams();
@@ -23,7 +23,7 @@ function loadLabAddress(hash){
   });
   return true;
 }
-function openExperience(id,button,tasks=false){
+function openExperience(id,button,scene=''){
   if(!designs.has(id))return;
   if(page!=='lab'){
     labPool=(page==='compare'?pins.map(i=>byId.get(i)):visible).filter(x=>x.design);
@@ -31,28 +31,81 @@ function openExperience(id,button,tasks=false){
     labOrigin={page,cat,q,sort,source:libraryFilter.source,family:libraryFilter.family,scene:libraryFilter.scene,scroll:window.scrollY,refined:!$('#refine').hidden,id};
   }
   const state=labState;
-  state.theme=id;state.scene=tasks?'tasks':designs.get(id).scene;state.locked=tasks;
-  state.pending=null;state.compact=false;state.focusMode=false;
-  if(!tasks)useCoverSelection(currentStyle(),button);
-  if(detail.open){closeDetail(false);history.replaceState(null,'','#'+page)}
+  const fromStudy=studyItem?.id===id&&!button?.closest('.sample');
+  const visit=button?.closest('[data-act=visit]');
+  const guide=studyItem?.id===id?studyPosition():null;
+  if(labOrigin){
+    labOrigin.guide=guide;
+    labOrigin.step=coverStep(button);
+    if(visit){
+      labOrigin.control=$$('[data-act=visit]',visit.closest('.sample')).indexOf(visit);
+      if(guide)guide.coverTop=visit.closest('.study-cover').getBoundingClientRect().top;
+    }
+  }
+  state.theme=id;state.scene=scene||designs.get(id).scene;state.locked=!!scene;
+  state.pending=null;state.compact=!!guide?.compact;state.focusMode=false;
+  if(fromStudy&&state.scene==='tasks'&&activeScene()==='tasks')state.mode=taskLayout();
+  if(button?.dataset.transfer==='tasks')state.mode=['retro','isometric'].includes(id)?'board':'list';
+  if(!scene&&!fromStudy)useCoverSelection(byId.get(id),button);
+  if(detail.open){closeDetail(false,state.scene===activeScene()&&(fromStudy||!!visit));if(!guide)history.replaceState(null,'','#'+page)}
   if(page!=='lab'){
     gotoPage('lab',false);
     history.pushState({fromGallery:true},'',labAddress());
   }else renderLab();
-  $('.lab-headline h1',labHost)?.focus({preventScroll:true});
+  if(visit)revealSelection(visit.dataset.previewTask);
+  else $('.lab-headline h1',labHost)?.focus({preventScroll:true});
+}
+// Skip over the settings when following a link to a specific piece of content.
+function revealSelection(task){
+  const target=task?$('#task-detail-'+task,labHost):$('.task-form',labHost)||$('.lab-topline',labHost);
+  if(!target)return;
+  const form=target.matches('.task-form'),topline=target.matches('.lab-topline');
+  target.tabIndex=-1;
+  target.setAttribute('aria-label',task?'任务详情':form?'新建任务':scenes[labState.scene][0]);
+  target.focus({preventScroll:true});
+  const box=target.getBoundingClientRect();
+  if(box.bottom>innerHeight-24||box.top>innerHeight*.38){
+    if(topline)window.scrollBy(0,box.top-$('.main-header').getBoundingClientRect().bottom-10);
+    else target.scrollIntoView({block:'center',behavior:'instant'});
+  }
+}
+// Follow a shared item without losing the conversation or its unfinished reply.
+function followMessage(id,scene,button,name){
+  messageOrigin={id,scene,name,theme:currentStyle().id,guide:!!studyItem,locked:labState.locked,op:button.dataset.op,key:button.dataset.key};
+  if(page==='lab'&&!studyItem){
+    labState.theme=id;labState.scene=scene;labState.locked=true;
+    refreshLab();
+  }else openExperience(id,button,scene);
+  revealSelection();
+}
+function focusMessage(origin){
+  const line=$('.chat-scroll>.chat-line:last-child',productHost());
+  const button=line&&$('[data-op="'+origin.op+'"][data-key="'+origin.key+'"]',line);
+  (button||$('.chat-form textarea',productHost()))?.focus({preventScroll:true});
+  revealProductChange(line);
 }
 function restoreLibrary(){
-  const from=labOrigin;labOrigin=null;
+  const from=labOrigin,origin=messageOrigin;labOrigin=null;
   gotoPage(from?.page||'explore',false,from);
   if(!from)return;
   window.scrollTo(0,from.scroll);
   const target=$('[data-experience="'+from.id+'"]');
-  if(target&&target.closest('#gallery,#comparison'))target.focus({preventScroll:true});
+  const card=target?.closest('.demo-card,.choice'),sample=card&&$('.sample',card);
+  if(sample&&!from.guide)restoreCoverStep(sample,from.step);
+  if(from.guide){
+    const title=$('[data-open="'+from.id+'"]');
+    openDetail(from.id,title,false,from.guide);
+    if(origin?.guide)focusMessage(origin);
+  }
+  const frame=from.guide?$('.study-cover .sample',detail):sample;
+  const control=frame&&$$('[data-act=visit]',frame)[from.control];
+  if(control)control.focus({preventScroll:true});
+  else if(!from.guide&&target?.closest('#gallery,#comparison'))target.focus({preventScroll:true});
 }
 function leaveLab(){
   stopProduct();
   for(const key of ['sound','cinema'])if(sessions.has(key))sessions.get(key).run=false;
-  labHost.replaceChildren();labState.focusMode=false;labState.pending=null;
+  labHost.replaceChildren();labState.focusMode=false;labState.pending=null;messageOrigin=null;
   document.body.classList.remove('lab-focus');
 }
 function labOptions(key,options){
@@ -68,8 +121,8 @@ function labSelectors(){
     <div class="lab-cycle"><button data-lab="prev" aria-label="上一个风格">${ic('ArrowLeft')}上一个</button><button data-lab="next" aria-label="下一个风格">下一个${ic('ArrowRight')}</button></div>
   </div>
   <div class="lab-section lab-scene-select">
-    <div class="lab-label"><label for="lab-scene">演示场景</label><button data-lab="lock" aria-pressed="${s.locked}" title="${s.locked?'切换风格时自动使用推荐场景':'切换风格时保留当前场景'}">${ic(s.locked?'Lock':'LockOpen')}${s.locked?'已固定':'跟随风格'}</button></div>
-    ${selectField('演示场景','id="lab-scene"',options,s.scene,true)}
+    <div class="lab-label"><label for="lab-scene">应用场景</label><button data-lab="lock" aria-pressed="${s.locked}" title="${s.locked?'切换风格时自动使用推荐场景':'切换风格时保留当前场景'}">${ic(s.locked?'Lock':'LockOpen')}${s.locked?'已固定':'跟随风格'}</button></div>
+    ${selectField('应用场景','id="lab-scene"',options,s.scene,true)}
   </div>
   ${tasks?`<div class="lab-section studio-task-mode"><div class="lab-label">页面布局</div><div class="lab-chips l-modes">${labOptions('mode',layoutModes)}</div></div>`:''}
   <div class="lab-section lab-fx-select"><label for="lab-effect" class="lab-label">入场动效</label><div class="lab-fx">${selectField('入场动效','id="lab-effect"',motionOptions,s.motion,true)}
@@ -81,24 +134,28 @@ function labSelectors(){
   <button data-lab="copy" class="action solid">${ic('Copy')}复制组合提示词</button>`;
 }
 function labDescription(){
-  if(labState.scene==='tasks')return taskDescription();
   const item=currentStyle(),[name,,tip]=scenes[labState.scene];
-  return '设计一个支持桌面和手机的「'+name+'」页面，应用「'+item.zh+' / '+item.en+'」。'+item.desc+
+  const typography=typographyBrief(item).join('');
+  if(labState.scene==='tasks')return [taskDescription(),typography].filter(Boolean).join('\n\n');
+  return '设计一个支持桌面和手机的「'+name+'」页面，应用「'+item.zh+' / '+item.en+'」。'+studyApplication(item,labState.scene)+'\n'+styleNotes.get(item.id).caution+
     '\n背景、表面、文字、主色、辅助色依次为 '+item.design.colors.join('、')+'。'+
-    '\n交互验收时，请确认可以完成以下操作。'+tip+'\n入场使用「'+labModeName(motionModes,labState.motion)+'」，尊重减少动态效果偏好。提供键盘焦点、空状态与窄屏布局。';
+    '\n'+typography+'\n交互验收时，请确认可以完成以下操作。'+tip+'\n入场使用「'+labModeName(motionModes,labState.motion)+'」，尊重减少动态效果偏好。提供键盘焦点、空状态与窄屏布局。';
 }
 function studioIcon(action,name,label,pressed){
   return iconAction(name,label,'data-lab="'+action+'"',pressed);
 }
 function labBar(){
   const s=labState;
+  if(messageOrigin&&(messageOrigin.id!==s.theme||messageOrigin.scene!==s.scene))messageOrigin=null;
+  const title=messageOrigin?`<button class="lab-message-return" data-lab="conversation" aria-label="返回会话，${messageOrigin.name}">${ic('ArrowLeft')}${messageOrigin.name}${ic('MessageCircle')}</button>`:
+    `<span><i></i>${scenes[s.scene][0]}</span>`;
   return `<div class="lab-topline">
-   <span><i></i>${scenes[s.scene][0]}</span>
+   ${title}
    <div class="lab-devices">
     ${studioIcon('desktop','Monitor','宽屏预览',!s.compact)}
     ${studioIcon('mobile','Smartphone','窄屏预览',s.compact)}
    </div>
-   <div class="lab-tools">${studioIcon('restore','RotateCcw','重置当前演示')}
+   <div class="lab-tools">${studioIcon('restore','RotateCcw','重置当前场景')}
     ${studioIcon('link','Link','复制当前组合链接')}
     ${studioIcon('expand',s.focusMode?'Minimize2':'Maximize2',s.focusMode?'退出全屏':'全屏体验',s.focusMode)}
    </div></div>`;
@@ -111,7 +168,7 @@ function renderLab(animate=false){
   document.body.classList.toggle('lab-focus',s.focusMode);
   document.title=item.zh+' · '+scenes[s.scene][0]+' · StyleLab';
   labHost.innerHTML=`<div class="lab-headline">
-   <div class="lab-heading">${studioIcon('back','ArrowLeft','返回图鉴')}<h1 tabindex="-1">组合实验室</h1></div>
+   <div class="lab-heading">${studioIcon('back','ArrowLeft',labOrigin?.guide?'返回风格指南':'返回图鉴')}<h1 tabindex="-1">组合实验室</h1></div>
    <div class="action-group">${fav(item.id)}${pin(item.id)}
     <button class="action" data-lab="preset" aria-label="重置组合" title="重置组合">${ic('RotateCcw')}<span>重置组合</span></button>
     <button class="action" data-lab="shuffle" aria-label="随机搭配" title="随机搭配">${ic('Shuffle')}<span>随机搭配</span></button>
@@ -123,7 +180,7 @@ function renderLab(animate=false){
     <p class="lab-caption">${ic('MousePointerClick')}${s.scene==='tasks'?'切换组合时保留任务，刷新页面后恢复示例数据。':scenes[s.scene][2]}</p>
    </div>
    <section class="lab-notes"><div><h2>${item.zh}</h2><span>${styleFamilies[item.design.family]}</span></div>
-    <p>${item.desc}</p>${sourceLinks(item,true)}</section>
+    <p>${studyApplication(item,s.scene)}</p>${studySummary(item)}${sourceLinks(item,true)}</section>
   </div>`;
   mountProduct();
   if(animate){if(s.scene==='tasks')labAnim();else productMotion()}
@@ -159,8 +216,15 @@ labHost.addEventListener('click',event=>{
   if(key==='play'){if(s.scene==='tasks')labAnim();else productMotion();return}
   if(key==='copy'){copyText(labDescription(),'组合提示词');return}
   if(key==='colors'){
-    const names=['background','surface','text','accent','secondary'];
-    copyText(':root {\n'+currentStyle().design.colors.map((c,i)=>'  --'+names[i]+': '+c+';').join('\n')+'\n}','CSS 色板');return;
+    copyText(colorVariables(currentStyle()),'CSS 色板');return;
+  }
+  if(key==='conversation'&&messageOrigin){
+    const origin=messageOrigin;
+    if(origin.guide){history.back();return}
+    messageOrigin=null;
+    Object.assign(s,{scene:'chat',theme:origin.theme,locked:origin.locked});
+    refreshLab();focusMessage(origin);
+    return;
   }
   if(key==='back'){
     if(history.state?.fromGallery&&labOrigin){history.back();return}

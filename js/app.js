@@ -6,6 +6,27 @@ function keepExampleActive(event){
  if(cover)cover.classList.add('engaged');
 }
 for(const type of ['pointerdown','click','input','keydown','focusin'])$gallery.addEventListener(type,keepExampleActive,true);
+// Keep the full scroll range while the browser skips cards outside the viewport.
+// Measure once per layout. In list view, borders and padding stay outside the reserved space.
+function measureCards(){
+ if(!$gallery.childElementCount||!CSS.supports('contain-intrinsic-block-size','1px'))return;
+ $gallery.classList.remove('measured');
+ const cards=Array.from($gallery.children);
+ const heights=cards.map(card=>{
+  const height=card.getBoundingClientRect().height;
+  if(display!=='list')return height;
+  const style=getComputedStyle(card);
+  return height-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-parseFloat(style.borderBottomWidth);
+ });
+ cards.forEach((card,i)=>card.style.containIntrinsicBlockSize=heights[i]+'px');
+ $gallery.classList.add('measured');
+}
+let galleryViewport=innerWidth;
+window.addEventListener('resize',()=>{
+ if(galleryViewport===innerWidth)return;
+ galleryViewport=innerWidth;
+ measureCards();
+});
 const readList=key=>{
   const v=storage.get(key,[]);return Array.isArray(v)?[...new Set(v.filter(id=>byId.has(id)))]:[]
 };
@@ -110,17 +131,22 @@ function togglePin(id){
 }
 function galleryCard(item){
   const {id,zh,en,desc,category,tags}=item;
+  const guide=styleNotes.get(id);
   return `<article class="demo-card" data-card="${id}" aria-label="${zh}">
     <div class="cover">${sample(item,true)}</div>
     <div class="card-info"><div class="card-text">
-      <div class="card-title"><h2><button data-open="${id}" aria-label="展开${zh}示例">${zh}</button></h2><span class="card-en" lang="en">${en}</span></div>
+      <div class="card-title"><h2><button data-open="${id}" aria-label="${guide?'查看'+zh+'用法':'展开'+zh+'示例'}">${zh}</button></h2><span class="card-en" lang="en">${en}</span></div>
       <div class="list-desc">${desc}<p>${catName(category)}　·　${tags.join(' / ')}</p></div></div>
-      <div class="card-buttons">${featuredDemo(item,'visit-button')}${pin(id)}${iconAction('Maximize2','展开'+zh+'示例','data-open="'+id+'"')}${fav(id)}</div>
+      <div class="card-buttons">${guide?`<button class="study-open" data-open="${id}" aria-label="查看${zh}风格指南">${ic('BookOpen')}用法</button>`:''}${pin(id)}${guide?'':iconAction('Maximize2','展开'+zh+'示例','data-open="'+id+'"')}${fav(id)}</div>
     </div>
+    ${guide?`<div class="card-application">${featuredDemo(item,'visit-button')}<span>${guide.lead}</span></div>`:''}
   </article>`;
 }
 function matches(item,value){
- return value.trim().toLowerCase().split(/\s+/).every(token=>item.search.replace(/[-\s]/g,'').includes(token.replace(/[-\s]/g,'')));
+ if(!value.trim())return true;
+ const haystack=item.search+(item.design?' '+styleNotes.get(item.id).keywords:'');
+ const normalized=haystack.toLowerCase().replace(/[-\s]/g,'');
+ return value.trim().toLowerCase().split(/\s+/).every(token=>normalized.includes(token.replace(/[-\s]/g,'')));
 }
 function filtered(){
  let pool=page==='saved'?saved.map(id=>byId.get(id)):featured;
@@ -146,9 +172,12 @@ function renderGrid(){
   visible=filtered();
   renderLibraryFilters(visible.length);
   if(page==='explore'){
+   $('[data-start=guide] span:last-child').textContent=visible.some(v=>v.design)?'阅读风格指南':'查看设计示例';
    const kind={all:'设计',visual:'视觉风格',motion:'动效',layout:'布局',ux:'交互'}[cat];
-   const count=cat==='all'?featured.length:samples.filter(v=>v.category===cat).length;
-   $('#summary').textContent=cat==='all'?designs.size+' 种视觉风格，'+Object.keys(scenes).length+' 个可操作的场景，随心组合。':cat==='visual'?count+' 种风格，每种都能进入整页演示。':count+' 个'+kind+'示例，点击或拖动控件来体验。';
+   const count=samples.filter(v=>v.category===cat).length;
+   const summary=$('#summary');
+   if(cat==='all')summary.innerHTML='<span>'+designs.size+' 种视觉风格，'+Object.keys(scenes).length+' 个场景。</span><span>解析配色、排版和交互。</span>';
+   else summary.textContent=cat==='visual'?count+' 种风格，查看实际用法、设计参数与交互细节。':count+' 个'+kind+'示例，点击或拖动控件来体验。';
   }
   const message=$('#search-feedback'),clear=$('.search-clear');
   message.hidden=!q.trim();message.innerHTML='“'+esc(q.trim())+'”　找到 '+visible.length+' 个示例 <button data-do="clear-query">清除搜索</button>';
@@ -156,8 +185,10 @@ function renderGrid(){
   $('#status').textContent=catName(cat)+'，共 '+visible.length+' 个示例';
   $gallery.classList.toggle('as-list',display==='list');
   disconnect($gallery);
+  $gallery.classList.remove('measured');
   $gallery.innerHTML=visible.map(galleryCard).join('');
   $$('.sample.live',$gallery).forEach(connect);
+  measureCards();
   $('#no-result').hidden=visible.length!==0;
   if(!visible.length)$('#no-result').innerHTML=emptyState();
 }
@@ -218,7 +249,7 @@ document.addEventListener('click',e=>{
  const a=target.dataset;
  if(a.route||a.go){e.preventDefault();gotoPage(a.route||a.go);hideNotice();return}
  if(a.cat){cat=a.cat;if(!['visual','all'].includes(cat)){libraryFilter.family='';libraryFilter.scene='';if(libraryFilter.source==='local')libraryFilter.source=''}renderGrid();target.scrollIntoView({block:'nearest',inline:'nearest'});return}
- if(a.view){display=a.view;storage.set('view',display);$gallery.classList.toggle('as-list',display==='list');renderFilters();return}
+ if(a.view){display=a.view;storage.set('view',display);$gallery.classList.toggle('as-list',display==='list');measureCards();renderFilters();return}
  if(a.sort){setSort(a.sort);menu(false);$('#sort-trigger').focus({preventScroll:true});return}
  if(target.id==='sort-trigger'){menu($('#sort-menu').hidden);return}
  if(a.collect){toggleSave(a.collect);return}
@@ -256,14 +287,15 @@ gotoPage(location.hash.slice(1),false);
 function showTags(item){return '<div><div class="meta-title">适用场景</div><div class="tag-line">'+item.tags.map(x=>'<span>'+x+'</span>').join('')+'</div></div>'}
 function tipBlock(item){return `<div class="try-tip"><b>${ic('MousePointerClick')}动手试试</b>${item.tip}</div>`}
 function showPalette(item){
- return `<div class="palette-row"><div class="meta-title">配色参考<button data-copy="${item.palette.join(' ')}">${ic('Copy')}复制色板</button></div><div class="color-set">${item.palette.map(c=>`<button type="button" data-copy="${c}" style="background:${c}" aria-label="复制颜色 ${c}"><span>${c}</span></button>`).join('')}</div></div>`;
+ return `<div class="palette-row"><div class="meta-title">${item.design?'封面配色':'配色参考'}<button data-copy="${item.palette.join(' ')}">${ic('Copy')}复制色板</button></div><div class="color-set">${item.palette.map(c=>`<button type="button" data-copy="${c}" style="background:${c}" aria-label="复制颜色 ${c}"><span>${c}</span></button>`).join('')}</div></div>`;
 }
 function demoTools(item){
  const motion=item.category==='motion';
  const speed=motion?selectField('播放速度','data-speed',['0.25','0.5','1','1.5','2'].map(v=>[v,v+'×']),'1'):'';
- return `<div class="d-meta">${motion?`<label class="extra-control">播放速度${speed}</label><button data-run>${ic('Play')}播放效果</button>`:sceneControls(item.id)||'<span>交互演示</span>'}<button data-reset-scene>${ic('RotateCcw')}重置</button></div>`
+ return `<div class="d-meta">${motion?`<label class="extra-control">播放速度${speed}</label><button data-run>${ic('Play')}播放效果</button>`:sceneControls(item.id)||'<span>'+(item.design?'封面交互':item.category==='layout'?'布局实例':'交互实例')+'</span>'}<button data-reset-scene>${ic('RotateCcw')}重置</button></div>`
 }
 function designBrief(item){
+ if(item.design)return studyBrief(item);
  const kind={visual:'视觉风格',motion:'动效',layout:'布局方式',ux:'交互模式'}[item.category];
  const constraint={visual:'检查小字号的对比度，并设计按钮的悬停、按下、禁用与键盘焦点状态。',motion:'为动效设定明确的触发和结束状态，允许重复触发，为减少动态效果偏好保留静态反馈。',layout:'兼顾桌面宽屏和单列小屏，保留信息层级、自然阅读顺序与可触达的主要操作。',ux:'为触控与键盘提供相同的操作路径，清楚显示初始、进行中、完成以及出现错误时的反馈。'}[item.category];
  return '请用「'+item.zh+'（'+item.en+'）」作为'+kind+'，为'+item.tags.join('、')+'等场景设计可实际操作的界面。'+item.desc+'\n参考交互示例：'+item.tip+'\n参考色板：'+item.palette.join('、')+'。'+constraint;
@@ -276,35 +308,52 @@ async function copyText(value,label){
    const el=document.createElement('textarea');el.value=value;el.style.cssText='position:absolute;opacity:0;inset:0;width:1px;height:1px';
    (detail.open?detail:document.body).append(el);el.select();
    let ok=false;try{ok=document.execCommand('copy')}catch{}el.remove();
-   if(!ok){window.prompt('请复制以下内容',value);return}
+   if(!ok){window.prompt('请复制以下内容',value);return false}
  }
- notify(label+'已复制');
+ notify(label+'已复制');return true;
 }
-function openDetail(id,origin,push=true){
+// Record the guide that remains open after the current action. A transient
+// open-and-close should not create a second copy of the gallery in browser history.
+let pendingDetailLink=false;
+function rememberDetail(){
+  if(pendingDetailLink)return;
+  pendingDetailLink=true;
+  queueMicrotask(()=>{
+    pendingDetailLink=false;
+    if(detail.open)history.pushState({demo:true},'','#demo/'+activeId);
+  });
+}
+function openDetail(id,origin,push=true,resume=null){
   const item=byId.get(id);if(!item)return;
   if(!detail.open){
     focusOrigin=origin||null;
     dialogItems=page==='compare'?pins.map(i=>byId.get(i)):visible.slice();
     if(!dialogItems.includes(item))dialogItems=featured.slice();
-    if(push)history.pushState({demo:true},'','#demo/'+id)
-  }else if(push)history.replaceState(history.state,'','#demo/'+id);
+    if(item.design)dialogItems=dialogItems.filter(i=>i.design);
+    if(push)rememberDetail();
+  }else if(push&&!pendingDetailLink)history.replaceState(history.state,'','#demo/'+id);
   activeId=id;
   const pos=dialogItems.indexOf(item),disable=dialogItems.length===1?'disabled':'';
-  hideNotice();disconnect(detail);
-  detail.innerHTML=`<div class="dialog-top"><div class="dialog-cat">${ic(categories[item.category][1])}<span>${catName(item.category)}</span></div>
-  <div class="dialog-tools"><button class="icon-button" data-prev aria-label="上一个示例" title="上一个示例 (←)" ${disable}>${ic('ChevronLeft')}</button>
+  const kind=item.design?'风格':'示例';
+  hideNotice();endStudy();disconnect(detail);
+  detail.classList.toggle('study',!!item.design);
+  if(item.design)beginStudy(item,origin,resume);
+  detail.innerHTML=`<div class="dialog-top"><div class="dialog-cat">${ic(categories[item.category][1])}<span>${item.design?'风格指南':catName(item.category)}</span>${item.design?'<small>'+styleFamilies[item.design.family]+'</small>':''}</div>
+  ${item.design?studyNav(item):''}
+  <div class="dialog-tools"><button class="icon-button" data-prev aria-label="上一个${kind}" title="上一个${kind} (←)" ${disable}>${ic('ChevronLeft')}</button>
    <span class="index">${pos+1} / ${dialogItems.length}</span>
-   <button class="icon-button" data-next aria-label="下一个示例" title="下一个示例 (→)" ${disable}>${ic('ChevronRight')}</button><span class="sep"></span>
-   ${iconAction(detail.classList.contains('large')?'Minimize2':'Maximize2',detail.classList.contains('large')?'还原窗口':'放大演示','data-do="big"')}
-   <button class="icon-button" autofocus data-do="close" aria-label="关闭示例" title="关闭 (Esc)">${ic('X')}</button></div></div>
-  <div class="detail-content"><section class="demo-area" aria-label="互动区域"><div class="motion-preference" hidden></div><div class="detail-box">${sample(item,true)}</div>${demoTools(item)}</section>
+   <button class="icon-button" data-next aria-label="下一个${kind}" title="下一个${kind} (→)" ${disable}>${ic('ChevronRight')}</button><span class="sep"></span>
+   ${iconAction(detail.classList.contains('large')?'Minimize2':'Maximize2',detail.classList.contains('large')?'还原窗口':item.design?'放大应用实例':'放大演示','data-do="big"')}
+   <button class="icon-button" autofocus data-do="close" aria-label="关闭${item.design?'风格指南':'示例'}" title="关闭 (Esc)">${ic('X')}</button></div></div>
+  `+(item.design?studyPage(item):`<div class="detail-content"><section class="demo-area" aria-label="互动区域"><div class="motion-preference" hidden></div><div class="detail-box">${sample(item,true)}</div>${demoTools(item)}</section>
   <section class="detail-panel"><div><h2 id="example-title">${item.zh}</h2><span class="english" lang="en">${item.en}</span></div>
-  ${item.design?'<div class="action-group detail-experience">'+featuredDemo(item)+'<button class="action try-lab" data-use-theme="'+id+'" title="套用到任务工作台">'+ic('ListChecks')+'任务工作台</button></div>':''}<p class="explanation">${item.desc}</p>${tipBlock(item)}${showTags(item)}${showPalette(item)}
+  <p class="explanation">${item.desc}</p>${tipBlock(item)}${showTags(item)}${showPalette(item)}
   ${sourceLinks(item)}
-  <div class="panel-actions"><div class="action-group">${fav(id,true)}${pin(id,true)}</div><button class="action solid" data-brief="${id}">${ic('Copy')}复制设计提示词</button></div></section></div>`;
+  <div class="panel-actions"><div class="action-group">${fav(id,true)}${pin(id,true)}</div><button class="action solid" data-brief="${id}">${ic('Copy')}复制设计提示词</button></div></section></div>`);
   updateMotionPreference();
   if(!detail.open)detail.showModal();
   connect($('.sample.live',detail));detail.scrollTop=0;centerZoom();
+  if(item.design)initStudy(resume,origin);
   document.title=item.zh+' · StyleLab';
 }
 function centerZoom(){
@@ -312,12 +361,17 @@ function centerZoom(){
   if(!box)return;
   box.scrollLeft=(box.scrollWidth-box.clientWidth)/2
 }
-function closeDetail(write=true){
+function closeDetail(write=true,keepPlaying=false){
  if(!detail.open)return;
- hideNotice();disconnect(detail);detail.close();detail.replaceChildren();detail.classList.remove('large');activeId='';
- if(write)history.replaceState(null,'','#'+page);
+ hideNotice();endStudy(keepPlaying);disconnect(detail);detail.close();detail.replaceChildren();detail.classList.remove('large','study');activeId='';
+ if(write&&!pendingDetailLink)history.replaceState(null,'','#'+page);
  document.title='StyleLab · '+(page==='lab'?'组合实验室':$('#headline').textContent);
- if(focusOrigin?.isConnected)focusOrigin.focus({preventScroll:true});focusOrigin=null;
+ // Native dialogs normally restore focus. Avoid activating another card far outside the viewport.
+ if(focusOrigin?.isConnected&&document.activeElement!==focusOrigin){
+   const card=focusOrigin.closest('.demo-card')?.getBoundingClientRect();
+   if(!card||card.bottom>0&&card.top<innerHeight)focusOrigin.focus({preventScroll:true});
+ }
+ focusOrigin=null;
 }
 function nextDetail(step){
  const idx=dialogItems.findIndex(i=>i.id===activeId);
@@ -328,7 +382,7 @@ function nextDetail(step){
 }
 detail.addEventListener('cancel',e=>{e.preventDefault();closeDetail()});
 detail.addEventListener('keydown',e=>{
- if(e.defaultPrevented||e.isComposing||e.target.closest('.sample,.menu-field,select,input,textarea,[contenteditable]'))return;
+ if(e.defaultPrevented||e.isComposing||e.target.closest('.sample,.study-stage,.menu-field,select,input,textarea,[contenteditable]'))return;
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();nextDetail(e.key==='ArrowRight'?1:-1)}
 });
 function clickBackdrop(dlg,close){
@@ -361,7 +415,8 @@ document.addEventListener('click',e=>{
  if('prev'in a)nextDetail(-1);
  if(a.do==='big'){
   const large=detail.classList.toggle('large');detail.scrollTop=0;centerZoom();
-  el.innerHTML=ic(large?'Minimize2':'Maximize2');el.title=large?'还原窗口':'放大演示';el.setAttribute('aria-label',el.title);
+  if(studyItem){syncStudyChapter();syncAnnotations();measureScene()}
+  el.innerHTML=ic(large?'Minimize2':'Maximize2');el.title=large?'还原窗口':studyItem?'放大应用实例':'放大演示';el.setAttribute('aria-label',el.title);
  }
  if(a.copy)copyText(a.copy,a.copy.includes(' ')?'色板':'颜色 '+a.copy);
  if(a.brief)copyText(designBrief(byId.get(a.brief)),'设计提示词');
@@ -381,7 +436,7 @@ function renderCompare(){
    const item=byId.get(id);
    return `<section class="choice" aria-label="${item.zh}"><div class="choice-top"><div><button class="choice-title" data-open="${id}">${item.zh}${ic('ArrowUpRight')}</button><div class="choice-en">${item.en}</div></div><div class="choice-edit"><button class="change" data-add="${i}">${ic('ArrowRightLeft')}更换</button>${fav(id)}${iconAction('X','移除'+item.zh,'data-pin="'+id+'"')}</div></div>
    <div class="cover">${sample(item,true)}</div><div class="detail-row">${item.design?featuredDemo(item,'visit-button'):catName(item.category)}<button class="reset-link" data-reset-scene>${ic('RotateCcw')}重置</button></div>
-   <p class="explanation">${item.desc}</p>${tipBlock(item)}${showTags(item)}${showPalette(item)}<button class="action" data-brief="${id}">${ic('Copy')}复制设计提示词</button></section>`;
+   <p class="explanation">${item.design?styleNotes.get(id).lead:item.desc}</p>${item.design?studySummary(item):tipBlock(item)}${showTags(item)}${showPalette(item)}<button class="action" data-brief="${id}">${ic('Copy')}复制设计提示词</button></section>`;
  }).join('')}</div>`;
  $$('.sample.live',base).forEach(connect);
 }
@@ -416,7 +471,7 @@ document.addEventListener('click',e=>{
  if(a.do==='clear-pins')setPins([]);
  if(a.useTheme){
    if(picker.open)picker.close();
-   if(page!=='lab')openExperience(a.useTheme,b,true);
+   if(page!=='lab')openExperience(a.useTheme,b,'tasks');
    else{chooseStyle(a.useTheme);refreshLab('.lab-choice>button')}
    return
  }
@@ -430,7 +485,7 @@ document.addEventListener('click',e=>{
 });
 function onHash(){
  const hash=location.hash.slice(1);
- if(page==='lab'&&labOrigin&&(hash||'explore')===labOrigin.page){restoreLibrary();return}
+ if(page==='lab'&&labOrigin&&(labOrigin.guide?hash==='demo/'+labOrigin.id:(hash||'explore')===labOrigin.page)){restoreLibrary();return}
  if(hash.startsWith('demo/')&&byId.has(hash.slice(5))){
    if(page==='lab')gotoPage('explore',false);
    openDetail(hash.slice(5),null,false);return
@@ -452,7 +507,6 @@ document.addEventListener('click',e=>{
  if(wholeExampleActions[id]){api.find('[data-act="'+wholeExampleActions[id]+'"]')?.click();return}
  if(byId.get(id).category==='motion'){playMotion(api);return}
  if(['context','drag','drawer','hold','swipe','reading','split','compareSlider','dark'].includes(id))return;
- if(!detail.open&&byId.get(id).design&&!byId.get(id).design.original){openExperience(id,v);return}
  if(!detail.open){const origin=v.closest('article,.choice')?.querySelector('[data-open]');if(origin)openDetail(id,origin)}
 });
 const screenNarrow=matchMedia('(max-width:1040px)');

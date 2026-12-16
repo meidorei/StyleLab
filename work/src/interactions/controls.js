@@ -1,7 +1,7 @@
 // Independent controls for the catalog, comparison pane and detail dialog.
 add('ux',`
 ink-switch|墨滴开关|Ink Switch|把扩散的墨色限制在胶囊内部，圆点的位置同时传达开关状态。|点击开关，比较墨色铺满和收回时的变化。|系统设置 模式切换|EFEEE5 161A15 C4EA78 FFFFFF
-detent|刻度旋钮|Detent Dial|环形刻度和离散刻点让旋钮每转一格都有清晰的落点。|左右拖动旋钮，或聚焦后用方向键调整音量。|音频设备 仪表|292B30 45484E E2E3E6 FFB873
+detent|刻度旋钮|Detent Dial|环形刻度和离散刻点让旋钮每转一格都有清晰的落点。|沿外圈转动，或从中心拖动。也可以用方向键逐格调整音量。|音频设备 仪表|292B30 45484E E2E3E6 FFB873
 odometer|滚轮步进器|Odometer Stepper|数字固定等宽，让变化的位数沿加减方向滚入。|试着从 09 加到 10，或按减号反向滚动。|数量选择 计时器|E0E7FA FFFFFF 1A2B56 3462FA
 leaf-tabs|翻页标签|Leaf Tabs|标签与纸张使用相同的颜色，选中项自然接到对应内容。|依次选择三个标签，查看不同的旅行笔记。|内容浏览 资料夹|F4C985 FFF2D4 F69D82 212118
 tide-progress|潮汐进度|Tide Progress|用起伏的波峰表现液面，数字给出精确的进度。|拖动下方滑块，改变水位和百分比。|完成进度 饮水记录|DEF3F9 80D8EF 1181B1 163C58
@@ -26,8 +26,18 @@ demo('ink-switch',s=>controlFrame(momentSwitch(s,'专注模式','<i></i><b></b>'
   a.step(1-a.s.n);a.find('button').setAttribute('aria-checked',!!a.s.n);a.find('small').textContent='专注模式　'+(a.s.n?'开':'关')
  }
 });
-demo('detent',()=>controlFrame(`<div class="mc-knob" style="--v:7">${fills(11,i=>`<i style="--i:${i}"></i>`)}<b></b>${controlRange('音量',7,10)}</div>`,'音量　<output>70</output>'),{
- on:{input(a,e){a.find('.mc-knob').style.setProperty('--v',e.target.value);liveValue(a,e.target.value*10)}}
+demo('detent',()=>controlFrame(`<div class="mc-knob" style="--v:7">${fills(11,i=>`<i class="${i<=7?'lit':''}" style="--i:${i}"></i>`)}<b></b>${controlRange('音量',7,10)}</div>`,'音量　<output>70</output>'),{
+ mount(a){
+  const input=a.find('input');
+  bindRotary(a.find('.mc-knob'),input,130);
+  input.setAttribute('aria-valuetext','70%');
+ },
+ on:{input(a,e){
+  a.find('.mc-knob').style.setProperty('--v',e.target.value);
+  a.all('.mc-knob i').forEach((tick,i)=>tick.classList.toggle('lit',i<=+e.target.value));
+  e.target.setAttribute('aria-valuetext',e.target.value*10+'%');
+  liveValue(a,e.target.value*10)
+ }}
 });
 demo('odometer',s=>controlFrame(`<div class="mc-step">${icoBtn('Minus','minus','减少一位')}<output class="${s.dir||''}">${String(s.v??9).padStart(2,'0')}</output>${icoBtn('Plus','plus','增加一位')}</div>`,'同行人数　/　01 – 20'),{
  action(a,act){
@@ -37,10 +47,14 @@ demo('odometer',s=>controlFrame(`<div class="mc-step">${icoBtn('Minus','minus','
   if(end){a.find('[data-act="'+(s.v===20?'minus':'plus')+'"]').focus({preventScroll:true});a.find('[data-act="'+act+'"]').disabled=true}
  }
 });
-const notebook=[['山野','高地来信',0],['海边','潮水的方向',1],['城市','雨落京都',12]];
-demo('leaf-tabs',s=>controlFrame(`<div class="mc-pages" style="--page:var(--p${s.n})"><div>${notebook.map(([t],i)=>`<button data-act="pick-${i}" aria-pressed="${i===s.n}" style="background:var(--p${i})">${t}</button>`).join('')}</div><section>${artwork(notebook[s.n][2])}<p>NOTES　/　0${s.n+1}<b>${notebook[s.n][1]}</b></p></section></div>`));
-demo('tide-progress',()=>controlFrame(`<div class="mc-tide" style="--water:62%"><i></i><output>62%</output></div>${controlRange('水位百分比',62,100)}`),{
- on:{input(a,e){const t=e.target.value+'%';a.find('.mc-tide').style.setProperty('--water',t);liveValue(a,t)}}
+const notebook=[
+ ['山野','高地来信',0,'日出前攀上山脊，第一束光落在雪线上。'],
+ ['海边','潮水的方向',1,'海风越过松树，白帆慢慢划向远处。'],
+ ['城市','雨落京都',12,'檐下的雨停了，庭院里只剩水滴声。']
+];
+demo('leaf-tabs',s=>controlFrame(`<div class="mc-pages" style="--page:var(--p${s.n})"><div>${notebook.map(([t],i)=>`<button data-act="pick-${i}" aria-pressed="${i===s.n}" style="background:var(--p${i})">${t}</button>`).join('')}</div><section>${artwork(notebook[s.n][2])}<p>NOTES　/　0${s.n+1}<b>${notebook[s.n][1]}</b><span>${notebook[s.n][3]}</span></p></section></div>`));
+demo('tide-progress',()=>controlFrame(`<div class="mc-tide" style="--water:62%"><i></i><output>62%</output></div>${styledRange('water','水位百分比',62,0,100,'%')}`),{
+ on:{input(a,e){syncRange(e.target);const t=e.target.value+'%';const tide=a.find('.mc-tide');tide.style.setProperty('--water',t);tide.classList.toggle('full-tide',t==='100%');liveValue(a,t)}}
 });
 demo('strike',s=>{
  const done=s.done??[true,false,false];
@@ -52,8 +66,8 @@ demo('pebble',s=>{
  const n=s.val??3;
  return controlFrame('<div class="mc-rank">'+fills(5,i=>`<button data-act="rank-${i+1}" aria-label="${i+1} 分" aria-pressed="${i+1===n}" class="${i<n?'lit':''}">${i+1}</button>`)+'</div>',['很不满意','有待改进','还不错','很喜欢','非常满意'][n-1]+'　·　'+n+' / 5')
 },{action(a,k){a.s.val=+k.slice(5);a.redraw()}});
-demo('notches',()=>controlFrame(`<div class="mc-scale" style="--v:3">${fills(6,i=>`<span>${i}</span>`)}${controlRange('风速档位',3,5)}</div>`,'风速　<output>3 档</output>'),{
- on:{input(a,e){a.find('.mc-scale').style.setProperty('--v',e.target.value);liveValue(a,+e.target.value?e.target.value+' 档':'关闭')}}
+demo('notches',()=>controlFrame(`<div class="mc-scale" style="--v:3">${fills(6,i=>`<span class="${i===3?'at':''}">${i}</span>`)}${controlRange('风速档位',3,5)}</div>`,'风速　<output>3 档</output>'),{
+ on:{input(a,e){const v=+e.target.value,text=v?v+' 档':'关闭';a.find('.mc-scale').style.setProperty('--v',v);a.all('.mc-scale span').forEach((el,i)=>el.classList.toggle('at',i===v));liveValue(a,text);e.target.setAttribute('aria-valuetext',text)}}
 });
 const strengthExamples=['cloud','Studio26','Tea!Time#25'];
 function gradeExample(a){
@@ -76,14 +90,25 @@ demo('chips',s=>controlFrame(`<div class="mc-chips"><div class="row">${(s.chips?
 });
 demo('plans',s=>controlFrame(`<div class="mc-plans">${[['个人','1 席位','19'],['团队','5 席位','69']].map(([name,num,price],i)=>`<button data-act="pick-${i}" aria-pressed="${s.n===i}"><span>${name} ${s.n===i?ic('CircleCheck'):ic('Circle')}</span><b>¥${price}</b>${num}</button>`).join('')}</div>`,'每月合计　¥'+(s.n?69:19)));
 demo('copy-morph',()=>controlFrame(btn('<i></i>#285647 <span>'+ic('Copy')+'</span>','copy','复制色值 #285647'),'点按复制色值'),{
- async action(a){a.cancel();await copyText('#285647','色值');if(!a.view.isConnected)return;
+ async action(a){a.cancel();const button=a.find('button'),copied=await copyText('#285647','色值');
+  if(!button.isConnected||!copied)return;
   a.find('button span').innerHTML=ic('Check');a.find('small').textContent='已复制色值';a.later(()=>a.redraw(),1800)
  }
 });
-demo('plane-send',s=>controlFrame(`<div class="mc-compose row"><input type="text" aria-label="演示消息" maxlength="32" value="${s.n?'':'周六一起去看展？'}" placeholder="写条消息…">${icoBtn('Send','go','发送演示消息')}</div>`,s.n?'已模拟发送　·　'+esc(s.msg.slice(0,12)):'本地消息演示'),{
- action(a){const el=a.find('input'),msg=el.value.trim();if(!msg){el.focus();a.find('small').textContent='请先填写消息';return}
-  a.s.msg=msg;a.step(1);a.find('button').disabled=true;el.readOnly=true;a.root.classList.add('sending');a.later(()=>{a.root.classList.remove('sending');a.redraw();a.find('input').focus({preventScroll:true})},softMotion.matches?0:550)
- },on:{keydown(a,e){if(e.key==='Enter'&&!e.isComposing&&e.target.matches('input')){e.preventDefault();a.find('button').click()}}}
+demo('plane-send',s=>controlFrame(`${s.n?'<div class="mc-sent"><span>'+esc(s.msg)+'</span><small>'+ic('CheckCheck')+'已模拟发送</small></div>':''}
+ <div class="mc-compose row"><input type="text" aria-label="演示消息" autocomplete="off" maxlength="32" value="${s.n?'':'周六一起去看展？'}" placeholder="写条消息…">${icoBtn('Send','go','发送演示消息')}</div>`,s.n?'':'本地模拟 · 消息不会发出'),{
+ action(a){
+  const el=a.find('input'),msg=el.value.trim();
+  if(!msg){
+   el.setAttribute('aria-invalid','true');el.placeholder='请先填写消息';el.focus({preventScroll:true});return;
+  }
+  a.s.msg=msg;a.step(1);a.find('button').disabled=true;el.readOnly=true;a.root.classList.add('sending');
+  a.later(()=>{a.root.classList.remove('sending');a.redraw();a.find('input').focus({preventScroll:true})},softMotion.matches?0:550);
+ },
+ on:{
+  keydown(a,e){if(e.key==='Enter'&&!e.isComposing&&e.target.matches('input')){e.preventDefault();a.find('button').click()}},
+  input(a,e){e.target.removeAttribute('aria-invalid');e.target.placeholder='写条消息…'}
+ }
 });
 demo('download-ring',()=>controlFrame(btn(sv('100 100','<circle cx="50" cy="50" r="45" pathLength="100" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>')+'<span>'+ic('Download')+'</span>','go','模拟下载'),'<output>模拟下载　·　24 MB</output>'),{
  action(a,k,el){
@@ -91,8 +116,8 @@ demo('download-ring',()=>controlFrame(btn(sv('100 100','<circle cx="50" cy="50" 
   function tick(){
    if(s.running)a.step(Math.min(s.n+2,100));
    if(s.n===100)s.running=false;
-   const text=s.n===100?'已完成，重新演示':s.running?'暂停下载':'继续下载';
-   liveValue(a,s.n+'%　·　'+text);el.setAttribute('aria-label',text);el.style.setProperty('--v',s.n);
+   const text=s.n===100?'已完成，重新下载':s.running?'暂停下载':'继续下载';
+   liveValue(a,s.n+'%　·　'+text);el.setAttribute('aria-label','模拟下载，'+text);el.style.setProperty('--v',s.n);
    el.querySelector('span').innerHTML=ic(s.n===100?'Check':s.running?'Pause':'Play');
    if(s.running)a.later(tick,90)
   }

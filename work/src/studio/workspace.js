@@ -1,67 +1,282 @@
 const noteSeeds=[
   ['第一期选题','山间的微光','旅途从清晨五点开始。\n\n把镜头转向山脊，记录日出前后环境色温的变化。第二组照片聚焦山谷里的树和屋檐。\n\n收尾用一张横幅远景，给下一篇留一点空白。'],
   ['拍摄清单','出发之前','准备两组电池、35 毫米镜头和一本空白手册。\n\n在风景照片之外，留意那些只属于一个地方的细节。'],
-  ['版式记录','纸上网格','以六栏网格作为起点，跨栏排布图片和标题。\n\n为每张照片写一行注释，把拍摄的声音也留下来。']
+  ['版式记录','纸上网格','试着让照片横跨六栏，再缩到四栏，给图注留出空间。\n\n为每张照片写一行注释，把拍摄的声音也留下来。']
 ];
+const noteName=(doc,i)=>(i<3?doc[0]:doc[1]||'无标题');
+const paragraphs=text=>text.split(/\n+/).filter(line=>line.trim());
+function docLink(s,i,isCode,browser,design){
+  const entry=s.docs[i],file=noteName(entry,i),current=i===s.index;
+  const hint=i<noteSeeds.length?entry[1]:(paragraphs(entry[2])[0]||'新草稿');
+  const symbol=isCode?'FileCode':browser?'Globe':current?'BookOpen':'FileText';
+  const marker=design==='cassette'?`<b class="doc-catalog" aria-hidden="true">${String(i+1).padStart(2,'0')}</b>`:ic(symbol);
+  return control('doc',i,`${marker}<span>${esc(file)}</span>
+    ${isCode||browser?'':'<em>'+esc(hint||'无标题')+'</em>'}`,'','打开'+file,current);
+}
+const notePlans=[
+  ['MapPin','旅行手记','地点与天气\n\n沿途见闻\n\n下次想去的地方'],
+  ['Camera','拍摄计划','拍摄地点与时间\n\n必拍镜头\n\n随身器材'],
+  ['LayoutGrid','版式笔记','页面用途\n\n网格与间距\n\n标题和正文字体']
+];
+function noteStart(preview=false){
+  const links=notePlans.map(([icon,name,body],i)=>control('template',i,
+    `<span class="doc-sample">${ic(icon)}<i></i><i></i><i></i></span>
+     <span>${name}<small>${body.split('\n')[0]}</small></span>`,'','套用'+name+'模板')).join('');
+  return `<div class="doc-empty">
+    <div class="pd-between"><b>${preview?'这页还没有正文':'从模板开始'}</b>
+      ${preview?control('write','',ic('Pencil')+' 自由书写','pd-plain'):'<small>可直接输入正文</small>'}</div>
+    <div class="doc-plans" role="group" aria-label="空白文档模板">${links}</div></div>`;
+}
+function readableNote(doc,numbered){
+  const lines=paragraphs(doc[2]);
+  const body=lines.map((text,i)=>`<p>${numbered?'<i>'+padNumber(i+1)+'</i>':''}${esc(text)}</p>`).join('');
+  return `<div class="doc-readable"><h2>${esc(doc[1]||'无标题')}</h2>${body||noteStart(true)}</div>`;
+}
+// Wrapping must follow the live textarea. A paragraph keeps its number across
+// soft wraps, empty lines and resizes. Only the gutter is painted.
+function numberEditor(input,gutter){
+  const measure=()=>{
+    const style=getComputedStyle(input);
+    for(const prop of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','tabSize','wordSpacing','textTransform','padding'])
+      gutter.style[prop]=style[prop];
+    gutter.style.width=input.clientWidth+'px';
+  };
+  const scroll=()=>{gutter.style.transform='translateY('+-input.scrollTop+'px)'};
+  const fill=()=>{
+    let n=0;
+    gutter.innerHTML=input.value.split('\n').map(text=>
+      `<p>${text.trim()?'<i>'+padNumber(++n)+'</i>':''}<span>${esc(text)||'&#8203;'}</span></p>`).join('');
+    measure();scroll();
+  };
+  fill();
+  input.addEventListener('scroll',scroll);
+  input.addEventListener('input',fill);
+  const resize=new ResizeObserver(measure);
+  resize.observe(input);
+  return ()=>{
+    resize.disconnect();
+    input.removeEventListener('input',fill);
+    input.removeEventListener('scroll',scroll);
+  };
+}
+// Each note keeps its own image, caption, column span and checklist.
+const noteLength=text=>Array.from(text.replace(/\s/g,'')).length;
+function noteFormat(i){
+  const list=i===1?['电池 × 2','35 毫米镜头','空白手册']:[];
+  return {
+    photo:i===0||i===2,image:i===2?2:0,columns:i===2?4:6,captions:[],
+    chooser:false,grid:i===2,checklist:i===1,adding:false,draft:'',
+    list:list.map((name,n)=>({name,done:n===0}))
+  };
+}
+function noteFigure(format,preview){
+  const {image,columns,captions,grid,chooser}=format;
+  const [, ,place,time,index]=fieldNotes[image],caption=captions[image]??journalCaptions[image];
+  const select=chooser&&!preview?`<div class="doc-reel" role="group" aria-label="照片">
+    ${fieldNotes.map(([,,,,photo],i)=>control('pickPhoto',i,artwork(photo)+(i===image?ic('Check'):''),'',journalCaptions[i],i===image)).join('')}
+  </div>`:'';
+  const toolbar=preview?'':`<div class="doc-frame-tools">
+     ${control('pictures','',ic('Image')+' 换图','',chooser?'收起照片':'选择照片',chooser)}
+     <div role="group" aria-label="照片跨栏">
+       ${[3,4,6].map(n=>control('span',n,n+' 栏','','照片占 '+n+' 栏',n===columns)).join('')}
+       ${glyphKey('grid','','Columns3','显示六栏网格',grid)}
+     </div>
+  </div>`;
+  const text=preview?'<span class="doc-photo-label">'+esc(caption)+'</span>':`<input data-field="caption" maxlength="56" autocomplete="off" aria-label="照片图注" placeholder="写图注" value="${esc(caption)}">`;
+  const meta=`<small><b>Fig. ${padNumber(image+1)}</b><span>${place} <time>${time}</time></span></small>`;
+  return `<div class="doc-picture" data-columns="${columns}">${toolbar}${select}
+     <figure style="--span:${columns}" class="${columns===6?'panorama':''}">
+       ${artwork(index,'',true)}
+       <figcaption>${meta}${text}</figcaption>
+       ${grid&&!preview?'<span aria-hidden="true" class="doc-grid">'+fills(6,()=>'<i></i>')+'</span>':''}
+     </figure>
+    </div>`;
+}
+function noteList(format,preview){
+  const {list,adding,draft}=format,total=list.length,done=list.filter(entry=>entry.done).length;
+  const rows=list.map(({name,done},n)=>{
+    const mark=`<i>${done?ic('Check'):''}</i>`;
+    return `<li>${control('tick',n,mark+'<span>'+esc(name)+'</span>','',name,done)}
+      ${adding&&!preview?glyphKey('removeLine',n,'X','移除'+name):''}</li>`;
+  });
+  const toggle=preview?'':control('lines','',ic(adding?'Check':'Plus')+(adding?'完成':'增减项目'),'','编辑清单项目',adding);
+  const form=adding&&!preview?`<form data-form="list" class="doc-entry">
+    <input data-field="line" name="line" placeholder="添加一项…" autocomplete="off" maxlength="64" required aria-label="新项目" value="${esc(draft)}">
+    <button class="pd-primary" ${draft.trim()?'':'disabled'}>添加</button>
+  </form>`:'';
+  return `<section class="doc-pack">
+    <div class="pd-between">
+     <b>${total&&done===total?ic('CircleCheck')+'全部完成':'清单'}<small role="status" aria-label="完成进度">${done} / ${total}</small></b>${toggle}
+    </div>
+    <div class="doc-track" aria-hidden="true"><i style="width:${done/(total||1)*100}%"></i></div>
+    ${total?'<ul>'+rows.join('')+'</ul>':!form?'<small>还没有项目，编辑时可以添加。</small>':''}
+    ${adding&&!preview&&format.removed?control('undoLine','',ic('Undo2')+'撤销移除','doc-undo','撤销移除'+format.removed.entry.name):''}
+    ${form}
+   </section>`;
+}
+function noteCopy(doc,f){
+  const text=doc.slice(1);
+  if(f.photo){
+    const caption=f.captions[f.image]??journalCaptions[f.image];
+    if(caption)text.push('图注 · '+caption);
+  }
+  if(f.checklist&&f.list.length)text.push(f.list.map(({name,done})=>'- ['+(done?'x':' ')+'] '+name).join('\n'));
+  return text.join('\n\n');
+}
 product('notes',{
-  create:()=>({docs:noteSeeds.map(arr=>arr.slice()),index:0,preview:false,bold:false,numbered:false}),
+  create:()=>({docs:noteSeeds.map(arr=>arr.slice()),index:0,preview:false,format:noteSeeds.map((_,i)=>noteFormat(i))}),
   render(s,item){
-    const doc=s.docs[s.index],isCode=['vscode','terminal','webcore','minimal-mono'].includes(item.id);
+    const doc=s.docs[s.index],isCode=['vscode','terminal','webcore','minimal-mono','midnight','primer'].includes(item.id);
+    const title=noteName(doc,s.index),format=s.format[s.index],{bold=false,numbered=false}=format;
+    const tools=s.preview?'':glyphKey('image','','Image','插入照片',format.photo)+glyphKey('checklist','','ListChecks','插入清单',format.checklist);
     const browser=['safari','arc'].includes(item.id);
     return headbar(isCode?'Workspace':browser?'阅读空间':'手记',isCode?'SquareTerminal':browser?'Globe':'BookOpen',
       glyphKey('new','','FilePlus2','新建文档')+glyphKey('copy','','Copy','复制全文')+
       control('preview','',ic(s.preview?'Pencil':'Eye')+(s.preview?'编辑':'预览'),'pd-plain'))+
     `<div class="pd-docs ${isCode?'is-code':''} ${browser?'is-web':''}">
-      <div class="doc-tree"><small>${browser?'我的标签页':'文档'} · ${s.docs.length}</small>${s.docs.map(([n,title],i)=>control('doc',i,ic(isCode?'FileCode':'FileText')+'<span>'+esc(i<3?n:title||'无标题')+(isCode?'.md':'')+'</span>','','打开'+esc(n),s.index===i)).join('')}</div>
-      <section class="doc-pad ${s.bold?'heavy-text':''} ${s.numbered?'line-numbers':''}">
-        <div class="pd-between"><small>${browser?'local / journal / '+(s.index+1):isCode?'notes / 0'+(s.index+1)+'.md':'个人空间 / '+esc(doc[0])}</small>
-          <div class="pd-row">${glyphKey('bold','','Bold','正文加粗',s.bold)}${glyphKey('number','','ListOrdered','段落序号',s.numbered)}</div>
+      <div class="doc-tree" role="group" aria-label="${browser?'我的标签页':'文档'}"><small>${browser?'我的标签页':'文档'} · ${s.docs.length}</small>${s.docs.map((_,i)=>docLink(s,i,isCode,browser,item.id)).join('')}</div>
+      <section class="doc-pad ${s.preview?'is-preview':''} ${bold?'heavy-text':''} ${numbered?'line-numbers':''}">
+        ${item.id==='vscode'?'<div class="doc-tab">'+ic('FileCode')+'<span>'+esc(title)+'.md</span></div>':''}
+        <div class="pd-between"><small class="doc-path"><i>${browser?'本地手记':isCode?'notes':'个人空间'} / </i><span>${esc(title)}${isCode?'.md':''}</span></small>
+          <div class="pd-row doc-tools">${tools}${glyphKey('bold','','Bold','正文加粗',bold)}${glyphKey('number','','ListOrdered','段落序号',numbered)}</div>
         </div>
-        ${s.preview?`<div class="doc-readable"><h2>${esc(doc[1]||'无标题')}</h2>${doc[2].split(/\n+/).map((p,i)=>'<p>'+(s.numbered?padNumber(i+1)+'　':'')+esc(p)+'</p>').join('')}</div>`:
+        ${s.preview?readableNote(doc,numbered):
         `<input class="doc-title" data-field="title" aria-label="文档标题" maxlength="48" placeholder="无标题" value="${esc(doc[1])}">
-         <textarea class="doc-content" data-field="body" aria-label="文档正文" maxlength="3800" placeholder="从这里开始写…" spellcheck="false">${esc(doc[2])}</textarea>`}
-        <div class="pd-between doc-length"><small>本次预览保留修改</small><small><span>${doc[2].length}</span> 字</small></div>
+         <div class="doc-editor">${numbered?'<div class="doc-readable doc-numbering" aria-hidden="true"></div>':''}
+           <textarea class="doc-content" data-field="body" aria-label="文档正文" maxlength="3800" placeholder="从这里开始写…" spellcheck="false">${esc(doc[2]).replace(/^\n/,'\n\n')}</textarea>
+         </div><div class="doc-prompt"${doc[2].trim()?' hidden':''}>${doc[2].trim()?'':noteStart()}</div>`}
+        ${format.photo?noteFigure(format,s.preview):''}
+        ${format.checklist?noteList(format,s.preview):''}
+        <div class="pd-between doc-length"><small>${ic(s.preview?'Eye':isCode?'Code':'PenLine')}${s.preview?'预览':'编辑'} · 仅本次打开有效</small><small><b>${paragraphs(doc[2]).length}</b> 段　<span>${noteLength(doc[2])}</span> 字</small></div>
       </section>
     </div>`;
   },
   act(s,op,k){
+    const f=s.format[s.index];
     if(op==='doc')s.index=+k;
-    if(op==='new'){s.docs.push(['草稿 '+(s.docs.length-2),'','']);s.index=s.docs.length-1;s.preview=false;return 'field:title'}
+    if(op==='image'){f.photo=!f.photo;f.chooser=f.photo;return f.photo?'pictures/':'image/'}
+    if(op==='pictures')f.chooser=!f.chooser;
+    if(op==='span')f.columns=+k;
+    if(op==='grid')f.grid=!f.grid;
+    if(op==='pickPhoto'){f.image=+k;f.chooser=false;return 'pictures/'}
+    if(op==='checklist'){f.checklist=!f.checklist;f.adding=f.checklist&&!f.list.length;return f.adding?'field:line':f.checklist?'lines/':'checklist/'}
+    if(op==='lines'){f.adding=!f.adding;if(f.adding)return 'field:line'}
+    if(op==='tick')f.list[k].done=!f.list[k].done;
+    if(op==='removeLine'){
+      f.removed={n:+k,entry:f.list.splice(+k,1)[0]};
+      return 'undoLine/';
+    }
+    if(op==='undoLine'){f.list.splice(f.removed.n,0,f.removed.entry);f.removed=null;return 'lines/'}
+    if(op==='template'){
+      const doc=s.docs[s.index],plan=notePlans[+k];
+      if(doc[2].trim()||!plan)return false;
+      if(!doc[1].trim())doc[1]=plan[1];
+      doc[2]=plan[2];s.preview=false;
+      f.numbered=true;
+      if(+k===1&&!f.checklist){f.checklist=true;f.adding=!f.list.length}
+      if(+k===2&&!f.photo){f.photo=true;f.grid=true}
+      return 'field:body';
+    }
+    if(op==='new'){s.docs.push(['草稿 '+(s.docs.length-2),'','']);s.index=s.docs.length-1;s.format.push(noteFormat(s.index));s.preview=false;return 'field:title'}
     if(op==='preview')s.preview=!s.preview;
-    if(op==='bold')s.bold=!s.bold;
-    if(op==='number'){s.numbered=!s.numbered;s.preview=true}
-    if(op==='copy'){copyText(s.docs[s.index].slice(1).join('\n\n'),'文档');return false}
+    if(op==='write'){s.preview=false;return 'field:body'}
+    if(op==='bold'||op==='number'){
+      if(op==='bold')f.bold=!f.bold;
+      if(op==='number')f.numbered=!f.numbered;
+    }
+    if(op==='copy'){copyText(noteCopy(s.docs[s.index],f),'文档');return false}
+  },
+  submit(s,form,data){
+    const name=data.get('line')?.trim();
+    if(form!=='list'||!name)return false;
+    const f=s.format[s.index];
+    f.list.push({name,done:false});f.draft='';
+    return 'field:line';
+  },
+  mount(s,root){
+    const tree=$('.doc-tree',root),current=$('[aria-pressed=true]',tree);
+    const reveal=()=>{
+      const outer=tree.getBoundingClientRect(),inner=current.getBoundingClientRect();
+      if(inner.bottom>outer.bottom)tree.scrollTop+=inner.bottom-outer.bottom+6;
+      else if(inner.top<outer.top)tree.scrollTop+=inner.top-outer.top-6;
+    };
+    reveal();
+    const resize=new ResizeObserver(reveal);
+    resize.observe(tree);
+    const gutter=$('.doc-numbering',root);
+    const content=$('.doc-content',root),f=s.format[s.index];
+    if(content&&f.selection){
+      content.setSelectionRange(...f.selection);
+      content.scrollTop=f.scroll;
+    }
+    const dispose=gutter&&numberEditor(content,gutter);
+    return ()=>{
+      if(content){
+        f.selection=[content.selectionStart,content.selectionEnd,content.selectionDirection];
+        f.scroll=content.scrollTop;
+      }
+      resize.disconnect();dispose?.();
+    };
   },
   input(s,field,value,root){
+    const f=s.format[s.index];
+    if(field==='line'){
+      f.draft=value;
+      $('.doc-entry button',root).disabled=!value.trim();
+      return;
+    }
+    if(field==='caption'){f.captions[f.image]=value;return}
     s.docs[s.index][field==='title'?1:2]=value;
-    if(field==='body')$('.doc-length span',root).textContent=value.length;
-    if(field==='title'&&s.index>=3)$('.doc-tree [aria-pressed=true] span',root).textContent=value||'无标题';
+    if(field==='body'){
+      const prompt=$('.doc-prompt',root);
+      prompt.hidden=!!value.trim();
+      if(!prompt.hidden&&!prompt.childElementCount)prompt.innerHTML=noteStart();
+      $('.doc-length span',root).textContent=noteLength(value);
+      $('.doc-length b',root).textContent=paragraphs(value).length;
+    }
+    const hint=$('.doc-tree [aria-pressed=true] em',root);
+    if(hint)hint.textContent=s.index<noteSeeds.length?(s.docs[s.index][1]||'无标题'):(paragraphs(s.docs[s.index][2])[0]||'新草稿');
+    if(field==='title'&&s.index>=noteSeeds.length){
+      const title=value||'无标题',file=title+($('.is-code',root)?'.md':'');
+      const active=$('.doc-tree [aria-pressed=true]',root);
+      active.title='打开'+title;active.setAttribute('aria-label','打开'+title);
+      $('span',active).textContent=title;
+      $$('.doc-path span,.doc-tab span',$('.pd-docs',root)).forEach(el=>el.textContent=file);
+    }
   }
 });
-const posterChoices=['日蚀','阶梯','轨道','花序'];
-function posterSVG(s,item){
-  const colors=item.design.colors;
-  const [paper,ink,figure,trim]=[
-    [colors[1],colors[2],colors[3],colors[4]],[colors[3],overColor(colors[3]),colors[4],colors[2]],
-    [colors[2],colors[1],colors[4],colors[3]],['#ffecb2','#10100e','#df3729','#144eb4']
-  ][s.palette];
-  const images=[
-    `<circle r="136" fill="${figure}"/><path d="M0-136a136 136 0 0 1 0 272Z" fill="${trim}"/><circle r="67" cy="-20" fill="${ink}"/>`,
-    fills(6,i=>`<path d="M-145 ${130-i*40} H${131-i*41} v-42 H-145Z" fill="${[figure,trim,ink][i%3]}"/>`),
-    fills(9,i=>`<ellipse rx="148" ry="49" transform="rotate(${i*20})" stroke="${i%3===0?trim:ink}" stroke-width="3" fill="none"/>`)+`<circle r="39" fill="${figure}"/>`,
-    fills(12,i=>`<ellipse ry="72" rx="33" cy="-71" transform="rotate(${i*30})" fill="${i%2?figure:trim}" stroke="${ink}" stroke-width="2"/>`)+`<circle r="42" fill="${paper}" stroke="${ink}" stroke-width="3"/>`
+function posterSample(s,item){
+  const content=`<span class="poster-mini">${posterSVG(s,item)}</span><span>成品预览 ${ic('Maximize2')}</span>`;
+  return control('sample','',content,'poster-sample','放大海报预览');
+}
+function posterColors(s,item){
+  const names=['原色','主色铺底','反色','对比色'],roles=['纸色','文字','图形','装饰'];
+  const palettes=posterPalette(item),current=palettes[s.palette];
+  const buttons=palettes.map(([paper,ink,figure,trim],i)=>
+    control('color',i,`<i style="background:linear-gradient(115deg,${paper} 48%,${figure} 48% 70%,${trim} 70% 88%,${ink} 88%)">
+      ${i===s.palette?'<span>'+ic('Check')+'</span>':''}</i>`,'','配色 '+(i+1)+' · '+names[i],s.palette===i)).join('');
+  return `<div><div class="pd-between"><b>色彩组合</b><small>${names[s.palette]}</small></div>
+    <div class="poster-colors" role="group" aria-label="选择配色">${buttons}</div>
+    <div class="poster-stock"><div class="poster-inks">${current.map((hex,i)=>control('ink',i,`<i style="background:${hex}"></i><span><small>${roles[i]}</small>${hex.toUpperCase()}</span>`,'','复制'+roles[i]+' '+hex)).join('')}</div>${posterSample(s,item)}</div>
+  </div>`;
+}
+function posterShapeTools(s){
+  const symbols=[
+    '<circle cx="10" cy="12" r="9" fill="currentColor"/><circle cx="16" cy="10" r="6.7" fill="var(--sheet)" stroke="currentColor"/>',
+    '<path d="M2 21H22V16H17V11H12V6H7V2H2Z" fill="currentColor"/>',
+    fills(3,i=>`<ellipse transform="rotate(${i*60} 12 12)" cx="12" cy="12" rx="10.6" ry="4.6" stroke="currentColor" stroke-width="1.6"/>`),
+    fills(8,i=>`<ellipse transform="rotate(${i*45} 12 12)" cx="12" cy="5.9" rx="2.6" ry="4.65" fill="currentColor"/>`)
   ];
-  const title=s.title.trim()||'FORM';
-  const units=[...title].reduce((n,c)=>n+(/[^\x00-\x7F]/.test(c)?1:.72),0);
-  const size=Math.min(90,339/Math.max(units,1));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 510" width="400" height="510" role="img" aria-label="${esc(title)} · ${posterChoices[s.shape]}">
-    <rect width="400" height="510" fill="${paper}"/>
-    <g fill="${ink}" font-family="Arial, Microsoft YaHei, sans-serif" font-weight="700">
-      <text x="24" y="39" font-size="14">OPEN STUDIO</text><text x="374" y="39" font-size="14" text-anchor="end">ED. 0${s.shape+1}</text>
-      <path d="M24 53H376M24 385H376" stroke="${ink}" stroke-width="2"/>
-      ${s.visible?`<g transform="translate(200 219) rotate(${s.turn}) scale(${s.scale/100})">${images[s.shape]}</g>`:''}
-      <text x="20" y="${441+size*.34}" font-size="${size}" letter-spacing="-1">${esc(title)}</text>
-    </g></svg>`;
+  return `<div class="poster-tools"><div class="pd-between"><b>图形</b>${glyphKey('visible','',s.visible?'Eye':'EyeOff',s.visible?'隐藏图形':'显示图形',s.visible)}</div>
+    ${tabs('shape',posterChoices.map((name,i)=>sv('24 24',symbols[i])+name),s.shape,'图形')}</div>`;
+}
+function posterTitleControl(s,item){
+  const type=posterTitleType(item,s.type);
+  return `<div class="poster-title-field">
+    <label><span class="pd-between">海报标题<small>${type.split(',')[0]}</small></span>
+    <input data-field="title" style="font-family:${type}" value="${esc(s.title)}" maxlength="14" placeholder="FORM" aria-label="海报标题"></label>
+    ${tabs('type',['随风格','黑体','宋体','等宽'],s.type,'标题字体')}
+  </div>`;
 }
 function savePoster(s,item){
   const blob=new Blob([posterSVG(s,item)],{type:'image/svg+xml;charset=utf-8'});
@@ -70,28 +285,90 @@ function savePoster(s,item){
   setTimeout(()=>URL.revokeObjectURL(link.href),3000);
 }
 product('canvas',{
-  create:()=>({title:'FORMA',turn:0,scale:96,shape:0,palette:0,visible:true}),
+  create:()=>({title:'FORMA',turn:0,scale:96,shape:0,palette:0,type:0,visible:true,proof:false}),
   render(s,item){
-    return headbar('Forma','PenTool',glyphKey('clear','','RotateCcw','还原画面')+control('export','',ic('Download')+' 导出 SVG','pd-primary'))+
-      `<div class="pd-editor"><div class="pd-board">${posterSVG(s,item)}</div>
+    const tools=glyphKey('proof','',s.proof?'Minimize2':'Maximize2',s.proof?'返回编辑':'预览成品',s.proof)+
+      (s.proof?'':glyphKey('clear','','RotateCcw','还原画面'))+control('export','',ic('Download')+' 导出 SVG','pd-primary');
+    const info=s.visible?`<small>${item.id==='figma'?'拖动边角缩放，拖动图形旋转':'拖动图形旋转，滑杆可微调'}</small>`:
+      control('restore','',`<span>${ic('EyeOff')}${posterChoices[s.shape]}已隐藏</span><b>显示图形 ${ic('Eye')}</b>`,'poster-show');
+    const board=`<div class="pd-board"><div class="poster-paper">${posterSVG(s,item,!s.proof)}</div>
+      ${s.proof?control(s.proof==='sample'?'adjust':'edit','',ic('PenTool')+' 返回编辑','pd-plain poster-return'):info}</div>`;
+    const header=headbar('Forma','PenTool',tools,s.proof?'成品预览':'');
+    if(s.proof)return header+`<div class="poster-proof">${board}</div>`;
+    return header+`<div class="pd-editor">${board}
       <div class="pd-stack pd-inspector">
-        <label>海报标题<input data-field="title" value="${esc(s.title)}" maxlength="14" placeholder="FORM" aria-label="海报标题"></label>
-        <div><div class="pd-between"><b>图形</b>${glyphKey('visible','',s.visible?'Eye':'EyeOff','显示图形',s.visible)}</div>
-        ${tabs('shape',posterChoices,s.shape,'图形')}</div>
-        <div><b>色彩组合</b><div class="poster-colors">${[item.design.colors[1],item.design.colors[3],item.design.colors[2],'#ffecb2'].map((c,i)=>control('color',i,'<i style="background:'+c+'"></i>','','配色 '+(i+1),s.palette===i)).join('')}</div></div>
-        ${[['scale','缩放',45,100,'%'],['turn','旋转',-180,180,'°']].map(([key,title,min,max,unit])=>`<label><span class="pd-between">${title}<output><span data-out="${key}">${s[key]}</span>${unit}</output></span>${fieldRange(key,title,s[key],min,max)}</label>`).join('')}
+        ${posterTitleControl(s,item)}
+        ${posterShapeTools(s)}
+        ${posterColors(s,item)}
+        ${[['scale','缩放',45,100,'%'],['turn','旋转',-180,180,'°']].map(([key,title,min,max,unit])=>`<label><span class="pd-between">${title}<output><span data-out="${key}">${s[key]}</span>${unit}</output></span>${styledRange(key,title,s[key],min,max,unit)}</label>`).join('')}
       </div></div>`;
   },
   act(s,op,k,item){
+    if(op==='ink'){copyText(posterPalette(item)[s.palette][+k].toUpperCase(),'色值');return false}
+    if(op==='sample'){s.proof='sample';return 'adjust/'}
+    if(op==='adjust'){s.proof=false;return 'sample/'}
+    if(op==='proof'||op==='edit'){s.proof=!s.proof;return 'proof/'}
+    if(op!=='export')s.edited=op!=='clear';
+    if(op==='type')s.type=+k;
     if(op==='shape'){s.shape=+k;s.visible=true}
     if(op==='visible')s.visible=!s.visible;
+    if(op==='restore'){s.visible=true;return 'visible/'}
     if(op==='color')s.palette=+k;
     if(op==='clear')Object.assign(s,products.get('canvas').create());
     if(op==='export'){savePoster(s,item);return false}
   },
+  mount(s,root){
+    if(s.proof||!s.visible)return;
+    const board=$('.poster-paper',root);
+    let drag;
+    function start(e){
+      const handle=e.target.closest('[data-transform]');
+      if(!handle||e.button!==0||drag)return;
+      const matrix=$('svg',board).getScreenCTM().inverse();
+      const point=evt=>{
+        const pos=new DOMPoint(evt.clientX,evt.clientY).matrixTransform(matrix);
+        return {x:pos.x-200,y:pos.y-219};
+      };
+      const {x,y}=point(e),radius=Math.hypot(x,y);
+      if(radius<9)return;
+      const field=handle.dataset.transform;
+      drag={id:e.pointerId,field,point,radius,angle:Math.atan2(y,x),value:s[field]};
+      board.setPointerCapture(e.pointerId);
+      board.dataset.drag=field;
+      e.preventDefault();
+    }
+    function move(e){
+      if(drag?.id!==e.pointerId)return;
+      const {point,field,radius,angle,value}=drag,{x,y}=point(e);
+      if(field==='turn'&&Math.hypot(x,y)<9)return;
+      const degrees=value+(Math.atan2(y,x)-angle)*180/Math.PI;
+      const amount=field==='turn'?(degrees+900)%360-180:value*Math.hypot(x,y)/radius;
+      const input=$('[data-field="'+field+'"]',root);
+      input.value=Math.round(amount);
+      if(+input.value!==s[field])input.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    function end(e){
+      if(drag?.id!==e.pointerId)return;
+      drag=null;delete board.dataset.drag;
+    }
+    board.addEventListener('pointerdown',start);
+    board.addEventListener('pointermove',move);
+    board.addEventListener('lostpointercapture',end);
+    return ()=>{
+      if(drag&&board.hasPointerCapture(drag.id))board.releasePointerCapture(drag.id);
+      board.removeEventListener('pointerdown',start);
+      board.removeEventListener('pointermove',move);
+      board.removeEventListener('lostpointercapture',end);
+    };
+  },
   input(s,field,value,root,item){
+    s.edited=true;
     s[field]=field==='title'?value:+value;
-    if(field!=='title')$('[data-out="'+field+'"]',root).textContent=value;
-    $('.pd-board',root).innerHTML=posterSVG(s,item);
+    if(field!=='title'){
+      $('[data-out="'+field+'"]',root).textContent=value;
+      syncRange($('[data-field="'+field+'"]',root));
+    }
+    $('.poster-paper',root).innerHTML=posterSVG(s,item,true);
+    $('.poster-mini',root).innerHTML=posterSVG(s,item);
   }
 });

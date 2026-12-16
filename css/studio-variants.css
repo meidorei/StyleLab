@@ -6,7 +6,8 @@
 .mc-quotes .ico{display:inline-block;vertical-align:middle;margin-right:1cqw}
 .mc-dials{display:flex;align-items:center;gap:3cqw;flex:1}
 .mc-dials>span{width:20cqw;height:20cqw;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--signal) var(--ratio),var(--rule) var(--ratio))}
-.mc-dials b{display:grid;place-items:center;width:75%;height:75%;border-radius:50%;background:var(--sheet);font:700 3.5cqw var(--code)}
+.mc-dials b{display:grid;place-items:center;align-content:center;width:81%;height:81%;border-radius:50%;background:var(--sheet);font:700 3.6cqw var(--code)}
+.mc-dials em{font:500 2.1cqw/1.4 var(--copy-font)}
 .mc-dials .pd-graph{max-width:calc(100% - 24cqw);height:auto}
 .pd-totals .pd-spark{color:var(--accent-ink);width:100%;height:clamp(22px,3.2cqw,48px);margin-top:4px}
 [data-design=ant] .pd-totals button{box-shadow:0 3px 12px #072f7c0d}
@@ -14,7 +15,9 @@
 [data-design=geist] .pd-totals button{border-radius:0}
 [data-design=geist] .pd-totals button+button{margin-left:-1px}
 [data-design=polaris] .pd-bar{background:var(--pen);color:var(--sheet);padding:9px 16px;border-radius:var(--radius)}
-[data-design=polaris] .pd-bar :is(small,button){color:inherit}
+[data-design=polaris] .pd-bar :is(small,.pd-icon:not([aria-pressed=true]),.pd-tabs button){color:inherit}
+[data-design=polaris] .pd-bar :is(.pd-plain,.pd-icon[aria-pressed=true]){color:var(--pen);background:var(--sheet)}
+[data-design=polaris] .pd-bar .pd-icon:hover{background:#fff2;color:var(--sheet)}
 [data-design=polaris] .pd-bar .pd-tabs button[aria-pressed=true]{color:var(--pen);background:var(--sheet)}
 [data-design=polaris] .pd-totals button{border:0;border-radius:10px}
 [data-design=command-ui] .pd-totals button,[data-design=hud] .pd-totals button{
@@ -58,15 +61,14 @@
 [data-design=perplexity] .chat-suggestions button:after{content:"↗";font-size:1.35em;color:var(--signal)}
 [data-design=perplexity] .chat-scroll:has(.pd-empty){min-height:135px}
 [data-design=perplexity] .bot .pd-empty{min-height:120px;padding-top:0}
-[data-design=vzero] .bot .chat-form{min-height:92px;align-items:flex-end;box-shadow:0 0 0 4px var(--wash)}
+[data-design=vzero] .bot .chat-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;min-height:92px;box-shadow:0 0 0 4px var(--wash)}
+[data-design=vzero] .bot .chat-form textarea{grid-column:1/-1;width:100%;min-height:4.2em}
 [data-design=vzero] .bot .chat-suggestions{justify-content:center}
 [data-design=vzero] .bot .pd-empty>.ico{width:34px;height:34px;transform:rotate(18deg)}
 :is([data-design=discord],[data-design=slack]) .chat-line{align-items:center}
 :is([data-design=discord],[data-design=slack]) .chat-line.mine{justify-content:start;gap:10px}
-:is([data-design=discord],[data-design=slack]) .chat-line.mine:before{content:"我";display:grid;place-items:center;border-radius:7px;background:var(--signal);color:var(--on-signal);width:34px;height:34px;flex:none;font-weight:600}
 :is([data-design=discord],[data-design=slack]) .chat-line>span{color:var(--pen);background:none;padding:6px 0}
 [data-design=discord] .chat-scroll{background:var(--wash);padding:13px;border-radius:10px}
-[data-design=discord] .chat-line.mine:before{border-radius:50%}
 [data-design=weui] .chat-scroll{background:var(--ground);padding:12px 11px}
 [data-design=weui] .chat-line.theirs>span{background:var(--sheet)}
 [data-design=weui] .chat-line>span{border-radius:5px}
@@ -88,9 +90,9 @@
 [data-design=safari] .doc-tree button{flex:none}
 [data-design=safari] .mc-doc{display:flex;flex-direction:column;gap:1cqw}
 [data-design=safari] .mc-doc>div:first-child{flex-direction:row;align-items:center;padding:.2cqw;gap:0}
-[data-design=safari] .mc-doc>div:first-child span{font-size:2.5cqw;gap:1cqw;justify-content:center}
+[data-design=safari] .mc-doc>div:first-child button{font-size:2.5cqw;gap:1cqw;justify-content:center}
 [data-design=safari] .mc-doc>div:nth-child(2) small{display:none}
-[data-design=vscode] .doc-pad:before{content:"◉　 NOTES.md";font:600 12px var(--code);color:var(--signal);border-top:2px solid;padding:7px 11px;background:var(--wash);align-self:flex-start}
+[data-design=vscode] .doc-tab{display:flex;align-items:center;gap:8px;max-width:100%;font:600 12px var(--code);color:var(--signal);border-top:2px solid;padding:7px 11px;background:var(--wash);align-self:flex-start}
 [data-design=vscode] .doc-length{background:var(--signal);color:var(--on-signal);padding:5px 10px}
 [data-design=vscode] .doc-length small{color:inherit}
 [data-design=terminal] .doc-tree button{font-family:var(--code)}

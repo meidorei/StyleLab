@@ -3,8 +3,9 @@ const {pathToFileURL}=require('node:url');
 const sharp=require(path.join(modules,'sharp'));
 const assert=require('node:assert/strict');
 async function checkBuild(filePath=path.join(__dirname,'..','index.html')){
- // Use the same software rasterizer on both pages for exact pixel comparisons.
- const b=await launch(['--disable-gpu']);try{
+ // Repaint whole tiles in software. Edge's partial raster can round the same
+ // antialiased icon pixels differently where the native picker shadow overlaps.
+ const b=await launch(['--disable-gpu','--disable-partial-raster']);try{
  const errors=[];
  const files=[pathToFileURL(filePath).href,url];
  const pages=[];

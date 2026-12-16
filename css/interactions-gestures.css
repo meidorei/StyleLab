@@ -3,8 +3,9 @@ button.mg-drag{touch-action:none;cursor:grab;user-select:none;-webkit-user-selec
 .sc button.mg-drag:active:not(:disabled){transform:none;cursor:grabbing}
 .mg-drag svg{pointer-events:none}
 .d-magnet-grid{background:radial-gradient(at top left,#24354c,#101825);color:#84c3ff}
-.sc .mg-field{width:91cqw;height:49cqw;display:grid;grid-template-columns:repeat(13,1fr);gap:0;justify-items:center;padding:0}
-.mg-field i{width:1.6cqw;aspect-ratio:1;border-radius:100%;background:currentColor;transition:transform .2s ease-out,background-color .2s}
+.sc .mg-field:active:not(:disabled){transform:none}
+.sc .mg-field{touch-action:none;user-select:none;width:91cqw;height:49cqw;display:grid;grid-template-columns:repeat(13,1fr);gap:0;justify-items:center;padding:0}
+.mg-field i{pointer-events:none;width:1.6cqw;aspect-ratio:1;border-radius:100%;background:currentColor;transition:transform .2s ease-out,background-color .2s}
 .mg-field i.hot{color:#dbff7a}
 .d-jelly-pad{background:#ffd4de;color:#7e234e}
 .d-jelly-pad button{width:30cqw;aspect-ratio:1;border-radius:30%;background:radial-gradient(ellipse at 23% 13%,#fff9 1%,transparent 19%),linear-gradient(#fb95bc,#e55993);box-shadow:inset 0 -2cqw 2cqw #a82f6240,inset 0 .6cqw .6cqw #fff8,0 3cqw 3cqw -1cqw #a82f6266;position:relative;translate:var(--x,0) var(--y,0);gap:7cqw;transition:translate .45s cubic-bezier(.2,1.6,.3,1)}
@@ -59,16 +60,21 @@ button.mg-drag{touch-action:none;cursor:grab;user-select:none;-webkit-user-selec
 .d-pull-refresh span svg{rotate:calc(var(--pull,0cqw)/1cqw*15deg)}
 .d-pull-refresh b{justify-content:flex-start;background:white;padding:3.2cqw 5cqw;font-size:4cqw;border-radius:3cqw;animation:sl-appear .28s}
 .d-pull-refresh b svg{color:#405fda}
+.d-pull-refresh b small{font-size:3cqw;margin-left:auto;color:#485a84;font-weight:500;font-variant-numeric:tabular-nums}
 .d-elastic{background:#1e192b;color:#d3a5f9}
 .d-elastic button{width:94cqw;height:47cqw}
 .d-elastic button svg{width:100%;height:100%}
 .d-domino{background:#f8ebd4;color:#175c46}
-.mg-row{display:flex;padding-right:10cqw;position:relative}
-.mg-row:after{content:"";position:absolute;bottom:0;width:93cqw;height:.5cqw;left:-4cqw;background:#175c46}
-.mg-row button{width:9cqw;height:29cqw}
-.mg-row i{width:5.4cqw;height:23cqw;align-self:flex-end;background:linear-gradient(to right,currentColor 76%,#0002 76%),currentColor;transform-origin:bottom right;border-radius:.65cqw;transition:transform .3s ease-in var(--wait,0ms)}
+.mg-row{display:flex;padding-right:14cqw;position:relative}
+.d-domino[data-step="0"] .mg-row button{translate:7cqw 0}
+.d-domino .mg-row button{transition:translate .25s}
+.mg-row:after{content:"";position:absolute;bottom:0;width:92cqw;height:.5cqw;left:-5cqw;background:#175c46}
+.mg-row button{width:8.5cqw;height:29cqw}
+.mg-row i{width:4.85cqw;height:21.2cqw;align-self:flex-end;background:linear-gradient(to right,currentColor 76%,#0002 76%),currentColor;transform-origin:bottom right;border-radius:.65cqw;transition:transform .3s ease-in var(--wait,0ms)}
 .mg-row button:nth-child(3n) i{color:#ee743c}
-.mg-row .fallen i{transform:rotate(67deg)}
+.mg-row .fallen i{transform:rotate(55deg)}
+.mg-row button.fallen:nth-last-child(2) i{transform:rotate(61deg)}
+.mg-row button.fallen:last-child i{transform:rotate(86deg)}
 .d-rocker{background:#f0ebe2;color:#3b3a34}
 .d-rocker button{width:31cqw;height:42cqw;flex-direction:column;justify-content:space-evenly;font:800 6cqw Arial;border:1cqw solid #3b3a34;border-radius:4cqw;background:linear-gradient(#ded7c8,#f9f7ed);box-shadow:inset 0 3cqw 3cqw #3b3a3477,inset 0 -3cqw .4cqw #b5b0a5,0 .8cqw 0 2cqw #ddd6c8,0 2cqw 3cqw 2cqw #654f3944}
 .d-rocker i{width:11cqw;height:1.4cqw;background:#9e988b;border-radius:2cqw}
@@ -80,7 +86,10 @@ button.mg-drag{touch-action:none;cursor:grab;user-select:none;-webkit-user-selec
 .mg-wave .lit,.d-scrub output{color:#d2e876}
 .mg-wave .lit{background:currentColor}
 .mg-wave input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
-.mg-wave:focus-within{outline:.5cqw dashed #fff}
+.mg-wave:before,.mg-wave:after{pointer-events:none;content:"";position:absolute;left:var(--played,40%);translate:-50% 0;background:#f4f9e8;border-radius:1.25cqw}
+.mg-wave:before{top:-1.6cqw;bottom:-1.6cqw;width:.46cqw;box-shadow:0 0 1cqw #1622008c}
+.mg-wave:after{top:-3cqw;width:2.6cqw;height:3.1cqw}
+.mg-wave:has(input:focus-visible):after{outline:.45cqw solid #d2e876;outline-offset:.55cqw}
 .d-snap-grid{background:#ebebff;color:#353081}
 .d-snap-grid button{display:grid;gap:1cqw;grid-template-columns:repeat(5,1fr);position:relative}
 .d-snap-grid i,.d-snap-grid b{width:12cqw;aspect-ratio:1;border-radius:2cqw;border:.4cqw dashed #9189e3}
@@ -102,7 +111,17 @@ button.mg-drag{touch-action:none;cursor:grab;user-select:none;-webkit-user-selec
 .mg-track i{display:grid;place-items:center;width:10cqw;aspect-ratio:1;background:white;border-radius:50%;font-weight:800}
 .mg-track .lit i,.d-step-track .mc-box>button{background:#ad411a;color:white}
 .mg-track [aria-current=step] i{outline:.45cqw solid #ad411a;outline-offset:.6cqw}
-.d-step-track .mc-box>button{border-radius:2cqw;padding:2cqw 5cqw;margin-top:1cqw}
+.d-step-track .mc-box{gap:3cqw;font-family:var(--font)}
+.d-step-track .mc-box>button{border-radius:2cqw;padding:1.9cqw 6cqw;font-weight:600}
+.mg-print{display:flex;align-items:center;width:83cqw;height:22.5cqw;border-block:.28cqw solid #d8c3ad;gap:3.6cqw}
+.mg-print .lab-art{width:22cqw;height:14.67cqw;flex:none;box-shadow:0 0 0 1cqw #fff,0 1.25cqw 2cqw #5237233a;border-radius:.4cqw;margin-left:2cqw}
+.mg-print .lab-art.square{width:15.5cqw;height:15.5cqw;margin-inline:5.25cqw 3.25cqw}
+.mg-print>div{text-align:left}
+.mg-print b{font-size:4cqw;display:block;margin-bottom:1.35cqw}
+.mg-print>div>div,.mg-print>div>div>span{display:flex;align-items:center;gap:1.35cqw;font-size:2.85cqw}
+.mg-print button{border:.26cqw solid #c5af99;padding:1.4cqw 1.65cqw;border-radius:1.6cqw;white-space:nowrap}
+.mg-print button[aria-pressed=true]{color:#8b3417;background:#fff6ed;border-color:#ad411a;font-weight:650}
+.mg-print .ico{font-size:3.8cqw;color:#2d7655}
 .d-breath-orb{background:radial-gradient(#205962,#133d44);color:#f4fdfb}
 .d-breath-orb button{width:40cqw;aspect-ratio:1;border-radius:50%;color:#133d44;font-size:4cqw;font-weight:bold;position:relative}
 .d-breath-orb i{position:absolute;inset:6cqw;border-radius:50%;background:radial-gradient(at 32% 24%,white,#a2e7db,#90c4ef);box-shadow:0 0 6cqw #a2e7db77;animation:mg-breathe 8s ease-in-out infinite paused}

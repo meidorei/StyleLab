@@ -13,12 +13,15 @@ function paintStyle(item){
   return `data-look="${treatment}" data-design="${item.id}" data-tone="${luminance(panel)<.18?'night':'day'}" style="--ground:${ground};--sheet:${panel};--pen:${ink};--signal:${accent};--second:${pop};--on-signal:${overColor(accent)};--on-second:${overColor(pop)};--on-ground:${overColor(ground)}"`;
 }
 const artLabels=['日照雪峰','海湾帆船','沙色拱门','茶园山坡','红色人像','蓝天花朵','银色绳结','山间夜屋','橙色台灯','蓝色陶杯','便携收音机','琥珀花瓶','庭院民宿','晨间咖啡','雨中单车','迎光的花','银色耳机'];
-function artwork(index,extra='',describe=false){
+function artwork(index,extra='',describe=false,inset='',focus=[50,50]){
   const atlas=['travel','records','goods','habitat','headphones'][Math.floor(index/4)];
   const right=index%2,lower=index%4>1;
-  const pos=(right?'75%':'25%')+' '+(lower?'75%':'25%');
-  return `<span class="lab-art sheet-${atlas} ${extra}" ${describe?'role="img" aria-label="'+artLabels[index]+'"':'aria-hidden="true"'} style="--art:var(--media-${atlas});--cell:${pos};--cx:${right?-100:0}%;--cy:${lower?-100:0}%"></span>`;
+  // A quadrant only occupies half of the sprite. Position its subject inside the crop.
+  const pos=(focus[0]/2+(right?50:0))+'% '+(focus[1]/2+(lower?50:0))+'%';
+  return `<span class="lab-art sheet-${atlas} ${extra}" ${describe?'role="img" aria-label="'+artLabels[index]+'"':'aria-hidden="true"'} style="--art:var(--media-${atlas});--cell:${pos};--cx:${right?-100:0}%;--cy:${lower?-100:0}%">${inset}</span>`;
 }
+const photoSubjects={0:[68,14],1:[26,22],2:[31,72],3:[89,10],12:[54,59],14:[46,54]};
+const scenePhoto=(index,extra='',describe=false)=>artwork(index,extra,describe,'',photoSubjects[index]);
 function colorStrip(item){
   return '<span class="color-strip" aria-hidden="true">'+item.design.colors.map(color=>'<i style="background:'+color+'"></i>').join('')+'</span>';
 }

@@ -13,12 +13,22 @@ const assert=require('node:assert/strict');
  }
  await testAnimation('spring');await has('spring',/OFF/);
  await testAnimation('ripple');
+ assert.equal(await sel('ripple').getAttribute('aria-pressed'),'true');await has('ripple',/已收藏/);
  await testAnimation('magnetic');
  await testAnimation('stagger');
  await testAnimation('morph');
  await testAnimation('parallax');
  await testAnimation('flip');
+ // The hover filter used to flatten the 3D card into mirrored English text.
+ await sel('flip').hover();
+ await sel('flip').evaluate(el=>Promise.all(el.getAnimations().map(anim=>anim.finished)));
+ assert.deepEqual(await sel('flip').evaluate(el=>{
+  const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+  return [getComputedStyle(el).filter,el.lastElementChild.contains(hit),el.getAttribute('aria-pressed')];
+ }),['none',true,'true']);
  await testAnimation('reveal');
+ assert.deepEqual(await sc('reveal').locator('.reveal-label').allTextContents(),['Alpine','Riviera']);
+ assert.equal(await sc('reveal').locator('.reveal-base').evaluate(el=>getComputedStyle(el).isolation),'isolate');
  await click('typing');await click('typing');await has('typing',/Design in motion/);
  await testAnimation('counter','more');await testAnimation('shimmer');await testAnimation('path');
  await testAnimation('confetti');await has('confetti',/You did it/);
@@ -33,6 +43,8 @@ const assert=require('node:assert/strict');
  await has('counter',/7,360/);
  await has('progress',/85%/);
  assert.equal(await sc('reveal').locator('.reveal-base .photo-1').count(),1);
+ assert.equal(await sc('reveal').locator('.reveal-label').count(),1);
+ await click('path');assert.deepEqual(await sc('path').locator('.route-cities b').allTextContents(),['TYO','SHA']);
  await sel('loader').getByText('Done').waitFor({timeout:3000});
  await p.locator('[data-open=spring]').last().click();
  await p.locator('#detail [data-speed]').selectOption('0.25');

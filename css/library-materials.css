@@ -1,19 +1,29 @@
 /* Variables are isolated from StyleLab's own light/dark shell. */
 .skin{
  --rule:color-mix(in srgb,var(--pen) 16%,var(--sheet));
- --dim:color-mix(in srgb,var(--pen) 76%,var(--sheet));--layer:var(--sheet);
+ --dim:color-mix(in srgb,var(--pen) 80%,var(--sheet));--layer:var(--sheet);
  --veil:color-mix(in srgb,var(--signal) 9%,var(--sheet));
  --wash:color-mix(in srgb,var(--pen) 5%,var(--sheet));
- --accent-ink:color-mix(in srgb,var(--signal) 42%,var(--pen));
+ --accent-ink:color-mix(in srgb,var(--signal) 39%,var(--pen));
  --finish:var(--ground);--radius:14px;--panel-radius:calc(var(--radius)*1.35);--stroke:1px;
  --relief:0 8px 22px color-mix(in srgb,var(--pen) 5%,transparent);--press:none;
- --title-font:var(--font);--copy-font:var(--font);--weight:760;--spacing:-.038em;--tracking:.01em;
- --classic:Georgia,"Times New Roman","Noto Serif SC","Songti SC",SimSun,serif;
+ --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+ --compact:Inter,"Segoe UI","PingFang SC","Microsoft YaHei UI","Noto Sans SC",sans-serif;
+ --geometric:"Avenir Next","Century Gothic",Bahnschrift,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+ --humanist:"Gill Sans","Segoe UI",DengXian,"Noto Sans SC","Microsoft YaHei",sans-serif;
+ --figures:Inter,"SF Pro Display","Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
+ --title-font:var(--sans);--copy-font:var(--sans);--weight:750;--spacing:-.03em;--tracking:.012em;
+ --fine:color-mix(in srgb,var(--pen) 15%,transparent);
+ --positive:color-mix(in srgb,#007957 60%,var(--pen));
+ --negative:color-mix(in srgb,#bc3d45 65%,var(--pen));
+ --tint-ink:color-mix(in srgb,var(--signal) 26%,var(--pen));
+ --reading:var(--copy-font);
+ --classic:Georgia,"Times New Roman","Noto Serif SC","Songti SC",STZhongsong,SimSun,serif;
  --code:Consolas,"Courier New","Microsoft YaHei",monospace;
  color-scheme:light;isolation:isolate;color:var(--pen);background:var(--finish);font-family:var(--copy-font);
  --brand-bg:var(--signal);
 }
-.skin[data-tone=night]{color-scheme:dark;--relief:0 12px 26px #0002}
+.skin[data-tone=night]{color-scheme:dark;--relief:0 12px 26px #0002;--positive:color-mix(in srgb,#58eac4 76%,var(--pen));--negative:color-mix(in srgb,#ff8292 73%,var(--pen))}
 .skin :is(input,button,textarea,select){font-family:inherit}
 .lab-art{display:block;position:relative;isolation:isolate;overflow:hidden;container-type:size;min-width:0}
 /* Center the crop within its own quadrant even when a grid stretches the image. */
@@ -57,6 +67,7 @@
 .skin:is([data-look=print],[data-look=dot]){--finish:radial-gradient(var(--second) .75px,transparent 1px) 0 0/5px 5px,var(--ground);--radius:1px;--rule:var(--pen);--relief:4px 4px 0 var(--second);--press:2px 2px 0 var(--pen)}
 .skin:is([data-look=print],[data-look=wash],[data-look=seal]) .lab-art{filter:saturate(.6) contrast(1.12)}
 .skin:is([data-look=noir],[data-look=mono],[data-look=contrast]) .lab-art{filter:grayscale(1)}
+.skin[data-design=maximal]{--accent-ink:color-mix(in srgb,var(--signal) 30%,var(--pen))}
 .skin[data-look=contrast]{--stroke:2px;--rule:white;--dim:white}
 .skin:is([data-look=terminal],[data-look=neon],[data-look=hud],[data-look=blue],[data-look=engine]){--rule:color-mix(in srgb,var(--signal) 32%,var(--sheet));--finish:linear-gradient(90deg,var(--grid-ink) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(var(--grid-ink) 1px,transparent 1px) 0 0/24px 24px,var(--ground);--grid-ink:color-mix(in srgb,var(--signal) 13%,transparent);--relief:none}
 .skin[data-look=terminal]{--finish:repeating-linear-gradient(transparent 0 3px,#80ff9921 3px 4px),var(--ground);--radius:0px}
@@ -77,7 +88,11 @@
 .skin[data-look=channel],.skin[data-look=article]{--radius:8px;--relief:none}
 .skin[data-look=steam]{--finish:linear-gradient(135deg,#2d506e,#15283e 65%,#111921);--radius:1px}
 .skin[data-look=notebook]{--radius:5px;--relief:none}
-.skin[data-look=wash]{--finish:radial-gradient(circle at 9% 13%,var(--signal) 0 5%,transparent 5.2%),linear-gradient(155deg,var(--ground) 33%,var(--second))}
+.skin[data-look=wash]{
+ --finish:radial-gradient(ellipse at -4% 26%,color-mix(in srgb,var(--second) 50%,transparent),transparent 26%),
+  radial-gradient(ellipse at 85% 115%,var(--second),transparent 54%),
+  linear-gradient(155deg,var(--ground) 47%,color-mix(in srgb,var(--ground) 72%,var(--second)))
+}
 .skin[data-look=bauhaus]{--finish:radial-gradient(circle at 95% 20%,var(--second) 0 16%,transparent 16.1%),linear-gradient(117deg,#234799 45%,var(--signal) 45.1%)}
 .skin[data-look=swiss]{--finish:linear-gradient(90deg,var(--signal) 0 2%,var(--ground) 2% 100%)}
 .skin[data-look=seal]{--rule:var(--second);--tracking:.12em}
@@ -86,3 +101,62 @@
 .skin[data-look=bubble],.skin[data-look=weui]{--radius:10px;--relief:none}
 .skin[data-look=native]{--radius:17px}
 .skin[data-look=reel]{--radius:4px;--press:2px 0 var(--second)}
+
+/* Use font stacks already present on the device. Keep CJK prose separate from display and numeric type. */
+.skin:is([data-look=bold],[data-look=flat],[data-look=toy],[data-look=pop],[data-look=bauhaus],[data-look=bento],[data-look=cut],[data-look=iso],[data-look=loud],[data-look=round],[data-look=clean]){--title-font:var(--geometric)}
+.skin:is([data-look=swiss],[data-look=carbon],[data-look=industrial],[data-look=stage],[data-look=night],[data-look=assistant],[data-look=sale],[data-look=article],[data-look=editor],[data-look=enterprise],[data-look=service],[data-look=channel],[data-look=weui],[data-look=forum]){--copy-font:var(--compact)}
+.skin:is([data-look=warm],[data-look=leaf],[data-look=notebook],[data-look=solar],[data-look=mesh]){--copy-font:var(--humanist)}
+.skin:is([data-look=press],[data-look=archive],[data-look=japan],[data-look=wash],[data-look=seal],[data-look=script],[data-look=noir],[data-look=lux],[data-design=serif],[data-design=notepaper]){--reading:var(--classic)}
+.skin:is([data-look=neon],[data-look=terminal],[data-look=blue],[data-look=tape],[data-look=rack],[data-look=engine],[data-look=hud],[data-look=pixel],[data-look=industrial],[data-look=block],[data-design=vscode],[data-design=minimal-mono]){--figures:var(--code)}
+.skin:is([data-design=spotify],[data-design=netflix],[data-design=brutal],[data-design=swiss-edit],[data-design=carbon],[data-design=swiss-grid]){--title-font:Inter,"Helvetica Neue",Arial,"Noto Sans SC","Microsoft YaHei",sans-serif}
+.skin:is([data-design=airbnb],[data-design=apple],[data-design=vision],[data-design=liquid],[data-design=figma],[data-design=claude],[data-design=spotify],[data-design=notion],[data-design=stripe]){--copy-font:var(--sans)}
+.skin:is([data-design=muji],[data-design=kyoto],[data-design=japan-edit]){--tracking:.04em}
+.skin:is([data-design=weread],[data-design=china],[data-design=douban],[data-design=ink],[data-design=wabi],[data-design=editorial]){--reading:var(--classic)}
+.skin:is([data-design=minimal],[data-design=spotify],[data-design=linear],[data-design=notion]){--spacing:-.045em}
+.skin:is([data-look=assistant],[data-look=glass],[data-look=aura],[data-look=vision],[data-look=mica],[data-look=arc],[data-look=native],[data-look=liquid]){--weight:710;--spacing:-.028em}
+.skin:is([data-look=blue],[data-look=neon],[data-look=engine],[data-look=terminal],[data-look=industrial],[data-look=hud]){--weight:720;--spacing:-.016em}
+.skin:is([data-look=press],[data-look=archive],[data-look=japan],[data-look=wash],[data-look=seal],[data-look=warm]){--spacing:-.02em}
+.skin[data-design=claude]{--weight:570;--title-font:var(--classic)}
+.skin[data-design=hand]{--reading:"Kaiti SC","STKaiti","KaiTi",var(--classic)}
+.skin[data-design=notion]{--title-font:var(--sans);--weight:755}
+.skin[data-design=retro-digital]{--figures:Consolas,"Courier New",monospace}
+.skin:is([data-design=airbnb],[data-design=duo],[data-design=candy],[data-design=jelly],[data-design=playful]){--title-font:"Avenir Next Rounded","Trebuchet MS",var(--sans)}
+
+/* A selected tab and a selected content row have different visual weight. */
+.skin{
+ --selection:color-mix(in srgb,var(--signal) 9%,var(--sheet));
+ --selection-edge:color-mix(in srgb,var(--signal) 44%,var(--sheet));
+ --selection-lift:inset 0 0 0 1px var(--selection-edge);
+ --action-hover:color-mix(in srgb,var(--signal) 8%,var(--sheet));
+ --hover-line:color-mix(in srgb,var(--signal) 34%,var(--sheet));
+ --active-fill:var(--brand-bg);--active-label:var(--on-signal);--active-edge:transparent;--active-depth:var(--press);
+}
+.skin:is([data-look=glass],[data-look=vision],[data-look=liquid],[data-look=foil],[data-look=arc],[data-look=frost],[data-look=mica],[data-look=aero]){
+ --selection:linear-gradient(115deg,color-mix(in srgb,var(--sheet) 85%,transparent),color-mix(in srgb,var(--signal) 10%,color-mix(in srgb,var(--sheet) 65%,transparent)));
+ --selection-edge:color-mix(in srgb,var(--rule) 82%,transparent);
+ --selection-lift:inset 0 1px 1px #ffffff69,0 3px 11px #15255f18;
+ --active-fill:linear-gradient(140deg,color-mix(in srgb,var(--sheet) 97%,transparent),color-mix(in srgb,var(--sheet) 70%,transparent));
+ --active-label:var(--tint-ink);--active-edge:var(--rule);--active-depth:inset 0 1px #ffffff73,0 2px 6px #1a23551a;
+}
+.skin:is([data-look=glass],[data-look=vision],[data-look=liquid],[data-look=aura])[data-tone=night]{
+ --selection:linear-gradient(125deg,color-mix(in srgb,var(--signal) 18%,var(--sheet)),color-mix(in srgb,var(--signal) 6%,var(--sheet)));
+ --active-fill:color-mix(in srgb,var(--signal) 20%,var(--sheet));--active-label:var(--pen);--active-edge:color-mix(in srgb,var(--signal) 62%,transparent);
+ --active-depth:inset 0 1px #ffffff21,0 2px 8px #06092738;--selection-lift:inset 0 1px #ffffff20,0 3px 11px #080b261c
+}
+.skin:is([data-look=bold],[data-look=block],[data-look=loud],[data-look=iso],[data-look=sketch],[data-look=pixel],[data-look=pop],[data-look=print],[data-look=dot]){
+ --active-edge:var(--rule);--selection-edge:var(--pen);--selection-lift:var(--press);
+ --selection:color-mix(in srgb,var(--second) 25%,var(--sheet))
+}
+.skin:is([data-look=terminal],[data-look=blue],[data-look=neon],[data-look=hud],[data-look=engine]){
+ --active-label:var(--accent-ink);--active-fill:color-mix(in srgb,var(--signal) 12%,var(--sheet));
+ --active-edge:var(--signal);--active-depth:inset 0 -2px var(--signal);--selection-lift:inset 3px 0 var(--signal);
+ --selection-edge:color-mix(in srgb,var(--signal) 45%,var(--sheet))
+}
+.skin:is([data-look=clay],[data-look=toy],[data-look=soft],[data-look=rack],[data-look=tape]){
+ --selection-lift:inset 2px 3px 6px color-mix(in srgb,var(--pen) 14%,transparent),inset -2px -2px 4px #ffffff45;
+ --selection-edge:transparent
+}
+.skin[data-look=soft]{--active-fill:var(--sheet);--active-label:var(--accent-ink);--active-depth:inset 3px 3px 6px #b0bbd4,inset -3px -3px 6px #fff}
+.skin:is([data-look=channel],[data-look=service],[data-look=enterprise],[data-look=carbon],[data-look=editor],[data-look=line],[data-look=clean],[data-look=mono],[data-look=swiss],[data-look=notebook]){--selection-lift:inset 3px 0 var(--signal)}
+.skin:is([data-look=deco],[data-look=nouveau],[data-look=lux],[data-look=archive]){--active-edge:var(--signal);--active-label:var(--accent-ink);--active-fill:var(--veil);--active-depth:inset 0 0 0 2px var(--sheet),inset 0 0 0 3px var(--rule)}
+.skin[data-look=contrast]{--active-fill:var(--signal);--active-label:var(--on-signal);--selection-edge:var(--signal);--selection-lift:inset 3px 0 var(--signal)}

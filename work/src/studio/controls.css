@@ -1,0 +1,111 @@
+/* Reusable interaction states. Keep the material stable while the content changes. */
+.pd-name,.pd-app .pd-tabs,.pd-step{font-variant-numeric:tabular-nums}
+.pd-name>.ico{stroke-width:2}
+.pd-primary>.ico,.pd-plain>.ico{flex-shrink:0}
+.pd-step .pd-icon{border-radius:inherit;min-height:34px}
+.pd-app .pd-step{gap:3px;background:color-mix(in srgb,var(--sheet) 82%,transparent)}
+.pd-app .pd-step .pd-icon{width:35px;height:36px}
+.pd-app .pd-step .ico{width:16px;height:16px;stroke-width:2}
+.pd-app button:disabled:where(:not(.quiz-option)){cursor:not-allowed;opacity:.53}
+.pd-app :where(button).pd-icon[aria-pressed=true]>.filled{stroke-width:1.55}
+.pd-app :is(.pd-icon,.pd-plain,.pd-primary,.pd-tabs button):focus-visible{outline-color:var(--pen);outline-offset:3px}
+.pd-app :is(input:not([type=range],[type=color]),textarea):focus-visible{
+ border-color:var(--tint-ink);outline:2px solid var(--tint-ink);outline-offset:-1px;
+ box-shadow:0 0 0 4px color-mix(in srgb,var(--signal) 15%,transparent)
+}
+@media(hover:hover){
+ .pd-app :is(.pd-icon,.pd-plain):not([aria-pressed=true]):not(:disabled):hover{background-color:var(--action-hover);color:var(--tint-ink)}
+ .pd-tabs button:not([aria-pressed=true]):hover{color:var(--pen);background-color:color-mix(in srgb,var(--signal) 8%,transparent)}
+ .pd-app .pd-primary:not(:disabled):hover{filter:brightness(1.045);transform:translateY(-1px)}
+ .pd-app .pd-primary:not(:disabled):active{filter:none;transform:translateY(1px)}
+}
+@media(prefers-reduced-motion:reduce){
+ :root:not([data-motion=allow]) .pd-app button:not(:disabled):is(:hover,:active){transform:none}
+}
+.skin:where([data-look=glass],[data-look=vision],[data-look=aero],[data-look=foil],[data-look=mica],[data-look=liquid],[data-look=arc],[data-look=frost],[data-look=soft],[data-look=native],[data-look=night],[data-look=mesh],[data-look=aura]) .pd-tabs{
+ width:fit-content;gap:2px;padding:3px;border:1px solid var(--fine);
+ border-radius:min(18px,var(--radius));background:color-mix(in srgb,var(--pen) 5%,transparent)
+}
+.skin:where([data-look=glass],[data-look=vision],[data-look=foil],[data-look=liquid],[data-look=arc],[data-look=frost]) .pd-tabs{
+ border-color:color-mix(in srgb,var(--rule) 68%,transparent);background:color-mix(in srgb,var(--pen) 6%,transparent);
+ box-shadow:inset 0 1px 3px #201c530a
+}
+.skin:where([data-look=glass],[data-look=vision],[data-look=aero],[data-look=foil],[data-look=mica],[data-look=liquid],[data-look=arc],[data-look=frost],[data-look=soft],[data-look=native],[data-look=night],[data-look=mesh],[data-look=aura]) .pd-tabs button{
+ min-height:32px;border-radius:min(14px,var(--radius))
+}
+.skin:is([data-look=native],[data-look=mesh]){--active-fill:var(--sheet);--active-edge:color-mix(in srgb,var(--pen) 9%,transparent);--active-label:var(--pen);--active-depth:0 2px 4px #10152917}
+.skin:where([data-look=soft]) .pd-tabs{background:transparent;border-color:transparent}
+.skin:where([data-look=native],[data-look=glass],[data-look=liquid],[data-look=vision]) :is(.pd-name>.ico,.pd-ledger .pd-tabs button[aria-pressed=true]){color:var(--tint-ink)}
+.skin:where([data-look=glass],[data-look=liquid],[data-look=vision],[data-look=frost]) .pd-name>.ico{
+ width:1.7em;height:1.7em;padding:.27em;border:1px solid var(--rule);border-radius:34%;
+ background:linear-gradient(135deg,color-mix(in srgb,var(--sheet) 80%,transparent),color-mix(in srgb,var(--sheet) 40%,transparent));box-shadow:inset 0 1px #ffffff47,0 2px 4px #1613330c
+}
+.skin:where([data-look=glass],[data-look=liquid],[data-look=vision],[data-look=frost]) .pd-bar [data-op=hide]{background:color-mix(in srgb,var(--sheet) 55%,transparent);border:1px solid var(--rule);border-radius:50%}
+.skin:where([data-look=glass],[data-look=liquid],[data-look=vision]) .pd-bar [data-op=hide][aria-pressed=true]{background:var(--signal);color:var(--on-signal)}
+.skin:where([data-look=glass],[data-look=liquid],[data-look=vision]) .pd-bar [data-op=hide] .ico{width:18px;height:18px}
+.skin:where([data-look=clean],[data-look=mono],[data-look=press],[data-look=archive],[data-look=warm],[data-look=japan],[data-look=wash],[data-look=seal],[data-look=article],[data-look=line],[data-look=stories],[data-look=tiles],[data-look=vinyl],[data-look=noir],[data-look=notebook]) .pd-tabs:not([data-switch=time],[data-switch=mode],[data-switch=shape]){
+ --active-label:var(--pen);--active-fill:transparent;--active-edge:transparent;--active-depth:none
+}
+.pd-tabs:where(:not([data-switch=time],[data-switch=mode],[data-switch=shape])) button[aria-pressed=true]:after{
+ content:"";display:var(--tab-line,none);position:absolute;left:14%;right:14%;height:2.5px;bottom:-1px;border-radius:var(--radius);background:var(--signal)
+}
+.skin:where([data-look=clean],[data-look=mono],[data-look=press],[data-look=archive],[data-look=warm],[data-look=japan],[data-look=wash],[data-look=seal],[data-look=article],[data-look=line],[data-look=stories],[data-look=tiles],[data-look=vinyl],[data-look=noir],[data-look=notebook]) .pd-tabs{--tab-line:block}
+.skin:where([data-look=tiles],[data-look=stories],[data-look=article],[data-look=forum],[data-look=line]) .pd-bar .pd-tabs button{font-weight:600;min-height:39px}
+.skin:where([data-look=tiles],[data-look=stories],[data-look=article],[data-look=forum],[data-look=line]) .pd-bar .pd-tabs button[aria-pressed=true]{font-weight:730}
+.skin:where([data-look=deco],[data-look=lux],[data-look=archive],[data-look=nouveau]) .pd-tabs button{letter-spacing:.045em}
+.skin:where([data-look=terminal],[data-look=hud],[data-look=neon],[data-look=blue],[data-look=engine]) .pd-tabs button{font-family:var(--code);letter-spacing:.04em;border-radius:1px}
+.skin:where([data-look=terminal],[data-look=neon],[data-look=blue],[data-look=hud],[data-look=engine]) .pd-app .pd-primary{font-family:var(--code);letter-spacing:.06em}
+.skin:where([data-look=round],[data-look=leaf],[data-look=flat],[data-look=weui],[data-look=bubble],[data-look=toy],[data-look=forum],[data-look=assistant],[data-look=clay]) .pd-tabs button{border-radius:99px}
+.skin:where([data-look=bold],[data-look=pop],[data-look=loud],[data-look=dot],[data-look=print],[data-look=pixel],[data-look=block],[data-look=iso],[data-look=sketch]) .pd-tabs{gap:6px}
+.skin:where([data-look=block],[data-look=pixel],[data-look=bold],[data-look=pop],[data-look=loud],[data-look=dot],[data-look=print]) .pd-tabs button[aria-pressed=true]{box-shadow:2px 2px var(--rule)}
+.skin:where([data-look=rack],[data-look=tape],[data-look=retro],[data-look=industrial]) .pd-tabs button{border:1px solid var(--rule);box-shadow:var(--press)}
+.skin:where([data-look=rack],[data-look=tape],[data-look=retro],[data-look=industrial]) .pd-tabs button[aria-pressed=true]{box-shadow:inset 1px 2px 4px #14121250,inset 0 -1px #ffffff47}
+.skin:where([data-look=carbon],[data-look=service],[data-look=retro]) .pd-bar .pd-tabs button:not([aria-pressed=true]):hover{background:#fff2;color:inherit}
+.skin:where([data-look=carbon],[data-look=service],[data-look=retro]) .pd-bar :is(button,select):focus-visible{outline-color:var(--sheet);outline-offset:2px}
+.skin:where([data-look=carbon],[data-look=service],[data-look=retro]) .pd-bar :is(.pd-tabs button,.pd-plain)[aria-pressed=true]{border-color:transparent;box-shadow:0 2px 5px #18142e20}
+.skin:where([data-look=enterprise],[data-look=editor],[data-look=channel]) .pd-tabs button[aria-pressed=true]{background:var(--selection);border-color:var(--selection-edge);color:var(--accent-ink)}
+.skin[data-design=apple] .pd-tabs{border-color:transparent;background:var(--wash);border-radius:11px}
+.skin[data-design=apple] .pd-tabs button{border-radius:8px}
+.skin[data-design=spotify] .pd-tabs{gap:6px}
+.skin[data-design=spotify] .pd-tabs button{border-radius:99px;background:#ffffff18;color:#f7fff7}
+.skin[data-design=spotify] .pd-tabs button[aria-pressed=true]{background:var(--pen);color:var(--sheet)}
+.skin[data-design=alipay] .pd-ledger .pd-tabs button{border-radius:99px}
+.skin[data-design=alipay] .pd-records [aria-pressed=true]{background:#e0edff;color:#07489d;border-color:#cfe1fb}
+.skin[data-design=stripe] .pd-ledger .pd-tabs button[aria-pressed=true]{background:#edeaff;color:#4235b1;border-color:#d9d3ff}
+.skin[data-design=revolut] .pd-ledger .pd-tabs{border-radius:99px;border-color:transparent;background:#252534}
+.skin[data-design=revolut] .pd-ledger .pd-tabs button{border-radius:99px}
+.skin[data-design=revolut] .pd-ledger .pd-tabs button[aria-pressed=true]{background:var(--pen);color:var(--ground)}
+@container product (max-width:640px){
+ .pd-tabs button{min-height:36px}
+ .pd-bar .pd-tabs button{padding-inline:9px}
+ .pd-tabs[data-switch=show] button{letter-spacing:0}
+}
+@container product (max-width:420px){
+ .pd-tabs button,.pd-bar .pd-tabs button{padding-inline:8px;font-size:12.5px}
+ .pd-name{letter-spacing:-.02em}
+ .pd-name>.ico{width:1.18em;height:1.18em}
+ .pd-app .pd-step .pd-icon{width:32px}
+}
+@container product (max-width:340px){
+ .pd-tabs button,.pd-bar .pd-tabs button{padding-inline:6px}
+ .pd-tabs{gap:3px}
+}
+
+/* Keep the full track operable by touch, arrows and Home/End, including at either limit. */
+.pd-range{display:flex;align-items:center;width:100%;height:34px;position:relative;--knob:15px;--bar:5px;--track:color-mix(in srgb,var(--pen) 17%,transparent)}
+.pd-range:before,.pd-range:after{content:"";position:absolute;pointer-events:none}
+.pd-range:before{inset-inline:calc(var(--knob)/2);height:var(--bar);border-radius:min(9px,var(--radius));background:linear-gradient(to right,var(--signal) 0 var(--percent),var(--track) var(--percent) 100%)}
+.pd-range:after{width:var(--knob);height:var(--knob);left:var(--percent);translate:calc(-1*var(--percent)) 0;border-radius:min(50%,var(--radius));background:var(--signal);border:2px solid var(--sheet);box-shadow:0 0 0 1px var(--accent-ink),0 2px 5px #11121f25;transition:scale .15s}
+.pd-range input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.pd-range:has(input:focus-visible):after,.pd-timeline:has(input:focus-visible):after{
+ outline:2px solid var(--pen);outline-offset:3px;box-shadow:0 0 0 4px var(--sheet)
+}
+.pd-range:has(input:active):after,.pd-timeline:has(input:active):after{
+ box-shadow:0 0 0 2px var(--sheet),0 0 0 8px color-mix(in srgb,var(--signal) 21%,transparent)
+}
+.pd-range:has(input:active):after,.pd-range:hover:after{scale:1.12}
+[data-look=contrast] .pd-range{--track:var(--fine);--knob:19px;--bar:7px}
+@media(forced-colors:active){
+ .pd-range:before,.pd-range:after{display:none}
+ .pd-range input[type=range]{opacity:1}
+}

@@ -6,7 +6,7 @@
 .sc button{display:inline-flex;justify-content:center;align-items:center;gap:1.5cqw}
 .sc button,.sc [tabindex]{transition:transform .2s,background-color .22s,box-shadow .22s}
 .sc button:focus-visible,.sc input:focus-visible,.sc [tabindex]:focus-visible{outline:2px solid #6d52f7;outline-offset:.5cqw;box-shadow:0 0 0 2px #fff}
-.sc button:active:not(:disabled){transform:scale(.96)}
+.sc button:active:not(:disabled):not(:where(.wordcard,.bank-card)){transform:scale(.96)}
 .sc .ico{height:1.15em;width:1.15em}
 .sc .row,.sc .between,.sc .center,.sc .seg,.sc .col{display:flex;align-items:center}
 .sc .col{flex-direction:column}
@@ -33,7 +33,8 @@
 .sc .swabs button{width:5.7cqw;aspect-ratio:1;border-radius:50%}
 .sc .swabs .picked{outline:.35cqw solid currentColor;outline-offset:.6cqw}
 .sc .ico.filled{fill:currentColor}
-.sc button[data-act]:hover:not(:disabled){filter:brightness(.95)}
+/* A filter on a 3D card flattens its two faces before the rotation. */
+@media(hover:hover){.sc button[data-act]:hover:not(:disabled):not(:where(.wordcard,.bank-card)){filter:brightness(.95)}}
 .live .sc button:disabled{cursor:not-allowed}
 .sc [data-act]{-webkit-user-select:none;user-select:none}
 .sc input[type="range"]{cursor:ew-resize}

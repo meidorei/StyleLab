@@ -1,5 +1,5 @@
 add('ux',`
-magnet-grid|磁吸点阵|Magnet Grid|以距离控制点的偏移，指针附近的点聚拢，远处保持网格。|移动指针或点按不同位置，观察点阵的聚散。|指针反馈 互动背景|101825 84C3FF DBFF7A
+magnet-grid|磁吸点阵|Magnet Grid|以距离控制点的偏移，指针附近的点聚拢，远处保持网格。|移动指针或用手指拖动，点阵会跟随落点聚拢。用回车键可在左右两侧切换。|指针反馈 互动背景|101825 84C3FF DBFF7A
 jelly-pad|果冻方块|Jelly Cube|让弹性的方块跟随手指，松开时形变回落到静止状态。|按住方块拖动，再放手。也可以直接点按。|玩具界面 触摸反馈|FFD4DE F988B0 E55993 FDF5FA
 hue-orbit|色轮|Hue Orbit|用圆周角度表示色相，中心预览当前颜色。|沿圆环拖动，也可按方向键选择色相。|取色器 创意工具|FAF8F5 FC4763 61C4EB 75D894
 merge-drops|融合水滴|Merge Drops|借用轮廓的黏连来表现元素靠近、合并和分离。|拖动滑杆，把两滴水推到一起再分开。|装饰动画 形状实验|E9FAFC 1988C4 47C8DE 123F65
@@ -15,7 +15,7 @@ rocker|翘板开关|Rocker Switch|用侧面的投影和受光面呈现物理按�
 scrub|波形拖动|Scrub Wave|振幅提示片段分布，已选区间以高亮显示。|在波形上拖动定位，或用方向键逐秒调整。|音频剪辑 时间轴|202025 D2E876 66666F FFFFFF
 snap-grid|吸附网格|Snap Grid|移动时保留连续反馈，松手后吸附在最近的网格中心。|把方块拖到任意格子。点按或方向键也能移动。|画布 布局编辑|EBEBFF 9189E3 5544D0 FFFFFF
 radial-menu|扇形菜单|Radial Menu|将一组动作等距排在触点周围，选中后收回。|展开菜单，选择一种工具，观察中心图标的变化。|快捷工具 画板|E5EDF1 263C51 FFC454 FFFFFF
-step-track|步骤条|Step Track|把已完成和正在进行的步骤分开标注，方便返回上一环节。|直接点选步骤，或按下方按钮前进。|引导 订单流程|F2EAD9 5F432A C45329 FFFFFF
+step-track|步骤条|Step Track|把已完成和正在进行的步骤分开标注，方便返回上一环节。|给旅行卡片选照片和规格，再点预览。回到上一步修改，完成后可重新开始。|引导 订单流程|F2EAD9 5F432A C45329 FFFFFF
 breath-orb|呼吸球|Breath Orb|用连续的收缩和扩张表达节奏，暂停时保留进度。|点击开始，跟随文字观察四秒一段的节拍。|计时器 节奏|133D44 A2E7DB 90C4EF F4FDFB
 `);
 // A pointer gesture owns its capture only until release. A following synthetic click
@@ -63,10 +63,28 @@ function focusGrid(a,x,y){
   el.classList.toggle('hot',ratio>.47)
  })
 }
+function pointMagnet(a,e){
+ if(!e.isPrimary)return;
+ const b=a.find('.mg-field').getBoundingClientRect();
+ const unit=v=>Math.max(0,Math.min(1,v));
+ focusGrid(a,unit((e.clientX-b.left)/b.width),unit((e.clientY-b.top)/b.height))
+}
 demo('magnet-grid',()=>controlFrame(btn(fills(91,()=>'<i></i>'),'magnet','移动点阵磁极','mg-field')),{
  mount(a){focusGrid(a,.57,.42)},
- action(a){a.step(1-a.s.n);focusGrid(a,a.s.n?.3:.7,.5)},
- on:{pointermove(a,e){const b=a.find('button').getBoundingClientRect();focusGrid(a,(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height)},pointerleave(a){focusGrid(a,-1,-1)}}
+ action(a,k,el,e){
+  a.step(1-a.s.n);
+  if(!e.detail)focusGrid(a,a.s.n?.3:.7,.5)
+ },
+ on:{
+  pointerdown(a,e){
+   const el=e.target.closest('.mg-field');
+   if(!el||!e.isPrimary||e.button!==0)return;
+   el.setPointerCapture(e.pointerId);pointMagnet(a,e)
+  },
+  pointermove:pointMagnet,
+  pointerleave(a,e){if(e.pointerType==='mouse')focusGrid(a,-1,-1)},
+  pointercancel(a){focusGrid(a,-1,-1)}
+ }
 });
 function jiggle(a){
  a.root.style.cssText='';
@@ -81,8 +99,8 @@ function huePick(a,v){
 demo('hue-orbit',()=>controlFrame(dragTarget('<b></b><i></i><output>216°</output>','选择色相')),dragStudy({
  free:true,move(a,d){huePick(a,Math.atan2(d.y-.5,d.x-.5)*180/Math.PI+90)},press(a){huePick(a,(a.s.n||216)+30)},keys(a,key){huePick(a,Number(a.find('output').textContent.slice(0,-1))+(['Left','Down'].includes(key)?-1:1))}
 }));
-demo('merge-drops',s=>controlFrame(`<div class="mg-drops"><svg width="0" height="0" aria-hidden="true"><filter id="${s.uid}-goo"><feGaussianBlur stdDeviation="5"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter></svg><div style="filter:url(#${s.uid}-goo)"><i></i><i></i></div></div>${controlRange('水滴间隔',32,100)}`),{
- on:{input(a,e){a.root.style.setProperty('--gap',e.target.value*.25+'cqw')}}
+demo('merge-drops',s=>controlFrame(`<div class="mg-drops"><svg width="0" height="0" aria-hidden="true"><filter id="${s.uid}-goo"><feGaussianBlur stdDeviation="5"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter></svg><div style="filter:url(#${s.uid}-goo)"><i></i><i></i></div></div>${styledRange('distance','水滴间隔',32,0,100,'%')}`),{
+ on:{input(a,e){syncRange(e.target);a.root.style.setProperty('--gap',e.target.value*.25+'cqw')}}
 });
 function pullLight(a){a.step(1-a.s.n);a.find('button').setAttribute('aria-pressed',!!a.s.n);a.find('small').textContent=a.s.n?'灯已亮　·　轻拉关闭':'向下拉绳开灯'}
 demo('cord',()=>controlFrame('<button class="mg-drag" data-act="pull" aria-label="拉绳灯" aria-pressed="false"><i></i><b></b></button>','向下拉绳开灯'),dragStudy({
@@ -116,9 +134,16 @@ function refreshList(a){
  a.cancel();a.step(a.s.n+1);a.root.style.setProperty('--pull','9cqw');liveValue(a,'正在刷新…');
  a.later(()=>{a.root.style.removeProperty('--pull');a.redraw()},500)
 }
-demo('pull-refresh',s=>controlFrame(dragTarget(`<span>${ic('RefreshCw')} <output>${s.n?'已更新 '+s.n+' 次':'下拉刷新'}</output></span>${fills(2,i=>`<b>${ic(['CloudSun','Music','Coffee','BookOpen'][(s.n+i)%4])}${['周末天气','今日歌单','手冲记录','阅读笔记'][(s.n+i)%4]}</b>`)}`,'下拉或点击刷新列表')),dragStudy({
+const refreshEntries=[
+ ['CloudSun','周末天气','多云 · 21°'],['Music','今日歌单','8 首新歌'],
+ ['Coffee','手冲记录','浅烘 · 15 g'],['BookOpen','阅读笔记','3 条摘录']
+];
+demo('pull-refresh',s=>controlFrame(dragTarget(`<span>${ic('RefreshCw')} <output>${s.n?'已更新 '+s.n+' 次':'下拉刷新'}</output></span>${fills(2,i=>{
+ const [icon,name,desc]=refreshEntries[(s.n+i)%refreshEntries.length];
+ return `<b>${ic(icon)}${name}<small>${desc}</small></b>`;
+})}`,'下拉或点击刷新列表')),dragStudy({
  move(a,d){a.root.style.setProperty('--pull',Math.min(14,Math.max(0,d.dy))+'cqw');liveValue(a,d.dy>=8?'松开刷新':'下拉刷新')},
- finish(a,d,cancel){if(!cancel&&d.dy>=8)refreshList(a);else{a.root.style.removeProperty('--pull');liveValue(a,'下拉刷新')}},press:refreshList
+ finish(a,d,cancel){if(!cancel&&d.dy>=8)refreshList(a);else{a.root.style.removeProperty('--pull');liveValue(a,a.s.n?'已更新 '+a.s.n+' 次':'下拉刷新')}},press:refreshList
 }));
 function bend(a,x,y){a.find('path').setAttribute('d','M4 25 Q'+x+' '+y+' 96 25');a.find('circle').setAttribute('cy',12.5+y/2);a.find('circle').setAttribute('cx',25+x/2)}
 function pluck(a,d,cancel){
@@ -132,13 +157,13 @@ demo('elastic',()=>controlFrame(dragTarget(sv('100 50','<path d="M4 25 Q50 25 96
  move(a,d){a.cancel();bend(a,d.x*100,d.y*100-25)},finish:pluck,press:a=>pluck(a)
 }));
 demo('domino',()=>controlFrame('<div class="mg-row">'+fills(8,i=>btn('<i></i>',String(i),'推倒第 '+(i+1)+' 块'))+'</div>','点一块试试'),{
- action(a,k){a.step(1-a.s.n);a.all('button').forEach((b,i)=>{b.classList.toggle('fallen',a.s.n&&i>=+k);b.style.setProperty('--wait',a.s.n?Math.max(i-k,0)*75+'ms':'0ms')});a.find('small').textContent=a.s.n?'点按复原':'点一块试试'}
+ action(a,k){a.step(1-a.s.n);a.all('button').forEach((b,i)=>{b.classList.toggle('fallen',a.s.n&&i>=+k);b.setAttribute('aria-label',a.s.n?'复原多米诺':'推倒第 '+(i+1)+' 块');b.style.setProperty('--wait',a.s.n?Math.max(i-k,0)*75+'ms':'0ms')});a.find('small').textContent=a.s.n?'点按复原':'点一块试试'}
 });
 demo('rocker',s=>controlFrame(momentSwitch(s,'电源','<i></i><b>I</b><b>O</b>')),{
  action(a){a.step(1-a.s.n);a.find('button').setAttribute('aria-checked',!!a.s.n)}
 });
 demo('scrub',()=>controlFrame(`<div class="mg-wave">${fills(53,i=>`<i class="${i<21?'lit':''}" style="height:${15+80*Math.abs(Math.sin(i*.29)*Math.cos(i*2.2))}%"></i>`)}${controlRange('定位波形时间',24,60)}</div>`,'<output>00:24</output>　/　01:00'),{
- on:{input(a,e){const v=+e.target.value;liveValue(a,v===60?'01:00':'00:'+padNumber(v));a.all('i').forEach((el,i)=>el.classList.toggle('lit',i<53*v/60))}}
+ on:{input(a,e){const v=+e.target.value;liveValue(a,v===60?'01:00':'00:'+padNumber(v));a.find('.mg-wave').style.setProperty('--played',v/60*100+'%');e.target.setAttribute('aria-valuetext',v+' 秒');a.all('i').forEach((el,i)=>el.classList.toggle('lit',i<Math.round(53*v/60)))}}
 });
 function putTile(a,x,y){
  const pos=a.s.pos=[Math.max(0,Math.min(4,x)),Math.max(0,Math.min(2,y))];
@@ -153,7 +178,22 @@ const radialItems=[['Pencil','画笔'],['Type','文字'],['Image','图片'],['Er
 demo('radial-menu',s=>controlFrame(`<div class="mg-fan"><button data-act="open" aria-label="${s.n?'收起':'展开'}工具" aria-expanded="${!!s.n}">${ic(s.n?'X':radialItems[s.choice]?.[0]||'Plus')}</button>${s.n?radialItems.map(([icon,t],i)=>`<button style="--i:${i}" data-act="${i}" aria-label="${t}">${ic(icon)}</button>`).join(''):''}</div>`,s.n?'选择工具':radialItems[s.choice]?.[1]||'展开工具'),{
  action(a,k){if(k!=='open')a.s.choice=+k;a.s.n=1-a.s.n;a.redraw('open')}
 });
-demo('step-track',s=>controlFrame(`<div class="mg-track">${['选款','规格','预览','完成'].map((t,i)=>`<button data-act="pick-${i}" class="${i<=s.n?'lit':''}" ${i===s.n?'aria-current="step"':''}><i>${i<s.n?ic('Check'):i+1}</i>${t}</button>`).join('')}</div>${btn(s.n===3?'重新开始':'下一步')}`),{count:4});
+const printChoices=[['日照雪峰',0],['海边白帆',1],['春日田野',3]];
+demo('step-track',s=>{
+ const size=s.size??0,style=s.style??1,paper=['明信片','方形卡纸'];
+ const [name,art]=printChoices[style];
+ const text=[name,paper[size],'预览 · '+name,'卡片已排好'][s.n];
+ const options=s.n===0?printChoices.map(([n])=>n):paper;
+ const controls=s.n<2?options.map((n,i)=>btn(n,'option-'+i,'','',i===(s.n?size:style))).join(''):
+  `<span>${s.n===3?ic('CircleCheck'):''}${s.n===3?name+' · ':''}${paper[size]} · ${size?'10 × 10':'15 × 10'} cm</span>`;
+ return controlFrame(`<div class="mg-track">${['选款','规格','预览','完成'].map((t,i)=>`<button data-act="pick-${i}" class="${i<=s.n?'lit':''}" ${i===s.n?'aria-current="step"':''}><i>${i<s.n?ic('Check'):i+1}</i>${t}</button>`).join('')}</div>
+ <div class="mg-print">${artwork(art,size?'square':'')}<div><b>${text}</b><div>${controls}</div></div></div>
+ ${btn(s.n===3?'重新开始':s.n===2?'完成排版':'下一步')}`);
+},{count:4,action(a,k){
+ if(k.startsWith('option-')){a.s[a.s.n?'size':'style']=+k.slice(7);a.redraw();return}
+ if(k==='next'&&a.s.n===3){delete a.s.size;delete a.s.style}
+ return false;
+}});
 demo('breath-orb',()=>controlFrame(btn('<i></i><output>开始</output>','breath','播放呼吸节奏'),'4 秒展开　·　4 秒收拢'),{
  action(a,k,el){
   const s=a.s;a.cancel();s.running=!s.running;

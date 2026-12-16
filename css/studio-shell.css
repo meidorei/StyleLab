@@ -37,8 +37,11 @@
 .lab-topline .lab-tools{justify-content:end;display:flex}
 .lab-tools button{width:34px}
 .lab-devices button{height:30px;width:39px;border-radius:8px}
-.lab-devices button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 5px #18133217}
-.lab-caption{padding:13px 18px;line-height:1.55;font-size:13px;color:var(--body)}
+.lab-devices button[aria-pressed=true],.study-width .icon-button[aria-pressed=true]{
+ color:var(--primary);background:var(--pale);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 25%,transparent),0 1px 4px #1813320a
+}
+.lab-devices button[aria-pressed=true] .ico,.study-width [aria-pressed=true] .ico{stroke-width:2.2}
+.lab-caption{text-wrap:balance;padding:13px 18px;line-height:1.55;font-size:13px;color:var(--body)}
 .lab-notes{grid-column:2;display:grid;gap:9px;padding:4px 5px;color:var(--body)}
 .lab-notes>div{flex-wrap:wrap;gap:10px}
 .lab-notes h2{font-size:18px;letter-spacing:-.02em;color:var(--ink)}
@@ -58,7 +61,6 @@
 .extended-task .primary-task{box-shadow:var(--press)}
 .extended-task .task-top .ico{color:var(--accent-ink)}
 .extended-task .task-filters button[aria-pressed=true]{background:var(--veil);color:var(--accent-ink)}
-.extended-task .task-snack{background:var(--signal);color:var(--on-signal)}
 .extended-task .task-entry{border-radius:min(17px,var(--radius))}
 .extended-task .task-name{letter-spacing:0}
 .extended-task .task-entry:is([data-progress="2"]) .task-name{color:var(--dim)}
@@ -142,3 +144,11 @@ body.lab-focus .pd-app{align-self:center}
 .ref-names dl div{display:grid;grid-template-columns:minmax(108px,24%) 1fr;gap:15px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
 .ref-names dt{font-weight:650}
 .ref-names dd{margin:0;overflow-wrap:anywhere}
+
+.lab-topline .lab-message-return{display:inline-flex;width:auto;height:auto;gap:6px;align-items:center;justify-self:start;padding:7px 10px;border-radius:9px;min-height:36px;font-size:14px;font-weight:650;background:var(--pale);color:var(--primary);white-space:nowrap}
+.lab-message-return:hover{box-shadow:inset 0 0 0 1px currentColor}
+.lab-message-return .ico{width:16px;height:16px}
+@media(max-width:410px){
+ .lab-topline .lab-message-return{padding-inline:6px}
+ .lab-message-return .ico:last-child{display:none}
+}

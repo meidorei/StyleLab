@@ -49,7 +49,9 @@ function applyLibraryFilter(selector){
 }
 $('#refine').addEventListener('change',e=>applyLibraryFilter(e.target));
 function featuredDemo(item,cls='action violet'){
-  return item.design?`<button class="${cls}" data-experience="${item.id}" aria-label="打开${item.zh}的${scenes[item.design.scene][0]}整页演示">${cls==='visit-button'?'体验':'整页演示'}${ic('ArrowUpRight')}</button>`:'';
+  if(!item.design)return '';
+  const name=scenes[item.design.scene][0];
+  return `<button class="${cls}" data-experience="${item.id}" aria-label="在组合实验室打开${item.zh}的${name}">${name}${ic('ArrowUpRight')}</button>`;
 }
 function studioPicker(item,themePicker,replace){
   const selected=themePicker&&item.id===labState.theme;
@@ -80,6 +82,11 @@ document.addEventListener('click',event=>{
     if(a.removeFilter==='all')Object.keys(libraryFilter).forEach(k=>libraryFilter[k]='');
     else libraryFilter[a.removeFilter]='';
     renderGrid();
+  }
+  if(a.start==='guide'){
+    const first=visible.find(v=>v.design)||visible[0];
+    if(first)openDetail(first.id,el);
+    else notify('请先清除筛选或更改搜索词');
   }
   if(a.start==='lab')gotoPage('lab');
   if(a.start==='random'){

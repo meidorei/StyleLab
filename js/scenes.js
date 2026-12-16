@@ -6,7 +6,7 @@ function sample(item,live=false){
   const impl=demos.get(item.id);
   if(!impl)throw new Error('Missing demo: '+item.id);
   const s={n:0,uid:'scene'+(++instanceIndex),live};
-  return `<div class="sample ${live?'live':'mini'}" data-scene="${item.id}" ${live?'role="group" aria-label="'+item.zh+'互动演示"':'aria-hidden="true" inert'}><div class="sc d-${item.id}" data-step="0" id="${s.uid}">${impl.view(s)}</div></div>`;
+  return `<div class="sample ${live?'live':'mini'}" data-scene="${item.id}" ${live?'role="group" aria-label="'+item.zh+'互动实例"':'aria-hidden="true" inert'}><div class="sc d-${item.id}" data-step="0" id="${s.uid}">${impl.view(s)}</div></div>`;
 }
 function connect(view){
   const id=view.dataset.scene, impl=demos.get(id), root=$('.sc',view);
@@ -60,4 +60,4 @@ function connect(view){
 const disconnect=base=>$$('.sample.live',base).forEach(v=>activity.get(v)?.destroy());
 const sceneControls=(id)=>demos.get(id).controls||'';
 const arrowPair=(left='上一个',right='下一个')=>icoBtn('ArrowLeft','prev',left)+icoBtn('ArrowRight','next',right);
-const segs=(arr,n,cls='')=>'<div class="seg '+cls+'">'+arr.map((str,i)=>btn(str,'pick-'+i,'',n===i?'picked':'')).join('')+'</div>';
+const segs=(arr,n,cls='')=>'<div class="seg '+cls+'">'+arr.map((str,i)=>btn(str,'pick-'+i,'',n===i?'picked':'',n===i)).join('')+'</div>';

@@ -30,41 +30,61 @@ function initialProduct(key){
   if(key==='quiz')state.start=v;
   if(key==='guide')state.to=v;
   if(key==='home'||key==='chat')state.room=v;
+  if(key==='feed')state.start=v;
   if(key==='notes')state.index=v;
   if(key==='report'){state.metric=v;state.bars=barPreview(item,v)}
   if(key==='wallet')state.account=v;
   if(key==='canvas'){state.shape=v;state.palette=v;state.turn=v*12}
   return state;
 }
+// Most classic illustrations have independent controls. Fieldnotes also links to the reader.
+function coverStep(button){
+  const frame=button?.closest('.sample,.demo-card,.choice');
+  return frame?Number($('.sc',frame)?.dataset.step)||0:0;
+}
+function restoreCoverStep(sample,step){
+  const api=activity.get(sample);
+  if(!step||!api)return;
+  const item=byId.get(sample.dataset.scene);
+  if(item.design.original&&item.id!=='editorial')return;
+  api.s.n=step;
+  api.redraw();
+}
 // Keep written content, likes, cart quantities and bookmarks when going back and forth.
 function useCoverSelection(item,anchor){
   const {original,scene}=item.design;
-  if(!anchor||original)return;
-  const container=anchor.closest('.sample,.demo-card,.choice,#detail');
-  const stage=container?.querySelector('.sc');
-  if(!stage)return;
-  const n=+stage.dataset.step,v=previewIndex(item,n);
+  if(!anchor||(original&&item.id!=='editorial'))return;
+  const n=coverStep(anchor);
   const direct=anchor.closest('[data-act="visit"]');
+  const v=direct?.hasAttribute('data-tile')?Number(direct.dataset.tile):previewIndex(item,n);
   if(scene==='tasks'){
-    if(direct)labState.add=true;
+    if(!direct)return;
+    const task=Number(direct.dataset.previewTask);
+    labState.mode=taskLayouts[item.id]||'list';
+    labState.add=!task;
+    if(task)Object.assign(labState,{selected:task,expanded:task,view:'all'});
     return;
   }
   if(!direct&&!n&&sessions.has(scene))return;
-  const s=session(scene);
+  selectPreview(item,v,n,!!direct);
+}
+function selectPreview(item,v,offset=0,direct=false){
+  const {scene}=item.design,s=session(scene);
   switch(scene){
     case 'quiz':if(!s.answers.length)s.start=v;break;
-    case 'journal':s.i=v;s.reading=!!direct;s.shelf=false;break;
-    case 'shop':s.i=v;s.view='product';s.detail=false;break;
-    case 'books':s.book=direct||n?v:-1;s.filter=0;break;
+    case 'journal':s.i=v;s.reading=!!direct;s.shelf=s.photo=false;break;
+    case 'shop':s.i=v;s.view='product';s.detail=false;s.zoom=false;s.units=1;break;
+    case 'books':if(direct||offset)openBook(s,v);else leaveBook(s);s.filter=0;break;
     case 'sound':case 'cinema':s.i=v;s.at=0;s.filter=0;s.run=!!direct;break;
-    case 'feed':s.active=direct||n?v:-1;s.filter=0;break;
+    case 'feed':s.active=direct||offset?v:-1;s.zoom=false;s.filter=0;s.start=v;s.scroll=0;break;
     case 'notes':s.index=v;s.preview=false;break;
-    case 'tickets':if(s.show!==v)s.reservation=null;s.show=v;break;
+    case 'tickets':s.show=v;s.reverse=false;break;
     case 'report':s.metric=v;s.bars=barPreview(item,v);break;
     case 'wallet':s.account=v;s.row=-1;s.back=false;break;
     case 'guide':s.to=v;s.running=s.done=false;break;
-    case 'chat':case 'home':s.room=v;break;
-    case 'canvas':s.shape=v;s.turn=v*12;s.palette=v;s.visible=true;break;
+    case 'chat':s.room=v;if(direct&&isAssistant(item))chatSeed(s,v,item);break;
+    case 'home':s.room=v;break;
+    case 'canvas':s.shape=v;s.turn=v*12;s.palette=v;s.visible=true;s.proof=false;break;
   }
 }
 const barPreview=(item,n)=>n===1||['dense','carbon','polaris'].includes(item.id);
