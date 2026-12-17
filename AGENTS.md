@@ -8,7 +8,7 @@
 - **风格指南与组合实验室**　171 种视觉风格各有一份指南，结合完整页面讲解配色、排版和交互细节。组合实验室可以将任一风格应用到 16 个场景中。例如，固定「个人钱包」并展开一笔收支，再切换风格，就能比较不同设计如何呈现同一笔交易的状态和余额变化。
 - **设计复用**　每个示例都附有一份中文 Skill，说明设计意图、实现方法和验收条件。用户可以复制提示词，也可以下载带源码的独立技能包。解压后打开 `assets/example.html` 即可试用。视觉风格包还提供 `assets/page.html`，可操作指南中的完整页面。
 
-GitHub Pages 从 `main` 分支根目录发布。使用说明、[16 个场景入口](README.md#在组合实验室里切换风格)和快捷键见 [README.md](README.md)。
+GitHub Pages 从 `main` 分支根目录发布。[README.md](README.md) 提供在线入口、两份 Skill 合集和离线打开方式。
 
 ## 开发入口
 
@@ -38,6 +38,8 @@ GitHub Pages 从 `main` 分支根目录发布。使用说明、[16 个场景入�
 | [work/icons.txt](work/icons.txt)、[work/media.json](work/media.json)、[work/src/media/](work/src/media/) | 图标清单、素材元数据和构建时使用的 WebP 文件 |
 | `work/source-bundle/StyleLab/` | 网站暂存目录。对应根目录的 `index.html`、`css/`、`js/`、`media/`、`skills/` 和空文件 `.nojekyll` |
 | `work/qa/` | 测试截图与解压验收目录。README 使用的截图单独放在 `docs/` |
+
+图标使用 Lucide，许可文本保留在 `index.html` 末尾。图片由 `image_gen` 生成，提示词见[素材清单](work/media.json)。展览、练习等矢量插图见[插图源码](work/src/studio/illustrations.js)。
 
 ## 构建与同步
 
@@ -76,7 +78,7 @@ node work/build.cjs
 1. 在 [visual.txt](work/src/skills/visual.txt)、[motion.txt](work/src/skills/motion.txt)、[layout.txt](work/src/skills/layout.txt) 或 [ux.txt](work/src/skills/ux.txt) 中按条目类别维护一行 `id|主题键|标题|意图|方法|行为|验收`。保留原 ID 的大小写，七个字段均非空且首尾无空格。标题、意图、方法、行为和验收分别需在全站唯一。
 2. 主题键可用单个空格分隔多个值，例如 `spring reduce`。在 [references.txt](work/src/skills/references.txt) 中按 `键|标题|要点一|要点二|…` 定义，每个键唯一，只用小写字母和短横线，至少写两条要点。修改共享要点会更新所有引用它的条目。
 3. [skills.cjs](work/skills.cjs) 将 ID 中的大写字母转成短横线加小写字母，得到文件名中的 `slug`。例如 `#skill/compareSlider` 对应 `skills/compare-slider.md` 和 `skills/compare-slider.zip`。包名 `stylelab-<slug>` 须唯一且少于 64 个字符。类别说明与意图拼成的短描述须为 25–64 个字符。视觉风格的五色从风格表读取。
-4. 视觉风格还需按 ID 配对 [themes.txt](work/src/skills/themes.txt) 和 [composition.txt](work/src/skills/composition.txt)。默认场景或视觉参数变化后，按[素材与开发](README.md#素材与开发)更新参考图和测量数据。动效、布局和交互的实现规范在 [patterns/](work/src/skills/patterns/)，同样按 ID 配对。
+4. 视觉风格还需按 ID 配对 [themes.txt](work/src/skills/themes.txt) 和 [composition.txt](work/src/skills/composition.txt)。默认场景或视觉参数变化后，运行 `node work/theme-previews.cjs glass` 更新指定风格的[参考图和测量数据](work/src/skills/previews/)，将 `glass` 换成目标 ID，省略 ID 可更新全部。动效、布局和交互的实现规范在 [patterns/](work/src/skills/patterns/)，同样按 ID 配对。
 5. [reader.js](work/src/skills/reader.js) 使用生成的 `js/skills/content.js` 离线显示正文。复制的提示词应与 Markdown 原文一致，包含技术要点。独立 ZIP 在 `stylelab-<slug>/` 下保存 `SKILL.md`、`agents/openai.yaml`、按主题拆分的 `references/*.md` 和可运行的 `assets/`。修改源稿后重新构建，避免手改这些产物。
 6. 独立包有改动时，先同步到根目录并运行 `node work/skills-test.cjs .`。按改动范围运行 `node work/skills.cjs --pack-visual` 或 `node work/skills.cjs --pack-implementation`，更新对应的合集。
 
