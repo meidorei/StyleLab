@@ -2,7 +2,7 @@
 
 StyleLab 是一本可以离线操作的界面设计图鉴。**287 个示例**都能动手试用，也都附有可复制的中文提示词和可单独下载的 Skill。其中 **171 份风格指南**通过钱包、杂志、商店等完整页面，讲解 **513 处设计细节**。
 
-**[下载离线版 ZIP](https://raw.githubusercontent.com/meidorei/StyleLab/main/outputs/StyleLab-source.zip)**　完整解压后，用浏览器打开 `StyleLab/index.html`。已有仓库时，直接打开根目录的 `index.html`。无需安装依赖或启动服务器。移动网站时请一起保留同级的 `css/`、`js/`、`media/` 和 `skills/`。
+**离线使用**　下载并解压仓库，或将仓库克隆到本地。用浏览器打开根目录的 [index.html](index.html)，无需安装依赖或启动服务器。移动网站时请一起保留同级的 `css/`、`js/`、`media/` 和 `skills/`。
 
 [浏览图鉴](#从一张卡片开始) · [复制提示词或下载 Skill](#复制设计提示词或下载-skill) · [阅读风格指南](#读一份风格指南) · [体验 16 个场景](#在组合实验室里切换风格) · [收藏与对比](#并排比较收藏喜欢的设计) · [开发与验证](AGENTS.md)
 
@@ -15,6 +15,8 @@ StyleLab 是一本可以离线操作的界面设计图鉴。**287 个示例**都
 - **复制提示词**　把包含参考要点的完整 Markdown 粘贴到 AI 对话里，加上自己的目标和范围。例如复制玻璃拟态后，补充「只调整现有工具栏，保留按钮布局与操作逻辑」。浏览器无法自动复制时，阅读器会选中全文，按 `Ctrl+C` 或 `⌘C` 即可。
 - **下载 Skill**　以玻璃拟态为例，解压[独立技能包](skills/glass.zip)后保留整个 `stylelab-glass/` 文件夹。`SKILL.md` 是入口，`agents/openai.yaml` 提供显示信息，`references/` 保存按需查阅的技术细节。下载不会自动安装。
 - **分享原文或文件**　在线打开时，可复制 [Markdown 原文](skills/glass.md)的链接或 ZIP 下载链接。离线打开时，带「本机」的链接只在原路径有效。分享给别人时请发送对应文件。
+
+[下载全部 171 份视觉 Skill](outputs/StyleLab-visual-skills.zip)，解压后每个 `stylelab-<名称>/` 文件夹都能单独使用。也可以只取图鉴中选定的那一份。
 
 ### 直接打开指定内容
 
@@ -146,4 +148,4 @@ StyleLab 是一本可以离线操作的界面设计图鉴。**287 个示例**都
 
 网页源码在 [work/src/](work/src/)。[风格标注](work/src/library/annotations.js)按场景分组，[Skill 源稿](work/src/skills/)按类别和条目 ID 编写。修改提示词前请先看 [Skill 编写规则](AGENTS.md#维护-skill)。
 
-在仓库根目录运行 `node work/build.cjs`，用 Node.js、Lucide 和 JSZip 生成 `work/source-bundle/StyleLab/`。直接打开该目录的 `index.html` 可检查新版本。根目录预览和离线 ZIP 需要另行同步。详见[构建与同步](AGENTS.md#构建与同步)、[测试选择](AGENTS.md#测试选择)和[压缩包验收](AGENTS.md#压缩包验收)。
+在仓库根目录运行 `node work/build.cjs`，用 Node.js、Lucide 和 JSZip 生成 `work/source-bundle/StyleLab/`。打开该目录的 `index.html` 检查新版本，按改动范围[选择测试](AGENTS.md#测试选择)，再将核对过的文件[同步到根目录](AGENTS.md#构建与同步)。

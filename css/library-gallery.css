@@ -30,6 +30,32 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 #refine-summary button{color:var(--primary);background:var(--pale);padding:6px 10px;border-radius:8px}
 #refine-summary .ico{width:14px;height:14px}
 .card-text{min-width:0}
+/* The gallery supplies the outer corners. Keep a narrow rim only where the
+   material needs a backdrop for transparency, relief or a decorative edge. */
+#gallery .cover:has(.mc,.md-project,.boarding)::after{box-shadow:inset 0 0 0 1px #18132314}
+#gallery .mc{padding:0}
+#gallery .mc:not([data-mini=cinema]) .mc-window{margin:2.5cqw;padding:2.5cqw}
+#gallery .mc:not([data-mini=cinema],
+ [data-look=glass],[data-look=vision],[data-look=liquid],[data-look=mica],[data-look=aero],[data-look=arc],[data-look=frost],[data-look=chrome],[data-look=foil],
+ [data-look=clay],[data-look=cut],[data-look=sketch],[data-look=pixel],[data-look=retro],[data-look=print],[data-look=dot],[data-look=block],[data-look=loud],
+ [data-look=deco],[data-look=nouveau],[data-look=stripe],[data-look=synth],[data-look=blue]) .mc-window{margin:0;padding:5cqw;border:0;border-radius:0;box-shadow:none}
+#gallery .mc:is([data-look=swiss],[data-look=leaf],[data-look=wash]) .mc-window{background:transparent}
+#gallery .mc:is([data-look=engine],[data-look=hud],[data-look=terminal],[data-look=archive],[data-look=script],[data-look=mesh],[data-look=aura]) .mc-window{background:color-mix(in srgb,var(--sheet) 50%,transparent)}
+#gallery .mc[data-look=industrial] .mc-window{margin-top:2.5cqw;padding-top:2.5cqw}
+#gallery .mc:is([data-design=slack],[data-design=discord],[data-design=alipay],[data-design=trust]) .mc-top{margin:-5cqw -5cqw 0;padding:2.5cqw 5cqw}
+#gallery .mc-bot{margin-block:auto}
+#gallery .mc-tasks{flex:1;justify-content:space-between}
+#gallery .mc-canvas>svg{max-height:42cqw}
+#gallery .mc:not([data-design=cassette]) .mc-music .lab-art{width:37cqw;height:37cqw}
+
+/* Classic covers have their own panels instead of a shared miniature. */
+#gallery :is(.md-project,.boarding){width:100%;height:100%;border-radius:0}
+#gallery .md-list button{height:10cqw}
+#gallery .d-skeuo{grid-template-columns:minmax(0,1fr)}
+#gallery :is(.speaker,.fluent-screen){width:95%;height:92%}
+#gallery .weather-card{width:90%;height:82%;padding-block:6.5cqw}
+#gallery .neo-console{width:90%;padding:7cqw}
+
 #gallery .card-info{gap:7px;margin-top:13px}
 #gallery .card-title{flex-direction:column;align-items:flex-start;gap:2px;line-height:1.2}
 .card-title h2{font-size:clamp(16px,1.26vw,19px);line-height:1.35;overflow-wrap:anywhere}

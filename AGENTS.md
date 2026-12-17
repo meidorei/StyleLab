@@ -3,12 +3,12 @@
 使用说明、场景入口和快捷键见 [README.md](README.md)。项目使用原生 HTML、CSS 和 JavaScript，浏览器可离线打开。以下命令都从项目根目录执行。
 
 - **只改说明或截图**　编辑 [README.md](README.md)、本文件或 [docs/](docs/)，核对相对链接、示例地址和截图中的控件。无需构建或更新 ZIP。
-- **修改网页或 Skill**　在 [work/src/](work/src/) 编辑，先[构建并核对暂存目录](#构建与同步)，再按改动范围[选择测试](#测试选择)。根目录预览与离线包分步更新。
+- **修改网页或 Skill**　在 [work/src/](work/src/) 编辑，先[构建并核对暂存目录](#构建与同步)，再按改动范围[选择测试](#测试选择)，将核对过的变更同步到根目录预览。
 - **新增条目**　除示例实现外，所有类别都要有[对应的 Skill](#维护-skill)。视觉风格还需补齐指南标注。构建前更新 [work/expected.cjs](work/expected.cjs) 中受影响的数量。
 
 ## 源码与产物
 
-根目录站点和离线 ZIP 都来自构建暂存目录。只改根目录会使预览与测试版本不一致，下次同步时还会丢失修改。
+根目录站点来自构建暂存目录。只改根目录会使预览与测试版本不一致，下次同步时还会丢失修改。
 
 | 路径 | 用途 |
 | --- | --- |
@@ -23,7 +23,6 @@
 | [work/src/interactions/](work/src/interactions/) | 控件、手势与加载动效示例 |
 | [work/icons.txt](work/icons.txt)、[work/media.json](work/media.json)、[work/src/media/](work/src/media/) | 图标清单、素材元数据和构建时使用的 WebP 文件 |
 | `work/source-bundle/StyleLab/` | 网站暂存目录。对应根目录的 `index.html`、`css/`、`js/`、`media/`、`skills/` 和空文件 `.nojekyll` |
-| [outputs/StyleLab-source.zip](outputs/StyleLab-source.zip) | 离线站点，顶层为 `StyleLab/`，包含全部 Skill 原文和独立 ZIP。开发脚本和测试留在项目内 |
 | `work/qa/` | 测试截图与解压验收目录。README 使用的截图单独放在 `docs/` |
 
 ## 构建与同步
@@ -39,7 +38,7 @@ node work/build.cjs
 1. [build.cjs](work/build.cjs) 读取源码和已提交的 WebP，生成图标、素材引用和 Skill，检查脚本语法，写入并逐文件核对暂存目录。[source-bundle.cjs](work/source-bundle.cjs) 是兼容入口，任选其一。
 2. JS 保留子目录，CSS 平铺并把路径分隔符转为 `-`，例如 `library/selects.css` 对应 `css/library-selects.css`。清单中的 `skills/content` 由构建生成，排在 `skills/reader` 和 `app` 之前。
 3. 对照暂存目录与根目录，保护已有改动，只同步已检查的变更。检查入口、`js/icons.js`、`css/media.css`、`js/skills/`、`skills/` 和 `.nojekyll`。从分支发布 GitHub Pages 时保留 `.nojekyll`，以便直接提供 Markdown 原文。
-4. 构建不会清空目录。移除或重命名模块、条目时，检查暂存目录、根目录和解压验收目录有无旧文件，尤其是成对的 `.md` 与 `.zip`。确认预览一致后，再按需[刷新离线包](#压缩包验收)。
+4. 构建不会清空目录。移除或重命名模块、条目时，检查暂存目录和根目录有无旧文件，尤其是成对的 `.md` 与 `.zip`。
 
 如需重新生成 WebP，按 `work/media.json` 中的名称将原图放在 `work/originals/<name>.png`，或在 `work/media.local.json` 中用图片名映射本机原图绝对路径。两处均由 Git 忽略，路径映射优先。[assets.cjs](work/assets.cjs) 会先检查所有原图是否存在，再逐一覆盖 `work/src/media/` 中的 WebP。普通构建可跳过这一步。
 
@@ -92,9 +91,10 @@ node work/build.cjs
 
 ## 压缩包验收
 
-需要刷新交付包时，先确认暂存目录与根目录一致，运行 `node work/skills-test.cjs .` 检查预览中的独立文件。以下 PowerShell 命令会覆盖同名 ZIP 和验收目录内的同名文件。先检查验收目录有无旧文件，避免旧副本掩盖缺失项。
+根目录站点可以直接离线使用。仅在明确需要单独分发整站时临时打包，仓库不保留整站 ZIP。打包前先确认暂存目录与根目录一致，运行 `node work/skills-test.cjs .` 检查预览中的独立文件。以下 PowerShell 命令会覆盖同名 ZIP 和验收目录内的同名文件。先检查验收目录有无旧文件，避免旧副本掩盖缺失项。
 
 ```powershell
+New-Item -ItemType Directory -Path .\outputs -Force | Out-Null
 Compress-Archive -LiteralPath .\work\source-bundle\StyleLab -DestinationPath .\outputs\StyleLab-source.zip -Force
 Expand-Archive -LiteralPath .\outputs\StyleLab-source.zip -DestinationPath .\work\qa\release-check -Force
 node work/ship-package-test.cjs

@@ -3,6 +3,7 @@
 /work/originals/
 
 # Local previews, test runs and extracted copies of the published files
+/outputs/StyleLab-source.zip
 /work/qa/
 /work/source-bundle/
 /work/package-ship/

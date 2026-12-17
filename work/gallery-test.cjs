@@ -42,6 +42,14 @@ async function checkSize(p,view,width){
   for(const bar of gallery.querySelectorAll('.group-bar')){
    if(bar.scrollWidth>bar.clientWidth+1||bar.querySelector('h2').offsetHeight>35)errors.push(bar.innerText);
   }
+  // Compare the visible page with its cover. Equal card sizes can hide a second, inset panel.
+  for(const id of ['twitch','pinterest','linkedin','weread','pdd','jd','material','flat','liquid','risograph']){
+   const cover=gallery.querySelector('[data-card="'+id+'"] .cover'),box=cover.getBoundingClientRect();
+   const panel=cover.querySelector('.mc-window,.md-project,.boarding').getBoundingClientRect();
+   const edges=[panel.left-box.left,panel.top-box.top,box.right-panel.right,box.bottom-panel.bottom];
+   const framed=id==='liquid'||id==='risograph';
+   if(!panel.width||edges.some(gap=>framed?gap<=0||gap>box.width*.03:Math.abs(gap)>1))errors.push([id,'cover edges',edges]);
+  }
   for(const card of gallery.querySelectorAll('.demo-card')){
    const rect=el=>card.querySelector(el).getBoundingClientRect();
    const label=rect('.card-kind'),title=rect('.card-name h2'),tools=rect('.card-buttons');
