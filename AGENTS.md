@@ -1,82 +1,108 @@
 # StyleLab 项目开发约定
 
-使用说明、场景入口和快捷键见 [README.md](README.md)。本项目使用原生 HTML、CSS 和 JavaScript，运行时可离线打开。以下命令都从项目根目录执行。
+使用说明、场景入口和快捷键见 [README.md](README.md)。项目使用原生 HTML、CSS 和 JavaScript，浏览器可离线打开。以下命令都从项目根目录执行。
+
+- **只改说明或截图**　编辑 [README.md](README.md)、本文件或 [docs/](docs/)，核对相对链接、示例地址和截图中的控件。无需构建或更新 ZIP。
+- **修改网页或 Skill**　在 [work/src/](work/src/) 编辑，先[构建并核对暂存目录](#构建与同步)，再按改动范围[选择测试](#测试选择)。根目录预览与离线包分步更新。
+- **新增条目**　除示例实现外，所有类别都要有[对应的 Skill](#维护-skill)。视觉风格还需补齐指南标注。构建前更新 [work/expected.cjs](work/expected.cjs) 中受影响的数量。
 
 ## 源码与产物
 
-**在 [work/src/](work/src/) 修改网页。** 根目录预览和离线 ZIP 都来自构建暂存目录。只改根目录的文件会导致预览和测试版本不一致。
+根目录站点和离线 ZIP 都来自构建暂存目录。只改根目录会使预览与测试版本不一致，下次同步时还会丢失修改。
 
 | 路径 | 用途 |
 | --- | --- |
 | [work/src/index.html](work/src/index.html) | HTML 模板。保留 `<!-- styles -->` 和 `<!-- scripts -->` 两个构建标记 |
 | [work/parts.cjs](work/parts.cjs) | CSS、JS 的加载顺序。新增文件时写入相对 `work/src/` 的路径，省略扩展名 |
 | [work/src/foundations.js](work/src/foundations.js)、[catalog.js](work/src/catalog.js)、[scenes.js](work/src/scenes.js) | 公共工具、基础条目、图鉴及详情中各示例的渲染和事件 |
-| [work/src/app.js](work/src/app.js) | 搜索、导航、收藏、对比、详情与浏览器存储 |
+| [work/src/app.js](work/src/app.js) | 图鉴分组、排序、搜索、路由、收藏、对比与详情导航 |
 | [work/src/library/](work/src/library/) | 风格和场景注册、搜索别名、材质、封面、筛选与下拉菜单 |
+| [annotations.js](work/src/library/annotations.js)、[study.js](work/src/library/study.js)、[study.css](work/src/library/study.css) | 风格指南的标注、实例定位、设计参数与片段复制 |
+| [work/src/skills/](work/src/skills/)、[work/skills.cjs](work/skills.cjs) | 四类 Skill 源稿、共享技术说明、阅读器及构建逻辑 |
 | [work/src/studio/](work/src/studio/)、[work/src/lab.js](work/src/lab.js) | 组合实验室外壳、共享场景及状态。项目任务由 `lab.js` 和 `lab.css` 单独实现 |
 | [work/src/interactions/](work/src/interactions/) | 控件、手势与加载动效示例 |
 | [work/icons.txt](work/icons.txt)、[work/media.json](work/media.json)、[work/src/media/](work/src/media/) | 图标清单、素材元数据和构建时使用的 WebP 文件 |
-| `work/source-bundle/StyleLab/` | 网站暂存目录。核对差异后同步至根目录 `index.html`、`css/`、`js/`、`media/` |
-| `outputs/StyleLab-source.zip` | 离线网站压缩包，顶层目录为 `StyleLab/`。开发脚本和测试留在项目内 |
+| `work/source-bundle/StyleLab/` | 网站暂存目录。对应根目录的 `index.html`、`css/`、`js/`、`media/`、`skills/` 和空文件 `.nojekyll` |
+| [outputs/StyleLab-source.zip](outputs/StyleLab-source.zip) | 离线站点，顶层为 `StyleLab/`，包含全部 Skill 原文和独立 ZIP。开发脚本和测试留在项目内 |
 | `work/qa/` | 测试截图与解压验收目录。README 使用的截图单独放在 `docs/` |
 
 ## 构建与同步
 
 日常预览可双击根目录 [index.html](index.html)，或在 PowerShell 执行 `Start-Process .\index.html`。仅浏览页面时无需 Node.js。
 
-构建使用 Node.js 和 Lucide，浏览器测试使用 Playwright 与 [work/common.cjs](work/common.cjs) 指定的 Edge。像素比对和素材转换还依赖 Sharp。脚本从 Node.js 可执行文件所在目录的 `../node_modules` 解析依赖。排查路径时可先执行 `node -p "process.execPath"`。
+构建使用 Node.js、Lucide 和 JSZip。浏览器测试使用 Playwright 与 [work/common.cjs](work/common.cjs) 指定的 Edge。像素比对、文字背景取样和素材转换还依赖 Sharp。脚本从 Node.js 可执行文件所在目录的 `../node_modules` 解析依赖。排查路径时可先执行 `node -p "process.execPath"`。
 
 ```powershell
 node work/build.cjs
 ```
 
-1. [build.cjs](work/build.cjs) 按清单读取源码和已提交的 WebP，生成图标与素材引用，检查脚本语法，写入并核对暂存目录中的文件。[source-bundle.cjs](work/source-bundle.cjs) 保留为兼容入口，两条命令任选其一。
-2. JS 保留子目录，CSS 平铺并把路径分隔符转为 `-`，例如 `library/selects.css` 对应 `css/library-selects.css`。这样各样式表能从相同位置引用图片。
-3. 对照暂存目录与根目录，保护已有改动，只同步已检查的变更。检查生成的 `js/icons.js`、`css/media.css` 和入口文件。移除或重命名模块时也要检查遗留文件，构建脚本不会清空目录。
-4. 根目录同步和更新 ZIP 都是独立步骤。修改文档时无需重新生成网页。修改网页时按下方测试范围验证对应版本。
+1. [build.cjs](work/build.cjs) 读取源码和已提交的 WebP，生成图标、素材引用和 Skill，检查脚本语法，写入并逐文件核对暂存目录。[source-bundle.cjs](work/source-bundle.cjs) 是兼容入口，任选其一。
+2. JS 保留子目录，CSS 平铺并把路径分隔符转为 `-`，例如 `library/selects.css` 对应 `css/library-selects.css`。清单中的 `skills/content` 由构建生成，排在 `skills/reader` 和 `app` 之前。
+3. 对照暂存目录与根目录，保护已有改动，只同步已检查的变更。检查入口、`js/icons.js`、`css/media.css`、`js/skills/`、`skills/` 和 `.nojekyll`。从分支发布 GitHub Pages 时保留 `.nojekyll`，以便直接提供 Markdown 原文。
+4. 构建不会清空目录。移除或重命名模块、条目时，检查暂存目录、根目录和解压验收目录有无旧文件，尤其是成对的 `.md` 与 `.zip`。确认预览一致后，再按需[刷新离线包](#压缩包验收)。
 
 如需重新生成 WebP，按 `work/media.json` 中的名称将原图放在 `work/originals/<name>.png`，或在 `work/media.local.json` 中用图片名映射本机原图绝对路径。两处均由 Git 忽略，路径映射优先。[assets.cjs](work/assets.cjs) 会先检查所有原图是否存在，再逐一覆盖 `work/src/media/` 中的 WebP。普通构建可跳过这一步。
 
 ## 扩展示例
 
 - 采用 camelCase 函数名、kebab-case CSS 类名。沿用附近缩进，共享工具通常两空格，紧凑的示例处理函数通常一空格。当前没有统一的格式化或 lint 配置。
-- 保持中文界面、图标按钮的可访问名称、可见焦点和减少动态效果支持。条目 ID 要稳定、唯一，收藏、对比和 `#demo/<id>` 链接都依赖它。
+- 保持中文界面、图标按钮的可访问名称、可见焦点和减少动态效果支持。条目 ID 要稳定、唯一，收藏、对比、`#demo/<id>`、`#skill/<id>` 和实验室地址都依赖它。
+- **修改图鉴**时，类别顺序见 [foundations.js](work/src/foundations.js) 的 `categories`，分组与详情顺序见 [app.js](work/src/app.js) 的 `filtered`、`galleryMarkup` 和 `openDetail`。按类别浏览时，组间跳转应保留封面状态，详情前后切换限于当前组。筛选条件由 [gallery.js](work/src/library/gallery.js) 管理。
 - **新增视觉风格**时，参考 [products.js](work/src/library/products.js) 等风格表，按 `stylesFor` 的格式填写 `id|中文名|英文名|默认场景|材质|五个色值|设计说明`。五色依次为背景、表面、文字、主色、辅助色，以空格分隔，使用不带 `#` 的六位十六进制值。场景与类别见 [registry.js](work/src/library/registry.js)。
 - 以 `spotify` 为例，它属于 `brand` 类别，默认场景为 `sound`，材质为 `stage`。[materials.js](work/src/library/materials.js) 把材质写入 `data-look`，并把五色转换成 `--ground`、`--sheet`、`--pen`、`--signal`、`--second`。调整造型时查看 [materials.css](work/src/library/materials.css) 和 [studio/variants.css](work/src/studio/variants.css)。
-- [classics.js](work/src/library/classics.js) 将原有 36 个视觉条目接入实验室，保留原来的小型演示。其余 135 个风格由 `stylesFor` 创建条目，[covers.js](work/src/library/covers.js) 按场景注册封面，无需在 `catalog.js` 重复添加。可在 [aliases.js](work/src/library/aliases.js) 中补充搜索别名。当前矩阵测试检查风格分类及基础色板对比度。
-- **新增场景**时，在 `registry.js` 登记名称、图标、提示和标签，参考 [studio/shared.js](work/src/studio/shared.js) 用 `product(key, definition)` 注册实现。在 [presets.js](work/src/library/presets.js) 和 `covers.js` 补齐预览状态及进入整页时的选择。`mount` 创建的定时器、动画或监听器由它返回的清理函数释放。
+- [classics.js](work/src/library/classics.js) 将原有 36 个视觉条目接入实验室，保留原来的小型演示。其余 135 个风格由 `stylesFor` 创建条目，[covers.js](work/src/library/covers.js) 按场景注册封面，无需在 `catalog.js` 重复添加。可在 [aliases.js](work/src/library/aliases.js) 中补充搜索别名。新增风格表文件时，同时登记到 [parts.cjs](work/parts.cjs) 的 `js` 和 [skills.cjs](work/skills.cjs) 的 `sources`，以便 Skill 读取色板。
+- **编写风格指南**时，在 [annotations.js](work/src/library/annotations.js) 的默认场景下添加一行 `id|主旨|标注一|标注二|标注三|易错点与对策|另一场景键 用法`。场景键与用法之间留一个空格，第二场景须已注册且不同于默认场景。三条标注按 `annotate` 中的标签与选择器顺序填写。改动场景 DOM 后，在宽屏、窄屏和操作后检查标记能否定位到可见元素。
+- **新增场景**时，在 `registry.js` 登记名称、图标、提示和标签，参考 [studio/shared.js](work/src/studio/shared.js) 用 `product(key, definition)` 注册实现。指南和实验室共享场景状态，`mount` 创建的定时器、动画或监听器由它返回的清理函数释放。同步更新 [presets.js](work/src/library/presets.js) 和 `covers.js` 中的封面与初始状态。用作指南默认场景时，在 `study.js` 的 `typeSamples` 和 `typeDetails` 中补齐排版取样选择器和固定示例文字。
 - **新增动效、布局或交互**时，将条目与实现、样式关联。例如 `catalog.js` 中的 `spring` 对应 `motion.js` 的 `motion('spring', …)` 和 `motion.css` 的 `.d-spring`。`interactions/` 的扩展示例随模块注册。动态引用的 Lucide 图标要列入 `work/icons.txt`。
 - **修改下拉菜单**时，检查 [selects.js](work/src/library/selects.js) 和 [selects.css](work/src/library/selects.css)。`selectField` 在支持 `base-select` 的浏览器使用可定制的原生菜单，其他浏览器使用兼容列表。两条路径都通过 `select` 传递值与事件。验证菜单展开、键盘取消、触屏滚动、深浅主题及弹窗内焦点。
 
+## 维护 Skill
+
+每个条目对应一份中文 Skill。指南标注解释当前实例，Skill 描述可用于其他项目的设计方法和验收条件。避免把演示文案、具体场景操作或预览参数写入提示词。
+
+1. 在 [visual.txt](work/src/skills/visual.txt)、[motion.txt](work/src/skills/motion.txt)、[layout.txt](work/src/skills/layout.txt) 或 [ux.txt](work/src/skills/ux.txt) 中按条目类别维护一行 `id|主题键|标题|意图|方法|行为|验收`。保留原 ID 的大小写，七个字段均非空且首尾无空格。标题、意图、方法、行为和验收分别需在全站唯一。
+2. 主题键可用单个空格分隔多个值，例如 `spring reduce`。在 [references.txt](work/src/skills/references.txt) 中按 `键|标题|要点一|要点二|…` 定义，每个键唯一，只用小写字母和短横线，至少写两条要点。修改共享要点会更新所有引用它的条目。
+3. [skills.cjs](work/skills.cjs) 将 ID 中的大写字母转成短横线加小写字母，得到文件名中的 `slug`。例如 `#skill/compareSlider` 对应 `skills/compare-slider.md` 和 `skills/compare-slider.zip`。包名 `stylelab-<slug>` 须唯一且少于 64 个字符。类别说明与意图拼成的短描述须为 25–64 个字符。视觉风格的五色从风格表读取。
+4. [reader.js](work/src/skills/reader.js) 使用生成的 `js/skills/content.js` 离线显示正文。复制的提示词应与 Markdown 原文一致，包含技术要点。独立 ZIP 在 `stylelab-<slug>/` 下保存 `SKILL.md`、`agents/openai.yaml` 和按主题拆分的 `references/*.md`。修改源稿后重新构建，避免手改这些产物。
+
 ## 测试选择
 
-先生成测试要读取的版本。功能测试命名为 `work/<feature>-test.cjs`，使用 Playwright 和 `node:assert/strict`。当前没有覆盖率阈值。
+先生成测试要读取的版本。功能测试命名为 `work/<feature>-test.cjs`，使用 Playwright 和 `node:assert/strict`。当前没有覆盖率阈值。改动共享样式、场景或条目 ID 时，按下表组合检查。
 
 | 检查范围 | 从根目录运行 | 读取的版本 |
 | --- | --- | --- |
 | 交互、详情、收藏、对比、搜索 | `node work/smoke.cjs` | 暂存目录 |
+| 分组与组内导航、键盘和触屏跳转、封面状态、网格与列表、收藏排序 | `node work/gallery-test.cjs` | 暂存目录 |
 | 全部 287 个示例的详情、控件名称、键盘、减少动效、异常存储及链接 | `node work/final-audit.cjs` | 暂存目录 |
+| 全部 Skill 的原文、ZIP、引用、复制、下载、历史导航和手动复制回退 | `node work/skills-test.cjs` | 默认暂存目录，追加 `.` 检查根目录。每次都验证本机文件和本地模拟的 `/StyleLab/` 站点 |
+| 171 份风格指南、513 处标注、参数复制、交易凭证、窄屏标记定位及从实验室返回时的阅读位置 | `node work/study-test.cjs` | 暂存目录 |
 | 视觉、动效、布局和交互专项 | `node work/visual-test.cjs`、`node work/motion-test.cjs`、`node work/layout-test.cjs`、`node work/ux-test.cjs` | 暂存目录 |
 | 手势、控件、加载动效和触屏 | `node work/moments-test.cjs`、`node work/touch.cjs` | 暂存目录 |
 | 16 个场景的交互流程、任务布局 | `node work/studio-test.cjs`、`node work/lab-test.cjs` | 暂存目录 |
+| 从指南连续操作场景，覆盖改签、撤销、书签、评论、海报导出、会话跳转等 | `node work/interaction-review-test.cjs` | 暂存目录 |
 | 下拉菜单的原生与兼容路径、快捷键和草稿保留 | `node work/selects-test.cjs` | 桌面用暂存目录，触屏用根目录预览 |
-| 封面状态与整页联动、风格与场景组合的渲染 | `node work/covers-test.cjs`、`node work/studio-matrix.cjs` | 暂存目录 |
+| 封面状态与整页联动 | `node work/covers-test.cjs` | 暂存目录 |
+| 风格分类、色板对比度、场景初始布局 | `node work/studio-matrix.cjs` | 暂存目录 |
+| 交互后的溢出、选中态和纯色背景文字对比度 | `node work/states-test.cjs` 或 `node work/states-test.cjs --all-scenes` | 暂存目录 |
+| 默认场景中渐变、图片和叠层上的文字对比度 | `node work/contrast-test.cjs`，操作后用 `node work/contrast-test.cjs --active` | 暂存目录 |
 | 资源加载、基本交互和像素一致性 | `node work/package-test.cjs`、`node work/equivalence.cjs` | 根目录预览与暂存目录 |
 
-[expected.cjs](work/expected.cjs) 独立记录分类数量、总数、场景数和图片数。增删内容后按实际变化同步断言与 README。另查 `covers-test.cjs` 的封面数量和状态数、`studio-matrix.cjs` 的风格分类数量、`studio-test.cjs` 与 `selects-test.cjs` 的筛选项断言。矩阵检查在 1440 和 390 像素下渲染全部 2,736 种组合，在 320 和 940 像素下补查默认场景。具体操作流程由场景专项测试覆盖。
+- **区分测试范围**　`studio-matrix.cjs` 在 1440 和 390 像素下渲染全部 2,736 种组合，在 320 和 940 像素下补查默认场景。`states-test.cjs` 默认在 1000、672、345 和 280 像素的实例宽度下操作默认场景，加 `--all-scenes` 后在 900 和 341 像素下操作全部组合。`contrast-test.cjs` 保留排版并暂时隐藏字形，在文字范围内取样实际背景。
+- **核对数量**　[expected.cjs](work/expected.cjs) 独立记录各类别、风格分类、经典风格、条目、场景和图片的数量。Skill 构建也会核对类别和条目总数。增删内容后同步文档与相关断言，另查 `covers-test.cjs` 中的 135 个封面和 519 个状态，以及 `studio-test.cjs`、`selects-test.cjs` 中的筛选项。
 
 ## 压缩包验收
 
-需要刷新交付包时，先确认暂存目录与根目录一致。以下 PowerShell 命令会覆盖同名 ZIP 和验收目录内的同名文件。两项 `ship-` 测试把 `work/qa/release-check/StyleLab/index.html` 与暂存目录中的页面对比，不会自动解压。
+需要刷新交付包时，先确认暂存目录与根目录一致，运行 `node work/skills-test.cjs .` 检查预览中的独立文件。以下 PowerShell 命令会覆盖同名 ZIP 和验收目录内的同名文件。先检查验收目录有无旧文件，避免旧副本掩盖缺失项。
 
 ```powershell
 Compress-Archive -LiteralPath .\work\source-bundle\StyleLab -DestinationPath .\outputs\StyleLab-source.zip -Force
 Expand-Archive -LiteralPath .\outputs\StyleLab-source.zip -DestinationPath .\work\qa\release-check -Force
 node work/ship-package-test.cjs
 node work/ship-equivalence.cjs
+node work/skills-test.cjs work/qa/release-check/StyleLab
 ```
 
-`equivalence.cjs` 和 `ship-equivalence.cjs` 写入相同的 `work/qa/eq-*.png`，请依次运行。检查失败时对照两张截图及输出的差异区域，再核实入口、资源路径和构建版本。
+两项 `ship-` 测试读取已解压的 `work/qa/release-check/StyleLab/index.html`，与暂存页面对比，不会自动解压。最后一项单独核对解压版的 `.nojekyll`、Markdown、Skill ZIP 和下载链接。`equivalence.cjs` 和 `ship-equivalence.cjs` 写入相同的 `work/qa/eq-*.png`，请依次运行。检查失败时对照两张截图及输出的差异区域，再核实入口、资源路径和构建版本。
 
 ## 提交与评审
 
