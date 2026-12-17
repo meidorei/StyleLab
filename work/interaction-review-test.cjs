@@ -34,7 +34,7 @@ async function review(browser,width,height){
  for(const mode of ['list','grid']){
   await click(p.locator('[data-view="'+mode+'"]'));
   const [,pageSize]=await position();
-  const last=p.locator('#gallery .study-open').last();
+  const last=p.locator('#gallery [data-group=visual] .study-open').last();
   await last.evaluate(el=>{el.scrollIntoView({block:'center'});el.focus({preventScroll:true})});
   const before=await position();
   assert.equal(before[1],pageSize);assert.ok(before[0]>height);

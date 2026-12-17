@@ -184,15 +184,16 @@ function togglePin(id){
 function galleryCard(item){
   const {id,zh,en,desc,category,tags}=item;
   const guide=styleNotes.get(id);
+  const lead=guide?.lead??desc.replace(/。.*$/,'。');
   const label=`<span class="card-kind" data-card-type="${category}">${ic(categories[category][1])}${shortCategory[category]}</span>`;
   return `<article class="demo-card" data-card="${id}" aria-label="${catName(category)} · ${zh}">
     <div class="cover">${sample(item,true)}</div>
     <div class="card-info"><div class="card-text">
-      <div class="card-title"><div class="card-name"><h2><button id="card-title-${id}" data-open="${id}" aria-label="${guide?'查看'+zh+'用法':'展开'+zh+'示例'}">${zh}</button></h2>${label}</div><label class="card-en" for="card-title-${id}" lang="en">${en}</label></div>
+      <div class="card-title"><div class="card-name"><h2><button id="card-title-${id}" data-open="${id}" aria-label="查看${zh}${guide?'风格指南':'示例'}">${zh}</button></h2>${label}</div><label class="card-en" for="card-title-${id}" lang="en">${en}</label></div>
       <div class="list-desc">${desc}<p>${tags.join(' / ')}</p></div></div>
-      <div class="card-buttons">${guide?`<button class="study-open" data-open="${id}" aria-label="查看${zh}风格指南">${ic('BookOpen')}用法</button>`:''}${pin(id)}${guide?'':iconAction('Maximize2','展开'+zh+'示例','data-open="'+id+'"')}${fav(id)}</div>
+      <div class="card-buttons"><button class="study-open" data-open="${id}" aria-label="查看${zh}用法">${ic('BookOpen')}用法</button>${pin(id)}${fav(id)}</div>
     </div>
-    ${guide?`<div class="card-application">${featuredDemo(item,'visit-button')}<span>${guide.lead}</span></div>`:''}
+    <div class="card-application">${featuredDemo(item,'visit-button')}<span>${lead}</span></div>
   </article>`;
 }
 // Keep the grouped view in the same order as its detail navigation.

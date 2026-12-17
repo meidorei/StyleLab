@@ -11,6 +11,12 @@ async function checkPreviews(p){
   for(const card of $$('#gallery [data-card]')){
    const id=card.dataset.card,cover=$('.cover',card),scene=$('.sc',cover);
    if($$('[data-open]',card).length!==2||!$('.card-name [data-open]',card)||!$('.card-buttons [data-open]',card))issues.push([id,'detail controls']);
+   const item=byId.get(id),buttons=$$('.card-buttons > button',card),[usage,pin,save]=buttons;
+   if(buttons.length!==3||usage.dataset.open!==id||usage.textContent!=='用法'||!$('svg',usage)||
+      pin.dataset.pin!==id||save.dataset.collect!==id)issues.push([id,'usage, compare, save']);
+   const visit=$('.card-application [data-experience]',card);
+   if(visit?.dataset.experience!==(item.design?id:undefined))issues.push([id,'lab link']);
+   if(!$('.card-application span',card)?.textContent.trim())issues.push([id,'caption']);
    scene.click();
    if(detail.open||page!=='explore'){issues.push([id,'left gallery']);break}
    if($('.mc',scene)){
@@ -59,9 +65,14 @@ async function checkCardControls(p){
  await card('command').locator('.cmd-info').tap();
  assert.equal(await p.locator('#detail[open]').count(),0);
  assert.equal(p.url().split('#')[1],'explore');
- await card('command').locator('.card-buttons [data-open]').tap();
- assert.equal(await p.textContent('#detail #example-title'),'命令面板');
- await p.keyboard.press('Escape');
+ for(const [id,name] of [['command','命令面板'],['split','分屏布局'],['spring','弹簧回弹']]){
+  const usage=card(id).getByRole('button',{name:'查看'+name+'用法',exact:true});
+  await usage.tap();
+  assert.equal(await p.textContent('#detail #example-title'),name);
+  assert.equal(await p.getAttribute('#detail [data-skill]','data-skill'),id);
+  await p.keyboard.press('Escape');
+  assert.ok(await usage.evaluate(el=>el===document.activeElement));
+ }
  await p.click('[data-view=grid]');
  await p.setViewportSize({width:1440,height:960});
 }
@@ -113,6 +124,8 @@ async function checkSize(p,view,width){
   for(const card of gallery.querySelectorAll('.demo-card')){
    const rect=el=>card.querySelector(el).getBoundingClientRect();
    const label=rect('.card-kind'),title=rect('.card-name h2'),tools=rect('.card-buttons');
+   const showCaption=!gallery.classList.contains('as-list')||!!byId.get(card.dataset.card).design;
+   if(!rect('.study-open').width||!rect('.card-en').width||!!rect('.card-application').height!==showCaption)errors.push([card.dataset.card,'card footer']);
    const collision=label.right>tools.left&&label.bottom>tools.top&&label.top<tools.bottom&&label.left<tools.right;
    if(!label.width||!label.height||label.top>=title.bottom||title.right>label.left||collision||label.right>card.getBoundingClientRect().right+1)errors.push(card.dataset.card);
   }
@@ -195,7 +208,21 @@ async function checkSize(p,view,width){
    assert.equal(await p.locator('.gallery-group').count(),0);
    assert.equal(await p.locator('.card-kind').count(),total);
    const ids=await order();
-   if(mode==='featured')assert.deepEqual(ids.slice(6,9),['spring','bento','command']);
+   if(mode==='featured'){
+    assert.deepEqual(ids.slice(6,9),['spring','bento','command']);
+    await p.setViewportSize({width:320,height:740});
+    await p.locator('[data-card=split]').scrollIntoViewIfNeeded();
+    const back=p.locator('.utilities .gallery-top');
+    await back.waitFor();
+    assert.ok(await p.locator('.to-top').isHidden());
+    await p.tap('[data-do=show-search]');
+    assert.ok(await back.isHidden());
+    await p.tap('[data-do=hide-search]');
+    await back.tap();
+    await p.waitForFunction(()=>scrollY===0);
+    await back.waitFor({state:'hidden'});
+    await p.setViewportSize({width:1440,height:960});
+   }
    if(mode==='alpha'){
     const titles=await p.locator('#gallery .card-en').allTextContents();
     assert.deepEqual(titles,titles.slice().sort((a,b)=>a.localeCompare(b,'en')));
@@ -221,6 +248,6 @@ async function checkSize(p,view,width){
   await p.click('[data-cat=all]');
   await checkPreviews(p);
   assert.deepEqual(errors,[]);
-  console.log('Gallery previews, titles, expand controls and history OK');
+  console.log('Gallery previews, titles, usage controls and history OK');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

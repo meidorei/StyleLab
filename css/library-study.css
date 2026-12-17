@@ -1,15 +1,16 @@
-/* The gallery keeps live covers. Each caption names the page being discussed. */
+/* All cards share the usage controls. Only styles link to a lab scene. */
 .study-open,.card-application,.study-row,.study-row>button,.study-links,.study-save,.study-nav,.study-tools,.study-tools>*,.study-caption,.study-width,.study-points b,.study-caution,.study-ratios,.study-ratios span,.study-surface button,.study-measures{display:flex;align-items:center}
 .study-open{font-size:13px;font-weight:640;gap:5px;padding:6px 11px;min-height:34px;margin-right:3px;border-radius:9px;background:var(--pale);color:var(--primary);white-space:nowrap}
 .card-buttons .study-open .ico{width:16px;height:16px}
 .study-open:hover,.study-open:focus-visible{color:var(--on);background:var(--primary)}
-.card-application{flex-wrap:wrap;gap:2px 9px;margin-top:7px;color:var(--body);font-size:13px;line-height:1.6;text-wrap:pretty}
-.card-application .visit-button,.card-application .visit-button:is(:hover,:focus-visible){padding:0;margin:0;min-height:26px;color:var(--primary);background:none;border-radius:4px}
+.card-application{flex-wrap:wrap;gap:2px 9px;margin-top:7px;min-height:26px;color:var(--body);font-size:13px;line-height:1.6;text-wrap:pretty}
+.card-application .visit-button,.card-application .visit-button:is(:hover,:focus-visible){padding:0;margin:0;min-height:inherit;color:var(--primary);background:none;border-radius:4px}
 .card-application .visit-button:hover{text-decoration:underline;text-underline-offset:3px}
-#gallery.as-list .demo-card:has(.card-application){grid-template-rows:1fr auto;row-gap:5px}
-.as-list .demo-card:has(.card-application) .cover{grid-row:1/-1;align-self:center}
+.as-list .demo-card:has(.visit-button){grid-template-rows:1fr auto;row-gap:5px}
+.as-list .demo-card .cover{grid-row:1/-1;align-self:center}
 .as-list .card-application{margin:0;grid-column:2}
-#gallery.as-list .demo-card:has(.card-application) .card-buttons{margin-right:0}
+.as-list .card-application:not(:has(.visit-button)){display:none}
+#gallery.as-list .card-buttons{margin-right:0}
 #gallery.as-list .card-application .visit-button{padding:0;min-height:32px}
 
 /* Visual styles read as a continuous case study. The other inspectors stay compact. */
@@ -211,18 +212,17 @@
  .study-save:after{right:-7px}
 }
 @media(max-width:580px){
- #gallery.as-list .demo-card:has(.card-application){display:grid;grid-template-columns:min(42%,196px) minmax(0,1fr);grid-template-rows:1fr auto auto auto;gap:4px 14px}
- #gallery.as-list .demo-card:has(.card-application) .cover{grid-row:1/3;grid-column:1;width:100%;border-radius:9px}
- #gallery.as-list .demo-card:has(.card-application) .card-info{display:contents}
- #gallery.as-list .demo-card:has(.card-application) .card-title{grid-row:1;grid-column:2;align-self:center}
- #gallery.as-list .demo-card:has(.card-application) .card-en{display:block}
- #gallery.as-list .demo-card:has(.card-application) .card-buttons{grid-row:2;grid-column:2;gap:2px;align-self:start}
- #gallery.as-list .demo-card:has(.card-application) .list-desc{margin-top:7px;font-size:13px}
- #gallery.as-list .demo-card:has(.card-application) .list-desc p{display:none}
+ #gallery.as-list .demo-card{display:grid;grid-template-columns:min(42%,196px) minmax(0,1fr);grid-template-rows:1fr auto auto;gap:4px 14px}
+ #gallery.as-list .demo-card .cover{grid-row:1/3;grid-column:1;width:100%;border-radius:9px}
+ #gallery.as-list .card-info{display:contents}
+ #gallery.as-list .card-title{grid-row:1;grid-column:2;align-self:center}
+ #gallery.as-list .card-title .card-en{display:block}
+ #gallery.as-list .card-buttons{grid-row:2;grid-column:2;gap:2px;align-self:start}
+ #gallery.as-list .list-desc{margin-top:7px;font-size:13px}
+ #gallery.as-list .list-desc p{display:none}
  #gallery.as-list .card-application{grid-column:1/-1}
  #gallery.as-list .card-application .visit-button{min-height:30px}
- .card-application{margin-top:5px;gap:0 8px}
- .card-application .visit-button{min-height:32px}
+ .card-application{margin-top:5px;gap:0 8px;min-height:32px}
  .card-buttons .study-open{min-height:36px}
  .study-width{display:none}
  .study-stage{border-radius:12px}
@@ -235,8 +235,8 @@
  .study-save .icon-button,.study .dialog-tools .icon-button{width:32px}
 }
 @media(max-width:370px){
- #gallery.as-list .demo-card:has(.card-application){column-gap:10px}
- #gallery.as-list .demo-card:has(.card-application) .card-buttons .icon-button{width:32px}
+ #gallery.as-list .demo-card{column-gap:10px}
+ #gallery.as-list .card-buttons .icon-button{width:32px}
  .study-nav button{padding:0;font-size:12.5px}
  .study-code{gap:10px}
  .study-code button{font-size:12px}

@@ -247,6 +247,12 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 .group-top{display:none;align-items:center;justify-content:center;width:32px;height:32px;flex:none;border-radius:9px;background:var(--light);color:var(--body)}
 .group-top:is(:hover,:focus-visible){color:var(--primary);background:var(--pale)}
 .group-top .ico{width:17px;height:17px}
+.gallery-top{display:none}
+/* Ungrouped phone views have no sticky group bar. Keep the return button off the card controls. */
+@media(max-width:580px){
+ body:has(#gallery>.demo-card)>.to-top{display:none}
+ body:has(#gallery>.demo-card):has(>.to-top:not([hidden])) .utilities:not(.searching) .gallery-top{display:flex}
+}
 @media(min-height:561px){
  body:has(.gallery-group)>.to-top{display:none}
  body:has(>.to-top:not([hidden])) .group-top{display:flex}

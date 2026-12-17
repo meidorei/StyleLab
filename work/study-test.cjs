@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const {launch,prep,readArtwork,url}=require('./common.cjs');
-const {categories}=require('./expected.cjs');
+const {categories,total}=require('./expected.cjs');
 
 async function checkGallery(p){
  await p.click('[data-view=list]');
@@ -14,7 +14,7 @@ async function checkGallery(p){
    });
    return [all.length,invalid.map(el=>el.dataset.card)];
   });
-  assert.deepEqual(report,[categories.visual,[]],'List view at '+width);
+  assert.deepEqual(report,[total,[]],'List view at '+width);
  }
  await p.click('[data-view=grid]');
  const issues=await p.evaluate(()=>{
@@ -49,7 +49,7 @@ async function checkGallery(p){
 async function checkGuides(p){
  const counts=await p.evaluate(()=>{
   const guides=[...styleNotes.values()];
-  return [designs.size,guides.length,$$('#gallery .study-open').length,...['lead','caution','transfer'].map(k=>new Set(guides.map(g=>g[k])).size),
+  return [designs.size,guides.length,$$('#gallery [data-group=visual] .study-open').length,...['lead','caution','transfer'].map(k=>new Set(guides.map(g=>g[k])).size),
     new Set(guides.flatMap(g=>g.notes.map(n=>n.text))).size];
  });
  assert.deepEqual(counts,[...Array(6).fill(categories.visual),categories.visual*3]);
