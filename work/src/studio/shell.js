@@ -131,15 +131,7 @@ function labSelectors(){
   ${tasks?`<div class="lab-section studio-delete"><div class="lab-label">删除交互</div><div class="lab-chips">${labOptions('deletion',deleteModes)}</div></div>`:
     `<div class="lab-section studio-palette"><div class="lab-label">场景配色<button data-lab="colors">${ic('Copy')}复制 CSS</button></div>
        <div>${item.design.colors.map(c=>`<button style="background:${c}" data-copy="${c}" title="复制 ${c}" aria-label="复制颜色 ${c}"></button>`).join('')}</div></div>`}
-  <button data-lab="copy" class="action solid">${ic('Copy')}复制组合提示词</button>`;
-}
-function labDescription(){
-  const item=currentStyle(),[name,,tip]=scenes[labState.scene];
-  const typography=typographyBrief(item).join('');
-  if(labState.scene==='tasks')return [taskDescription(),typography].filter(Boolean).join('\n\n');
-  return '设计一个支持桌面和手机的「'+name+'」页面，应用「'+item.zh+' / '+item.en+'」。'+studyApplication(item,labState.scene)+'\n'+styleNotes.get(item.id).caution+
-    '\n背景、表面、文字、主色、辅助色依次为 '+item.design.colors.join('、')+'。'+
-    '\n'+typography+'\n交互验收时，请确认可以完成以下操作。'+tip+'\n入场使用「'+labModeName(motionModes,labState.motion)+'」，尊重减少动态效果偏好。提供键盘焦点、空状态与窄屏布局。';
+  ${skillActions(item.id,true)}`;
 }
 function studioIcon(action,name,label,pressed){
   return iconAction(name,label,'data-lab="'+action+'"',pressed);
@@ -214,7 +206,7 @@ labHost.addEventListener('click',event=>{
   if(!key&&!a.labSet)return;
   if(key==='picker'){openPicker(null,'',true);return}
   if(key==='play'){if(s.scene==='tasks')labAnim();else productMotion();return}
-  if(key==='copy'){copyText(labDescription(),'组合提示词');return}
+  if(key==='copy'){copySkill(s.theme);return}
   if(key==='colors'){
     copyText(colorVariables(currentStyle()),'CSS 色板');return;
   }
@@ -256,7 +248,7 @@ labHost.addEventListener('click',event=>{
   refreshLab(a.labSet?'[data-lab-set="'+a.labSet+'"][data-value="'+a.value+'"]':'[data-lab="'+key+'"]',!['desktop','mobile','lock','expand'].includes(key));
 });
 document.addEventListener('keydown',e=>{
-  if(page!=='lab'||picker.open||detail.open||e.defaultPrevented||e.isComposing)return;
+  if(page!=='lab'||picker.open||detail.open||skillReader.open||e.defaultPrevented||e.isComposing)return;
   if(e.key==='Escape'&&labState.focusMode){e.preventDefault();$('[data-lab=expand]',labHost).click();return}
   if(e.target.closest('input,select,textarea,[contenteditable],.menu-field'))return;
   if(e.altKey&&(e.key==='ArrowDown'||e.key==='ArrowUp')){

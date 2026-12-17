@@ -46,14 +46,17 @@ const expected=require('./expected.cjs');
   assert.equal(await $('#lab-scene').inputValue(),'wallet');
   await use('colors');await use('copy');await use('link');
   const clip=await p.evaluate(()=>window.clipboardLog);
-  assert.match(clip[0],/--background: #[A-F0-9]{6};/);assert.match(clip[1],/个人钱包/);assert.match(clip[1],/排版参考.*余额.*流水名称.*字体顺序/s);assert.match(clip[2],/#lab\/glass\/wallet/);
+  assert.match(clip[0],/--background: #[A-F0-9]{6};/);assert.match(clip[1],/^# 玻璃拟态.*Glassmorphism.*## 验收/s);
+  assert.doesNotMatch(clip[1],/个人钱包|余额|流水名称|实例宽度/);assert.match(clip[2],/#lab\/glass\/wallet/);
   await use('expand');assert.equal(await $('.main-header').isVisible(),false);await p.keyboard.press('Escape');assert.ok(await $('.main-header').isVisible());
   if(width>900){
    await use('mobile');assert.ok((await $('.product-shell').boundingBox()).width<=390);
    await use('desktop');assert.ok((await $('.product-shell').boundingBox()).width>600);
   }
   await p.selectOption('#lab-scene','shop');
-  await p.selectOption('#lab-effect','slide');await use('next');
+  await p.selectOption('#lab-effect','slide');await use('copy');
+  assert.equal(await p.evaluate(()=>window.clipboardLog.at(-1)),clip[1]);
+  await use('next');
   assert.equal(await $('#lab-scene').inputValue(),'shop');assert.ok(p.url().includes('lock=1'));
   await p.reload();assert.equal(await $('#lab-scene').inputValue(),'shop');assert.equal(await $('#lab-effect').inputValue(),'slide');
   const current=await $('#lab [data-collect]').getAttribute('data-collect');

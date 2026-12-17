@@ -12,9 +12,11 @@ const get=file=>{
 }
 // Keep all stylesheets at the same depth so relative artwork URLs resolve.
 const stylesheet=name=>'css/'+name.replaceAll('/','-')+'.css'
+async function build(){
 const files=new Map()
 for(const name of css)files.set(stylesheet(name),get(name+'.css'))
-for(const name of js)files.set('js/'+name+'.js',get(name+'.js'))
+const skillFiles=await require('./skills.cjs').addSkills(files)
+for(const name of js)if(name!=='skills/content')files.set('js/'+name+'.js',get(name+'.js'))
 for(const {name} of assets){
  const file='media/'+name+'.webp'
  files.set(file,fs.readFileSync(path.join(source,file)))
@@ -43,7 +45,7 @@ const scripts=['icons',...js].map(n=>'<script src="js/'+n+'.js"></script>').join
 const template=get('index.html')
 assert.ok(template.includes('<!-- styles -->')&&template.includes('<!-- scripts -->'),'Missing build markers')
 files.set('index.html',template.replace('<!-- styles -->',()=>links).replace('<!-- scripts -->',()=>scripts+'\n'+credits))
-assert.equal(files.size,css.length+js.length+assets.length+3,'Duplicate output path')
+assert.equal(files.size,css.length+js.length+assets.length+3+skillFiles,'Duplicate output path')
 for(const [name,body] of files){
  const file=path.join(target,name)
  fs.mkdirSync(path.dirname(file),{recursive:true})
@@ -51,3 +53,5 @@ for(const [name,body] of files){
  assert.ok(fs.readFileSync(file).equals(Buffer.from(body)),'Output differs: '+name)
 }
 console.log(target,css.length+1,'CSS',js.length+1,'JS',assets.length,'artwork')
+}
+build().catch(error=>{console.error(error);process.exitCode=1})

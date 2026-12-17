@@ -52,7 +52,8 @@ function hideNotice(){
 }
 function notify(text,route=''){
   hideNotice();const tip=notice;
-  if(detail.open)detail.append(tip);
+  if(skillReader.open)skillReader.append(tip);
+  else if(detail.open)detail.append(tip);
   clearTimeout(noticeTimer);
   tip.innerHTML=ic('Check')+'<span>'+esc(text)+'</span>'+(route?'<button data-go="'+route+'">查看</button>':'');
   tip.hidden=false;if(tip.showPopover){tip.popover='manual';tip.showPopover()}
@@ -201,7 +202,7 @@ function renderGrid(){
    const kind=shortCategory[cat];
    const count=samples.filter(v=>v.category===cat).length;
    const summary=$('#summary');
-   if(cat==='all')summary.innerHTML='<span>在 '+samples.length+' 个实例中体验</span><span>风格、动效、布局与交互。</span>';
+   if(cat==='all')summary.innerHTML='<span>体验 '+samples.length+' 个设计示例，</span><span>在详情页下载独立 Skill。</span>';
    else if(cat==='visual')summary.innerHTML='<span>'+count+' 种视觉风格，'+Object.keys(scenes).length+' 个场景。</span><span>解析配色、排版和交互。</span>';
    else summary.textContent=count+' 个'+kind+'示例，点击或拖动控件来体验。';
   }
@@ -307,7 +308,7 @@ document.addEventListener('click',e=>{
  if(a.do==='clear-query'){query.value='';onSearch();if(innerWidth>760||$('.searching'))query.focus()}
 });
 document.addEventListener('keydown',e=>{
- if(picker.open||detail.open||e.defaultPrevented||e.isComposing||e.target.closest('.menu-field'))return;
+ if(picker.open||detail.open||skillReader.open||e.defaultPrevented||e.isComposing||e.target.closest('.menu-field'))return;
  if(e.key==='Escape'){
   if(!$('#sort-menu').hidden){menu(false);$('#sort-trigger').focus();return}
   if(document.activeElement===query&&query.value){query.value='';onSearch();e.preventDefault();return}
@@ -331,21 +332,16 @@ function demoTools(item){
  const speed=motion?selectField('播放速度','data-speed',['0.25','0.5','1','1.5','2'].map(v=>[v,v+'×']),'1'):'';
  return `<div class="d-meta">${motion?`<label class="extra-control">播放速度${speed}</label><button data-run>${ic('Play')}播放效果</button>`:sceneControls(item.id)||'<span>'+(item.design?'封面交互':item.category==='layout'?'布局实例':'交互实例')+'</span>'}<button data-reset-scene>${ic('RotateCcw')}重置</button></div>`
 }
-function designBrief(item){
- if(item.design)return studyBrief(item);
- const kind={visual:'视觉风格',motion:'动效',layout:'布局方式',ux:'交互模式'}[item.category];
- const constraint={visual:'检查小字号的对比度，并设计按钮的悬停、按下、禁用与键盘焦点状态。',motion:'为动效设定明确的触发和结束状态，允许重复触发，为减少动态效果偏好保留静态反馈。',layout:'兼顾桌面宽屏和单列小屏，保留信息层级、自然阅读顺序与可触达的主要操作。',ux:'为触控与键盘提供相同的操作路径，清楚显示初始、进行中、完成以及出现错误时的反馈。'}[item.category];
- return '请用「'+item.zh+'（'+item.en+'）」作为'+kind+'，为'+item.tags.join('、')+'等场景设计可实际操作的界面。'+item.desc+'\n参考交互示例：'+item.tip+'\n参考色板：'+item.palette.join('、')+'。'+constraint;
-}
-async function copyText(value,label){
+function designBrief(item){return skillArticles[item.id].markdown}
+async function copyText(value,label,manual){
  try{
    if(!navigator.clipboard?.writeText)throw Error('clipboard');
    await navigator.clipboard.writeText(value)
  }catch{
    const el=document.createElement('textarea');el.value=value;el.style.cssText='position:absolute;opacity:0;inset:0;width:1px;height:1px';
-   (detail.open?detail:document.body).append(el);el.select();
+   (skillReader.open?skillReader:detail.open?detail:document.body).append(el);el.select();
    let ok=false;try{ok=document.execCommand('copy')}catch{}el.remove();
-   if(!ok){window.prompt('请复制以下内容',value);return false}
+   if(!ok){if(manual)manual();else window.prompt('请复制以下内容',value);return false}
  }
  notify(label+'已复制');return true;
 }
@@ -385,7 +381,7 @@ function openDetail(id,origin,push=true,resume=null){
   `+(item.design?studyPage(item):`<div class="detail-content"><section class="demo-area" aria-label="互动区域"><div class="motion-preference" hidden></div><div class="detail-box">${sample(item,true)}</div>${demoTools(item)}</section>
   <section class="detail-panel"><div><h2 id="example-title">${item.zh}</h2><span class="english" lang="en">${item.en}</span></div>
   <p class="explanation">${item.desc}</p>${tipBlock(item)}${showTags(item)}${showPalette(item)}
-  <div class="panel-actions"><div class="action-group">${fav(id,true)}${pin(id,true)}</div><button class="action solid" data-brief="${id}">${ic('Copy')}复制设计提示词</button></div></section></div>`);
+  <div class="panel-actions"><div class="action-group">${fav(id,true)}${pin(id,true)}</div>${skillActions(id)}</div></section></div>`);
   updateMotionPreference();
   if(!detail.open)detail.showModal();
   connect($('.sample.live',detail));detail.scrollTop=0;centerZoom();
@@ -428,6 +424,7 @@ function clickBackdrop(dlg,close){
  dlg.addEventListener('click',e=>{if(outside&&e.target===dlg&&isOutside(e))close();outside=false});
 }
 clickBackdrop(detail,()=>closeDetail());clickBackdrop(picker,()=>picker.close());
+clickBackdrop(skillReader,()=>closeSkill());
 detail.addEventListener('input',e=>{
  const a=e.target.dataset;
  if(a.adjust==='blur'){
@@ -455,7 +452,7 @@ document.addEventListener('click',e=>{
   el.innerHTML=ic(large?'Minimize2':'Maximize2');el.title=large?'还原窗口':studyItem?'放大应用实例':'放大演示';el.setAttribute('aria-label',el.title);
  }
  if(a.copy)copyText(a.copy,a.copy.includes(' ')?'色板':'颜色 '+a.copy);
- if(a.brief)copyText(designBrief(byId.get(a.brief)),'设计提示词');
+ if(a.brief)copySkill(a.brief);
  if('run'in a)playMotion(activity.get($('.sample',detail)));
  if('resetScene'in a){
   const host=el.closest('.demo-area,.choice'),box=$('.sample',host);
@@ -472,7 +469,7 @@ function renderCompare(){
    const item=byId.get(id);
    return `<section class="choice" aria-label="${item.zh}"><div class="choice-top"><div><button class="choice-title" data-open="${id}">${item.zh}${ic('ArrowUpRight')}</button><div class="choice-en">${item.en}</div></div><div class="choice-edit"><button class="change" data-add="${i}">${ic('ArrowRightLeft')}更换</button>${fav(id)}${iconAction('X','移除'+item.zh,'data-pin="'+id+'"')}</div></div>
    <div class="cover">${sample(item,true)}</div><div class="detail-row">${item.design?featuredDemo(item,'visit-button'):catName(item.category)}<button class="reset-link" data-reset-scene>${ic('RotateCcw')}重置</button></div>
-   <p class="explanation">${item.design?styleNotes.get(id).lead:item.desc}</p>${item.design?studySummary(item):tipBlock(item)}${showTags(item)}${showPalette(item)}<button class="action" data-brief="${id}">${ic('Copy')}复制设计提示词</button></section>`;
+   <p class="explanation">${item.design?styleNotes.get(id).lead:item.desc}</p>${item.design?studySummary(item):tipBlock(item)}${showTags(item)}${showPalette(item)}${skillActions(id)}</section>`;
  }).join('')}</div>`;
  $$('.sample.live',base).forEach(connect);
 }
@@ -519,8 +516,9 @@ document.addEventListener('click',e=>{
   picker.close();setPins(list);notify('对比已更新',page!=='compare'?'compare':'');
  }
 });
-function onHash(){
+function onHash(event){
  const hash=location.hash.slice(1);
+ if(skillRoute(hash,event?.oldURL))return;
  if(page==='lab'&&labOrigin&&(labOrigin.guide?hash==='demo/'+labOrigin.id:(hash||'explore')===labOrigin.page)){restoreLibrary();return}
  if(hash.startsWith('demo/')&&byId.has(hash.slice(5))){
    if(page==='lab')gotoPage('explore',false);
@@ -531,7 +529,7 @@ function onHash(){
  gotoPage(hash,false);
 }
 window.addEventListener('hashchange',onHash);
-if(location.hash.startsWith('#demo/'))onHash();
+if(/^#(demo|skill)\//.test(location.hash))onHash();
 
 // A click on the artwork invokes its natural action. Space outside of controls opens the inspector.
 const wholeExampleActions={glass:'next',minimal:'detail',brutal:'next',clay:'temp',editorial:'next',swiss:'next',mesh:'next',pixel:'next',ink:'next',bauhaus:'next',flat:'next',vapor:'next',mono:'next',aurora:'next',holo:'next',cyber:'scan',blueprint:'next',memphis:'next',nordic:'next',aero:'next',paper:'next',y2k:'next'};

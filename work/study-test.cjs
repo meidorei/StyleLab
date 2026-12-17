@@ -89,7 +89,7 @@ async function checkGuides(p){
      if(el.clientWidth&&el.scrollWidth>el.clientWidth+2)errors.push([id,el.className,el.clientWidth,el.scrollWidth]);
     }
     if(width===1440){
-     const css=recipeCSS(),html=recipeMarkup(),brief=studyBrief(studyItem);
+     const css=recipeCSS(),html=recipeMarkup(),brief=designBrief(studyItem);
      check(!/url\(|file:|undefined|\bNaN\b|[a-z]:[\\/]/i.test(css),'invalid standalone CSS');
      check(design.colors.every(color=>css.includes(color)),'missing role');
      const sheet=new CSSStyleSheet();sheet.replaceSync(css);
@@ -97,8 +97,9 @@ async function checkGuides(p){
      check(card?.style.getPropertyValue('background-color')&&card.style.getPropertyValue('color'),'style parsing');
      const dom=new DOMParser().parseFromString(html,'text/html');
      check(dom.querySelector('style').textContent.trim()===css.trim()&&!dom.querySelector('script,link,iframe'),'fragment');
-     check(brief.includes('排版参考')&&brief.includes('字体顺序')&&brief.includes('行高'),'type brief');
-     check(note.notes.every(n=>dom.body.textContent.includes(n.text)&&brief.includes(n.text))&&brief.includes(note.transfer),'usage content');
+     check(design.colors.every(c=>brief.includes(c))&&brief.includes('## 验收'),'skill design guidance');
+     check(note.notes.every(n=>dom.body.textContent.includes(n.text)&&!brief.includes(n.text))&&!brief.includes(note.transfer),'separate example and skill');
+     check(!brief.includes('实例宽度')&&!brief.includes(scenes[design.scene][2])&&$('[data-skill]',detail).dataset.skill===id,'portable skill');
     }
    }
    closeDetail(false);

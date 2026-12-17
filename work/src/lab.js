@@ -18,11 +18,6 @@ function restoreTaskData(){
 }
 const statusNames=['待办','进行中','已完成'];
 const labModeName=(m,x)=>m.find(k=>k[0]===x)?.[1];
-function taskDescription(){
- const s=labState,w=byId.get(s.theme);
- const layout={list:'将任务按行对齐，保留可直接切换的完成状态和快速操作。',board:'按待办、进行中、已完成三个阶段分列，支持改变任务阶段。',grid:'将任务分配到等宽卡片，卡片内部展示状态与类别。',split:'在左侧选择任务，右侧始终显示所选任务的属性和相关操作。'}[s.mode];
- return '设计一个适配桌面和手机的任务工作台。采用「'+w.zh+'（'+w.en+'）」风格。'+studyApplication(w,'tasks')+'参考色板为 '+(w.design.original?w.palette:w.design.colors).join('、')+'。\n使用'+labModeName(layoutModes,s.mode)+'布局。'+layout+'\n支持新增、筛选、完成与删除任务，删除时'+(s.deletion==='undo'?'允许原位撤销。':'先展示二次确认。')+'动效选择「'+labModeName(motionModes,s.motion)+'」。确保键盘和触屏可操作，并为减少动态效果偏好保留静态反馈。';
-}
 function taskButton(a,label,ico,id,cls='',content=''){
  return `<button type="button" class="${cls}" data-task="${a}" data-id="${id??''}" title="${esc(label)}" aria-label="${esc(label)}">${ico?ic(ico):''}${content}</button>`
 }

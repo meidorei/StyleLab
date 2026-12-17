@@ -9,18 +9,6 @@ function colorVariables(item,scope=':root'){
   return scope+' {\n'+item.design.colors.map((c,i)=>'  --'+roleKeys[i]+': '+c+';').join('\n')+
     '\n  --on-accent: '+overColor(item.design.colors[3])+';\n}';
 }
-function studyBrief(item){
-  const {lead,notes,caution,other,transfer}=styleNotes.get(item.id);
-  return [
-    '为「'+scenes[item.design.scene][0]+'」设计一套适配桌面与手机的「'+item.zh+' / '+item.en+'」界面。'+lead,
-    ...notes.map(({label,text},i)=>padNumber(i+1)+'　'+label+'\n'+text),
-    '细节检查\n'+caution,
-    '场景配色\n'+item.design.colors.map((c,i)=>roleNames[i]+' '+c).join('、')+'。',
-    ...typographyBrief(item),
-    '操作流程\n'+scenes[item.design.scene][2]+'保留键盘焦点、禁用反馈与减少动态效果的支持。',
-    '应用到'+scenes[other][0]+'时，'+transfer
-  ].join('\n\n');
-}
 function studyApplication(item,scene){
   const guide=styleNotes.get(item.id);
   if(scene===item.design.scene)return guide.lead;
@@ -39,6 +27,7 @@ function studyNav(item){
     <button data-jump="points">设计拆解</button>
     <button data-jump="spec">设计参数</button>
     <button data-jump="cover">封面细节</button>
+    ${skillOpen(item.id)}
   </div><div class="study-save">${pin(item.id)}${fav(item.id)}</div>`;
 }
 function studyPoints(item){
@@ -107,7 +96,7 @@ function studyPage(item){
      ${studyPreview(item)}${studyPoints(item)}
    </section>
    <section class="study-section" data-chapter="spec" tabindex="-1" aria-label="设计参数">
-    <div class="study-row"><h3>设计参数</h3><button class="action" data-brief="${id}">${ic('Copy')}复制设计提示词</button></div>
+    <div class="study-row"><h3>设计参数</h3><button class="action" data-brief="${id}">${ic('Copy')}复制提示词</button></div>
     <div class="study-scale"></div>
     <div class="study-spec">${studyRoles(item)}${studyTransfer(item)}</div>
     <div class="study-types">
@@ -219,21 +208,6 @@ function typeRoles(app,[name,headline]){
     const lineHeight=leading==='normal'?'默认行高':leading+' 倍行高';
     return {role,type,family:family.replaceAll('"',''),text,size:+size.toFixed(1),weight:css.fontWeight,lineHeight};
   });
-}
-// Share only the text roles and CSS measurements. Never include user content in the copied brief.
-function typographyBrief(item){
-  if(currentStyle()?.id!==item.id)return [];
-  const host=productHost(),app=$('.pd-app,.task-page',host);
-  if(!app?.clientWidth)return [];
-  const width=$('.product-shell,.task-product',host).clientWidth;
-  const families=new Map(),specs=typeRoles(app,sceneHeading(app));
-  const rows=specs.map(({role,size,weight,lineHeight,family})=>{
-    if(!families.has(family))families.set(family,[]);
-    families.get(family).push(role);
-    return `${role}　${size}px，字重 ${weight}，${lineHeight}`;
-  });
-  for(const [family,roles] of families)rows.push(roles.join('、')+'字体顺序　'+family);
-  return ['排版参考（实例宽度 '+width+'px）\n'+rows.join('\n')];
 }
 function measureType(app,heading){
   const grid=$('.study-type-grid',detail);
