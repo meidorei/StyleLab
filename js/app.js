@@ -6,6 +6,56 @@ function keepExampleActive(event){
  if(cover)cover.classList.add('engaged');
 }
 for(const type of ['pointerdown','click','input','keydown','focusin'])$gallery.addEventListener(type,keepExampleActive,true);
+// A tap on the artwork can repeat a control, but never opens the detail dialog.
+// Forms, gestures and actions such as copy or delete require their own controls.
+const wholeExampleActions={
+  glass:'next',minimal:'detail',brutal:'next',clay:'temp',editorial:'next',swiss:'next',mesh:'next',
+  pixel:'next',ink:'next',bauhaus:'next',flat:'next',vapor:'next',mono:'next',aurora:'next',holo:'next',
+  cyber:'scan',blueprint:'next',memphis:'next',nordic:'next',aero:'next',paper:'next',y2k:'next'
+};
+const galleryActions={
+  neo:'next',dark:'pick',skeuo:'range',material:'add',terminal:'run',organic:'pick',pop:'next',
+  retro:'restore',hand:'task-1',isometric:'more',riso:'plus',maximal:'pick',luxury:'pick',fluent:'pick',
+  bento:'pick',split:'range',masonry:'next',sidebar:'fold',master:'pick',dashboard:'pick',kanban:'move-0',
+  timeline:'pick',carousel:'next',cards:'dense',table:'sort-0',holygrail:'left',reading:'next',responsive:'range',
+  accordion:'pick',immersive:'hide',newspaper:'next',bottom:'pick',
+  filter:'tag-0',disclosure:'next',color:'other',compareSlider:'range','ink-switch':'toggle',
+  detent:'range',odometer:'plus','leaf-tabs':'pick','tide-progress':'range',notches:'range',plans:'pick',
+  'download-ring':'go',bell:'toggle','magnet-grid':'magnet','jelly-pad':'push','hue-orbit':'push',
+  'merge-drops':'range',cord:'pull',coin:'flip','ripple-pad':'push','bloom-toggle':'toggle',
+  'pull-refresh':'push',elastic:'push',domino:'0',rocker:'toggle',scrub:'range','snap-grid':'push',
+  'radial-menu':'open','step-track':'next','breath-orb':'breath'
+};
+function connectExample(view){
+ const api=connect(view),item=byId.get(view.dataset.scene);
+ const motion=item.category==='motion';
+ const action=wholeExampleActions[item.id]||($gallery.contains(view)&&
+   (item.design&&!item.design.original?'next':galleryActions[item.id]));
+ if(!motion&&!action)return;
+ view.style.cursor='pointer';
+ view.addEventListener('click',e=>{
+  if(e.defaultPrevented||!e.target.isConnected||e.target.closest('button,input,textarea,select,label,a,[data-act],[tabindex],.price-probe'))return;
+  if(motion){playMotion(api);return}
+  if(action==='range'){
+   const input=api.find('input[type=range]');
+   const min=Number(input.min),span=Number(input.max)-min;
+   const fraction=Number(input.value)>min+span/2 ? .25 : .75;
+   input.value=min+span*fraction;
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+   return;
+  }
+  if(action==='pick'){
+   const count=api.all('[data-act^="pick-"]').length;
+   const current=item.id==='maximal'?api.s.layer||0:api.s.n;
+   api.find('[data-act="pick-'+((current+1)%count)+'"]')?.click();
+   return;
+  }
+  const control=api.find('[data-act="'+action+'"]');
+  if(control?.disabled&&action==='more')api.find('[data-act=less]').click();
+  else if(control?.disabled&&action==='plus')api.find('[data-act=minus]').click();
+  else control?.click();
+ });
+}
 // Keep the full scroll range while the browser skips cards outside the viewport.
 // Measure once per layout. In list view, borders and padding stay outside the reserved space.
 function measureCards(){
@@ -138,7 +188,7 @@ function galleryCard(item){
   return `<article class="demo-card" data-card="${id}" aria-label="${catName(category)} · ${zh}">
     <div class="cover">${sample(item,true)}</div>
     <div class="card-info"><div class="card-text">
-      <div class="card-title"><div class="card-name"><h2><button data-open="${id}" aria-label="${guide?'查看'+zh+'用法':'展开'+zh+'示例'}">${zh}</button></h2>${label}</div><span class="card-en" lang="en">${en}</span></div>
+      <div class="card-title"><div class="card-name"><h2><button id="card-title-${id}" data-open="${id}" aria-label="${guide?'查看'+zh+'用法':'展开'+zh+'示例'}">${zh}</button></h2>${label}</div><label class="card-en" for="card-title-${id}" lang="en">${en}</label></div>
       <div class="list-desc">${desc}<p>${tags.join(' / ')}</p></div></div>
       <div class="card-buttons">${guide?`<button class="study-open" data-open="${id}" aria-label="查看${zh}风格指南">${ic('BookOpen')}用法</button>`:''}${pin(id)}${guide?'':iconAction('Maximize2','展开'+zh+'示例','data-open="'+id+'"')}${fav(id)}</div>
     </div>
@@ -214,7 +264,7 @@ function renderGrid(){
   disconnect($gallery);
   $gallery.classList.remove('measured');
   $gallery.innerHTML=galleryMarkup(visible);
-  $$('.sample.live',$gallery).forEach(connect);
+  $$('.sample.live',$gallery).forEach(connectExample);
   measureCards();
   $('#no-result').hidden=visible.length!==0;
   if(!visible.length)$('#no-result').innerHTML=emptyState();
@@ -384,7 +434,7 @@ function openDetail(id,origin,push=true,resume=null){
   <div class="panel-actions"><div class="action-group">${fav(id,true)}${pin(id,true)}</div>${skillActions(id)}</div></section></div>`);
   updateMotionPreference();
   if(!detail.open)detail.showModal();
-  connect($('.sample.live',detail));detail.scrollTop=0;centerZoom();
+  connectExample($('.sample.live',detail));detail.scrollTop=0;centerZoom();
   if(item.design)initStudy(resume,origin);
   document.title=item.zh+' · StyleLab';
 }
@@ -471,7 +521,7 @@ function renderCompare(){
    <div class="cover">${sample(item,true)}</div><div class="detail-row">${item.design?featuredDemo(item,'visit-button'):catName(item.category)}<button class="reset-link" data-reset-scene>${ic('RotateCcw')}重置</button></div>
    <p class="explanation">${item.design?styleNotes.get(id).lead:item.desc}</p>${item.design?studySummary(item):tipBlock(item)}${showTags(item)}${showPalette(item)}${skillActions(id)}</section>`;
  }).join('')}</div>`;
- $$('.sample.live',base).forEach(connect);
+ $$('.sample.live',base).forEach(connectExample);
 }
 let swapIndex=null,waitingId='';
 function openPicker(index=null,replaceId='',themePicker=false){
@@ -531,17 +581,5 @@ function onHash(event){
 window.addEventListener('hashchange',onHash);
 if(/^#(demo|skill)\//.test(location.hash))onHash();
 
-// A click on the artwork invokes its natural action. Space outside of controls opens the inspector.
-const wholeExampleActions={glass:'next',minimal:'detail',brutal:'next',clay:'temp',editorial:'next',swiss:'next',mesh:'next',pixel:'next',ink:'next',bauhaus:'next',flat:'next',vapor:'next',mono:'next',aurora:'next',holo:'next',cyber:'scan',blueprint:'next',memphis:'next',nordic:'next',aero:'next',paper:'next',y2k:'next'};
-document.addEventListener('click',e=>{
- if(e.defaultPrevented||!e.target.isConnected||e.target.closest('button,input,textarea,select,label,a,[data-act],[tabindex],.drawer-shade,.log-rows,.price-probe'))return;
- const v=e.target.closest('.sample.live');
- if(!v)return;
- const id=v.dataset.scene,api=activity.get(v);if(!api)return;
- if(wholeExampleActions[id]){api.find('[data-act="'+wholeExampleActions[id]+'"]')?.click();return}
- if(byId.get(id).category==='motion'){playMotion(api);return}
- if(['context','drag','drawer','hold','swipe','reading','split','compareSlider','dark'].includes(id))return;
- if(!detail.open){const origin=v.closest('article,.choice')?.querySelector('[data-open]');if(origin)openDetail(id,origin)}
-});
 const screenNarrow=matchMedia('(max-width:1040px)');
 screenNarrow.addEventListener('change',()=>{query.placeholder=page==='saved'?'搜索收藏…':screenNarrow.matches?'搜索示例…':'搜索风格、动效、布局…'});

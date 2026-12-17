@@ -216,7 +216,7 @@ const template=read('skills/patterns/example.html')
 const baseJS=[
  between(base,'const $ =','const categories'),
  between(base,'const systemMotion','const titleStar'),
- between(scene,'const demos=','const disconnect').replace(/^  if\(\['glass'.+$/m,'')
+ between(scene,'const demos=','const disconnect')
 ].join('\n')
 const play=between(app,'function playMotion','\ndocument.addEventListener')
 const clipboard=between(app,'async function copyText','// Record the guide')

@@ -27,6 +27,7 @@ const assert=require('node:assert/strict');
       count++;
       if(+$('.sc',e).dataset.step!==n||/undefined|NaN|\[object Object\]/.test(win.innerHTML))issues.push([id,n,'bad step or content']);
       if(!$('.mc-go',win)||!$('.mc-change',win))issues.push([id,n,'missing control']);
+      if($('[data-act=visit],[data-open],[data-experience]',win))issues.push([id,n,'navigation inside preview']);
       const route=$('.mc-travel',win);
       if(route){
        const dock=route.getBoundingClientRect();
@@ -54,13 +55,31 @@ const assert=require('node:assert/strict');
   }
   await p.click('[data-cat=visual]');
   const cover=id=>p.locator('#gallery [data-card="'+id+'"]');
+  // The same primary control is local in the gallery and opens the product in the guide.
+  async function visitFromGuide(id){
+   const card=cover(id),frame=p.locator('#detail .study-cover');
+   const step=await card.locator('.sc').getAttribute('data-step');
+   await card.locator('.card-name button').click();
+   await p.click('#detail [data-jump=cover]');
+   assert.equal(await frame.locator('.sc').getAttribute('data-step'),step);
+   await frame.locator('.mc-go').click();
+  }
+  async function returnFromGuide(){
+   await p.click('[data-lab=back]');
+   await p.waitForSelector('#detail[open]');
+   await p.keyboard.press('Escape');
+  }
   await cover('taobao').locator('.mc-change').click();
   const itemName=await cover('taobao').locator('.mc-goods strong').textContent();
   await cover('taobao').locator('.mc-go').click();
+  assert.notEqual(await cover('taobao').locator('.mc-goods strong').textContent(),itemName);
+  await cover('taobao').locator('.visit-button').click();
   assert.equal(await p.textContent('.shop-feature h2'),itemName);
   await p.click('[data-lab=back]');await cover('japan-edit').locator('.mc-change').click();
   const headline=await cover('japan-edit').locator('.mc-spread strong').textContent();
   await cover('japan-edit').locator('.mc-go').click();
+  assert.ok(await cover('japan-edit').locator('.mc-quote').isVisible());
+  await visitFromGuide('japan-edit');
   const story=p.locator('.pd-story');
   assert.equal(await story.locator('h2').textContent(),headline);
   const paragraphs=await story.locator('p').allTextContents();
@@ -73,13 +92,15 @@ const assert=require('node:assert/strict');
   assert.equal(await story.locator('blockquote').count(),0);
   await story.locator('[data-op=read]').click();
   assert.deepEqual(await story.locator('p').allTextContents(),paragraphs);
-  await p.click('[data-lab=back]');await cover('spotify').locator('.mc-change').click();
+  await returnFromGuide();await cover('spotify').locator('.mc-change').click();
   const song=await cover('spotify').locator('.mc-music strong').textContent();
   await cover('spotify').locator('.mc-go').click();
+  assert.equal(await cover('spotify').locator('.mc-go').getAttribute('aria-pressed'),'true');
+  await visitFromGuide('spotify');
   assert.equal(await p.textContent('.pd-player h2'),song);
   await p.waitForFunction(()=>Number(document.querySelector('[data-field=position]').value)>.1);
   await p.click('[data-op=play]');
-  await p.click('[data-lab=back]');await cover('tiktok').locator('.visit-button').click();
+  await returnFromGuide();await cover('tiktok').locator('.visit-button').click();
   const screen=p.locator('.pd-viewfinder');
   const first=await screen.locator('strong').textContent();
   await screen.evaluate(el=>el.scrollIntoView({block:'center'}));

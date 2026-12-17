@@ -47,14 +47,17 @@ demo('clay',s=>`<div class="weather-card"><div class="weather-town row">${ic('Ma
 const journeys=['Alpine','Riviera','Oasis','Verdure'];
 demo('editorial',s=>{
  const [title,headline]=fieldNotes[s.n];
+ const link=!s.live||s.linked?btn('Read story '+ic('ArrowUpRight'),'visit','阅读《'+headline+'》','edit-link'):
+   btn(s.reading?ic('ArrowLeft')+' Back':'Read story '+ic('ArrowRight'),'read',s.reading?'返回封面':'试读《'+headline+'》','edit-link');
  return `<div class="edit-top between"><b>Fieldnotes<span>.</span></b><small>TRAVEL JOURNAL</small><span>VOL. 0${s.n+1}</span></div>
   <div class="edit-area">${photo(s.n,'edit-image')}<div class="edit-body"><em>N° 0${s.n+1} —</em>
-   <div class="edit-title">${title}</div><i class="edit-sub">${['The quiet heights','By the blue sea','The shape of light','Where tea grows'][s.n]}</i>
-   ${btn('Read story '+ic('ArrowUpRight'),'visit','阅读《'+headline+'》','edit-link')}</div>
+   ${s.reading?`<p class="edit-quote">${journalQuotes[s.n]}</p>`:`<div class="edit-title">${title}</div><i class="edit-sub">${['The quiet heights','By the blue sea','The shape of light','Where tea grows'][s.n]}</i>`}
+   ${link}</div>
    ${icoBtn('ArrowRight','next','下一个专题','edit-arrow round')}</div>`;
-},{count:4,action(a,act,el){
- if(act!=='visit')return false;
- openExperience('editorial',el);
+},{count:4,mount:mountCoverLinks,action(a,act,el){
+ if(act==='visit')return openExperience('editorial',el);
+ if(act==='read'){a.s.reading=!a.s.reading;a.redraw();return}
+ a.s.reading=false;return false;
 }});
 
 demo('neo',s=>`<div class="neo-console"><div class="between neo-title"><div class="neo-pic">${photo(s.n)}</div><div><b>${['Blue hour','High tide','Golden sun'][s.n]}</b><small>Studio Echo</small></div>${ic('AudioLines')}</div><div class="neo-line"><i style="width:${s.progress??32}%"></i></div><div class="neo-actions center">${icoBtn('SkipBack','prev','上一首')}${icoBtn(s.running?'Pause':'Play','play',s.running?'暂停':'播放模拟进度')}${icoBtn('SkipForward','next','下一首')}</div></div>`,{

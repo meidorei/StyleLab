@@ -40,7 +40,7 @@ function connect(view){
     destroy(){api.cancel();disposers.forEach(f=>f());disposers=[]}
   };
   activity.set(view,api);
-  if(['glass','minimal','brutal','clay','editorial','swiss','mesh','pixel','ink','bauhaus','flat','vapor','mono','aurora','holo','cyber','blueprint','memphis','nordic','aero','paper','y2k'].includes(id)||byId.get(id).category==='motion')view.style.cursor='pointer';
+
   view.addEventListener('click',e=>{
     const el=e.target.closest('[data-act]');
     if(!el || el.disabled) return;
@@ -59,5 +59,10 @@ function connect(view){
 }
 const disconnect=base=>$$('.sample.live',base).forEach(v=>activity.get(v)?.destroy());
 const sceneControls=(id)=>demos.get(id).controls||'';
+// Only the guide and comparison have links inside the interactive example.
+function mountCoverLinks(api){
+  if(!api.view.closest('#detail,#comparison'))return;
+  api.s.linked=true;api.redraw();
+}
 const arrowPair=(left='上一个',right='下一个')=>icoBtn('ArrowLeft','prev',left)+icoBtn('ArrowRight','next',right);
 const segs=(arr,n,cls='')=>'<div class="seg '+cls+'">'+arr.map((str,i)=>btn(str,'pick-'+i,'',n===i?'picked':'',n===i)).join('')+'</div>';

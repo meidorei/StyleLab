@@ -48,7 +48,7 @@
 .mc-movie small{margin:0 0 1.6cqw;color:white}
 .mc-movie strong{font-size:8cqw;letter-spacing:.03em}
 .mc-movie .mc-go{margin-top:2.4cqw}
-.mc-line{height:.75cqw;background:linear-gradient(90deg,var(--signal) 32%,#fff5 32%)}
+.mc-line{height:.75cqw;background:linear-gradient(90deg,var(--signal) var(--frame,32%),#fff5 var(--frame,32%))}
 .mc-post strong{font-size:4.1cqw;line-height:1.32;letter-spacing:0}
 .mc-post div>span{display:flex;gap:2cqw;align-items:center;font-weight:600;margin-bottom:2cqw}
 .mc-post .pd-avatar{width:6cqw;border-radius:50%}

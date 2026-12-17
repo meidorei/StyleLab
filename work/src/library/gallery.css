@@ -14,7 +14,8 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 .intro:not(.compact) .hero-object{height:85%;width:89%;transform:rotate(-5deg)}
 .intro:not(.compact):hover .hero-object{transform:translateY(-2%) rotate(-3deg)}
 .filter-scroll,.ordering,.toolbar{min-width:0}
-.filters button,.visit-button,.refine-trigger{touch-action:manipulation}
+.filters button,.visit-button,.refine-trigger,.card-en{touch-action:manipulation}
+#gallery .sample.live,.card-title .card-en{-webkit-tap-highlight-color:transparent}
 .toolbar{margin-bottom:23px}
 .refine-trigger,.visit-button,#refine-summary,#refine-summary button,#refine button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .refine-trigger{font-size:14px;min-height:40px;font-weight:550;color:var(--body);white-space:nowrap}
@@ -47,6 +48,14 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 #gallery .mc-tasks{flex:1;justify-content:space-between}
 #gallery .mc-canvas>svg{max-height:42cqw}
 #gallery .mc:not([data-design=cassette]) .mc-music .lab-art{width:37cqw;height:37cqw}
+#gallery .mc-quote{font-size:3.5cqw;line-height:1.5;text-wrap:pretty}
+#gallery .mc-wall:has([aria-expanded=true]){grid-template-columns:1fr}
+#gallery .mc-wall:has([aria-expanded=true]) [aria-expanded=false]{display:none}
+#gallery .mc-wall [aria-expanded=true]{margin:0}
+@keyframes preview-wave{from{scale:1 .35}to{scale:1 1.2}}
+#gallery .mc-music:has([aria-pressed=true]) .mc-wave i{animation:preview-wave var(--beat,.48s) ease-in-out var(--delay,0s) infinite alternate}
+#gallery .mc-wave i:nth-child(2n){--delay:-.28s}
+#gallery .mc-wave i:nth-child(3n){--beat:.33s}
 
 /* Classic covers have their own panels instead of a shared miniature. */
 #gallery :is(.md-project,.boarding){width:100%;height:100%;border-radius:0}
@@ -55,12 +64,14 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 #gallery :is(.speaker,.fluent-screen){width:95%;height:92%}
 #gallery .weather-card{width:90%;height:82%;padding-block:6.5cqw}
 #gallery .neo-console{width:90%;padding:7cqw}
+#gallery .edit-quote{width:36cqw;margin-top:2cqw;font-size:3.8cqw;line-height:1.45}
 
 #gallery .card-info{gap:7px;margin-top:13px}
 #gallery .card-title{flex-direction:column;align-items:flex-start;gap:2px;line-height:1.2}
 .card-title h2{font-size:clamp(16px,1.26vw,19px);line-height:1.35;overflow-wrap:anywhere}
 .card-title button{display:block}
-.card-title .card-en{font-size:13px;line-height:1.35;max-width:100%;overflow-wrap:anywhere}
+.card-title .card-en{font-size:13px;line-height:1.35;max-width:100%;overflow-wrap:anywhere;cursor:pointer}
+.card-title .card-en:hover,.card-title:focus-within .card-en{color:var(--primary)}
 .card-buttons{gap:2px}
 .card-buttons [data-pin]{opacity:1}
 .card-buttons .icon-button{color:var(--muted)}

@@ -5,6 +5,66 @@ const {categories,total}=require('./expected.cjs');
 const names={visual:'风格',motion:'动效',layout:'布局',ux:'交互'};
 const keys=Object.keys(names);
 const cards=p=>p.locator('#gallery .demo-card');
+async function checkPreviews(p){
+ const errors=await p.evaluate(async()=>{
+  const url=location.href,length=history.length,issues=[];
+  for(const card of $$('#gallery [data-card]')){
+   const id=card.dataset.card,cover=$('.cover',card),scene=$('.sc',cover);
+   if($$('[data-open]',card).length!==2||!$('.card-name [data-open]',card)||!$('.card-buttons [data-open]',card))issues.push([id,'detail controls']);
+   scene.click();
+   if(detail.open||page!=='explore'){issues.push([id,'left gallery']);break}
+   if($('.mc',scene)){
+    if(scene.dataset.step!=='1')issues.push([id,'expected one change']);
+    const before=scene.innerHTML;
+    $('.mc-go',scene).click();
+    if(detail.open||page!=='explore'||scene.innerHTML===before)issues.push([id,'expected a local preview']);
+   }
+  }
+  await Promise.resolve();
+  if(location.href!==url||history.length!==length)issues.push('preview changed history');
+  return issues;
+ });
+ assert.deepEqual(errors,[]);
+}
+
+async function checkCardControls(p){
+ const card=id=>p.locator('#gallery [data-card="'+id+'"]');
+ const song=card('spotify'),player=song.locator('.mc-music');
+ const url=p.url();
+ await player.locator('strong').click();
+ assert.equal(await song.locator('.sc').getAttribute('data-step'),'1');
+ await song.locator('.mc-change').press('Enter');
+ assert.equal(await song.locator('.sc').getAttribute('data-step'),'2');
+ await player.locator('.mc-go').press('Space');
+ assert.equal(await player.locator('.mc-go').getAttribute('aria-pressed'),'true');
+ assert.ok(await player.locator('.mc-go').evaluate(el=>el===document.activeElement));
+ assert.equal(p.url(),url);
+ await song.locator('.card-en').click();
+ assert.equal(await p.textContent('#detail .pd-player h2'),await player.locator('strong').textContent());
+ await p.keyboard.press('Escape');
+ assert.ok(await song.locator('.card-name button').evaluate(el=>el===document.activeElement));
+ await p.setViewportSize({width:390,height:844});
+ await p.click('[data-view=list]');
+ const photo=card('red').locator('.mc-tile').nth(1);
+ await photo.tap();
+ assert.equal(await photo.getAttribute('aria-expanded'),'true');
+ await photo.tap();
+ assert.equal(await photo.getAttribute('aria-expanded'),'false');
+ const task=card('linear').locator('[data-preview-task]').first();
+ const phase=Number(await task.getAttribute('data-phase'));
+ await task.tap();
+ assert.equal(Number(await task.getAttribute('data-phase')),(phase+1)%3);
+ await card('editorial').locator('.edit-link').tap();
+ assert.ok(await card('editorial').locator('.edit-quote').isVisible());
+ await card('command').locator('.cmd-info').tap();
+ assert.equal(await p.locator('#detail[open]').count(),0);
+ assert.equal(p.url().split('#')[1],'explore');
+ await card('command').locator('.card-buttons [data-open]').tap();
+ assert.equal(await p.textContent('#detail #example-title'),'命令面板');
+ await p.keyboard.press('Escape');
+ await p.click('[data-view=grid]');
+ await p.setViewportSize({width:1440,height:960});
+}
 async function checkGroups(p,counts){
  const expected=keys.filter(k=>counts[k]);
  const groups=p.locator('#gallery .gallery-group');
@@ -66,6 +126,8 @@ async function checkSize(p,view,width){
  const b=await launch();
  try{
   const p=await prep(b,1440,960,{reducedMotion:'reduce',hasTouch:true});
+  const errors=[];
+  p.on('pageerror',error=>errors.push(error.message));
   p.setDefaultTimeout(6000);
   await readArtwork(p);
   const choose=async key=>{await p.click('#sort-trigger');await p.click('[data-sort='+key+']')};
@@ -155,5 +217,10 @@ async function checkSize(p,view,width){
   await p.click('nav [data-route=explore]');
   await checkGroups(p,categories);
   console.log('Sort options and saved order OK');
+  await checkCardControls(p);
+  await p.click('[data-cat=all]');
+  await checkPreviews(p);
+  assert.deepEqual(errors,[]);
+  console.log('Gallery previews, titles, expand controls and history OK');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
