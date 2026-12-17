@@ -45,6 +45,7 @@ async function allFiles(p,site){
  assert.equal(items.length,expected.total);
  assert.equal(fs.readdirSync(path.join(root,'skills')).length,2*items.length);
  const unique=[new Set(),new Set(),new Set(),new Set(),new Set()];
+ const examples=new Set();
  for(const {id,category,slug,markdown,zip,body} of items){
   const name='stylelab-'+slug;
   assert.equal(slug,id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()));
@@ -64,6 +65,8 @@ async function allFiles(p,site){
   const [,actual,description,core,refs]=skill.match(/^---\nname: ([a-z0-9-]+)\ndescription: (.+)\n---\n\n(.*?)\n\n## 按需查阅\n\n(.*)$/s);
   assert.equal(actual,name);
   assert.ok(name.length<64&&JSON.parse(description).includes(intent));
+  assert.ok(JSON.parse(description).length<=1024&&!/[<>]/.test(JSON.parse(description)),id+' description');
+  assert.doesNotMatch(skill,/\[TODO:/,id);
   const [,display,summary]=yaml.match(/^interface:\n  display_name: (.+)\n  short_description: (.+)\n$/);
   assert.equal(JSON.parse(display),title.slice(2));
   assert.ok(JSON.parse(summary).length>=25&&JSON.parse(summary).length<=64);
@@ -75,6 +78,61 @@ async function allFiles(p,site){
    docs.push('#'+ref.trimEnd());
   }
   assert.ok(paths.length>2,id);
+  if(category==='visual'){
+   for(const key of ['materials','components','adaptation'])assert.ok(paths.includes('references/'+key+'.md'),id);
+   assert.ok(['## 整页构图','## 主题基准','## 导航与控件','## 跨页示例与适配'].every(s=>markdown.includes(s)),id);
+   const plan=core.match(/- 宽屏布局　[^\n]+\n- 窄屏重排　[^\n]+\n- 从宽屏到窄屏，.+字重 .+内容内边距约 \d+.+/);
+   assert.ok(plan&&plan[0].split('\n').every(s=>body.includes(s.slice(2))),id+' composition');
+   assert.doesNotMatch(markdown,/\bvar\(--|\{\{|\]\(assets\//);
+   const assets=['assets/example.html','assets/theme.css','assets/preview.webp','assets/mobile.webp',
+    'assets/page.html','assets/page.css','assets/page.js'];
+   if(['glass','liquid','glass-dark','vision'].includes(id))assets.push('assets/backdrop.webp');
+   const links=Array.from(refs.matchAll(/\]\((assets\/[a-z.]+)\)/g),m=>m[1]);
+   assert.deepEqual(links.sort(),assets.sort(),id);
+   paths.push(...assets);
+   const page=await get('assets/page.html'),pageCSS=await get('assets/page.css'),pageJS=await get('assets/page.js');
+   assert.ok(page.includes('href="page.css"')&&page.includes('src="page.js"'),id);
+   assert.doesNotMatch(page+pageCSS+pageJS,/(?:preview|mobile)\.webp/i,id+' cannot use the reference screenshots as content');
+   assert.doesNotMatch(page+pageCSS,/\{\{|https?:\/\/|@import|file:\/\//i);
+   assert.doesNotMatch(pageJS,/\bfetch\(|XMLHttpRequest|file:\/\/|https?:\/\/(?!www\.w3\.org\/2000\/svg|opensource\.org|github\.com|lucide\.dev)/i);
+   for(const [,key,file] of pageCSS.matchAll(/--media-([a-z-]+):url\("([a-z-]+\.webp)"\)/g)){
+    const link='assets/'+file;
+    if(file!=='backdrop.webp')paths.push(link);
+    const data=await archive.file(name+'/'+link).async('nodebuffer');
+    assert.ok(data.equals(fs.readFileSync(path.join(__dirname,'src/media',key+'.webp'))),id+' '+file);
+   }
+   const html=await get('assets/example.html'),css=await get('assets/theme.css');
+   assert.ok(html.includes('href="theme.css"')&&html.includes('href="page.html"')&&html.includes('src="preview.webp"'),id);
+   assert.ok(html.includes('backdrop.webp')===assets.includes('assets/backdrop.webp'),id);
+   assert.doesNotMatch(css+html,/\{\{|https?:\/\/|@import|file:\/\//i);
+   for(const [filename,folder] of [['preview.webp',''],['mobile.webp','mobile']]){
+    const preview=await archive.file(name+'/assets/'+filename).async('nodebuffer');
+    assert.equal(preview.toString('ascii',8,12),'WEBP');
+    assert.ok(preview.equals(fs.readFileSync(path.join(__dirname,'src','skills','previews',folder,id+'.webp'))),id);
+   }
+  }else{
+   assert.ok(paths.includes('references/integration.md'),id);
+   assert.doesNotMatch(markdown,/\{\{|\]\(assets\//);
+   const example=core.match(/## 迁移示例\n\n([^\n]+)\n\n## 验收/)?.[1];
+   assert.ok(example&&!examples.has(example)&&body.includes(example),id+' migration example');
+   examples.add(example);
+   const html=await get('assets/example.html'),css=await get('assets/effect.css'),js=await get('assets/effect.js');
+   assert.ok(html.includes('href="effect.css"')&&html.includes('src="effect.js"')&&html.includes('data-reset'),id);
+   assert.equal(html.includes('data-run>播放效果'),category==='motion',id);
+   assert.ok(js.includes('const item={"id":"'+id+'"')&&css.includes('/* '+id+' */'),id);
+   assert.doesNotMatch(html+css,/\{\{|https?:\/\/|@import|file:\/\//i);
+   assert.doesNotMatch(js,/\bfetch\(|XMLHttpRequest|file:\/\/|https?:\/\/(?!www\.w3\.org\/2000\/svg|opensource\.org|github\.com|lucide\.dev)/i);
+   const assets=['assets/example.html','assets/effect.css','assets/effect.js'];
+   for(const [,file] of css.matchAll(/url\("([a-z]+\.webp)"\)/g)){
+    const link='assets/'+file;
+    assets.push(link);
+    const data=await archive.file(name+'/'+link).async('nodebuffer');
+    assert.ok(data.equals(fs.readFileSync(path.join(__dirname,'src/media',file))),id+' '+file);
+   }
+   const links=Array.from(refs.matchAll(/\]\((assets\/[a-z.]+)\)/g),m=>m[1]);
+   assert.deepEqual(links.sort(),assets.sort(),id);
+   paths.push(...assets);
+  }
   assert.deepEqual(Object.keys(archive.files).sort(),paths.map(s=>name+'/'+s).sort());
   assert.equal(docs.join('\n\n')+'\n',markdown,id);
   for(const ext of ['md','zip']){
@@ -84,6 +142,7 @@ async function allFiles(p,site){
    assert.ok(Buffer.from(await res.arrayBuffer()).equals(file(rel)),rel);
   }
  }
+ assert.equal(examples.size,expected.total-expected.categories.visual);
  console.log(items.length,'unique skills, all Markdown, ZIP, cross-references and project URLs passed');
 }
 
@@ -137,6 +196,15 @@ async function testReader(p,start,offline){
  assert.deepEqual(await p.evaluate(()=>[labState.scene,labState.mode,labState.theme]),['tasks','board','glass']);
  await p.goto(start+'#lab/glass/wallet');
  await check('[data-lab=copy]');
+ for(const id of ['spring','responsive','swipe-confirm']){
+  await p.goto(start+'#skill/'+id);
+  await p.waitForSelector('#skill-reader[data-item="'+id+'"]');
+  assert.ok(await modal.evaluate(e=>e.scrollWidth<=e.clientWidth),id+' reader overflow');
+  await click('#skill-reader [data-brief]');
+  assert.equal(await copied(),read('skills/'+id+'.md'));
+  const [zip]=await Promise.all([p.waitForEvent('download'),click('[data-skill-zip]')]);
+  assert.ok(fs.readFileSync(await zip.path()).equals(file('skills/'+id+'.zip')));
+ }
  await p.goto(start+'#demo/compareSlider');
  await click('#detail [data-skill=compareSlider]');
  await modal.waitFor();

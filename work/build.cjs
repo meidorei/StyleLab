@@ -3,7 +3,9 @@ const {Script}=require('node:vm')
 const {css,js}=require('./parts.cjs')
 const assets=require('./media.json')
 const source=path.join(__dirname,'src')
-const target=path.join(__dirname,'source-bundle','StyleLab')
+// Capture from current source before reference images exist. Keep this input out of staging.
+const referenceOnly=process.argv[2]==='--theme-previews'
+const target=path.join(__dirname,referenceOnly?'qa/theme-source':'source-bundle','StyleLab')
 const read=file=>fs.readFileSync(file,'utf8')
 const get=file=>{
  const body=read(path.join(source,file))
@@ -15,7 +17,7 @@ const stylesheet=name=>'css/'+name.replaceAll('/','-')+'.css'
 async function build(){
 const files=new Map()
 for(const name of css)files.set(stylesheet(name),get(name+'.css'))
-const skillFiles=await require('./skills.cjs').addSkills(files)
+const skillFiles=await require('./skills.cjs').addSkills(files,referenceOnly)
 for(const name of js)if(name!=='skills/content')files.set('js/'+name+'.js',get(name+'.js'))
 for(const {name} of assets){
  const file='media/'+name+'.webp'

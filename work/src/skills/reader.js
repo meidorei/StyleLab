@@ -33,7 +33,7 @@ function skillMarkup(item){
     <button data-skill-link="md">${ic('Link')}复制${urlLabel}原文链接</button>
     <button data-skill-link="zip">${ic('Link')}复制${urlLabel}下载链接</button>
    </div>
-   <small>提示词已含参考要点。ZIP 内含 SKILL.md、配置和参考文档。${skillLocal?'本机链接仅在原位置有效。':''}</small>
+   <small>${colors?'提示词含整页构图、窄屏重排与主题参数。解压 ZIP 后打开 assets/page.html 操作整页，打开 assets/example.html 查看标注和组件。':'提示词已含实现参数、迁移示例与验收方法。ZIP 另附源码，解压后打开 assets/example.html 可试用效果。'}${skillLocal?'本机链接仅在原位置有效。':''}</small>
    <label class="skill-manual" hidden>浏览器未能自动复制，请手动复制下方已选内容。
     <textarea rows="5" readonly></textarea>
    </label>

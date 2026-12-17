@@ -1,0 +1,169 @@
+/* {{title}} · StyleLab
+   把 .sl-theme 放在局部根节点。默认使用图鉴配色，data-mode="{{alt}}" 启用建议配色。
+   保留原组件语义，可根据现有结构映射下方类名。 */
+.sl-theme {
+{{tokens}}
+  color-scheme: {{mode}};
+  isolation: isolate;
+  font: 15px/1.7 var(--sl-copy-font);
+  color: var(--sl-pen);
+  background: var(--sl-finish);
+  overflow-wrap: anywhere;
+  container: sl-theme / inline-size;
+}
+.sl-theme[data-mode="{{alt}}"] {
+{{alternate}}
+  color-scheme: {{alt}};
+}
+.sl-theme, .sl-theme * { box-sizing: border-box; }
+.sl-theme [hidden] { display: none !important; }
+.sl-theme :is(input, select, textarea, button) { font: inherit; color: inherit; max-inline-size: 100%; }
+.sl-theme :is(button, summary, select) { cursor: pointer; }
+.sl-theme :focus-visible {
+  outline: 2px solid var(--sl-focus,var(--sl-pen));
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--sl-sheet);
+}
+.sl-theme :is(.sl-panel, .sl-dialog) {
+  min-inline-size: 0;
+  padding: 21px 24px;
+  border: var(--sl-stroke) solid var(--sl-rule);
+  border-radius: var(--sl-panel-radius);
+  background: var(--sl-layer);
+  color: var(--sl-pen);
+  box-shadow: var(--sl-relief);
+  -webkit-backdrop-filter: var(--sl-filter);
+  backdrop-filter: var(--sl-filter);
+}
+.sl-theme .sl-title {
+  margin: 0;
+  font: var(--sl-weight) 28px/1.28 var(--sl-title-font);
+  letter-spacing: var(--sl-spacing);
+  text-wrap: balance;
+}
+.sl-theme .sl-copy { margin: 9px 0 15px; font-size: 15px; line-height: 1.7; }
+.sl-theme .sl-prose { font-family: var(--sl-reading); line-height: 1.8; }
+.sl-theme .sl-value { font-family: var(--sl-figures); font-variant-numeric: tabular-nums; }
+.sl-theme .sl-meta { font-size: 13px; letter-spacing: var(--sl-tracking); color: var(--sl-dim); }
+.sl-theme :is(.sl-actions, .sl-nav) { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.sl-theme :is(.sl-btn, .sl-tab, .sl-field, .sl-row) {
+  border: var(--sl-stroke) solid var(--sl-rule);
+  border-radius: var(--sl-radius);
+  background: var(--sl-sheet);
+  color: var(--sl-pen);
+  min-block-size: 41px;
+  min-inline-size: 0;
+  padding: 9px 15px;
+  font-size: 14px;
+  line-height: 1.55;
+  text-decoration: none;
+}
+.sl-theme :is(.sl-btn, .sl-tab) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 650;
+}
+.sl-theme :is(.sl-btn:not(.sl-primary), .sl-field) {
+  border-color: color-mix(in srgb,var(--sl-pen) 63%,var(--sl-sheet));
+}
+.sl-theme .sl-primary {
+  background: var(--sl-brand-bg);
+  color: var(--sl-on-signal);
+  box-shadow: var(--sl-press);
+}
+.sl-theme .sl-tab:is([aria-current="page"], [aria-selected="true"]) {
+  background: var(--sl-active-fill);
+  border-color: var(--sl-active-edge);
+  color: var(--sl-active-label);
+  box-shadow: var(--sl-active-depth);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.sl-theme .sl-field {
+  display: block;
+  inline-size: 100%;
+  margin-block: 6px;
+  font-weight: 400;
+  font-size: 16px;
+  background: var(--sl-sheet);
+  caret-color: var(--sl-pen);
+  box-shadow: var(--sl-field-depth,none);
+}
+.sl-theme .sl-field[aria-invalid="true"] { border-color: var(--sl-negative); outline-style: dashed; outline-width: 2px; }
+.sl-theme .sl-field::placeholder { color: var(--sl-dim); opacity: 1; }
+.sl-theme .sl-label { font-weight: 650; font-size: 14px; }
+.sl-theme .sl-list { display: grid; gap: 8px; }
+.sl-theme .sl-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  text-align: start;
+}
+.sl-theme .sl-row[aria-pressed="true"] {
+  border-color: var(--sl-selection-edge);
+  box-shadow: var(--sl-selection-lift);
+  background: var(--sl-selection);
+  font-weight: 650;
+}
+.sl-theme .sl-row[aria-pressed="true"]::after { content: "✓"; font-weight: bold; }
+.sl-theme .sl-row[aria-pressed="true"] .sl-meta { color: var(--sl-pen); }
+.sl-theme .sl-error, .sl-theme .sl-status { display: block; font-size: 14px; line-height: 1.7; }
+.sl-theme .sl-error:not(:empty) { padding-inline-start: 10px; border-inline-start: 3px solid var(--sl-negative); }
+.sl-theme .sl-status:not(:empty) { padding-inline-start: 10px; border-inline-start: 3px solid var(--sl-positive); }
+.sl-theme .sl-empty { background: var(--sl-wash); padding: 16px; text-align: center; }
+.sl-theme .sl-dialog {
+  width: min(420px, 100% - 36px);
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  overflow: auto;
+  background: var(--sl-sheet);
+  color: var(--sl-pen);
+}
+.sl-theme .sl-dialog::backdrop { background: rgb(5 7 15 / 52%); }
+@media (hover:hover) {
+  .sl-theme :is(.sl-tab, .sl-btn:not(.sl-primary), .sl-row):hover:not(:disabled, [aria-selected=true], [aria-current=page], [aria-pressed=true]) {
+    background: var(--sl-action-hover);
+    border-color: var(--sl-pen);
+  }
+  .sl-theme .sl-primary:enabled:hover { text-decoration: underline; text-underline-offset: .2em; }
+}
+.sl-theme :is(.sl-btn, .sl-tab, .sl-row):enabled:active {
+  transform: var(--sl-down-move);
+  box-shadow: var(--sl-down-depth);
+}
+.sl-theme :is(button, input, select, textarea):disabled {
+  color: var(--sl-dim);
+  background: var(--sl-wash);
+  border: 1px dashed currentColor;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+@container sl-theme (max-width:980px) {
+  .sl-theme :is(.sl-panel, .sl-dialog) { padding: 18px; }
+}
+@container sl-theme (max-width:760px) {
+  .sl-theme .sl-title { font-size: 24px; }
+  .sl-theme .sl-copy { font-size: 14px; }
+  .sl-theme :is(.sl-btn, .sl-tab, .sl-row, .sl-field) { min-block-size: 44px; }
+}
+@container sl-theme (max-width:580px) {
+  .sl-theme :is(.sl-panel, .sl-dialog) { padding: 16px; }
+  .sl-theme .sl-actions > * { flex: 1 1 auto; }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .sl-theme .sl-panel { background: var(--sl-sheet); }
+}
+@media (prefers-reduced-transparency:reduce) {
+  .sl-theme :is(.sl-panel, .sl-dialog) { background: var(--sl-sheet); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sl-theme :is(.sl-btn, .sl-tab, .sl-row):enabled:active { transform: none; }
+}
+@media (forced-colors:active) {
+  .sl-theme :is(.sl-panel, .sl-dialog, .sl-btn, .sl-field, .sl-tab, .sl-row) { border: 1px solid CanvasText; box-shadow: none; }
+  .sl-theme :focus-visible { outline: 3px solid Highlight; }
+  .sl-theme :disabled { color: GrayText; }
+}

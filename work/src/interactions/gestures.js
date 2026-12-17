@@ -96,8 +96,12 @@ demo('jelly-pad',()=>controlFrame(dragTarget('<i></i><i></i><b></b>','拖动果�
 function huePick(a,v){
  const n=(Math.round(v)+360)%360;a.step(n);a.root.style.setProperty('--h',n);liveValue(a,n+'°')
 }
+function hueStep(a,delta){
+ const value=a.root.style.getPropertyValue('--h');
+ huePick(a,(value===''?216:Number(value))+delta)
+}
 demo('hue-orbit',()=>controlFrame(dragTarget('<b></b><i></i><output>216°</output>','选择色相')),dragStudy({
- free:true,move(a,d){huePick(a,Math.atan2(d.y-.5,d.x-.5)*180/Math.PI+90)},press(a){huePick(a,(a.s.n||216)+30)},keys(a,key){huePick(a,Number(a.find('output').textContent.slice(0,-1))+(['Left','Down'].includes(key)?-1:1))}
+ free:true,move(a,d){huePick(a,Math.atan2(d.y-.5,d.x-.5)*180/Math.PI+90)},press(a){hueStep(a,30)},keys(a,key){hueStep(a,['Left','Down'].includes(key)?-1:1)}
 }));
 demo('merge-drops',s=>controlFrame(`<div class="mg-drops"><svg width="0" height="0" aria-hidden="true"><filter id="${s.uid}-goo"><feGaussianBlur stdDeviation="5"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter></svg><div style="filter:url(#${s.uid}-goo)"><i></i><i></i></div></div>${styledRange('distance','水滴间隔',32,0,100,'%')}`),{
  on:{input(a,e){syncRange(e.target);a.root.style.setProperty('--gap',e.target.value*.25+'cqw')}}

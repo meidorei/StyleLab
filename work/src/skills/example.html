@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}} · StyleLab 主题示例</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f5f5f3;color:#202125;font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+  main{width:min(1256px,100% - 56px);margin:auto;padding:34px 0 52px}
+  h1,h2,h3,p,figure{margin:0}
+  h1{font-size:clamp(26px,3vw,42px);line-height:1.26;letter-spacing:-.035em;margin:18px 0 25px}
+  :where(header,.demo-head){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  header{border-bottom:1px solid #d2d2ce;padding-bottom:15px;font-size:14px}
+  header b{font:700 19px/1.4 Arial,sans-serif;letter-spacing:-.035em}
+  header nav{display:flex;flex-wrap:wrap;gap:8px 18px}
+  header a,.demo-head button{font-weight:600;font-size:14px;color:inherit}
+  .switch{display:flex;gap:4px;padding:3px;background:#e4e4df;border-radius:9px;width:fit-content;margin-bottom:16px}
+  .switch button{font:600 14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;padding:8px 18px;border:none;border-radius:7px;color:#494a4f;background:transparent;cursor:pointer}
+  .switch [aria-pressed=true]{background:#fff;color:#15171a;box-shadow:0 1px 4px #0002}
+  header a{text-underline-offset:4px}
+  .reference{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(270px,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+  figure a{display:block}
+  img{display:block;width:100%;height:auto;border-radius:12px}
+  img[hidden]{display:none}
+  figcaption{font-size:13px;color:#595b62;margin-top:10px}
+  .notes h2,.demo-head h2{font-size:21px;line-height:1.45;letter-spacing:-.01em;text-wrap:balance}
+  ol{margin:12px 0 18px;padding-left:1.6em}
+  li{margin:0 0 10px}
+  li::marker{font-family:Consolas,monospace;color:#62656b}
+  li strong{display:block}
+  .warning{border-left:2px solid #8a8c90;padding-left:14px;color:#47494e;font-size:14px}
+  .notes h3{margin:24px 0 2px;font-size:16px}
+  .parameters{margin:0;font-size:14px}
+  .parameters div{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #d2d2ce}
+  .parameters dt{flex-shrink:0}
+  .parameters dd{font:13px/1.55 Consolas,monospace;text-align:right;margin:0}
+  .palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:20px;font-size:13px}
+  .palette i{display:block;height:30px;margin-bottom:5px;box-shadow:inset 0 0 0 1px #7c7c7c44;border-radius:5px}
+  .palette code{display:block;font:13px/1.5 Consolas,monospace;color:#494a50}
+  .demo-head{border-top:1px solid #d2d2ce;padding-top:24px;margin:32px 0 16px}
+  .demo-head button{padding:9px 15px;border:1px solid #5e6063;background:transparent;border-radius:7px;cursor:pointer;font:inherit}
+  .demo-head button[aria-pressed=true]{background:#222;color:white}
+  .demo-head small{display:block;margin-top:3px;font-size:14px}
+  .sl-theme{padding:clamp(22px,4vw,54px);border-radius:12px}
+  .demo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:22px;max-width:1060px;margin:auto;align-items:start}
+  .demo-grid .sl-nav,.demo-grid .sl-list{margin-bottom:18px}
+  .demo-grid .sl-status:not(:empty),.demo-grid .sl-actions{margin-top:16px}
+  .demo-grid .sl-row>span{min-width:0}
+  .demo-grid .sl-row small{display:block}
+  .demo-grid .sl-error,.demo-grid .sl-status{margin-top:8px}
+  .example{margin-top:14px;font-size:14px;color:#44464c}
+  .reference.narrow{grid-template-columns:minmax(0,354px) minmax(300px,500px);justify-content:center}
+  .reference.narrow .palette{gap:5px}
+  .reference.narrow .palette code{font-size:11px}
+  .reference.narrow img{max-width:354px;margin-inline:auto}
+  @media(max-width:945px){.reference,.reference.narrow{grid-template-columns:1fr}.demo-grid{grid-template-columns:1fr}.notes{max-width:65ch}}
+  @media(max-width:580px){main{width:calc(100% - 28px);padding-top:20px}.palette{gap:5px}.palette code{font-size:11px}.sl-theme{padding:18px 15px 24px}.demo-grid{gap:18px}}
+  @media(max-width:350px){.palette{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+  <header><b lang="en">StyleLab</b><nav aria-label="示例"><a href="page.html">打开独立整页</a><a href="#try">试用组件 ↓</a></nav></header>
+  <h1>{{title}}</h1>
+  <div class="switch" role="group" aria-label="切换参考图">
+    <button type="button" id="wide" aria-pressed="true">宽屏</button>
+    <button type="button" id="mobile" aria-pressed="false">窄屏</button>
+  </div>
+  <div class="reference">
+    <figure>
+      <a href="preview.webp" aria-label="打开原尺寸图鉴参考图">
+        <img id="wide-image" src="preview.webp" alt="{{scene}}宽屏页面。{{lead}}">
+        <img id="mobile-image" src="mobile.webp" alt="{{scene}}窄屏页面。{{lead}}" hidden>
+      </a>
+      <figcaption>图鉴原图 · {{scene}}　点击图片查看原尺寸</figcaption>
+      <div class="palette" aria-label="图鉴原配色">{{swatches}}</div>
+    </figure>
+    <section class="notes">
+      <h2>{{lead}}</h2>
+      <ol>{{notes}}</ol>
+      <p class="warning">{{caution}}</p>
+      <h3 id="measurement" aria-live="polite">宽屏场景实测</h3>
+      <dl class="parameters" id="wide-info">{{wide}}</dl>
+      <dl class="parameters" id="mobile-info" hidden>{{mobile}}</dl>
+    </section>
+  </div>
+  <div class="demo-head" id="try">
+    <div><h2>换个场景试用</h2><small id="caption">默认沿用图鉴的{{mode}}主题。可切换分组、修改名称或清空输入查看错误。</small></div>
+    <button type="button" id="mode" aria-pressed="false" aria-controls="sample" aria-describedby="caption">试用{{alt}}配色</button>
+  </div>
+  <section class="sl-theme" id="sample" aria-label="主题组件"{{art}}>
+    <div class="demo-grid">
+      <section class="sl-panel">
+        <p class="sl-meta">迁移示例</p>
+        <h2 class="sl-title">{{other}}</h2>
+        <p class="sl-copy">{{transfer}}</p>
+        <div class="sl-actions">
+          <button class="sl-btn sl-primary" id="open" type="button">查看设计细节</button>
+        </div>
+      </section>
+      <section class="sl-panel" aria-label="分组管理">
+        <nav class="sl-nav" aria-label="分组管理">
+          <button type="button" class="sl-tab" aria-current="page" aria-controls="collection" id="view">我的收藏</button>
+          <button type="button" class="sl-tab" aria-controls="settings" id="edit">分组设置</button>
+        </nav>
+        <div id="collection">
+          <div class="sl-list" aria-label="选择分组">
+            <button type="button" class="sl-row" aria-pressed="true"><span><b>设计参考</b><small class="sl-meta">12 项</small></span></button>
+            <button type="button" class="sl-row" aria-pressed="false"><span><b>下次再看</b><small class="sl-meta">0 项</small></span></button>
+          </div>
+          <p class="sl-empty" hidden>分组暂时为空。可选择其他分组，或先为它命名。</p>
+          <div class="sl-actions"><button class="sl-btn" id="rename" type="button">修改名称</button></div>
+        </div>
+        <form id="settings" hidden novalidate>
+          <label for="name" class="sl-label">分组名称</label>
+          <input class="sl-field" id="name" required maxlength="32" aria-describedby="help error" autocomplete="off">
+          <p id="help" class="sl-meta">输入 1 至 32 个字符，名称不能重复。</p>
+          <p class="sl-error" id="error" role="alert"></p>
+          <div class="sl-actions">
+            <button class="sl-btn sl-primary" type="submit">保存</button>
+            <button class="sl-btn" id="cancel" type="button">取消</button>
+            <button class="sl-btn" id="undo" type="button" disabled>撤销输入</button>
+          </div>
+        </form>
+        <p class="sl-status" role="status"></p>
+      </section>
+    </div>
+    <dialog class="sl-dialog" aria-labelledby="info-title">
+      <h2 class="sl-title" id="info-title">组件细节</h2>
+      <p class="sl-copy">{{controls}}</p>
+      <form method="dialog"><button class="sl-btn sl-primary" autofocus>关闭</button></form>
+    </dialog>
+  </section>
+  <p class="example">{{example}}</p>
+</main>
+<script>
+  const find=s=>document.querySelector(s)
+  function reference(narrow){
+    const url=narrow?'mobile.webp':'preview.webp'
+    find('#wide-image').hidden=narrow
+    find('#mobile-image').hidden=!narrow
+    find('figure a').href=url
+    find('.reference').classList.toggle('narrow',narrow)
+    find('#measurement').textContent=narrow?'窄屏场景实测':'宽屏场景实测'
+    find('#wide-info').hidden=narrow
+    find('#mobile-info').hidden=!narrow
+    find('#wide').setAttribute('aria-pressed',String(!narrow))
+    find('#mobile').setAttribute('aria-pressed',String(narrow))
+  }
+  find('#wide').onclick=()=>reference(false)
+  find('#mobile').onclick=()=>reference(true)
+  if(matchMedia('(max-width:580px)').matches)reference(true)
+  const list=[...document.querySelectorAll('.sl-row')]
+  const field=find('#name'),form=find('#settings'),error=find('#error'),statusLine=find('.sl-status')
+  const mode=find('#mode'),sample=find('#sample'),undo=find('#undo')
+  let chosen=list[0]
+  const label=row=>row.querySelector('b').textContent
+  mode.onclick=()=>{
+    const alt=mode.getAttribute('aria-pressed')!=='true'
+    mode.setAttribute('aria-pressed',String(alt))
+    sample.dataset.mode=alt?'{{altName}}':'{{modeName}}'
+    mode.textContent=alt?'恢复图鉴配色':'试用{{alt}}配色'
+  }
+  find('#open').onclick=()=>find('dialog').showModal()
+  list.forEach(row=>row.onclick=()=>{
+    chosen=row
+    list.forEach(item=>item.setAttribute('aria-pressed',String(item===row)))
+    find('.sl-empty').hidden=row!==list[1]
+    statusLine.textContent='已选择「'+label(chosen)+'」'
+  })
+  function resetError(){
+    error.textContent=''
+    field.removeAttribute('aria-invalid')
+    undo.disabled=field.value===label(chosen)
+  }
+  function show(edit,restore=false){
+    if(edit===!form.hidden)return
+    statusLine.textContent=''
+    form.hidden=!edit
+    find('#open').classList.toggle('sl-primary',!edit)
+    find('#collection').hidden=edit
+    find(edit?'#edit':'#view').setAttribute('aria-current','page')
+    find(edit?'#view':'#edit').removeAttribute('aria-current')
+    if(edit){field.value=label(chosen);resetError();field.focus();field.select()}
+    else if(restore)find('#rename').focus()
+  }
+  find('#edit').onclick=find('#rename').onclick=()=>show(true)
+  find('#view').onclick=()=>show(false)
+  find('#cancel').onclick=()=>show(false,true)
+  field.oninput=resetError
+  undo.onclick=()=>{field.value=label(chosen);resetError();field.focus()}
+  form.onsubmit=event=>{
+    event.preventDefault()
+    const name=field.value.trim()
+    const duplicate=list.some(row=>row!==chosen&&label(row)===name)
+    if(!name||duplicate){
+      error.textContent=duplicate?'名称已被使用，请换一个名称。':'名称不能为空，请填写分组名称。'
+      field.setAttribute('aria-invalid','true')
+      field.focus()
+      return
+    }
+    chosen.querySelector('b').textContent=name
+    show(false,true)
+    statusLine.textContent='已保存「'+name+'」。刷新页面可重置示例。'
+  }
+</script>
+</body>
+</html>

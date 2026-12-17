@@ -2,45 +2,36 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const assert=require('node:assert/strict')
-const vm=require('node:vm')
+const theme=require('./theme.cjs')
+const patterns=require('./patterns.cjs')
 const JSZip=require(path.join(path.dirname(process.execPath),'..','node_modules','jszip'))
 const expected=require('./expected.cjs')
 const read=file=>fs.readFileSync(path.join(__dirname,'src',file),'utf8')
+const units='图鉴画布宽 100、高 62.5，比例为 8∶5。未标单位的长度以画布宽度的 1%（1cqw）计，宽 400px 时每单位为 4px。尺寸按宽×高，双值内外边距按上下×左右。'
+const slugFor=id=>id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())
 const sections={
- visual:['视觉风格','层次与构图','材质、文字与状态','先从现有主题找出背景、表面、文字、主操作和辅助色。局部调整保留品牌语义和原有操作路径。'],
- motion:['动态效果','运动轨迹','触发与中断','先对照起点、终点和触发事件。由真实状态决定结果，动效只负责解释变化。'],
- layout:['页面布局','空间分配','重排与导航','先按内容优先级写出线性阅读顺序。用容器的可用空间和实际内容确定重排时机。'],
- ux:['交互体验','操作与反馈','状态管理','沿用项目已有状态来源和控件语义。区分用户意图、处理中和已确认的结果。']
+ visual:['视觉风格','层次与构图','材质、文字与状态','制作完整主题时，先统一各页的色彩、排版与表面，再覆盖已有导航、表单、列表、弹层和反馈状态。局部请求仅调整相关组件。'],
+ motion:['动态效果','画面与起点','轨迹与时序',units+'以下时间按 1 倍速，序号从 0 开始。接入已有组件时保留相对行程与节奏。减少动态效果时直接呈现状态，重置或卸载时清理计时和动画。'],
+ layout:['页面布局','区域与尺寸','重排与操作',units+'复现时按下列比例排版。接入真实页面时以宿主内宽、内容最小尺寸和阅读顺序决定重排，无需固定页面比例。'],
+ ux:['交互体验','控件与初态','事件与状态',units+'接入已有界面时保留操作阈值的参照物，沿用项目的控件语义和数据来源。减少动态效果时仍要显示操作结果。']
 }
-const roles=['背景','表面','正文','主操作','辅助色']
 const sources=['classics','movements','products','finishes','editions']
-function palettes(){
- const colors=new Map()
- for(const source of sources)vm.runInNewContext(read('library/'+source+'.js'),{
-  stylesFor(family,rows){
-   for(const row of rows.trim().split('\n')){
-    const [id,,,,,values]=row.split('|')
-    colors.set(id,values.split(' ').map(v=>'#'+v.toUpperCase()))
-   }
-  }
- })
- return colors
-}
 function rows(file){
  return read('skills/'+file+'.txt').trim().split(/\r?\n/).filter(row=>row&&row[0]!=='#').map(row=>row.split('|'))
 }
-function documents(){
- const colors=palettes(),references=new Map(),skills=new Map(),names=new Set()
+function documents(referenceOnly=false){
+ const themes=theme.catalog(sources,rows('themes'),rows('composition')),references=new Map(),skills=new Map(),names=new Set()
  for(const [key,heading,...tips] of rows('references')){
   assert.ok(/^[a-z-]+$/.test(key)&&!references.has(key)&&heading&&tips.length>=2&&tips.every(Boolean),key)
   references.set(key,{heading,tips})
  }
  for(const [category,[kind,first,second,scope]] of Object.entries(sections)){
   const records=rows(category)
+  const specs=category==='visual'?null:patterns.catalog(category,rows('patterns/'+category))
   assert.equal(records.length,expected.categories[category],category)
   for(const fields of records){
    const [id,topic,title,intent,method,behavior,check]=fields
-   const slug=id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())
+   const slug=slugFor(id)
    const name='stylelab-'+slug
    assert.ok(fields.length===7&&fields.every(x=>x.trim()===x&&x.length),id+' fields')
    assert.ok(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)&&name.length<64&&!names.has(name),id)
@@ -49,19 +40,26 @@ function documents(){
     assert.ok(references.has(key),id+' reference '+key)
     return {key,...references.get(key)}
    })
-   const palette=colors.get(id)
-   assert.equal(!!palette,category==='visual',id+' palette')
+   const style=themes.get(id)
+   assert.equal(!!style,category==='visual',id+' design')
+   const extra=style?theme.guidance(style,referenceOnly):patterns.guidance(id,specs,[method,behavior,check],title)
+   const assets=referenceOnly?null:style?theme.assets(style,title,themes):patterns.assets(id,category,title)
+   refs.unshift(...extra.refs)
+   assert.equal(new Set(refs.map(r=>r.key)).size,refs.length,id+' references')
    const core=[
     '# '+title,intent,scope,
-    '## '+first,method,
-    '## '+second,behavior,
-    ...(palette?['## 配色起点',palette.map((v,i)=>roles[i]+' '+v).join(' · ')+'。按项目语义映射，可随主题调整。主色上的文字单独选色，按最终合成背景检查对比度。']:[]),
-    '## 验收',check
+    '## '+first,style?method:extra.method,
+    '## '+second,style?behavior:extra.behavior,
+    ...extra.core,
+    '## 验收',style?check:extra.check,
+    ...(style?['分别检查宽屏和窄屏。先看主视觉、标题和操作的占比与顺序，再对照材质边缘、文字层级、选中项和输入焦点。换上目标内容后，操作一次主流程并检查失败恢复。说明已验证范围和有意偏离的地方。']:[])
    ]
-   const description='用于「'+title+'」的界面设计、实现与评审。'+intent
+   const description=style?'当用户指定「'+title+'」或明确要求相应视觉语言时，用于整套界面主题、组件实现与风格评审。'+intent:
+     '用于按图鉴实现、移植或调试'+kind+extra.trigger+'。'+intent
+   const links=[...(assets?.links||[]),...refs.map(r=>'- '+(r.when||'')+'['+r.heading+'](references/'+r.key+'.md)')]
    const content=[
     '---','name: '+name,'description: '+JSON.stringify(description),'---','',
-    [...core,'## 按需查阅',refs.map(r=>'- ['+r.heading+'](references/'+r.key+'.md)').join('\n')].join('\n\n'),''
+    [...core,'## 按需查阅',links.join('\n')].join('\n\n'),''
    ].join('\n')
    const summary=kind+'的设计、实现与评审。'+intent
    assert.ok([...summary].length>=25&&[...summary].length<=64,id+' summary length '+summary.length)
@@ -75,26 +73,57 @@ function documents(){
     files['references/'+key+'.md']='# '+heading+'\n\n'+list+'\n'
     article.push('## '+heading,list)
    }
+   if(assets)Object.assign(files,assets.docs)
    skills.set(id,{name,slug,files,markdown:article.join('\n\n')+'\n'})
   }
  }
  assert.equal(skills.size,expected.total)
  return skills
 }
-async function addSkills(files){
+async function addSkills(files,referenceOnly=false){
  const articles={}
- for(const [id,{name,slug,files:docs,markdown}] of documents()){
+ for(const [id,{name,slug,files:docs,markdown}] of documents(referenceOnly)){
+  articles[id]={slug,markdown}
+  if(referenceOnly)continue
   const zip=new JSZip()
   for(const [relative,body] of Object.entries(docs)){
    // Stable dates avoid changing unrelated archives on every build.
    zip.file(name+'/'+relative,body,{date:new Date('2000-01-01T00:00:00Z'),createFolders:false})
   }
-  articles[id]={slug,markdown}
   files.set('skills/'+slug+'.md',markdown)
   files.set('skills/'+slug+'.zip',await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE'}))
  }
  files.set('js/skills/content.js','// Generated by work/skills.cjs from work/src/skills.\nconst skillArticles='+JSON.stringify(articles,null,1)+';\n')
  files.set('.nojekyll','')
- return 2*Object.keys(articles).length+1
+ return referenceOnly?1:2*Object.keys(articles).length+1
 }
 module.exports={documents,addSkills}
+
+// Optional distribution of the checked individual skills, without a second layer of ZIP files.
+async function packSkills(visual){
+ const bundle=new JSZip()
+ const categories=visual?['visual']:['motion','layout','ux']
+ let count=0
+ for(const [id] of categories.flatMap(rows)){
+  const slug=slugFor(id),filename='skills/'+slug+'.zip'
+  const original=fs.readFileSync(path.join(__dirname,'..',filename))
+  assert.ok(original.equals(fs.readFileSync(path.join(__dirname,'source-bundle/StyleLab',filename))),id+' preview differs from staging')
+  const skill=await JSZip.loadAsync(original,{checkCRC32:true})
+  for(const entry of Object.values(skill.files)){
+   assert.ok(entry.name.startsWith('stylelab-'+slug+'/')&&entry.unsafeOriginalName===entry.name&&!entry.name.includes('..'),entry.name)
+   assert.ok(!bundle.file(entry.name),entry.name)
+   bundle.file(entry.name,await entry.async('nodebuffer'),{date:entry.date,createFolders:false})
+  }
+  assert.ok(bundle.file('stylelab-'+slug+'/SKILL.md'),id)
+  count++
+ }
+ assert.equal(count,categories.reduce((n,category)=>n+expected.categories[category],0))
+ const bytes=await bundle.generateAsync({type:'nodebuffer',compression:'DEFLATE'})
+ const result=path.join(__dirname,'../outputs/StyleLab-'+(visual?'visual':'implementation')+'-skills.zip')
+ fs.writeFileSync(result,bytes)
+ assert.ok(fs.readFileSync(result).equals(bytes))
+ console.log(result,count,'skills,',Object.keys(bundle.files).length,'files')
+}
+if(require.main===module&&['--pack-visual','--pack-implementation'].includes(process.argv[2])){
+ packSkills(process.argv[2]==='--pack-visual').catch(error=>{console.error(error);process.exitCode=1})
+}

@@ -16,7 +16,30 @@ StyleLab 是一本可以离线操作的界面设计图鉴。**287 个示例**都
 - **下载 Skill**　以玻璃拟态为例，解压[独立技能包](skills/glass.zip)后保留整个 `stylelab-glass/` 文件夹。`SKILL.md` 是入口，`agents/openai.yaml` 提供显示信息，`references/` 保存按需查阅的技术细节。下载不会自动安装。
 - **分享原文或文件**　在线打开时，可复制 [Markdown 原文](skills/glass.md)的链接或 ZIP 下载链接。离线打开时，带「本机」的链接只在原路径有效。分享给别人时请发送对应文件。
 
-[下载全部 171 份视觉 Skill](outputs/StyleLab-visual-skills.zip)，解压后每个 `stylelab-<名称>/` 文件夹都能单独使用。也可以只取图鉴中选定的那一份。
+### 用一个视觉 Skill 做完整主题
+
+[下载全部 171 份视觉 Skill](outputs/StyleLab-visual-skills.zip)，解压后每个 `stylelab-<名称>/` 文件夹都能单独使用。也可以只取图鉴中选定的那一份。让模型读取对应文件夹中的 `SKILL.md`，保留旁边的参考文档和素材。可以这样提要求。
+
+> 请用 `$stylelab-glass` 为现有列表、详情和设置页实现统一的玻璃拟态主题。保留业务内容和交互，在桌面、手机上检查表单、弹窗、选中、错误与键盘焦点。
+
+- **直接操作整页**　打开 `assets/page.html`，可以离线操作该风格在指南中的默认页面。布局和交互源码在旁边的 `page.css`、`page.js`，连同所用的 WebP 一起保留。页面使用本地示例数据，会话中的跨页内容通过本地对话框查看。
+- **对照原图和组件**　打开 `assets/example.html`，切换宽屏与窄屏，对照图鉴原图、三处标注和实测字阶。下方可以选择分组、改名、触发错误、打开对话框或切换明暗配色。
+- **移植到项目**　`assets/theme.css` 内含局部作用域的变量和组件样式。按目标组件映射类名。默认配色与参数来自图鉴，另一套明暗配色是可选的延伸方案。产品风格参考图鉴中的实现。
+- **只发文字**　「复制提示词」或 [Markdown 原文](skills/glass.md) 包含整页构图、窄屏重排、字阶、间距、材质、状态与验收方法。换业务时说明需要的内容和操作，让模型按视觉角色重新组织页面。原图、可运行页面和样式表随 ZIP 提供。
+
+### 用一个 Skill 复现动效、布局或交互
+
+[下载 116 份实现类 Skill](outputs/StyleLab-implementation-skills.zip)，或只下载需要的那一份。解压后把对应的 `stylelab-<名称>/` 文件夹交给模型，从 `SKILL.md` 开始。每份都给出图鉴中的关键参数、一个换用业务内容的例子和可操作的验收方法。
+
+| 类别 | 单独下载 | 可以这样提要求 |
+| --- | --- | --- |
+| 42 个动效 | [弹簧回弹](skills/spring.zip) | 用 `$stylelab-spring` 做专注计时器的自动休息开关，保留图鉴中的回弹节奏，检查快速反向。 |
+| 18 个布局 | [响应式网格](skills/responsive.zip) | 用 `$stylelab-responsive` 做六个仓库的库存概览，保留宽度滑杆和每次换列时的信息取舍。 |
+| 56 个交互 | [滑动确认](skills/swipe-confirm.zip) | 用 `$stylelab-swipe-confirm` 做工作坊签到，检查临界距离、取消、键盘确认和复位。 |
+
+打开包内的 `assets/example.html` 即可离线操作原效果。动效可以调速，所有示例都可以重置。`assets/effect.css` 提供具体样式，`assets/effect.js` 包含结构、状态和事件处理，图片随包提供。移植时将演示数据换成项目内容，保留已有的业务逻辑。
+
+只能传文字时，直接用「复制提示词」或 [Markdown 原文](skills/swipe-confirm.md)。两者都包含实现规范、示例和技术要点。文中的无单位长度按图鉴画布宽度换算，例如画布宽 400px 时，滑动确认的 50 个单位对应 200px。
 
 ### 直接打开指定内容
 
@@ -149,3 +172,17 @@ StyleLab 是一本可以离线操作的界面设计图鉴。**287 个示例**都
 网页源码在 [work/src/](work/src/)。[风格标注](work/src/library/annotations.js)按场景分组，[Skill 源稿](work/src/skills/)按类别和条目 ID 编写。修改提示词前请先看 [Skill 编写规则](AGENTS.md#维护-skill)。
 
 在仓库根目录运行 `node work/build.cjs`，用 Node.js、Lucide 和 JSZip 生成 `work/source-bundle/StyleLab/`。打开该目录的 `index.html` 检查新版本，按改动范围[选择测试](AGENTS.md#测试选择)，再将核对过的文件[同步到根目录](AGENTS.md#构建与同步)。
+
+视觉主题的导航、控件、窄屏、明暗变化和跨页例子在 [themes.txt](work/src/skills/themes.txt)，与 [visual.txt](work/src/skills/visual.txt) 按 ID 配对。最后一列是可选明暗配色，五个色值的顺序与原色板相同。[theme.cjs](work/theme.cjs) 从图鉴的材质规则提取面板、按钮和文字参数，填入 [样式模板](work/src/skills/theme.css) 和 [示例模板](work/src/skills/example.html)。
+
+[composition.txt](work/src/skills/composition.txt) 每行按 `id|整页构图|窄屏构图` 描述默认页面。构建时用同一风格的实测数据补齐字号和间距。[theme-page.cjs](work/theme-page.cjs) 从场景源码提取独立页面及本地资源。修改场景结构或默认布局时，请同步核对构图说明、取样和独立页面。
+
+- 日常构建直接读取 [已保存的参考图与测量数据](work/src/skills/previews/)。图鉴场景或视觉参数变化后，运行 `node work/theme-previews.cjs glass` 刷新指定主题，省略 ID 可刷新全部。脚本从源码生成独立的 `work/qa/theme-source/StyleLab/` 页面，不要求已有截图。随后重新构建以写入独立包。
+- 运行 `node work/theme-test.cjs --contrast`，用本机 Edge 从暂存 ZIP 打开所有离线示例，比对组件参数、检查宽窄屏重排并取样文字背景。只测单项时在命令末尾追加 ID。示例解压在 `work/qa/skill-examples/`。
+- 运行 `node work/theme-page-test.cjs --pixels`，在三种宽度下将每个独立页面与指南的默认场景对照，比较截图、操作前后的布局和状态，检查资源是否全部来自本包。省略 `--pixels` 可跳过截图比对，命令末尾可追加风格 ID。
+- 按项目约定同步并核对根目录的独立 ZIP 后，运行 `node work/skills.cjs --pack-visual` 更新视觉 Skill 合集。
+
+动效、布局和交互的[实现规范](work/src/skills/patterns/)按 ID 与各类别源稿配对。每行依次填写 ID、构造与画面、行为、迁移示例、验收方法，字段之间用竖线分隔。[patterns.cjs](work/patterns.cjs) 从图鉴的示例注册、样式和素材提取单项实现，再填入[独立示例模板](work/src/skills/patterns/example.html)。调整图鉴的共享函数或选择器时，一并检查提取范围。
+
+- 构建后运行 `node work/patterns-test.cjs --pixels`，从暂存 ZIP 解压到 `work/qa/implementation-examples/`，与图鉴对照画面、操作、重置和动画时序。可在末尾追加条目 ID，例如 `spring responsive swipe-confirm`。省略 `--pixels` 时跳过逐像素比较。
+- 同步到根目录并运行 `node work/skills-test.cjs .` 后，执行 `node work/skills.cjs --pack-implementation` 更新 116 份 Skill 合集。
