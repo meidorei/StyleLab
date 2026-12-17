@@ -1,6 +1,10 @@
 # StyleLab · 界面设计图鉴
 
-StyleLab 是一本可以离线操作的界面设计图鉴。**287 个示例**都能动手试用，也都附有可复制的中文提示词和可单独下载的 Skill。其中 **171 份风格指南**通过钱包、杂志、商店等完整页面，讲解 **513 处设计细节**。
+**[在线体验 StyleLab](https://meidorei.github.io/StyleLab/)** · [下载 171 份视觉风格 Skill](https://meidorei.github.io/StyleLab/outputs/StyleLab-visual-skills.zip) · [下载 116 份动效、布局与交互 Skill](https://meidorei.github.io/StyleLab/outputs/StyleLab-implementation-skills.zip)
+
+StyleLab 是面向设计师和前端开发者的中文界面设计图鉴。你可以动手试用 **287 个示例**，并排比较最多 3 个设计，再复制中文提示词或下载带源码的 Skill。**171 份风格指南**在完整页面中标出 **513 处设计细节**，每种风格都能换到 16 个场景里试用。
+
+第一次来，可以从[个人钱包](https://meidorei.github.io/StyleLab/#lab/glass/wallet?lock=1)开始。展开「咖啡与面包」，点「下一个」切换风格，看看哪种排版最容易读清扣款前后的余额。也可以试试[弹簧回弹](https://meidorei.github.io/StyleLab/#demo/spring)、[响应式网格](https://meidorei.github.io/StyleLab/#demo/responsive)或[滑动确认](https://meidorei.github.io/StyleLab/#demo/swipe-confirm)。
 
 **离线使用**　下载并解压仓库，或将仓库克隆到本地。用浏览器打开根目录的 [index.html](index.html)，无需安装依赖或启动服务器。移动网站时请一起保留同级的 `css/`、`js/`、`media/` 和 `skills/`。
 
@@ -43,13 +47,13 @@ StyleLab 是一本可以离线操作的界面设计图鉴。**287 个示例**都
 
 ### 直接打开指定内容
 
-用浏览器打开网站，把地址栏里 `index.html` 后的部分换成下表中的地址片段。以玻璃拟态为例，同一个条目有三个入口。
+点击下表第一列可以在线打开玻璃拟态的三个入口。离线使用时，把第二列的地址片段接在本地 `index.html` 后面。
 
-| 想看什么 | 地址片段 | 打开后可以做什么 |
+| 在线体验 | 地址片段 | 打开后可以做什么 |
 | --- | --- | --- |
-| 示例详情 | `#demo/glass` | 在钱包实例中定位标注、查看设计参数 |
-| Skill 阅读器 | `#skill/glass` | 阅读、复制提示词或下载独立技能包 |
-| 组合实验室 | `#lab/glass/wallet?lock=1` | 固定个人钱包，切换风格对照同一笔交易 |
+| [风格指南](https://meidorei.github.io/StyleLab/#demo/glass) | `#demo/glass` | 在钱包实例中定位标注、查看设计参数 |
+| [Skill 阅读器](https://meidorei.github.io/StyleLab/#skill/glass) | `#skill/glass` | 阅读、复制提示词或下载独立技能包 |
+| [组合实验室](https://meidorei.github.io/StyleLab/#lab/glass/wallet?lock=1) | `#lab/glass/wallet?lock=1` | 固定个人钱包，切换风格对照同一笔交易 |
 
 所有条目都有详情和 Skill，视觉风格还能进入实验室。地址片段保留条目 ID 的大小写。比如 `#skill/compareSlider` 对应的文件是 [compare-slider.md](skills/compare-slider.md) 和 [compare-slider.zip](skills/compare-slider.zip)。
 
@@ -111,28 +115,28 @@ StyleLab 是一本可以离线操作的界面设计图鉴。**287 个示例**都
 手动选择「应用场景」也会固定场景。点「已固定」可恢复当前风格的推荐场景。桌面上可以用预览区上方的电脑和手机图标切换宽屏与窄屏，或在「入场动效」里选择一种效果，点播放键重看。
 
 <details>
-<summary>查看全部 16 个场景和本地入口</summary>
+<summary>直接体验全部 16 个场景</summary>
 
-打开网站后，把下表中的地址片段接在 `index.html` 后面。例如 `index.html#lab/spotify/sound` 会直接打开音乐播放器。
+点场景名在线体验。离线打开时，把地址片段接在 `index.html` 后面。例如 `index.html#lab/spotify/sound` 会直接打开音乐播放器。
 
 | 场景 | 可以做什么 | 地址片段 |
 | --- | --- | --- |
-| 旅行杂志 | 翻阅照片、放大局部，展开文章、收藏或复制引文 | `#lab/japan-edit/journal` |
-| 电子书架 | 调字号、按段落做书签、续读或复制摘录 | `#lab/ink/books` |
-| 设计商店 | 查看规格、选礼盒、填写赠言，核对模拟结算清单 | `#lab/minimal/shop` |
-| 展览预约 | 生成体验票、复制行程、查看参观路线，改签时可保留原票 | `#lab/brutal/tickets` |
-| 音乐播放 | 试听旋律、单曲循环，在「喜欢」中编辑歌单 | `#lab/spotify/sound` |
-| 影像放映 | 拖动时间轴、切换字幕，收藏无声短片 | `#lab/netflix/cinema` |
-| 社区动态 | 从照片取色、回复和编辑评论、收藏动态 | `#lab/red/feed` |
-| 会话窗口 | 询问配色与字体，展开历史问答，复制色板和排版 CSS | `#lab/claude/chat` |
-| 文档工作区 | 新建图文手记、调整照片跨栏、勾选清单、预览 | `#lab/notion/notes` |
-| 海报编辑 | 拖动图形旋转、拖动边角缩放，修改配色后导出 SVG | `#lab/figma/canvas` |
-| 数据看板 | 点选峰谷日期，联动查看图表与明细行 | `#lab/stripe-fin/report` |
-| 个人钱包 | 翻转卡面，核对每笔收支前后的余额与走势 | `#lab/glass/wallet?lock=1` |
-| 城市出行 | 选择出行方式，逐段看地图，确认到达 | `#lab/uber/guide` |
-| 设备控制 | 切换房间，调节灯光、循环扇与睡眠定时 | `#lab/apple/home` |
-| 设计练习 | 查看答案和解析，只重练答错的题目 | `#lab/duo/quiz` |
-| 项目任务 | 展开任务、记录备注，切换四种布局或撤销删除 | `#lab/linear/tasks?layout=board&lock=1` |
+| [旅行杂志](https://meidorei.github.io/StyleLab/#lab/japan-edit/journal) | 翻阅照片、放大局部，展开文章、收藏或复制引文 | `#lab/japan-edit/journal` |
+| [电子书架](https://meidorei.github.io/StyleLab/#lab/ink/books) | 调字号、按段落做书签、续读或复制摘录 | `#lab/ink/books` |
+| [设计商店](https://meidorei.github.io/StyleLab/#lab/minimal/shop) | 查看规格、选礼盒、填写赠言，核对模拟结算清单 | `#lab/minimal/shop` |
+| [展览预约](https://meidorei.github.io/StyleLab/#lab/brutal/tickets) | 生成体验票、复制行程、查看参观路线，改签时可保留原票 | `#lab/brutal/tickets` |
+| [音乐播放](https://meidorei.github.io/StyleLab/#lab/spotify/sound) | 试听旋律、单曲循环，在「喜欢」中编辑歌单 | `#lab/spotify/sound` |
+| [影像放映](https://meidorei.github.io/StyleLab/#lab/netflix/cinema) | 拖动时间轴、切换字幕，收藏无声短片 | `#lab/netflix/cinema` |
+| [社区动态](https://meidorei.github.io/StyleLab/#lab/red/feed) | 从照片取色、回复和编辑评论、收藏动态 | `#lab/red/feed` |
+| [会话窗口](https://meidorei.github.io/StyleLab/#lab/claude/chat) | 询问配色与字体，展开历史问答，复制色板和排版 CSS | `#lab/claude/chat` |
+| [文档工作区](https://meidorei.github.io/StyleLab/#lab/notion/notes) | 新建图文手记、调整照片跨栏、勾选清单、预览 | `#lab/notion/notes` |
+| [海报编辑](https://meidorei.github.io/StyleLab/#lab/figma/canvas) | 拖动图形旋转、拖动边角缩放，修改配色后导出 SVG | `#lab/figma/canvas` |
+| [数据看板](https://meidorei.github.io/StyleLab/#lab/stripe-fin/report) | 点选峰谷日期，联动查看图表与明细行 | `#lab/stripe-fin/report` |
+| [个人钱包](https://meidorei.github.io/StyleLab/#lab/glass/wallet?lock=1) | 翻转卡面，核对每笔收支前后的余额与走势 | `#lab/glass/wallet?lock=1` |
+| [城市出行](https://meidorei.github.io/StyleLab/#lab/uber/guide) | 选择出行方式，逐段看地图，确认到达 | `#lab/uber/guide` |
+| [设备控制](https://meidorei.github.io/StyleLab/#lab/apple/home) | 切换房间，调节灯光、循环扇与睡眠定时 | `#lab/apple/home` |
+| [设计练习](https://meidorei.github.io/StyleLab/#lab/duo/quiz) | 查看答案和解析，只重练答错的题目 | `#lab/duo/quiz` |
+| [项目任务](https://meidorei.github.io/StyleLab/#lab/linear/tasks?layout=board&lock=1) | 展开任务、记录备注，切换四种布局或撤销删除 | `#lab/linear/tasks?layout=board&lock=1` |
 
 </details>
 

@@ -1,6 +1,18 @@
 # StyleLab 项目开发约定
 
-使用说明、场景入口和快捷键见 [README.md](README.md)。项目使用原生 HTML、CSS 和 JavaScript，浏览器可离线打开。以下命令都从项目根目录执行。
+## 项目简介
+
+[StyleLab](https://meidorei.github.io/StyleLab/) 是面向设计师和前端开发者的中文界面设计图鉴。用户可以操作示例、对照设计细节，再把合适的做法用到自己的项目中。站点使用原生 HTML、CSS 和 JavaScript，直接用浏览器打开 [index.html](index.html) 即可离线体验。
+
+- **探索与对比**　首页将 287 个示例分为视觉风格、动态效果、页面布局和交互体验四类。用户可以搜索、筛选、收藏示例，也可以在「风格对比」中并排操作最多 3 个示例。
+- **风格指南与组合实验室**　171 种视觉风格各有一份指南，结合完整页面讲解配色、排版和交互细节。组合实验室可以将任一风格应用到 16 个场景中。例如，固定「个人钱包」并展开一笔收支，再切换风格，就能比较不同设计如何呈现同一笔交易的状态和余额变化。
+- **设计复用**　每个示例都附有一份中文 Skill，说明设计意图、实现方法和验收条件。用户可以复制提示词，也可以下载带源码的独立技能包。解压后打开 `assets/example.html` 即可试用。视觉风格包还提供 `assets/page.html`，可操作指南中的完整页面。
+
+GitHub Pages 从 `main` 分支根目录发布。使用说明、[16 个场景入口](README.md#在组合实验室里切换风格)和快捷键见 [README.md](README.md)。
+
+## 开发入口
+
+以下命令都从项目根目录执行。
 
 - **只改说明或截图**　编辑 [README.md](README.md)、本文件或 [docs/](docs/)，核对相对链接、示例地址和截图中的控件。无需构建或更新 ZIP。
 - **修改网页或 Skill**　在 [work/src/](work/src/) 编辑，先[构建并核对暂存目录](#构建与同步)，再按改动范围[选择测试](#测试选择)，将核对过的变更同步到根目录预览。
@@ -19,6 +31,8 @@
 | [work/src/library/](work/src/library/) | 风格和场景注册、搜索别名、材质、封面、筛选与下拉菜单 |
 | [annotations.js](work/src/library/annotations.js)、[study.js](work/src/library/study.js)、[study.css](work/src/library/study.css) | 风格指南的标注、实例定位、设计参数与片段复制 |
 | [work/src/skills/](work/src/skills/)、[work/skills.cjs](work/skills.cjs) | 四类 Skill 源稿、共享技术说明、阅读器及构建逻辑 |
+| [theme.cjs](work/theme.cjs)、[theme-page.cjs](work/theme-page.cjs)、[patterns.cjs](work/patterns.cjs) | 生成视觉主题、独立整页和动效、布局、交互的可运行示例 |
+| [outputs/](outputs/) | 两份可下载的 Skill 合集，分别包含 171 份视觉主题和 116 份动效、布局与交互实现 |
 | [work/src/studio/](work/src/studio/)、[work/src/lab.js](work/src/lab.js) | 组合实验室外壳、共享场景及状态。项目任务由 `lab.js` 和 `lab.css` 单独实现 |
 | [work/src/interactions/](work/src/interactions/) | 控件、手势与加载动效示例 |
 | [work/icons.txt](work/icons.txt)、[work/media.json](work/media.json)、[work/src/media/](work/src/media/) | 图标清单、素材元数据和构建时使用的 WebP 文件 |
@@ -57,12 +71,14 @@ node work/build.cjs
 
 ## 维护 Skill
 
-每个条目对应一份中文 Skill。指南标注解释当前实例，Skill 描述可用于其他项目的设计方法和验收条件。避免把演示文案、具体场景操作或预览参数写入提示词。
+每个条目对应一份中文 Skill。指南标注解释当前实例，Skill 描述可用于其他项目的设计方法和验收条件。保留复现效果所需的尺寸、时序和交互规则，把演示文案与业务数据留在示例中。
 
 1. 在 [visual.txt](work/src/skills/visual.txt)、[motion.txt](work/src/skills/motion.txt)、[layout.txt](work/src/skills/layout.txt) 或 [ux.txt](work/src/skills/ux.txt) 中按条目类别维护一行 `id|主题键|标题|意图|方法|行为|验收`。保留原 ID 的大小写，七个字段均非空且首尾无空格。标题、意图、方法、行为和验收分别需在全站唯一。
 2. 主题键可用单个空格分隔多个值，例如 `spring reduce`。在 [references.txt](work/src/skills/references.txt) 中按 `键|标题|要点一|要点二|…` 定义，每个键唯一，只用小写字母和短横线，至少写两条要点。修改共享要点会更新所有引用它的条目。
 3. [skills.cjs](work/skills.cjs) 将 ID 中的大写字母转成短横线加小写字母，得到文件名中的 `slug`。例如 `#skill/compareSlider` 对应 `skills/compare-slider.md` 和 `skills/compare-slider.zip`。包名 `stylelab-<slug>` 须唯一且少于 64 个字符。类别说明与意图拼成的短描述须为 25–64 个字符。视觉风格的五色从风格表读取。
-4. [reader.js](work/src/skills/reader.js) 使用生成的 `js/skills/content.js` 离线显示正文。复制的提示词应与 Markdown 原文一致，包含技术要点。独立 ZIP 在 `stylelab-<slug>/` 下保存 `SKILL.md`、`agents/openai.yaml` 和按主题拆分的 `references/*.md`。修改源稿后重新构建，避免手改这些产物。
+4. 视觉风格还需按 ID 配对 [themes.txt](work/src/skills/themes.txt) 和 [composition.txt](work/src/skills/composition.txt)。默认场景或视觉参数变化后，按[素材与开发](README.md#素材与开发)更新参考图和测量数据。动效、布局和交互的实现规范在 [patterns/](work/src/skills/patterns/)，同样按 ID 配对。
+5. [reader.js](work/src/skills/reader.js) 使用生成的 `js/skills/content.js` 离线显示正文。复制的提示词应与 Markdown 原文一致，包含技术要点。独立 ZIP 在 `stylelab-<slug>/` 下保存 `SKILL.md`、`agents/openai.yaml`、按主题拆分的 `references/*.md` 和可运行的 `assets/`。修改源稿后重新构建，避免手改这些产物。
+6. 独立包有改动时，先同步到根目录并运行 `node work/skills-test.cjs .`。按改动范围运行 `node work/skills.cjs --pack-visual` 或 `node work/skills.cjs --pack-implementation`，更新对应的合集。
 
 ## 测试选择
 
@@ -74,6 +90,8 @@ node work/build.cjs
 | 分组与组内导航、键盘和触屏跳转、封面状态、网格与列表、收藏排序 | `node work/gallery-test.cjs` | 暂存目录 |
 | 全部 287 个示例的详情、控件名称、键盘、减少动效、异常存储及链接 | `node work/final-audit.cjs` | 暂存目录 |
 | 全部 Skill 的原文、ZIP、引用、复制、下载、历史导航和手动复制回退 | `node work/skills-test.cjs` | 默认暂存目录，追加 `.` 检查根目录。每次都验证本机文件和本地模拟的 `/StyleLab/` 站点 |
+| 视觉主题的组件、对比度和整页还原 | `node work/theme-test.cjs --contrast`、`node work/theme-page-test.cjs --pixels` | 暂存目录的独立 ZIP，可追加风格 ID |
+| 动效、布局和交互的独立示例、重置与动画时序 | `node work/patterns-test.cjs --pixels` | 暂存目录的独立 ZIP，可追加条目 ID |
 | 171 份风格指南、513 处标注、参数复制、交易凭证、窄屏标记定位及从实验室返回时的阅读位置 | `node work/study-test.cjs` | 暂存目录 |
 | 视觉、动效、布局和交互专项 | `node work/visual-test.cjs`、`node work/motion-test.cjs`、`node work/layout-test.cjs`、`node work/ux-test.cjs` | 暂存目录 |
 | 手势、控件、加载动效和触屏 | `node work/moments-test.cjs`、`node work/touch.cjs` | 暂存目录 |
