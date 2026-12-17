@@ -75,3 +75,9 @@
 - 先在低饱和度下确定明暗结构，再提高局部彩度。把色源位置记录为相对坐标，半径按容器短边校准，极端比例另设裁切或移动锚点。
 - 在实际设备上检查渐变中段。若色带断层明显，优先调整停靠点或加入过渡色，必要时只给装饰层加细微静态噪声。保留普通色域的近似色。
 - Web 可分层叠加径向与线性渐变，原生端复用渐变画刷或平台图层。动态背景优先移动已绘制的层，窗口静止或减少动态效果时使用固定构图。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/mesh) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mesh.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/mesh.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

@@ -81,3 +81,9 @@
 - 先确定互斥、可多选或允许空选。优先使用原生单选、多选或相应平台组件，明确组名和选项名称，选中值绑定稳定标识。
 - 焦点移动、悬停预览、真实选择与提交是不同状态。选中标记同时用图形或文字表达，避免只改变颜色。
 - 从键盘、触控和读屏分别做出相同选择。选项被过滤、禁用或删除时核对已选值是否仍有效，避免悄悄换成另一项。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/atlassian) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/atlassian.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/atlassian.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

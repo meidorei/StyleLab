@@ -81,3 +81,9 @@
 - 先确定无光晕的实线、数字和状态形状，确认纯色版本可读。外晕作为独立装饰，扩散半径不能跨过相邻标记。
 - 将持续状态与变化瞬间分开。持续状态靠实体标记，瞬间反馈只点亮相关位置，避免大面积反复闪烁。
 - 在低亮度、降低动态效果和高对比度设置下检查。若辉光导致文字糊成一片，优先去掉文字阴影和背景扫光。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/neon-arcade) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/neon-arcade.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/neon-arcade.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

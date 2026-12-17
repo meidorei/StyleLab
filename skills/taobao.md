@@ -81,3 +81,9 @@
 - 列出必须同时看清的字段和操作，按比较关系确定列宽与换行顺序。先压缩重复标题、空容器和冗余标点，最后处理字级。
 - 同一套组件可保留紧凑与宽松密度。鼠标下的细小图形在触控下扩展命中范围，必要时减少同行动作，避免相邻点击区相互覆盖。
 - 在小窗口、放大文字和长译文下检查行高与列对齐。用键盘走过一整组，确认聚焦项不会被吸顶栏、浮动操作或横向裁切挡住。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/taobao) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/taobao.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/taobao.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

@@ -81,3 +81,9 @@
 - 分别准备底纸、纹理、印色和文字。纹理按实际显示尺度固定颗粒，避免整张位图跟随容器任意拉伸，特别是大屏与高像素密度设备。
 - 叠印可以用局部混合模式或预合成色表达。将混合限制在同一插画组内，避免把正文和下层控件一起染色。缺少混合能力时回退为纯色色面。
 - 分别在原尺寸、半尺寸和两倍缩放下看边缘。出现条纹、网点闪烁或细字断裂时，降低纹理对比、改变点距，优先保留文字层的清晰轮廓。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/wabi) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/wabi.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/wabi.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

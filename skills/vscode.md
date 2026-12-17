@@ -81,3 +81,9 @@
 - 区分页面目的地、局部切换与一次性命令。Web 真实导航保留可分享地址和浏览历史，局部切换保留当前项语义。原生端沿用既有导航栈和系统返回方式。
 - 按稳定标识记录当前对象与展开路径。横竖屏变化只改变展示结构，避免重复加入历史。返回时先恢复内容，再恢复之前的滚动与焦点。
 - 测试直接进入、返回、刷新与目标已不可用四条路径。重复激活当前项不应无意清空草稿或跳转到无关层级。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/vscode) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/vscode.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/vscode.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

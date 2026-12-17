@@ -75,3 +75,9 @@
 - 记录主体焦点和必须保留的区域。按实际容器裁切，Web 配对使用 object-fit 与 object-position，原生端核对填充模式及对齐位置。重要主体放不下时改为完整展示。
 - 图像加载前按已知比例占位。失败时提供中性回退，图像承载必要含义时补充可读说明，装饰图形不重复朗读。
 - 使用极亮、极暗、细节丰富和主体贴边的素材。按局部最差背景检查覆盖层文字与操作，必要时把文字移出画面。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/netflix) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/netflix.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/netflix.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

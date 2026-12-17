@@ -38,7 +38,12 @@ async function allFiles(p,site){
    if(Object.values(scenes).some(s=>md.includes(s[2]))||md.includes(item.tip))throw Error('Example in '+id);
    const el=document.createElement('div');
    el.innerHTML=skillMarkup(item);
-   records.push({id,category,...article,zip:el.querySelector('[data-skill-zip]').href,body:el.querySelector('article').textContent});
+   const online=Array.from(el.querySelectorAll('article a'),a=>{
+    if(a.target!=='_blank'||!a.relList.contains('noopener')||!a.relList.contains('noreferrer'))throw Error('External link '+id);
+    return [a.textContent,a.href];
+   });
+   if(md!==article.markdown)throw Error('Copy differs from reader '+id);
+   records.push({id,category,...article,online,zip:el.querySelector('[data-skill-zip]').href,body:el.querySelector('article').textContent});
   }
   return records;
  });
@@ -46,7 +51,8 @@ async function allFiles(p,site){
  assert.equal(fs.readdirSync(path.join(root,'skills')).length,2*items.length);
  const unique=[new Set(),new Set(),new Set(),new Set(),new Set()];
  const examples=new Set();
- for(const {id,category,slug,markdown,zip,body} of items){
+ const gallery='https://meidorei.github.io/StyleLab/';
+ for(const {id,category,slug,markdown,zip,body,online} of items){
   const name='stylelab-'+slug;
   assert.equal(slug,id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()));
   assert.equal(zip,new URL('skills/'+slug+'.zip',local).href);
@@ -134,6 +140,18 @@ async function allFiles(p,site){
    paths.push(...assets);
   }
   assert.deepEqual(Object.keys(archive.files).sort(),paths.map(s=>name+'/'+s).sort());
+  // The portable instructions and all local references must be intact before the optional public links.
+  const targets=[['在线示例',gallery+'#demo/'+id]];
+  if(category==='visual'){
+   const previews=gallery+'work/src/skills/previews/';
+   targets.push(['宽屏参考图',previews+id+'.webp'],['窄屏参考图',previews+'mobile/'+id+'.webp']);
+  }else targets.push(['示例源码（ZIP）',gallery+base+'.zip']);
+  assert.deepEqual(online,targets,id+' public targets');
+  const instructions=markdown.trimEnd().split('\n\n').at(-1);
+  const topics={visual:'材质',motion:'轨迹',layout:'间距',ux:'触发条件'};
+  assert.ok(instructions.includes(topics[category])&&body.includes(instructions),id+' comparison guidance');
+  assert.match(instructions,/^如能浏览网页，.+无法访问链接时，直接按本文规范实现和验收。$/);
+  docs.push('## 图鉴对照（可选）',targets.map(([label,href])=>'['+label+']('+href+')').join(' · '),instructions);
   assert.equal(docs.join('\n\n')+'\n',markdown,id);
   for(const ext of ['md','zip']){
    const rel=base+'.'+ext;
@@ -208,7 +226,8 @@ async function testReader(p,start,offline){
  await p.goto(start+'#demo/compareSlider');
  await click('#detail [data-skill=compareSlider]');
  await modal.waitFor();
- assert.equal(await modal.locator('a').getAttribute('href'),new URL('skills/compare-slider.zip',start).href);
+ assert.equal(await modal.locator('[data-skill-zip]').getAttribute('href'),new URL('skills/compare-slider.zip',start).href);
+ assert.equal(await modal.locator('article a').first().getAttribute('href'),'https://meidorei.github.io/StyleLab/#demo/compareSlider');
  await p.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('blocked')};document.execCommand=()=>false});
  await click('#skill-reader [data-brief]');
  assert.equal(await modal.locator('textarea').inputValue(),read('skills/compare-slider.md'));

@@ -81,3 +81,9 @@
 - 用同一段中英文、标点、数字和生僻字对照目标字体与回退字体。按视觉字高和行盒校正基线，避免机械地把拉丁字距套到中文。
 - Web 字级继承用户缩放，正文行高用相对比例。Android 使用可缩放文字单位，iOS 跟随动态文字大小，桌面端检查不同窗口缩放。避免固定高度裁掉字形。
 - 用两倍字级、长链接和多行标题检查换行、标点与控件边距。必须截断时为重要内容保留可发现的完整阅读路径。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/ink) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/ink.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/ink.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

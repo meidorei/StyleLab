@@ -75,3 +75,9 @@
 - 按语言和实际量纲确定小数位、分组符与单位。表示零、缺失、未计算和不可用时给出不同含义。把视觉精简值与可获取的完整值分开。
 - 有数字对齐需求时优先使用等宽数字特性，Web 可用 tabular-nums。缺少对应字形时将符号、数值与单位分列，避免手填空格。
 - 对照最大量级、最小值、跨零变化和刷新中的旧值。图形与文字来自同一数据快照，说明时间范围，频繁更新只播报有意义的摘要。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/german) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/german.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/german.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

@@ -81,3 +81,9 @@
 - 先选逻辑像素尺寸，把图形关键拐点落在同一网格上。按可用空间选择整数倍放大，剩余空间用留白吸收。文本和交互目标独立缩放。
 - Web 位图可选像素化采样，绘图时匹配画布像素和展示尺寸。原生端检查图像采样与密度资源，必要时准备几个离散尺寸。
 - 检查细边是否交替出现一像素与两像素宽，移动时有无模糊。若缩放条件不理想，简化纹理或换成对齐后的矢量剪影。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/retro-digital) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/retro-digital.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/retro-digital.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

@@ -75,3 +75,9 @@
 - 先用实色完成分层，再在支持背景采样的区域启用透明效果。Web 将半透明背景与 backdrop-filter 放在容器或独立背板，不能把 opacity 或前景模糊施加到含文字的整棵子树。
 - 原生端优先复用宿主已有的材质和降低透明度设置。区分自身内容模糊与背后采样，不具备后者时用实色近似，不在滚动中逐帧截屏。
 - 让同一组文字同时跨过亮暗交界，再测试细密条纹和运动背景。按最终合成结果逐处取样，常规文字对比度以至少 4.5∶1 为目标。先加深或提亮遮色层，再微调模糊与边线。比较关闭特效前后的滚动帧耗时，优先减少覆盖面积和嵌套层。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/acrylic) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/acrylic.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/acrylic.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

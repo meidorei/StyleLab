@@ -81,3 +81,9 @@
 - 先用直线网格检查采样方向。折射偏移从外缘向内逐渐归零，不在整片表面扭曲内容。把文字区单独作为不参与位移的稳定层。
 - 平台仅支持背景模糊时，保留窄亮弧、内缘暗线和一层环境色反射近似体积。减少透明度时退回实底与双边线，避免为了光学效果改变平台控件行为。
 - 固定标签位置，改变轮廓尺寸和按压状态。若高光在小圆角处出现亮斑，优先缩窄反射带，避免内缘相互重叠。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/liquid) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/liquid.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/liquid.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

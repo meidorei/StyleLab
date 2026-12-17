@@ -28,6 +28,7 @@
 .skill-manual{display:block;margin-top:14px;font-size:14px}
 .skill-manual textarea{display:block;width:100%;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
 .skill-content article{border-top:1px solid var(--line);padding-top:22px;margin-top:22px}
+.skill-content article a{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
 .skill-content h3{margin:22px 0 6px;font-size:18px}
 .skill-content ul{padding-left:1.3em;margin:0}
 .skill-content li{padding-left:3px;margin-top:9px}

@@ -75,3 +75,9 @@
 - 先查看实际使用的组件、主题入口和局部覆盖。区分组件默认行为与外观改动，限定影响范围，沿用已有导航、状态管理和可访问语义。
 - Web 映射到现有 CSS 变量和组件状态。Android 按当前 Compose 主题或 Views 样式接入。iOS 优先复用系统语义色与动态字阶。桌面端保留焦点环、快捷键和高对比度。
 - 用同一组件分别放进常规、选中和停用上下文，改变主题及字号。若只有特定层级失效，优先查找局部色值覆盖、继承和宿主背景。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/apple) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/apple.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/apple.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

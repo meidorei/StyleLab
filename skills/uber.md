@@ -81,3 +81,9 @@
 - 先只保留真实标题、正文、当前状态和关键入口。在没有容器的版本中确定哪些对象容易被误归组，只给这些边界增加间距或细线。
 - 以一行正文的高度作为比较尺度，先拉开组间距与组内距，再调页面边距。短内容与长内容分别排一次，避免空白把相关信息拆到两屏。
 - 关闭装饰、悬停和过渡，检查鼠标、键盘与触屏能否找到同一入口。低频动作可收纳，但保留可发现且说明用途的触发器。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/uber) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/uber.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/uber.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

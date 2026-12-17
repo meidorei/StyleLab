@@ -81,3 +81,9 @@
 - 先画单色剪影，用面积、距离和方向判断主次。反复出现的形状定义统一边角、框线与间距规则，内外轮廓同心时从外半径扣除内偏移。
 - 将裁切和变形放在独立装饰层。Web 可用 SVG 或伪元素，原生端可用路径与背景形状。文字、焦点和点击目标按可用矩形独立布局。
 - 在最长文本和最窄容器下检查斜边、凹口及弧角。按内容离边界最近处确定安全内边距，必要时把不规则外形留在非交互区域。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/pop) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/pop.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/pop.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

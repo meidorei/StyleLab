@@ -81,3 +81,9 @@
 - 按实际前景与最终底色取样。常规正文以至少 4.5∶1、大字以至少 3∶1 为检查起点，关键控件边界与相邻颜色也要分开核对。半透明背景先合成再判断。
 - 逐态对照常态、聚焦、选中、按下、禁用和错误。将颜色替换成灰阶，确认文字、轮廓或符号能独立说明差异。
 - Web 检查强制颜色下系统替换背景与边框的效果。原生端切换高对比度、深浅主题与较大字级，重点核对细线图标、半透明说明与键盘定位。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/tiktok) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/tiktok.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/tiktok.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

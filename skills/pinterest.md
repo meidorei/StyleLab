@@ -81,3 +81,9 @@
 - 取最长不可分字段、操作组与左右留白的合计作为最小宽度参考。按容器决定列数，处理滚动条、列距与外边距，避免将屏幕宽度当成实际可用宽度。
 - Web 检查网格子项的最小内容宽度与溢出，必要时允许子项缩到可用宽度。原生端使用父级约束和可用窗口，桌面分栏改变大小后重算。
 - 在每次增减列数前后，对照首项、最后一项和跨列项。视觉重排不能破坏逻辑阅读与键盘顺序，触控目标不被压缩。
+
+## 图鉴对照（可选）
+
+[在线示例](https://meidorei.github.io/StyleLab/#demo/pinterest) · [宽屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/pinterest.webp) · [窄屏参考图](https://meidorei.github.io/StyleLab/work/src/skills/previews/mobile/pinterest.webp)
+
+如能浏览网页，先打开在线示例。对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。无法访问链接时，直接按本文规范实现和验收。

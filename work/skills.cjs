@@ -16,6 +16,23 @@ const sections={
  ux:['交互体验','控件与初态','事件与状态',units+'接入已有界面时保留操作阈值的参照物，沿用项目的控件语义和数据来源。减少动态效果时仍要显示操作结果。']
 }
 const sources=['classics','movements','products','finishes','editions']
+// Copied text has no local assets. Use the public demo ID for navigation and the file slug for downloads.
+const gallery='https://meidorei.github.io/StyleLab/'
+const compareByCategory={
+ visual:'对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。',
+ motion:'观察起点、运动轨迹、节奏和停点，再触发一次检查重播或中断效果。',
+ layout:'对照宽窄两种状态，检查列数、间距、内容取舍和阅读顺序。用目标项目的内容复测临界宽度。',
+ ux:'操作控件，核对触发条件、过程反馈与最终状态。按本文列出的边界情况复测取消和恢复。'
+}
+function promptReference(id,slug,category){
+ const links=['[在线示例]('+gallery+'#demo/'+id+')']
+ if(category==='visual'){
+  const previews=gallery+'work/src/skills/previews/'
+  links.push('[宽屏参考图]('+previews+id+'.webp)','[窄屏参考图]('+previews+'mobile/'+id+'.webp)')
+ }else links.push('[示例源码（ZIP）]('+gallery+'skills/'+slug+'.zip)')
+ return ['## 图鉴对照（可选）',links.join(' · '),
+  '如能浏览网页，先打开在线示例。'+compareByCategory[category]+'无法访问链接时，直接按本文规范实现和验收。']
+}
 function rows(file){
  return read('skills/'+file+'.txt').trim().split(/\r?\n/).filter(row=>row&&row[0]!=='#').map(row=>row.split('|'))
 }
@@ -73,6 +90,7 @@ function documents(referenceOnly=false){
     files['references/'+key+'.md']='# '+heading+'\n\n'+list+'\n'
     article.push('## '+heading,list)
    }
+   article.push(...promptReference(id,slug,category))
    if(assets)Object.assign(files,assets.docs)
    skills.set(id,{name,slug,files,markdown:article.join('\n\n')+'\n'})
   }

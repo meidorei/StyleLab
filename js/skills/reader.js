@@ -8,6 +8,11 @@ function skillActions(id,lab=false){
 function skillAddress(id,ext){
  return new URL('skills/'+skillArticles[id].slug+'.'+ext,location.href).href;
 }
+// Only the generated StyleLab reference links are interactive. Keep other Markdown as escaped text.
+function skillParagraph(text){
+ return esc(text).replace(/\[([^\]\n]+)\]\((https:\/\/meidorei\.github\.io\/StyleLab\/[\w./#-]+)\)/g,
+   '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+}
 function skillMarkup(item){
  const {slug,markdown}=skillArticles[item.id];
  const [title,intent,scope,...sections]=markdown.trim().split('\n\n');
@@ -15,7 +20,7 @@ function skillMarkup(item){
  const colors=item.design?.colors;
  const urlLabel=skillLocal?'本机':'';
  const format=s=>s.startsWith('## ')?'<h3>'+esc(s.slice(3))+'</h3>':
-  s.startsWith('- ')?'<ul>'+s.split('\n').map(line=>'<li>'+esc(line.slice(2))+'</li>').join('')+'</ul>':'<p>'+esc(s)+'</p>';
+  s.startsWith('- ')?'<ul>'+s.split('\n').map(line=>'<li>'+esc(line.slice(2))+'</li>').join('')+'</ul>':'<p>'+skillParagraph(s)+'</p>';
  return `<div class="dialog-top">
    <div class="dialog-cat">${ic('BookOpen')}<span>Skill</span><small>${catName(item.category)}</small></div>
    ${iconAction('X','关闭 Skill','data-skill-close')}
