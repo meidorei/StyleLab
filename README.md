@@ -1,26 +1,49 @@
-# StyleLab · 界面设计图鉴
+<h1 align="center">
+  <img src="docs/stylelab.svg" width="30" height="30" alt=""> StyleLab
+</h1>
 
-**[在线体验](https://meidorei.github.io/StyleLab/)** · [下载视觉风格 Skill（171 份）](https://meidorei.github.io/StyleLab/outputs/StyleLab-visual-skills.zip) · [下载动效、布局与交互 Skill（116 份）](https://meidorei.github.io/StyleLab/outputs/StyleLab-implementation-skills.zip)
+<p align="center">
+  <strong>交互式界面设计图鉴</strong><br>
+  287 个示例 · 16 个场景 · 中文 Skill
+</p>
 
-StyleLab 是一本中文界面设计图鉴，收录 **287 个可交互示例**，包括 171 种视觉风格、42 个动效、18 种页面布局和 56 个交互示例。每个示例都附有中文 Skill 和源码。
+<p align="center">
+  <a href="https://meidorei.github.io/StyleLab/"><strong>在线体验 ↗</strong></a>&ensp;·&ensp;<a href="https://meidorei.github.io/StyleLab/#lab">组合实验室</a>&ensp;·&ensp;<a href="#下载-skill">下载 Skill</a>
+</p>
 
-**离线使用**　下载并解压仓库，用浏览器打开根目录的 [index.html](index.html) 即可。
+[![StyleLab 图鉴精选，展示玻璃拟态、极简主义、新粗野主义、沉浸式播放器、东方水墨和瑞士风格](docs/gallery.webp)](https://meidorei.github.io/StyleLab/)
 
-## 试用与对比
+## 同一个钱包，三种风格
 
-- **按用途筛选**　在「交互体验」里点「筛选」→「手势与拖拽」，找到[滑动确认](https://meidorei.github.io/StyleLab/#demo/swipe-confirm)。在卡片上拖动滑块，点「用法」查看操作说明。
-- **对比多个示例**　在[风格对比](https://meidorei.github.io/StyleLab/#compare)中最多可选 3 个示例。试试「页面布局」预设。手机上点「说明与 Skill」查看用法，再点「回到预览」继续操作。
-- **切换视觉风格**　在组合实验室的 16 个场景中任选一个并固定。试试[个人钱包](https://meidorei.github.io/StyleLab/#lab/glass/wallet?lock=1)，展开「咖啡与面包」后切换风格，就能对照同一笔交易的明细。
+选中「日常」时，[玻璃拟态](https://meidorei.github.io/StyleLab/#lab/glass/wallet?lock=1)用半透明底色，[极简主义](https://meidorei.github.io/StyleLab/#lab/minimal/wallet?lock=1)用下划线，[新粗野主义](https://meidorei.github.io/StyleLab/#lab/brutal/wallet?lock=1)用黑边和硬阴影。
 
-## 复用设计
+[![个人钱包的三种设计，分别用浅色底、下划线和立体按键标出当前账户](docs/wallet-styles.webp)](https://meidorei.github.io/StyleLab/#lab/glass/wallet?lock=1)
 
-在示例详情中打开「Skill」，点「复制提示词」获取制作步骤和验收条件。需要源码时，点「下载 Skill」→「直接下载」。也可以选择「复制安装提示词」发给 AI 助手，确认安装位置后再安装。
+在[组合实验室](https://meidorei.github.io/StyleLab/#lab/glass/wallet?lock=1)里点「看结余」，再连按两次「下一个」。场景已固定，切换风格时卡片会停在背面，方便你对照同一组数字的排版。
 
-解压 ZIP 后，进入以 `stylelab-` 开头的文件夹，用浏览器打开示例。
+## 探索图鉴
 
-- **视觉风格**　打开 `assets/page.html` 体验风格指南中的完整页面，例如[玻璃拟态](https://meidorei.github.io/StyleLab/#demo/glass)的个人钱包。打开 `assets/example.html` 查看标注和组件。
-- **动效、布局与交互**　打开 `assets/example.html`，按「复现检查」操作。例如，把[滑动确认](skills/swipe-confirm.md)的画布调到 400px，向右拖动 199px 后松手会复位，拖到 200px 后松手才会确认。
+图鉴收录 171 种视觉风格、42 个动效、18 种布局和 56 个交互示例。你可以按用途筛选，直接操作卡片，或选取最多 3 个示例进行[风格对比](https://meidorei.github.io/StyleLab/#compare)。
 
-![StyleLab 首页，展示玻璃拟态、极简主义等可交互的设计示例](docs/gallery-preview.jpg)
+- **[风格指南](https://meidorei.github.io/StyleLab/#demo/brutal)**　选中「预约与票根」，再点「预约入场」。标注会从按钮移到票根上。
+- **[弹簧回弹](https://meidorei.github.io/StyleLab/#demo/spring)**　把播放速度调到 0.25×，点一下开关，看圆钮如何越过终点再回落。
+- **[分屏布局](https://meidorei.github.io/StyleLab/#demo/split)**　把分隔线拖到最左侧，标题字号随之缩小，仍然排成两行。
+- **[滑动确认](https://meidorei.github.io/StyleLab/#demo/swipe-confirm)**　右滑至「松手确认」，再往回拖。松手时位移不足画布宽度的一半，滑块就会复位。
 
-更多截图　[风格指南](docs/style-guide.jpg) · [手机端指南](docs/style-guide-mobile.jpg) · [风格对比](docs/compare-preview.jpg) · [组合实验室](docs/lab-preview.jpg) · [Skill 阅读器](docs/skill-reader.jpg)
+## 下载 Skill
+
+从卡片的「用法」进入「Skill」，即可复制包含实现步骤和验收条件的提示词。选择「下载 Skill」可获取单个示例的源码包，或复制安装提示词发给 AI 助手。
+
+- [视觉风格](https://meidorei.github.io/StyleLab/outputs/StyleLab-visual-skills.zip) · 171 份 · 76.5 MB
+- [动效、布局与交互](https://meidorei.github.io/StyleLab/outputs/StyleLab-implementation-skills.zip) · 116 份 · 12.5 MB
+
+解压后，用浏览器打开对应 Skill 目录下的 `assets/example.html`。视觉风格包另附 `assets/page.html`，可体验完整页面。
+
+**离线浏览图鉴**　下载并解压仓库，直接打开根目录的 [index.html](index.html)，无需安装依赖。
+
+<details>
+<summary>查看完整截图</summary>
+
+[图鉴首页](docs/gallery-preview.jpg) · [风格指南](docs/style-guide.jpg) · [手机端指南](docs/style-guide-mobile.jpg) · [风格对比](docs/compare-preview.jpg) · [组合实验室](docs/lab-preview.jpg) · [Skill 阅读器](docs/skill-reader.jpg)
+
+</details>
