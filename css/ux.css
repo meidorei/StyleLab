@@ -228,7 +228,7 @@
 .swipe-card i{display:grid;background:#f0e7fc;color:#824bbd;font-size:5cqw;place-items:center;border-radius:50%;width:12cqw;height:12cqw}
 .swipe-card span{display:flex;gap:1.4cqw;flex-direction:column;align-items:flex-start;font-size:4.2cqw}
 .swipe-card>.ico{margin-left:auto;font-size:4.7cqw;color:#89799f}
-.sc.swiping .swipe-card{transition:none;cursor:grabbing}
+.sc.dragging .swipe-card{transition:none;cursor:grabbing}
 .swipe-help,.archived{display:flex;align-items:center;justify-content:center;margin-top:4cqw;gap:2cqw;font-size:3.4cqw;color:#644880}
 .archived{padding:5cqw 3cqw;background:linear-gradient(118deg,#fff,#f7f0ff);border-radius:3cqw;font-size:3.6cqw;box-shadow:0 .8cqw 2.4cqw #39215a12}
 .archived>span{display:grid;gap:.9cqw}
@@ -334,11 +334,11 @@
 .u-sheet .picked span,.u-sheet .picked .ico:last-child{color:#155c45}
 .d-color{background:#e9e6fa}
 .d-color .u-panel{width:80%;padding:3.4cqw}
-.color-block{height:21cqw;background:#7964e8;color:white;display:flex;align-items:center;justify-content:space-between;border-radius:2.4cqw;padding:0 4cqw;margin-bottom:2.5cqw}
+.color-block{height:21cqw;background:#7a64e8;color:white;display:flex;align-items:center;justify-content:space-between;border-radius:2.4cqw;padding:0 4cqw;margin-bottom:2.5cqw}
 .color-block b{font:700 5.2cqw var(--mono)}
 .color-block button{border-radius:2cqw;gap:1.3cqw;font-size:3.15cqw;padding:1.3cqw 1.7cqw;border:.27cqw solid}
 .d-color label{display:flex;align-items:center;justify-content:space-between;font-size:3.2cqw;height:7.4cqw}
-.d-color .pd-range{width:47cqw;--signal:var(--swatch,#7964e8);--sheet:white;--pen:#28196c;--accent-ink:#665596}
+.d-color .pd-range{width:47cqw;--signal:var(--swatch,#7a64e8);--sheet:white;--pen:#28196c;--accent-ink:#665596}
 .d-color .pd-range:before{box-shadow:0 0 0 .23cqw #2118401f;background:linear-gradient(to right,red,#ff0,#0f0,cyan,blue,#f0f,red)}
 .d-color label:nth-of-type(2) .pd-range:before{background:linear-gradient(to right,#808080,hsl(var(--hue,250) 100% 50%))}
 .d-color label:nth-of-type(3) .pd-range:before{background:linear-gradient(to right,black,hsl(var(--hue,250) var(--sat,74%) 50%),white)}
@@ -365,5 +365,5 @@
 
 
 .swipe-card>span{transition:translate .18s}
-.swiping .swipe-card>span{transition:none}
+.dragging .swipe-card>span{transition:none}
 

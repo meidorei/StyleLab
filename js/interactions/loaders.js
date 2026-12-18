@@ -1,7 +1,7 @@
 // Each loader is built out of small CSS shapes. No timers or network jobs run on page load.
 const loaderStudies=`
 fold-sheet|纸张折叠|Paper Fold|用三角折角和明暗交替表现纸面翻折。|DCE7F9 214798 789DEA FFFFFF|4
-signal-return|信号回转|Signal Return|三道弧线向外依次点亮，再向圆心退回。|1E2129 76E4C7 448378|3
+signal-return|信号回转|Signal Return|三道弧线从外到内依次变亮，底点与半径保持不动。|1E2129 76E4C7 448378|3
 tide-ring|潮环|Tide Ring|错开细环的缩放时间，形成向外传递的潮汐。|D9F6F6 176772 38AEB6|4
 stack-blocks|叠块|Stack Blocks|三个等距的平面依次抬升，落下后重新对齐。|FCEADE BF4B25 FF8256|3
 beat-bounce|节拍弹跳|Beat Bounce|落地时短暂压扁，弹起时沿运动方向拉伸。|FFDF66 312511 F8F1D5|3
@@ -23,7 +23,7 @@ flip-tile|翻块|Flip Tile|方片沿两条不同的轴交替翻转，侧面短�
 // The gallery isolates each loop. The expanded view also pairs it with a finished state.
 const loaderUsage={
  'fold-sheet':['文档导出','FileText','纸上风景','12 页 · 8.4 MB','正在生成 PDF','已导出 PDF','12 页 · 适合双面打印',0,'paper','在导出文件时播放。暂停看纸角的阴影，再查看成品封面。'],
- 'signal-return':['无线连接','Wifi','Studio Wi-Fi','加密网络 · 信号强','正在连接','连接成功','5 GHz · 信号强','Wifi','device','观察信号从中心向外亮起。查看连接后图标如何稳定下来。'],
+ 'signal-return':['无线连接','Wifi','Studio Wi-Fi','加密网络 · 信号强','正在连接','连接成功','5 GHz · 信号强','Wifi','device','先看最外弧亮起，再看亮度如何传向内弧。查看连接后图标如何稳定下来。'],
  'tide-ring':['附近设备','Radio','寻找音箱','搜索附近的蓝牙设备','正在扫描','找到 1 台音箱','晨间电台 · 可连接',10,'device','播放扫描效果，留意最外圈消散的时机，再查看发现的设备。'],
  'stack-blocks':['图层合并','Layers','拱门与光','照片、色彩与文字','正在合并图层','图层已合并','2400 × 1600 · 1 张',2,'paper','把图层合并的等待过程放慢。观察三层重新对齐后，再查看海报。'],
  'beat-bounce':['消息回执','MessageCircle','小林','周末咖啡约定','对方正在输入','收到新消息','刚刚 · 1 条消息',13,'message','想象在等朋友回复。观察三个点落下时的间隔，再让消息出现。'],

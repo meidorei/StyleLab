@@ -75,11 +75,11 @@ assert.equal(registry.size,count)
 assert.equal(metadata.size,count)
 // Join the portable implementation brief to the exact example, independently of the file order.
 function catalog(category,rows){
- const records=new Map(),unique=Array.from({length:4},()=>new Set())
+ const records=new Map(),unique=Array.from({length:5},()=>new Set())
  for(const [id,...fields] of rows){
   assert.ok(registry.has(id)&&!records.has(id),id+' pattern')
   assert.equal(categories[registry.get(id).file],category,id+' category')
-  assert.equal(fields.length,4,id+' pattern columns')
+  assert.equal(fields.length,unique.length,id+' pattern columns')
   fields.forEach((value,i)=>{
    assert.ok(value&&value.trim()===value&&!unique[i].has(value),id+' pattern field '+i)
    unique[i].add(value)
@@ -89,9 +89,24 @@ function catalog(category,rows){
  assert.equal(records.size,expected.categories[category],category+' patterns')
  return records
 }
-function guidance(id,records,tips,title){
+const referenceUses={
+ spring:'调整回弹幅度或允许中途换向',reduce:'需要静态替代或暂停入口',timing:'处理重播、打断或计时漂移',
+ gesture:'协调拖动、滚动与取消',transform:'校准旋转中心或裁切范围',scroll:'跟踪滚动位置或保留阅读锚点',
+ data:'处理单位、缺失值或数字对齐',loading:'接入真实任务的完成与失败状态',loop:'控制多段循环的相位与停播',
+ focus:'安排焦点或读屏顺序',progress:'把进度接入真实任务',nav:'保存选择或恢复返回位置',
+ type:'更换字体或遇到长文本',pixel:'缩放像素图形',grid:'根据最小内容宽度设断点',
+ split:'切换多栏和单栏',range:'设置步长、端点或键盘微调',flow:'内容增减影响阅读顺序',
+ density:'窄屏需要兼顾密度与触控',media:'替换图片或调整裁切',input:'处理组词、校验与草稿',
+ recovery:'设计撤销、重试或确认路径',async:'处理延迟、失败或乱序响应',choice:'确定选择范围和互斥规则',
+ switch:'同步二态值与控件语义',palette:'适配深浅主题或语义色',light:'统一光源与按压层次'
+}
+function referenceWhen(key){
+ assert.ok(referenceUses[key],'Missing usage for '+key)
+ return referenceUses[key]+'时查'
+}
+function guidance(id,records,tips,title,scope){
  assert.ok(records.has(id),id+' implementation')
- const [structure,behavior,example,check]=records.get(id)
+ const [structure,behavior,example,check,trial]=records.get(id)
  const {zh,en,palette}=metadata.get(id)
  const aliases=[zh,en].filter(label=>!title.split(' / ').includes(label))
  const trigger='「'+title+'」'+(aliases.length?'（图鉴名 '+aliases.join(' / ')+'）':'')
@@ -105,9 +120,9 @@ function guidance(id,records,tips,title){
    '单看动效时在画布中央按原尺寸绘制。复现任务卡时，左侧区域为 41×43.6，图形缩至 '+scale+'% 并上移 3.5，右侧放状态、任务名和结果入口。',
    '示例从暂停开始。点按图形或用键盘切换播放与暂停，恢复时延续原相位。单独触发完成时停播并替换结果，重播回到等待态。接入真实任务后按请求状态启停，循环次数不代表进度。')
  }
- core.push('## 迁移示例',example)
- const refs=[{key:'integration',heading:'接入项目时的取舍',when:'需要调整图鉴方案时参考',tips}]
- return {method,behavior,core,check,refs,trigger}
+ core.push('## 画布与适配',scope,'## 迁移示例',example)
+ const refs=[{key:'integration',heading:'接入项目时的取舍',when:'更换业务数据或控件结构时查',tips}]
+ return {method,behavior,core,check,refs,trigger,trial}
 }
 function implementation(id){
  const {file,code}=registry.get(id)
@@ -193,7 +208,7 @@ function sheet(id,js,media){
  if(['masonry','cards','table'].includes(id))rules.push(lines(geometry.get('split'),/^\.d-masonry,/))
  if(['chips','plane-send'].includes(id))rules.push(lines(geometry.get('strength'),/^\.mc-grade(?: button)?,/))
  if(['strength','chips'].includes(id))rules.push(lines(geometry.get('plane-send'),/^(?:\.mc-box .*\.mc-grade|\.mc-chips )/))
- if(id==='swipe')rules.push(lines(geometry.get('compareSlider'),/^(?:\.swipe-card>|\.swiping )/))
+ if(id==='swipe')rules.push(lines(geometry.get('compareSlider'),/^(?:\.swipe-card>|\.dragging )/))
  if(id==='color')rules.push(lines(geometry.get('disclosure'),/^\.d-disclosure \.pd-range,/))
  const effect=file===loaders?loopStyles(id):geometry.get(id)
  if(file!==controls&&file!==gestures&&file!==loaders)rules.push(effect)
@@ -219,12 +234,34 @@ const baseJS=[
  between(scene,'const demos=','const disconnect')
 ].join('\n')
 const play=between(app,'function playMotion','\ndocument.addEventListener')
-const clipboard=between(app,'async function copyText','// Record the guide')
- .replace('(skillReader.open?skillReader:detail.open?detail:document.body)','document.body')
- .replace("notify(label+'已复制');",'')
 const exampleTools='<label>播放速度<select aria-label="播放速度" data-speed>'+
  ['0.25','0.5','1','1.5','2'].map(v=>'<option value="'+v+'"'+(v==='1'?' selected':'')+'>'+v+'×</option>').join('')+
  '</select></label><button type="button" data-run>播放效果</button>'
+// Keep width controls outside the canvas. Resizing should never reset a study.
+function sizeExample(){
+ const frame=$('#canvas'),slider=$('#example-range'),field=$('#example-width')
+ let desired=null
+ function fit(){
+  const max=frame.clientWidth,min=Math.min(240,max)
+  const width=Math.max(min,Math.min(max,desired??max))
+  for(const el of [slider,field]){
+   el.min=min;el.max=max;el.value=width
+  }
+  slider.setAttribute('aria-valuetext',width+' 像素')
+  frame.style.setProperty('--example-width',width+'px')
+ }
+ slider.oninput=()=>{desired=slider.valueAsNumber;fit()}
+ field.oninput=()=>{
+  if(field.value&&field.validity.valid){desired=field.valueAsNumber;fit()}
+ }
+ field.onchange=()=>{
+  desired=field.value?Math.round(field.valueAsNumber):null
+  fit()
+ }
+ $('[data-fit]').onclick=()=>{desired=null;fit()}
+ window.addEventListener('resize',fit)
+ fit()
+}
 function script(id,category,effect){
  const icons={}
  for(const key of new Set(effect.match(/\b[A-Z][a-zA-Z0-9]*\b/g))){
@@ -236,13 +273,14 @@ function script(id,category,effect){
   'const icons='+JSON.stringify(icons,null,1)+';',
   '// 基础控件、画布和事件委托。每个画布单独持有状态与定时器。',
   baseJS,
-  id==='copy-morph'?clipboard:'',
   '// '+id+' · '+metadata.get(id).zh,
   effect,
   '// 挂载与重置',
   'const item='+JSON.stringify({id,zh:metadata.get(id).zh})+';',
   "$('#mount').innerHTML=sample(item,true);",
   "const api=connect($('.sample.live'));",
+  sizeExample.toString(),
+  'sizeExample();',
   category==='motion'?play+'\n'+[
    "api.view.style.cursor='pointer';",
    "$('[data-speed]').addEventListener('change',e=>api.view.style.setProperty('--speed',1/Number(e.target.value)));",
@@ -266,23 +304,23 @@ function script(id,category,effect){
  new Script(js,{filename:id+'/effect.js'})
  return js
 }
-function assets(id,category,title){
+function assets(id,category,title,trial){
  const data=metadata.get(id)
  const effect=implementation(id)
  const js=script(id,category,effect)
  const media=sheets[id]||(/\bphoto\(/.test(effect)?['travel']:[])
  const css=sheet(id,js,media)
  const tools=category==='motion'?exampleTools:'<span class="tip">本地演示 · 可随时重置</span>'
- const fields={...data,kind:controlNames[category],title,tools}
+ const fields={...data,kind:controlNames[category],title,tools,trial}
  const html=template.replace(/\{\{(\w+)\}\}/g,(_,key)=>key==='tools'?tools:escaped(fields[key]))
  const docs={'assets/example.html':html,'assets/effect.css':css,'assets/effect.js':js}
  for(const name of media)docs['assets/'+name+'.webp']=fs.readFileSync(path.join(__dirname,'src/media',name+'.webp'))
  const links=[
-  '- 需要观察原始效果时，保留同目录文件，用浏览器打开[离线示例](assets/example.html)。操作画布后可重置。',
+  '- 用浏览器打开[离线示例](assets/example.html)，保留同目录文件。可调画布宽度，按上面的操作检查效果，再点重置。',
   '- 对照尺寸、颜色、选择器与过渡时查[效果样式](assets/effect.css)。',
   '- 核对结构与事件时查[实现源码](assets/effect.js)，搜索「'+id+' · '+data.zh+'」。替换演示数据，保留目标项目的状态来源。'
  ]
  if(media.length)links.push('- 使用示例图片时一并保留 '+media.map(name=>'['+name+'](assets/'+name+'.webp)').join('、')+'。')
  return {docs,links}
 }
-module.exports={assets,catalog,guidance}
+module.exports={assets,catalog,guidance,referenceWhen}

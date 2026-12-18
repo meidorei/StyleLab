@@ -13,12 +13,13 @@ const assert=require('node:assert/strict');
    await el.tap();
  };
  const c=await p.context().newCDPSession(p);
- async function swipe(sel,dx,dy,wait=0){
+ async function swipe(sel,dx,dy,wait=0,holdAfterMove=0){
    const el=l(sel);await el.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await p.waitForTimeout(180);
    const r=await el.boundingBox(),x=Math.round(r.x+r.width/2),y=Math.round(r.y+r.height/2);
    await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
    if(wait)await p.waitForTimeout(wait)
    if(dx||dy)for(let k=1;k<=10;k++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*k/10,y:y+dy*k/10}]});
+   if(holdAfterMove)await p.waitForTimeout(holdAfterMove);
    await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
    await p.waitForTimeout(480);
  }
@@ -28,17 +29,28 @@ const assert=require('node:assert/strict');
  await tap('[data-cat=ux]');
  await swipe('.d-drag .grip',0,Math.floor(w*.245));
  assert.deepEqual(await p.locator('.drag-item span').allTextContents(),['Choose colors','Build layout','Sketch ideas']);
+ await swipe('.d-swipe .swipe-card',-12,0);assert.equal(await l('.d-swipe').getAttribute('data-step'),'0');
  await swipe('.d-swipe .swipe-card',-65,0);
  assert.equal(await l('.d-swipe').getAttribute('data-step'),'1');
  await tap('.swipe-archive');await tap('.archived button');
+ await swipe('.d-hold .hold-btn',0,Math.floor(w*.15),400,900);
+ assert.equal(await l('.d-hold').getAttribute('data-step'),'0');
+ assert.match(await l('.d-hold .hold-text').textContent(),/取消/);
  await swipe('.d-hold .hold-btn',0,0,1270);assert.equal(await l('.d-hold').getAttribute('data-step'),'2');
  await tap('.d-drawer button');await p.waitForTimeout(350);
+ await swipe('.d-drawer .u-handle',0,12);assert.equal(await l('.d-drawer').getAttribute('data-step'),'1');
  await swipe('.d-drawer .u-handle',0,45);assert.equal(await l('.d-drawer').getAttribute('data-step'),'0');
+ const threshold=(await l('.d-swipe-confirm').boundingBox()).width/2;
+ await swipe('.d-swipe-confirm button',Math.floor(threshold)-2,0);
+ assert.equal(await l('.d-swipe-confirm').getAttribute('data-step'),'0');
+ await swipe('.d-swipe-confirm button',Math.ceil(threshold)+2,0);
+ assert.equal(await l('.d-swipe-confirm').getAttribute('data-step'),'1');
  await swipe('.d-compareSlider input',65,0);
  assert.ok(Number(await l('.d-compareSlider input').inputValue())>60)
  await tap('[data-cat=layout]');
  await swipe('.d-split input',40,0);
  console.log('split',await l('.d-split input').inputValue());assert.ok(Number(await l('.d-split input').inputValue())>50);
+ await swipe('.d-carousel .travel-book:nth-child(2)',-24,0);assert.equal(await l('.d-carousel').getAttribute('data-step'),'0');
  await swipe('.d-carousel .travel-book:nth-child(2)',-65,0);assert.equal(await l('.d-carousel').getAttribute('data-step'),'1');
  await tap('[data-cat=motion]');await tap('[data-open=spring]');await tap('[data-do=big]');await snap(p,'touch-big-'+w);
  await tap('[data-do=big]');await tap('#detail [data-pin]');await tap('#notice button');assert.equal(await p.locator('#comparison .choice').count(),1);

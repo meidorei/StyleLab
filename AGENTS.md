@@ -78,9 +78,9 @@ node work/build.cjs
 1. 在 [visual.txt](work/src/skills/visual.txt)、[motion.txt](work/src/skills/motion.txt)、[layout.txt](work/src/skills/layout.txt) 或 [ux.txt](work/src/skills/ux.txt) 中按条目类别维护一行 `id|主题键|标题|意图|方法|行为|验收`。保留原 ID 的大小写，七个字段均非空且首尾无空格。标题、意图、方法、行为和验收分别需在全站唯一。
 2. 主题键可用单个空格分隔多个值，例如 `spring reduce`。在 [references.txt](work/src/skills/references.txt) 中按 `键|标题|要点一|要点二|…` 定义，每个键唯一，只用小写字母和短横线，至少写两条要点。修改共享要点会更新所有引用它的条目。
 3. [skills.cjs](work/skills.cjs) 将 ID 中的大写字母转成短横线加小写字母，得到文件名中的 `slug`。例如 `#skill/compareSlider` 对应 `skills/compare-slider.md` 和 `skills/compare-slider.zip`。包名 `stylelab-<slug>` 须唯一且少于 64 个字符。类别说明与意图拼成的短描述须为 25–64 个字符。视觉风格的五色从风格表读取。
-4. 视觉风格还需按 ID 配对 [themes.txt](work/src/skills/themes.txt) 和 [composition.txt](work/src/skills/composition.txt)。默认场景或视觉参数变化后，运行 `node work/theme-previews.cjs glass` 更新指定风格的[参考图和测量数据](work/src/skills/previews/)，将 `glass` 换成目标 ID，省略 ID 可更新全部。动效、布局和交互的实现规范在 [patterns/](work/src/skills/patterns/)，同样按 ID 配对。
+4. 视觉风格还需按 ID 配对 [themes.txt](work/src/skills/themes.txt) 和 [composition.txt](work/src/skills/composition.txt)。默认场景或视觉参数变化后，运行 `node work/theme-previews.cjs glass` 更新指定风格的[参考图和测量数据](work/src/skills/previews/)，将 `glass` 换成目标 ID，省略 ID 可更新全部。动效、布局和交互的实现规范在 [patterns/](work/src/skills/patterns/)，按 `id|构造与尺寸|行为与边界|迁移示例|验收|操作与预期` 配对。末字段供阅读器和离线示例显示「复现检查」，写明一次可操作的输入和可观察的结果。新增主题键时补齐 [patterns.cjs](work/patterns.cjs) 的参考资料用途。
 5. [reader.js](work/src/skills/reader.js) 使用生成的 `js/skills/content.js` 离线显示正文。复制的提示词应与 Markdown 原文一致，包含技术要点。独立 ZIP 在 `stylelab-<slug>/` 下保存 `SKILL.md`、`agents/openai.yaml`、按主题拆分的 `references/*.md` 和可运行的 `assets/`。修改源稿后重新构建，避免手改这些产物。
-6. 独立包有改动时，先同步到根目录并运行 `node work/skills-test.cjs .`。按改动范围运行 `node work/skills.cjs --pack-visual` 或 `node work/skills.cjs --pack-implementation`，更新对应的合集。
+6. 独立包有改动时，先同步到根目录并运行 `node work/skills-test.cjs .`。按改动范围运行 `node work/skills.cjs --pack-visual` 或 `node work/skills.cjs --pack-implementation`，更新对应的合集。动效、布局与交互合集可用 `node work/patterns-test.cjs --bundle --pixels` 逐文件核对并直接解压测试，追加 `--details` 输出逐项通过的检查。
 
 ## 测试选择
 
@@ -93,7 +93,7 @@ node work/build.cjs
 | 全部 287 个示例的详情、控件名称、键盘、减少动效、异常存储及链接 | `node work/final-audit.cjs` | 暂存目录 |
 | 全部 Skill 的原文、ZIP、引用、复制、下载、历史导航和手动复制回退 | `node work/skills-test.cjs` | 默认暂存目录，追加 `.` 检查根目录。每次都验证本机文件和本地模拟的 `/StyleLab/` 站点 |
 | 视觉主题的组件、对比度和整页还原 | `node work/theme-test.cjs --contrast`、`node work/theme-page-test.cjs --pixels` | 暂存目录的独立 ZIP，可追加风格 ID |
-| 动效、布局和交互的独立示例、重置与动画时序 | `node work/patterns-test.cjs --pixels` | 暂存目录的独立 ZIP，可追加条目 ID |
+| 动效、布局和交互的独立示例、画布调节、重置与动画时序 | `node work/patterns-test.cjs --pixels` | 暂存目录的独立 ZIP，可追加条目 ID。在 320px、640px 与图鉴比对，另用 [pattern-checks.cjs](work/pattern-checks.cjs) 逐项检查预期结果 |
 | 171 份风格指南、513 处标注、参数复制、交易凭证、窄屏标记定位及从实验室返回时的阅读位置 | `node work/study-test.cjs` | 暂存目录 |
 | 视觉、动效、布局和交互专项 | `node work/visual-test.cjs`、`node work/motion-test.cjs`、`node work/layout-test.cjs`、`node work/ux-test.cjs` | 暂存目录 |
 | 手势、控件、加载动效和触屏 | `node work/moments-test.cjs`、`node work/touch.cjs` | 暂存目录 |

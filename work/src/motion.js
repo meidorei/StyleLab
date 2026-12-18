@@ -15,10 +15,21 @@ function posOf(e,node){
 }
 const playButton=(label='播放效果',icon='Play',cls='motion-play')=>icoBtn(icon,'play',label,cls);
 motion('spring',()=>`<div class="spring-wrap">${btn('<span class="spring-handle">'+ic('Check')+'</span>','play','切换弹簧开关','spring-track',true)}<span class="spring-state">ON</span></div>`,a=>{
- const ball=a.find('.spring-handle'),off=a.s.n===0;
+ const ball=a.find('.spring-handle'),off=a.s.n===0,previous=a.s.spring;
+ let from=off?153:0,scale=1;
+ if(previous&&previous.playState!=='finished'){
+  const style=getComputedStyle(ball),matrix=new DOMMatrixReadOnly(style.transform);
+  const width=parseFloat(style.width);
+  if(width){from=100*matrix.m41/width;scale=matrix.a}
+  previous.cancel()
+ }
  a.step(+off);a.find('.spring-state').textContent=off?'OFF':'ON';
  a.find('button').setAttribute('aria-pressed',!off);
- move(a,ball,[0,1.13,.94,1.026,.991,1].map((p,i)=>({transform:'translateX('+((off?1-p:p)*153)+'%) scaleX('+[1,1.04,.97,1.015,.99,1][i]+')',offset:[0,.36,.56,.72,.87,1][i],easing:'cubic-bezier(.24,.72,.45,1)'})),920,{easing:'linear'});
+ const target=off?0:153;
+ a.s.spring=move(a,ball,[0,1.13,.94,1.026,.991,1].map((p,i)=>({
+  transform:'translateX('+(from+(target-from)*p)+'%) scaleX('+[scale,1.04,.97,1.015,.99,1][i]+')',
+  offset:[0,.36,.56,.72,.87,1][i],easing:'cubic-bezier(.24,.72,.45,1)'
+ })),920,{easing:'linear'});
 });
 motion('ripple',()=>btn(ic('Bookmark')+'<b>收藏地点</b>','play','点击产生涟漪并收藏地点','water-btn',false),(a,act,el,e)=>{
  const b=a.find('.water-btn'),[x,y]=e?.detail?posOf(e,b):[.5,.5],r=document.createElement('span');
@@ -42,12 +53,21 @@ motion('magnetic',()=>btn('<span class="mag-unit">'+ic('ArrowUpRight')+'<b>Pull 
  move(a,'.mag-unit',[{transform:'translate(0)'},{transform:'translate(42%,-22%) rotate(9deg)',offset:.32},{transform:'translate(-14%,8%) rotate(-4deg)',offset:.61},{transform:'translate(6%,-3%)',offset:.82},{transform:'translate(0)'}],950,{easing:'ease-in-out'})
 },{pointermove:magnet,pointerleave:centerMagnet});
 motion('stagger',()=>`<div class="between in-head"><b>Updates</b>${playButton('重播消息入场','RotateCcw')}</div><div class="in-stack">${['Invite accepted','Design review','All changes saved'].map((label,i)=>'<div class="in-item"><i>'+ic(['Users','Palette','Check'][i])+'</i><b>'+label+'</b><small>'+[1,3,6][i]+'m</small></div>').join('')}</div>`,a=>{
- a.all('.in-item').forEach((el,i)=>move(a,el,[{opacity:0,transform:'translate(12cqw,4cqw) scale(.86)'},{opacity:1,transform:'translate(0) scale(1)'}],570,{delay:i*155*speed(a),fill:'backwards'}))
+ a.all('.in-item').forEach((el,i)=>{
+  el.getAnimations().forEach(anim=>anim.cancel());
+  move(a,el,[{opacity:0,transform:'translate(12cqw,4cqw) scale(.86)'},{opacity:1,transform:'translate(0) scale(1)'}],570,{delay:i*155*speed(a),fill:'backwards'})
+ })
 });
 motion('morph',()=>btn('<span></span>'+ic('Sparkles'),'play','切换图形','morph-shape'),a=>{
- const el=a.find('.morph-shape'),old=getComputedStyle(el).borderRadius;
+ const el=a.find('.morph-shape'),style=getComputedStyle(el);
+ const old=style.borderRadius,rotate=style.rotate==='none'?'0deg':style.rotate;
+ a.s.morph?.cancel();
  a.step((a.s.n+1)%3);
- move(a,el,[{borderRadius:old,rotate:'0deg'},{borderRadius:getComputedStyle(el).borderRadius,rotate:'180deg'}],850,{easing:'cubic-bezier(.65,-.16,.28,1.25)'});
+ const turn=el.classList.toggle('turned');
+ // A half turn swaps opposite corners. Keep the pointed corner at top right.
+ const end=turn?'180deg':'360deg';
+ const start=(parseFloat(rotate)%360)+'deg';
+ a.s.morph=move(a,el,[{borderRadius:old,rotate:start},{borderRadius:style.borderRadius,rotate:end}],850,{easing:'cubic-bezier(.65,-.16,.28,1.25)'});
 });
 function landscape(){
  return '<span class="land-sun"></span>'+[
@@ -144,7 +164,10 @@ motion('like',()=>btn(ic('Heart')+'<span>128</span>','play','点赞或取消','h
  if(a.s.n)particles(a,14,true);
  move(a,'svg',a.s.n?[{scale:.68},{scale:1.28},{scale:.94},{scale:1}]:[{scale:1},{scale:.87},{scale:1}],a.s.n?520:280)
 });
-function ribbon(str){return '<div class="ribbon">'+fills(2,()=>'<span>'+str+'　✳　'+str+'　✳　</span>')+'</div>'}
+function ribbon(str){
+ const text=str+'　✳　'+str+'　✳　';
+ return '<div class="ribbon"><span>'+text+'</span><span aria-hidden="true">'+text+'</span></div>'
+}
 motion('marquee',()=>ribbon('MOTION')+ribbon('STUDIO')+playButton('播放文字滚动'),a=>{
  a.step(1-a.s.n);a.root.classList.add('started');
  a.find('button').innerHTML=ic(a.s.n?'Pause':'Play');a.find('button').setAttribute('aria-label',a.s.n?'暂停滚动':'播放文字滚动');
@@ -166,7 +189,7 @@ motion('shared',()=>fills(4,i=>btn(photo(i,'full'),'pic-'+i,'查看'+journeys[i]
  const spec={transformOrigin:'top left',transform:'translate('+(frame.left-dest.left)+'px,'+(frame.top-dest.top)+'px) scale('+(frame.width/dest.width)+','+(frame.height/dest.height)+')',zIndex:3};
  move(a,el,[spec,{transformOrigin:'top left',transform:'none',zIndex:3}],530,{easing:'cubic-bezier(.3,.78,.25,1)'});
 });
-motion('indicator',()=>`<div class="mode-tabs"><span class="sliding-tab"></span>${['Sun','Sunset','Moon'].map((name,i)=>btn(ic(name),'pick-'+i,['日间','傍晚','夜间'][i],i===0?'picked':'')).join('')}</div>`,(a,act)=>{
+motion('indicator',()=>`<div class="mode-tabs"><span class="sliding-tab"></span>${['Sun','Sunset','Moon'].map((name,i)=>btn(ic(name),'pick-'+i,['日间','傍晚','夜间'][i],i===0?'picked':'',i===0)).join('')}</div>`,(a,act)=>{
  const n=act==='play'?(a.s.n+1)%3:Number(act.slice(5));
  a.step(n);a.all('button').forEach((b,i)=>{b.classList.toggle('picked',i===n);b.setAttribute('aria-pressed',i===n)})
 });

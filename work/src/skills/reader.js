@@ -15,7 +15,7 @@ function skillParagraph(text){
 }
 function skillMarkup(item){
  const {slug,markdown}=skillArticles[item.id];
- const [title,intent,scope,...sections]=markdown.trim().split('\n\n');
+ const [title,intent,lead,...sections]=markdown.trim().split('\n\n');
  const [heading,english]=title.slice(2).split(/ \/ (?=[^\u4e00-\u9fff]+$)/);
  const colors=item.design?.colors;
  const urlLabel=skillLocal?'本机':'';
@@ -25,10 +25,11 @@ function skillMarkup(item){
    <div class="dialog-cat">${ic('BookOpen')}<span>Skill</span><small>${catName(item.category)}</small></div>
    ${iconAction('X','关闭 Skill','data-skill-close')}
   </div>
-  <div class="skill-content">
+  <div class="skill-content${colors?'':' skill-pattern'}">
    <header><code>stylelab-${slug}</code><h2 id="skill-title">${esc(heading)}${english?' <small lang="en">'+esc(english)+'</small>':''}</h2>
     <p>${esc(intent)}</p>
-    ${colors?`<div class="skill-stripe" aria-hidden="true">${colors.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`:''}
+    ${colors?`<div class="skill-stripe" aria-hidden="true">${colors.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`:
+      `<div class="skill-trial"><strong>复现检查</strong>${esc(lead)}</div>`}
    </header>
    <div class="skill-tools">
     <button class="action solid" data-brief="${item.id}">${ic('Copy')}复制提示词</button>
@@ -38,11 +39,11 @@ function skillMarkup(item){
     <button data-skill-link="md">${ic('Link')}复制${urlLabel}原文链接</button>
     <button data-skill-link="zip">${ic('Link')}复制${urlLabel}下载链接</button>
    </div>
-   <small>${colors?'提示词含整页构图、窄屏重排与主题参数。解压 ZIP 后打开 assets/page.html 操作整页，打开 assets/example.html 查看标注和组件。':'提示词已含实现参数、迁移示例与验收方法。ZIP 另附源码，解压后打开 assets/example.html 可试用效果。'}${skillLocal?'本机链接仅在原位置有效。':''}</small>
+   <small>${colors?'提示词含整页构图、窄屏重排与主题参数。解压 ZIP 后打开 assets/page.html 操作整页，打开 assets/example.html 查看标注和组件。':'复制可获得全文。解压后打开 assets/example.html 可离线操作。'}${skillLocal?'本机链接仅在原位置有效。':''}</small>
    <label class="skill-manual" hidden>浏览器未能自动复制，请手动复制下方已选内容。
     <textarea rows="5" readonly></textarea>
    </label>
-   <article><p>${esc(scope)}</p>${sections.map(format).join('')}</article>
+   <article>${colors?format(lead):''}${sections.map(format).join('')}</article>
   </div>`;
 }
 let skillReturn=null,skillPreviousTitle='';

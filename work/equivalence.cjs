@@ -35,7 +35,10 @@ async function checkBuild(filePath=path.join(__dirname,'..','index.html')){
  await check('lab',async p=>{await p.click('nav [data-route=lab]');await p.click('[data-value=board]')});
  await check('motion-menu',async p=>{await p.click('#lab-effect');await p.waitForSelector('#lab-effect:open')});
  for(const p of pages)await p.keyboard.press('Escape');
- await check('mobile',async p=>{await p.click('nav [data-route=explore]');await p.setViewportSize({width:390,height:844});});
+ // Capture the returned gallery before resizing. Otherwise Edge can first
+ // paint the same sprite at different scales and reuse them in lab thumbnails.
+ await check('gallery-return',async p=>{await p.click('nav [data-route=explore]')});
+ await check('mobile',async p=>{await p.setViewportSize({width:390,height:844})});
  for(const [id,scene] of [['spotify','sound'],['japan-edit','journal'],['taobao','shop'],['red','feed']]){
   await check(scene,async p=>{
    await p.goto(p.url().split('#')[0]+'#lab/'+id+'/'+scene);

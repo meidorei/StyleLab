@@ -11,8 +11,8 @@ const units='图鉴画布宽 100、高 62.5，比例为 8∶5。未标单位的�
 const slugFor=id=>id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())
 const sections={
  visual:['视觉风格','层次与构图','材质、文字与状态','制作完整主题时，先统一各页的色彩、排版与表面，再覆盖已有导航、表单、列表、弹层和反馈状态。局部请求仅调整相关组件。'],
- motion:['动态效果','画面与起点','轨迹与时序',units+'以下时间按 1 倍速，序号从 0 开始。接入已有组件时保留相对行程与节奏。减少动态效果时直接呈现状态，重置或卸载时清理计时和动画。'],
- layout:['页面布局','区域与尺寸','重排与操作',units+'复现时按下列比例排版。接入真实页面时以宿主内宽、内容最小尺寸和阅读顺序决定重排，无需固定页面比例。'],
+ motion:['动态效果','画面与起点','轨迹与时序',units+'时长按 1 倍速，计算延迟时序号从 0 开始。接入已有组件时保留相对行程与节奏。减少动态效果时直接呈现状态，重置或卸载时清理计时和动画。'],
+ layout:['页面布局','区域与尺寸','重排与操作',units+'复现图鉴时按上述比例排版。接入真实页面时以宿主内宽、内容最小尺寸和阅读顺序决定重排，无需固定页面比例。'],
  ux:['交互体验','控件与初态','事件与状态',units+'接入已有界面时保留操作阈值的参照物，沿用项目的控件语义和数据来源。减少动态效果时仍要显示操作结果。']
 }
 const sources=['classics','movements','products','finishes','editions']
@@ -31,7 +31,7 @@ function promptReference(id,slug,category){
   links.push('[宽屏参考图]('+previews+id+'.webp)','[窄屏参考图]('+previews+'mobile/'+id+'.webp)')
  }else links.push('[示例源码（ZIP）]('+gallery+'skills/'+slug+'.zip)')
  return ['## 图鉴对照（可选）',links.join(' · '),
-  '如能浏览网页，先打开在线示例。'+compareByCategory[category]+'无法访问链接时，直接按本文规范实现和验收。']
+  (category==='visual'?'如能浏览网页，先打开在线示例。':'如能浏览网页，可在实现后对照在线示例。')+compareByCategory[category]+'无法访问链接时，直接按本文规范实现和验收。']
 }
 function rows(file){
  return read('skills/'+file+'.txt').trim().split(/\r?\n/).filter(row=>row&&row[0]!=='#').map(row=>row.split('|'))
@@ -55,16 +55,16 @@ function documents(referenceOnly=false){
    names.add(name)
    const refs=topic.split(' ').map(key=>{
     assert.ok(references.has(key),id+' reference '+key)
-    return {key,...references.get(key)}
+    return {key,...references.get(key),when:specs?patterns.referenceWhen(key):''}
    })
    const style=themes.get(id)
    assert.equal(!!style,category==='visual',id+' design')
-   const extra=style?theme.guidance(style,referenceOnly):patterns.guidance(id,specs,[method,behavior,check],title)
-   const assets=referenceOnly?null:style?theme.assets(style,title,themes):patterns.assets(id,category,title)
+   const extra=style?theme.guidance(style,referenceOnly):patterns.guidance(id,specs,[method,behavior,check],title,scope)
+   const assets=referenceOnly?null:style?theme.assets(style,title,themes):patterns.assets(id,category,title,extra.trial)
    refs.unshift(...extra.refs)
    assert.equal(new Set(refs.map(r=>r.key)).size,refs.length,id+' references')
    const core=[
-    '# '+title,intent,scope,
+    '# '+title,intent,style?scope:extra.trial,
     '## '+first,style?method:extra.method,
     '## '+second,style?behavior:extra.behavior,
     ...extra.core,
@@ -72,13 +72,13 @@ function documents(referenceOnly=false){
     ...(style?['分别检查宽屏和窄屏。先看主视觉、标题和操作的占比与顺序，再对照材质边缘、文字层级、选中项和输入焦点。换上目标内容后，操作一次主流程并检查失败恢复。说明已验证范围和有意偏离的地方。']:[])
    ]
    const description=style?'当用户指定「'+title+'」或明确要求相应视觉语言时，用于整套界面主题、组件实现与风格评审。'+intent:
-     '用于按图鉴实现、移植或调试'+kind+extra.trigger+'。'+intent
+     '实现、移植或调试'+extra.trigger+'。'+intent
    const links=[...(assets?.links||[]),...refs.map(r=>'- '+(r.when||'')+'['+r.heading+'](references/'+r.key+'.md)')]
    const content=[
     '---','name: '+name,'description: '+JSON.stringify(description),'---','',
     [...core,'## 按需查阅',links.join('\n')].join('\n\n'),''
    ].join('\n')
-   const summary=kind+'的设计、实现与评审。'+intent
+   const summary=kind+(style?'的设计、实现与评审。':'。')+intent
    assert.ok([...summary].length>=25&&[...summary].length<=64,id+' summary length '+summary.length)
    const files={
     'SKILL.md':content,

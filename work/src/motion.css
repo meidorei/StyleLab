@@ -39,6 +39,8 @@
 .morph-shape .ico{stroke-width:1.4}
 .d-morph[data-step="1"] .morph-shape{border-radius:52% 8% 52% 52%}
 .d-morph[data-step="2"] .morph-shape{border-radius:50%}
+.morph-shape.turned{rotate:180deg}
+.d-morph[data-step="1"] .morph-shape.turned{border-radius:52% 52% 52% 8%}
 .sc .landscape{overflow:hidden;background:linear-gradient(#f49c7f,#ffe1b0 60%,#ffaa7d);touch-action:pan-y;cursor:grab}
 .landscape:active,.sc button.full:active{transform:none;cursor:grabbing}
 .land-sun{position:absolute;width:13cqw;height:13cqw;top:7cqw;right:21cqw;border-radius:50%;background:#fff3c9;box-shadow:0 0 12cqw #fff8bda3}

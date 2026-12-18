@@ -68,25 +68,48 @@ demo('master',s=>{
   const unread=!seen.includes(i);
   return btn('<b>'+person+'</b><span>'+subject+'</span>','pick-'+i,person+'，'+subject+(unread?'，未读':''),s.n===i?'picked':unread?'new':'',s.n===i);
  }).join('')}</div>
- <div class="mail-panel"><div class="row"><i style="background:${color}">${name[0]}</i><b>${name}</b><time>${time}</time></div>
+ <div class="mail-panel${s.detail?' mail-open':''}">${btn(ic('ArrowLeft')+'收件箱','back','返回收件箱','mail-back')}
+ <div class="row"><i style="background:${color}">${name[0]}</i><b>${name}</b><time>${time}</time></div>
  <strong>${title}</strong><p class="fade-on">${body}</p></div>`
-},{action(a,act){a.s.n=+act.slice(5);a.s.seen=[...new Set([...(a.s.seen||[0]),a.s.n])];a.redraw()}});
+},{
+ action(a,act){
+  const s=a.s;
+  s.detail=act!=='back';
+  if(s.detail){
+   s.listTop=a.find('.mail-side').scrollTop;
+   s.n=+act.slice(5);s.seen=[...new Set([...(s.seen||[0]),s.n])]
+  }
+  a.redraw('');
+  const side=a.find('.mail-side');
+  side.scrollTop=s.listTop||0;
+  a.find(side.clientWidth?'[data-act="pick-'+s.n+'"]':'.mail-back').focus({preventScroll:true})
+ },
+ on:{keydown(a,e){
+  if(e.key!=='Escape'||!a.find('.mail-back').clientWidth)return;
+  e.preventDefault();e.stopPropagation();a.find('.mail-back').click()
+ }}
+});
 const dashPeriods=[
  {labels:[...'一二三四五六日'].map(d=>'周'+d),visits:[1050,1750,1400,2480,2020,1570,2130],users:[620,983,855,1232,960,819,1090],active:2689,orders:[84,129,127,212,177,122,166]},
  {labels:['第 1 周','第 2 周','第 3 周','第 4 周'],visits:[6400,12500,9800,14100],users:[2421,3765,3030,4118],active:8561,orders:[480,912,730,1131]}
 ];
 demo('dashboard',s=>{
  const {labels,visits,users,orders,active}=dashPeriods[s.n],metric=s.metric??0,bar=s.bar??labels.length-1;
- const total=values=>values.reduce((sum,v)=>sum+v,0);
- const ratio=(hits,all)=>+(100*hits/all).toFixed(1);
- const values=[visits,users,visits.map((v,i)=>ratio(orders[i],v))][metric],peak=Math.max(...values);
- const format=v=>metric===2?v.toFixed(1)+'%':v.toLocaleString('en-US');
- const summary=[(total(visits)/1000).toFixed(1)+'k',active.toLocaleString('en-US'),ratio(total(orders),total(visits)).toFixed(1)+'%'];
+ const valid=v=>Number.isFinite(v)&&v>=0;
+ const total=values=>labels.length&&labels.every((_,i)=>valid(values[i]))?labels.reduce((sum,_,i)=>sum+values[i],0):null;
+ const ratio=(hits,all)=>valid(hits)&&valid(all)&&all>0?100*hits/all:null;
+ const values=labels.map((_,i)=>[visits[i],users[i],ratio(orders[i],visits[i])][metric]);
+ const peak=Math.max(0,...values.filter(valid));
+ const format=(v,kind,base)=>!valid(v)?(kind===2&&base===0?'无访问':'暂无数据'):kind===2?v.toFixed(1)+'%':v.toLocaleString('en-US');
+ const count=total(visits);
+ const exact=[format(count,0),format(active,1),format(ratio(total(orders),count),2,count)];
+ const summary=[count>=1000?(count/1000).toFixed(1)+'k':exact[0],exact[1],exact[2]];
+ const point=i=>format(values[i],metric,visits[i]);
  const metrics=['访问量','活跃用户','转化率'];
  return `<div class="between"><b>数据概览</b>${segs(['本周','本月'],s.n)}</div>
- <div class="dash-metrics">${metrics.map((label,i)=>btn('<span>'+label+ic(['ChartColumn','Users','TrendingUp'][i])+'</span><b>'+summary[i]+'</b>','metric-'+i,'',metric===i?'picked':'',metric===i)).join('')}</div>
- <div class="dash-chart"><div class="between"><b>${metrics[metric]}趋势</b><output>${labels[bar]}　<strong>${format(values[bar])}</strong></output></div>
- <div class="dash-bars">${values.map((v,i)=>btn('<i style="height:'+v/peak*100+'%"></i><span>'+labels[i]+'</span>','bar-'+i,labels[i]+'，'+metrics[metric]+format(v),i===bar?'picked':'',i===bar)).join('')}</div></div>`;
+ <div class="dash-metrics">${metrics.map((label,i)=>btn('<span>'+label+ic(['ChartColumn','Users','TrendingUp'][i])+'</span><b>'+summary[i]+'</b>','metric-'+i,label+' '+exact[i],metric===i?'picked':'',metric===i)).join('')}</div>
+ <div class="dash-chart"><div class="between"><b>${metrics[metric]}趋势</b><output title="${esc(labels[bar]??'')}　${point(bar)}">${esc(labels[bar]??'')}　<strong>${point(bar)}</strong></output></div>
+ <div class="dash-bars">${values.map((v,i)=>btn('<i style="height:'+(peak&&valid(v)?v/peak*100:0)+'%"></i><span>'+esc(labels[i])+'</span>','bar-'+i,labels[i]+'，'+metrics[metric]+point(i),i===bar?'picked':'',i===bar)).join('')}</div></div>`;
 },{action(a,act){
  const [kind,index]=act.split('-');
  if(kind==='pick'){if(a.s.n!==+index)delete a.s.bar;return false}
@@ -105,10 +128,14 @@ demo('kanban',s=>{
 },{action(a,act){const k=+act.slice(5);a.s.where??=[0,0,1,1,2];a.s.where[k]=(a.s.where[k]+1)%3;a.s.current=k;a.redraw()}});
 const trips=[['08:00','晨间出发','酒店大堂集合，沿河边散步。'],['10:30','参观展览','在美术馆入口领取导览手册。'],['14:00','午后咖啡','在旧城书店休息，挑一张明信片。'],['17:30','海边日落','步行至灯塔旁，等待日落。']];
 demo('timeline',s=>`<div class="trip-title between"><b>海边一日</b><small>DAY 01</small></div><div class="trip-nodes">${trips.map(([time,name,info],i)=>btn('<time>'+time+'</time><span><b>'+name+'</b>'+(s.n===i?'<small class="fade-on">'+info+'</small>':'')+'</span>','pick-'+i,'',s.n===i?'picked':'',s.n===i)).join('')}</div>`);
-demo('carousel',s=>`<div class="book-row">${[-1,0,1].map(offset=>{const i=(s.n+offset+4)%4;return btn(photo(i,'full')+(offset?'':'<span><small>VOL. 0'+(i+1)+'</small>'+journeys[i]+'</span>'),offset===-1?'prev':'next',offset===0?'当前画册 '+journeys[i]+'，翻到下一本':(offset===-1?'上一本 ':'下一本 ')+journeys[i],'travel-book')}).join('')}</div><div class="page-dot center">${fills(4,i=>btn('','pick-'+i,'第'+(i+1)+'本',i===s.n?'picked':'',i===s.n))}</div>`,{count:4,on:{pointerdown(a,e){a.s.from=e.clientX},pointerup(a,e){
- if(a.s.from==null)return;const delta=e.clientX-a.s.from;a.s.from=null;
- if(Math.abs(delta)>32){a.s.n=(a.s.n+(delta<0?1:3))%4;a.redraw();a.s.swiped=true;a.later(()=>a.s.swiped=false,130)}
-},pointercancel(a){a.s.from=null}},action(a,act){if(!a.s.swiped)return false;a.s.swiped=false}});
+demo('carousel',s=>`<div class="book-row">${[-1,0,1].map(offset=>{const i=(s.n+offset+4)%4;return btn(photo(i,'full')+(offset?'':'<span><small>VOL. 0'+(i+1)+'</small>'+journeys[i]+'</span>'),offset===-1?'prev':'next',offset===0?'当前画册 '+journeys[i]+'，翻到下一本':(offset===-1?'上一本 ':'下一本 ')+journeys[i],'travel-book')}).join('')}</div><div class="page-dot center">${fills(4,i=>btn('','pick-'+i,'第'+(i+1)+'本',i===s.n?'picked':'',i===s.n))}</div>`,{count:4,...dragStudy({
+ target:'.travel-book,.book-row',
+ finish(a,d,cancel){
+  if(cancel||Math.abs(d.px)<=32)return;
+  a.s.n=(a.s.n+(d.px<0?1:3))%4;a.redraw()
+ },
+ press(){return false}
+})});
 const travelAlbums=[['海岸',1,32,'06.24'],['光影',2,18,'05.21'],['茶园',3,46,'04.30'],['雪峰',0,27,'02.16']];
 demo('cards',s=>{
  const [name,,count,date]=travelAlbums[s.n];
@@ -117,7 +144,18 @@ demo('cards',s=>{
  <div class="between album-summary"><span>${ic('Image')}${name} · ${count} 张</span><time>更新于 ${date}</time></div>`;
 },{action(a,act){if(act!=='dense')return false;a.s.dense=!a.s.dense;a.redraw()}} );
 const files=[['Colors.fig',18,'08-21'],['Notes.txt',2,'08-19'],['Photo.jpg',9,'08-24'],['System.pdf',13,'08-16']];
-demo('table',s=>`<div class="between lab-head"><b class="row">${ic('Folder')} 项目文件</b><small>4 项</small></div><div class="file-sheet"><div class="file-row">${['名称','大小','修改日期'].map((v,i)=>btn(v+ic(s.n===i?(s.desc?'ArrowDown':'ArrowUp'):'ArrowDownUp'),'sort-'+i,v+(i===s.n?(s.desc?'，当前降序':'，当前升序'):'，按此排序'),s.n===i?'picked':'')).join('')}</div>${[...files].sort((a,b)=>(typeof a[s.n]==='string'?a[s.n].localeCompare(b[s.n]):a[s.n]-b[s.n])*(s.desc?-1:1)).map(([n,size,t])=>'<div class="file-row"><span>'+ic(n.includes('jpg')?'Image':'FileText')+n+'</span><span>'+size+' MB</span><span>'+t+'</span></div>').join('')}</div>`,{action(a,act){const k=+act.slice(5);a.s.desc=k===a.s.n?!a.s.desc:false;a.s.n=k;a.redraw()}});
+demo('table',s=>{
+ const headers=['名称','大小','修改日期'].map((label,i)=>{
+  const active=s.n===i,sort=s.desc?'descending':'ascending';
+  const icon=active?(s.desc?'ArrowDown':'ArrowUp'):'ArrowDownUp';
+  const name=label+(active?(s.desc?'，当前降序':'，当前升序'):'，按此排序');
+  return '<th scope="col"'+(active?' aria-sort="'+sort+'"':'')+'>'+btn(label+ic(icon),'sort-'+i,name,active?'picked':'')+'</th>'
+ }).join('');
+ const rows=[...files].sort((a,b)=>(typeof a[s.n]==='string'?a[s.n].localeCompare(b[s.n]):a[s.n]-b[s.n])*(s.desc?-1:1));
+ return `<div class="between lab-head"><b class="row">${ic('Folder')} 项目文件</b><small>${rows.length} 项</small></div>
+ <div class="file-sheet"><table aria-label="项目文件"><thead><tr class="file-row">${headers}</tr></thead>
+ <tbody>${rows.map(([n,size,t])=>'<tr class="file-row"><td>'+ic(n.includes('jpg')?'Image':'FileText')+n+'</td><td>'+size+' MB</td><td>'+t+'</td></tr>').join('')}</tbody></table></div>`
+},{action(a,act){const k=+act.slice(5);a.s.desc=k===a.s.n?!a.s.desc:false;a.s.n=k;a.redraw()}});
 const canvasLayers=[['RectangleHorizontal','背景',320,180],['Shapes','图案',120,64],['Type','标题',148,24]];
 const canvasColors=[
  ['#bdc3ff','#ff895a','#202451'],
@@ -142,10 +180,12 @@ demo('holygrail',s=>{
 }});
 demo('reading',s=>`<div class="reading-head between"><small>随笔　/　VOL. 08</small>${btn('Aa','next',s.n?'还原正文字号':'放大正文字号','',s.n===1)}</div><h3>慢下来的午后</h3><p>光从窗边移到书页上，壶里的茶正好温了。街角传来一声车铃，树影在纸上轻轻一晃。</p><p>我折好书角，起身给窗边的花浇水。</p>`);
 const questions=[['如何收藏设计？','点示例标题右侧的爱心，即可保存在当前浏览器。'],['可以同时对比几个示例？','在风格对比页添加示例，一次最多可并排查看三个。'],['离线还能使用吗？','可以。页面所需的脚本、图标和图片都已内置。']];
-demo('accordion',s=>`<b>常见问题</b>${questions.map(([title,body],i)=>
- `<button class="${s.n===i?'picked':''}" data-act="pick-${i}" type="button" aria-expanded="${s.n===i}">
- <span class="between">${title}${ic(s.n===i?'Minus':'Plus')}</span>${s.n===i?'<small class="fade-on">'+body+'</small>':''}</button>`
-).join('')}`,{action(a,act){const i=+act.slice(5);a.s.n=a.s.n===i?-1:i;a.redraw()}});
+demo('accordion',s=>`<b>常见问题</b>${questions.map(([title,body],i)=>{
+ const open=s.n===i,key=s.uid+'-answer-'+i;
+ return `<div class="faq-item${open?' picked':''}"><button type="button" id="${key}-title" data-act="pick-${i}" aria-expanded="${open}" aria-controls="${key}">
+ <span class="between">${title}${ic(open?'Minus':'Plus')}</span></button>
+ <div role="region" id="${key}" aria-labelledby="${key}-title" ${open?'class="fade-on"':'hidden'}>${body}</div></div>`
+}).join('')}`,{action(a,act){const i=+act.slice(5);a.s.n=a.s.n===i?-1:i;a.redraw()}});
 demo('immersive',s=>`${photo([3,1,0,2][s.n],'full')}${s.hide?'':'<div class="immersive-text"><small>STILL MOMENTS　 / 　0'+(s.n+1)+'</small><b>'+journeys[[3,1,0,2][s.n]]+'</b><span>'+arrowPair()+'</span></div>'}${icoBtn(s.hide?'EyeOff':'Eye','hide',s.hide?'显示文字':'隐藏文字','imm-eye')}`,{count:4,action(a,act){if(act!=='hide')return false;a.s.hide=!a.s.hide;a.redraw()}});
 demo('newspaper',s=>`<div class="news-name between"><b>The City Post</b>${btn(s.n?'切换两栏':'切换三栏','next')}</div><h3>在城市的缝隙中种下花园</h3><p>初春的早晨，一小片花园在旧街转角醒来。早起的邻居端着茶杯，互相分享新收的种子。曾经的水泥空地，如今铺满薄荷、迷迭香和刚开花的百里香。长椅旁还留着一块空地，等着下一位邻居带来一株喜欢的花。</p><div class="news-foot between"><small>街区手记　·　春季刊</small><span>06　/　12</span></div>`);
 const cityWeather=[['杭州','Sun','晴',26],['大理','CloudSun','多云',21],['青岛','Wind','有风',20],['成都','CloudRain','小雨',23],['厦门','Sun','晴',29],['南京','Cloud','阴',25]];

@@ -207,21 +207,46 @@ demo('validation',s=>s.n?panel(`<div class="valid-project" role="status">${ic('F
  on:{input:a=>validateCode(a),keydown(a,e){if(!e.isComposing&&e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();validateCode(a,true)}}}
 });
 
-function beginHold(a){
- if(a.s.pressing||a.s.n!==0)return;
- a.s.pressing=true;a.root.classList.add('holding');
+function beginHold(a,source){
+ if(a.s.pressing!=null||a.s.n!==0)return;
+ a.s.pressing=source;a.root.classList.add('holding');
  a.find('.hold-text').textContent='保持按住…';
- a.later(()=>{a.s.pressing=false;a.root.classList.remove('holding');a.s.n=2;a.redraw('reset')},1200)
+ a.later(()=>{
+  delete a.s.pressing;a.root.classList.remove('holding');a.s.n=2;a.redraw('reset')
+ },1200)
 }
 function cancelHold(a){
- if(!a.s.pressing)return;
- a.s.pressing=false;a.cancel();a.root.classList.remove('holding');a.find('.hold-text').textContent='提前松开，已取消'
+ if(a.s.pressing==null)return;
+ delete a.s.pressing;a.cancel();a.root.classList.remove('holding');
+ a.find('.hold-text').textContent='提前松开，已取消'
 }
+function endHoldPointer(a,e){if(a.s.pressing===e.pointerId)cancelHold(a)}
 demo('hold',s=>`<div class="hold-box">${s.n===0?btn('<i></i><b>'+ic('Fingerprint')+'长按确认</b>','hold','长按 1.2 秒确认','hold-btn')+'<div class="hold-text" role="status">按住 1.2 秒</div>'+btn('分步确认','two'):s.n===1?'<b>确认完成任务？</b><small>本周清单　/　提交设计稿</small><div class="row">'+textButton('取消','reset','u-secondary')+textButton('确认','done')+'</div>':ic('CircleCheck')+'<b>已确认完成</b><small>提交设计稿　·　已勾选</small>'+btn('重新体验','reset')}</div>`,{
- action(a,act){if(act==='hold')return;if(act==='reset')return false;a.s.n=act==='two'?1:2;a.redraw(a.s.n===1?'done':'reset')},
- on:{pointerdown(a,e){if(e.button!==0||!e.target.closest('.hold-btn'))return;beginHold(a)},pointerup:cancelHold,pointerleave:cancelHold,pointercancel:cancelHold,focusout:cancelHold,
- keydown(a,e){if([' ','Enter'].includes(e.key)&&e.target.closest('.hold-btn')&&!e.repeat){e.preventDefault();beginHold(a)}},
- keyup(a,e){if([' ','Enter'].includes(e.key))cancelHold(a)}}
+ mount(a){
+  const stop=()=>cancelHold(a);
+  window.addEventListener('blur',stop);document.addEventListener('visibilitychange',stop);
+  a.onCleanup(()=>{window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',stop)})
+ },
+ action(a,act){if(act==='hold')return;cancelHold(a);if(act==='reset')return false;a.s.n=act==='two'?1:2;a.redraw(a.s.n===1?'done':'reset')},
+ on:{
+  pointerdown(a,e){
+   const el=e.target.closest('.hold-btn');
+   if(!el||!e.isPrimary||e.button!==0||a.s.pressing!=null)return;
+   el.setPointerCapture(e.pointerId);beginHold(a,e.pointerId)
+  },
+  pointermove(a,e){
+   if(a.s.pressing!==e.pointerId)return;
+   // Capture keeps delivering moves to the button even outside its rounded edge.
+   if(!a.find('.hold-btn').contains(document.elementFromPoint(e.clientX,e.clientY)))cancelHold(a)
+  },
+  pointerup:endHoldPointer,pointerleave:endHoldPointer,pointercancel:endHoldPointer,lostpointercapture:endHoldPointer,
+  focusout(a,e){if(e.target.closest('.hold-btn'))cancelHold(a)},
+  keydown(a,e){
+   if(!e.target.closest('.hold-btn')||![' ','Enter'].includes(e.key))return;
+   e.preventDefault();if(!e.repeat)beginHold(a,e.key)
+  },
+  keyup(a,e){if(a.s.pressing===e.key)cancelHold(a)}
+ }
 });
 function setSwipe(a,progress){
  const card=a.find('.swipe-card');if(!card)return;card.style.transform='translateX('+(-progress*25)+'%)';
@@ -229,23 +254,22 @@ function setSwipe(a,progress){
  card.querySelector(':scope > .ico').style.rotate=progress>.5?'180deg':'0deg';
  const hint=a.find('.swipe-help');if(hint)hint.innerHTML=ic('MoveHorizontal')+(progress>.6?' 点归档，或向右滑动收回':' 向左滑动试试');
 }
-function endSwipe(a,cancel=false){
- if(a.s.from==null)return;
- const x=a.s.x??a.s.from,dx=x-a.s.from;
- if(!cancel&&Math.abs(dx)>18){a.s.n=dx<0?1:0;a.s.moved=true;a.later(()=>a.s.moved=false,200)}
- delete a.s.from;delete a.s.x;
- a.root.classList.remove('swiping');a.step(a.s.n);setSwipe(a,a.s.n);
- a.find('.swipe-card').setAttribute('aria-expanded',!!a.s.n);a.find('.swipe-archive').inert=!a.s.n
+function showSwipe(a,n){
+ a.step(n);setSwipe(a,n);
+ a.find('.swipe-card').setAttribute('aria-expanded',!!n);a.find('.swipe-archive').inert=!n
 }
 demo('swipe',s=>`<div class="swipe-panel"><div class="between"><b>收件箱</b><small>${s.n===2?'0 封':'1 封'}</small></div>${s.n===2?'<div class="archived row">'+ic('Archive')+'<span><b>作品集更新</b><small>已归档 · 收件箱已清空</small></span>'+btn(ic('Undo2')+'撤销','reset')+'</div>':'<div class="swipe-track">'+btn('归档','archive','','swipe-archive')+btn('<i>'+ic('Mail')+'</i><span><b>作品集更新</b><small>新的设计稿已就绪</small></span>'+ic('ChevronLeft'),'show','滑动或点按显示归档','swipe-card')+'</div><div class="swipe-help">'+ic('MoveHorizontal')+' 向左滑动试试</div>'}</div>`,{
- mount(a){a.find('.swipe-archive').inert=true},
- action(a,act){if(act==='reset')return false;if(act==='archive'){a.s.n=2;a.redraw('reset');return}if(a.s.moved)return;
- a.step(1-a.s.n);setSwipe(a,a.s.n);a.find('.swipe-archive').inert=!a.s.n;a.find('.swipe-card').setAttribute('aria-expanded',!!a.s.n)},
- on:{
-  pointerdown(a,e){const card=e.target.closest('.swipe-card');if(!card)return;a.s.from=e.clientX;a.s.moved=false;card.setPointerCapture(e.pointerId);a.root.classList.add('swiping')},
-  pointermove(a,e){if(a.s.from==null)return;a.s.x=e.clientX;setSwipe(a,Math.min(1,Math.max(0,a.s.n+(a.s.from-a.s.x)/(a.root.clientWidth*.20))))},
-  pointerup(a){endSwipe(a)},pointercancel(a){endSwipe(a,true)}
- }
+ mount(a){a.find('.swipe-archive').inert=true;a.find('.swipe-card').setAttribute('aria-expanded','false')},
+ ...dragStudy({
+  target:'.swipe-card',
+  move(a,d){setSwipe(a,Math.min(1,Math.max(0,a.s.n-d.dx/20)))},
+  finish(a,d,cancel){showSwipe(a,!cancel&&Math.abs(d.px)>18?+(d.px<0):a.s.n)},
+  press(a,e,act){
+   if(act==='reset')return false;
+   if(act==='archive'){a.s.n=2;a.redraw('reset');return}
+   showSwipe(a,1-a.s.n)
+  }
+ })
 });
 demo('disclosure',s=>{
  const v=s.q??85,scale=s.scale??1;
@@ -304,14 +328,23 @@ demo('drawer',s=>{
  const route=['M5 6h45v19h25v20h12','M5 6h22l39 39h21','M5 6v10h56l26 26v3'][mode];
  return `<div class="route-art">${sv('100 62.5','<path d="'+route+'" stroke="white" stroke-width="3.2" stroke-linejoin="round"/><path d="'+route+'" stroke="#267052" stroke-width="1.7" stroke-linejoin="round"/><circle fill="#267052" cx="87" cy="45" r="2.5" stroke="white"/><circle fill="#267052" cx="5" cy="6" r="2.5" stroke="white"/>','full')}${ic('MapPin')}</div>
  ${s.n?'<div class="drawer-shade"></div><div class="u-sheet fade-on">'+btn('<i></i>','next','收起出行方式','u-handle')+tripsBy.map(([icn,l,t],i)=>btn(ic(icn)+l+'<span>'+t+'</span>'+ic(i===mode?'CircleCheck':'Circle'),'mode-'+i,'',i===mode?'picked':'',i===mode)).join('')+'</div>':'<div class="travel-ask"><div class="between"><b>'+ic(icon)+label+'</b><span>'+time+'</span></div>'+textButton('选择出行方式 '+ic('ChevronUp'))+'</div>'}`
-},{action(a,act){if(!act.startsWith('mode-'))return false;a.s.mode=+act.slice(5);a.s.n=0;a.redraw('next')},on:{
- pointerdown(a,e){if(!e.target.closest('.u-handle'))return;a.s.oy=e.clientY;e.target.closest('button').setPointerCapture(e.pointerId)},
- pointermove(a,e){if(a.s.oy==null||!a.find('.u-sheet'))return;a.find('.u-sheet').style.translate='0 '+Math.max(0,e.clientY-a.s.oy)+'px'},
- pointercancel(a){a.s.oy=null;if(a.find('.u-sheet'))a.find('.u-sheet').style.translate=''},
- pointerup(a,e){if(a.s.oy==null)return;const y=a.s.oy;a.s.oy=null;if(e.clientY-y>20){a.s.n=0;a.redraw('next')}else a.find('.u-sheet').style.translate=''},
- click(a,e){if(e.target.classList.contains('drawer-shade')){a.s.n=0;a.redraw('next')}},
- keydown(a,e){if(e.key==='Escape'&&a.s.n){e.stopPropagation();e.preventDefault();a.s.n=0;a.redraw('next')}}
-}});
+},dragStudy({
+ target:'.u-handle',
+ move(a,d){a.find('.u-sheet').style.translate='0 '+Math.max(0,d.py)+'px'},
+ finish(a,d,cancel){
+  if(!a.find('.u-sheet'))return;
+  if(!cancel&&d.py>20){a.s.n=0;a.redraw('next')}
+  else a.find('.u-sheet').style.translate=''
+ },
+ press(a,e,act){
+  if(!act.startsWith('mode-'))return false;
+  a.s.mode=+act.slice(5);a.s.n=0;a.redraw('next')
+ },
+ on:{
+  click(a,e){if(e.target.classList.contains('drawer-shade')){a.s.n=0;a.redraw('next')}},
+  keydown(a,e){if(e.key==='Escape'&&a.s.n){e.stopPropagation();e.preventDefault();a.s.n=0;a.redraw('next')}}
+ }
+}));
 function rgbFromHSL(h,s,l){
  const amount=s*Math.min(l,1-l);
  const channel=n=>{const k=(n+h/30)%12;return Math.round(255*(l-amount*Math.max(-1,Math.min(k-3,9-k,1))))};
@@ -325,7 +358,7 @@ function paintRGB(a){
  a.root.style.setProperty('--hue',h);a.root.style.setProperty('--sat',s+'%');a.root.style.setProperty('--swatch',hex);
  a.all('input').forEach(input=>{syncRange(input);input.closest('label').querySelector('output').textContent=input.getAttribute('aria-valuetext')});
 }
-demo('color',s=>panel('<div class="color-block"><b>#7964E8</b>'+btn(ic('Shuffle')+' 换一组','other')+'</div>'+['色相','饱和度','亮度'].map((label,i)=>'<label>'+label+styledRange(['hue','saturation','lightness'][i],label,[250,74,65][i],0,i?100:360,i?'%':'°')+'<output>'+[250,74,65][i]+(i?'%':'°')+'</output></label>').join('')),{mount:paintRGB,action(a){a.all('input').forEach((b,i)=>b.value=[(+b.value+91)%360,62,56][i]);paintRGB(a)},on:{input:paintRGB}});
+demo('color',s=>panel('<div class="color-block"><b>#7A64E8</b>'+btn(ic('Shuffle')+' 换一组','other')+'</div>'+['色相','饱和度','亮度'].map((label,i)=>'<label>'+label+styledRange(['hue','saturation','lightness'][i],label,[250,74,65][i],0,i?100:360,i?'%':'°')+'<output>'+[250,74,65][i]+(i?'%':'°')+'</output></label>').join('')),{mount:paintRGB,action(a){a.all('input').forEach((b,i)=>b.value=[(+b.value+91)%360,62,56][i]);paintRGB(a)},on:{input:paintRGB}});
 demo('context',s=>`<div class="context-file">${ic('Folder')}<b>${s.fav?'★ ':''}研究笔记</b>${icoBtn('Ellipsis','menu','更多操作')}<span>${s.archive?'已移至归档':'我的项目'}　·　12 项</span></div>${s.n?'<div class="context-pop fade-on">'+btn(ic('Star')+(s.fav?'取消标星':'标星'),'star')+btn(ic('Archive')+(s.archive?'移回项目':'移至归档'),'move')+btn(ic('X')+'关闭','close')+'</div>':''}`,{
  action(a,act){if(act==='star')a.s.fav=!a.s.fav;if(act==='move')a.s.archive=!a.s.archive;a.s.n=act==='menu'?1-a.s.n:0;a.redraw(a.s.n?'star':'menu')},
  on:{contextmenu(a,e){e.preventDefault();a.s.n=1;a.redraw('star')},keydown(a,e){if(e.key==='Escape'&&a.s.n){e.preventDefault();e.stopPropagation();a.s.n=0;a.redraw('menu')}},click(a,e){if(!e.target.closest('button')&&a.s.n){a.s.n=0;a.redraw('menu')}}}

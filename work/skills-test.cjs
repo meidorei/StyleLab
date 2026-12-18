@@ -43,16 +43,17 @@ async function allFiles(p,site){
     return [a.textContent,a.href];
    });
    if(md!==article.markdown)throw Error('Copy differs from reader '+id);
-   records.push({id,category,...article,online,zip:el.querySelector('[data-skill-zip]').href,body:el.querySelector('article').textContent});
+   const trial=el.querySelector('.skill-trial')?.lastChild.textContent;
+   records.push({id,category,...article,trial,online,zip:el.querySelector('[data-skill-zip]').href,body:el.querySelector('article').textContent});
   }
   return records;
  });
  assert.equal(items.length,expected.total);
  assert.equal(fs.readdirSync(path.join(root,'skills')).length,2*items.length);
  const unique=[new Set(),new Set(),new Set(),new Set(),new Set()];
- const examples=new Set();
+ const examples=new Set(),trials=new Set();
  const gallery='https://meidorei.github.io/StyleLab/';
- for(const {id,category,slug,markdown,zip,body,online} of items){
+ for(const {id,category,slug,markdown,zip,body,online,trial} of items){
   const name='stylelab-'+slug;
   assert.equal(slug,id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()));
   assert.equal(zip,new URL('skills/'+slug+'.zip',local).href);
@@ -118,11 +119,16 @@ async function allFiles(p,site){
    }
   }else{
    assert.ok(paths.includes('references/integration.md'),id);
+   assert.ok(trial&&!trials.has(trial)&&trial===markdown.split('\n\n')[2],id+' trial');
+   trials.add(trial);
+   assert.ok(core.indexOf(behavior)<core.indexOf('## 画布与适配'),id+' implementation first');
    assert.doesNotMatch(markdown,/\{\{|\]\(assets\//);
    const example=core.match(/## 迁移示例\n\n([^\n]+)\n\n## 验收/)?.[1];
    assert.ok(example&&!examples.has(example)&&body.includes(example),id+' migration example');
    examples.add(example);
    const html=await get('assets/example.html'),css=await get('assets/effect.css'),js=await get('assets/effect.js');
+   const encoded=trial.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+   assert.ok(html.includes(encoded),id+' trial missing from example');
    assert.ok(html.includes('href="effect.css"')&&html.includes('src="effect.js"')&&html.includes('data-reset'),id);
    assert.equal(html.includes('data-run>播放效果'),category==='motion',id);
    assert.ok(js.includes('const item={"id":"'+id+'"')&&css.includes('/* '+id+' */'),id);
@@ -161,7 +167,39 @@ async function allFiles(p,site){
   }
  }
  assert.equal(examples.size,expected.total-expected.categories.visual);
+ assert.equal(trials.size,examples.size);
  console.log(items.length,'unique skills, all Markdown, ZIP, cross-references and project URLs passed');
+}
+
+async function testImplementationReaders(p){
+ const original=p.viewportSize();
+ for(const [width,height] of [[320,568],[360,640]]){
+  await p.setViewportSize({width,height});
+  const checked=await p.evaluate(async copy=>{
+   let n=0;
+   for(const item of byId.values()){
+    if(item.category==='visual')continue;
+    showSkill(item.id);
+    const visible=selector=>{
+     const box=skillReader.querySelector(selector).getBoundingClientRect(),modal=skillReader.getBoundingClientRect();
+     return box.width>0&&box.height>0&&box.top>=modal.top&&box.bottom<=modal.bottom;
+    };
+    if(skillReader.scrollWidth>skillReader.clientWidth||!visible('.skill-trial')||!visible('.skill-tools'))throw Error(item.id+' first screen');
+    if(copy){
+     const before=window.testClip.length;
+     skillReader.querySelector('[data-brief]').click();
+     await Promise.resolve();
+     if(window.testClip.length!==before+1||window.testClip.at(-1)!==skillArticles[item.id].markdown)throw Error(item.id+' clipboard');
+    }
+    n++;
+   }
+   closeSkill(false);
+   return n;
+  },width===360);
+  assert.equal(checked,expected.total-expected.categories.visual);
+ }
+ await p.setViewportSize(original);
+ console.log('All implementation readers show the trial and actions at 320 and 360 and copy the full prompt');
 }
 
 async function testReader(p,start,offline){
@@ -269,6 +307,7 @@ async function testReader(p,start,offline){
    await p.addInitScript(()=>{window.testClip=[];Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.testClip.push(t)}})});
    await p.goto(start);
    if(start===local)await allFiles(p,site);
+   await testImplementationReaders(p);
    await testReader(p,start,start===local);
    await p.close();
   }

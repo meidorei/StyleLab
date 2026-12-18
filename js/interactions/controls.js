@@ -85,14 +85,33 @@ function addChip(a){
  all.push(v);a.redraw();a.find('input').focus({preventScroll:true})
 }
 demo('chips',s=>controlFrame(`<div class="mc-chips"><div class="row">${(s.chips??['摄影','设计']).map((t,i)=>btn(esc(t)+ic('X'),'rm-'+i,'移除'+t)).join('')}</div><div class="row"><input type="text" aria-label="添加标签" maxlength="6" autocomplete="off" placeholder="新标签…">${icoBtn('Plus','add','添加标签')}</div></div>`,'<output>输入后按回车　·　最多 4 个</output>'),{
- action(a,k){if(k==='add')return addChip(a);(a.s.chips??=['摄影','设计']).splice(+k.slice(3),1);a.redraw();a.find('input').focus({preventScroll:true})},
+ action(a,k,el){
+  if(k==='add')return addChip(a);
+  (a.s.chips??=['摄影','设计']).splice(+k.slice(3),1);
+  el.remove();
+  a.all('[data-act^="rm-"]').forEach((b,i)=>b.dataset.act='rm-'+i);
+  liveValue(a,'输入后按回车　·　最多 4 个');a.find('input').focus({preventScroll:true})
+ },
  on:{keydown(a,e){if(e.isComposing||!e.target.matches('input'))return;if(e.key==='Enter'){e.preventDefault();addChip(a)}if(e.key==='Backspace'&&!e.target.value)a.all('[data-act^="rm-"]').at(-1)?.click()}}
 });
 demo('plans',s=>controlFrame(`<div class="mc-plans">${[['个人','1 席位','19'],['团队','5 席位','69']].map(([name,num,price],i)=>`<button data-act="pick-${i}" aria-pressed="${s.n===i}"><span>${name} ${s.n===i?ic('CircleCheck'):ic('Circle')}</span><b>¥${price}</b>${num}</button>`).join('')}</div>`,'每月合计　¥'+(s.n?69:19)));
-demo('copy-morph',()=>controlFrame(btn('<i></i>#285647 <span>'+ic('Copy')+'</span>','copy','复制色值 #285647'),'点按复制色值'),{
- async action(a){a.cancel();const button=a.find('button'),copied=await copyText('#285647','色值');
-  if(!button.isConnected||!copied)return;
-  a.find('button span').innerHTML=ic('Check');a.find('small').textContent='已复制色值';a.later(()=>a.redraw(),1800)
+demo('copy-morph',()=>controlFrame(btn('<i></i>#285647 <span>'+ic('Copy')+'</span>','copy','复制色值 #285647')+'<small role="status">点按复制色值</small>'),{
+ mount(a){a.onCleanup(()=>{delete a.s.copyRequest})},
+ async action(a,k,button){
+  a.cancel();
+  const request=a.s.copyRequest=Symbol(),value=button.textContent.trim();
+  const current=()=>a.s.copyRequest===request&&button.isConnected;
+  const icon=button.querySelector('span'),status=a.find('small');
+  icon.innerHTML=ic('Copy');status.textContent='正在复制…';
+  try{
+   await navigator.clipboard.writeText(value)
+  }catch{
+   if(!current())return;
+   status.textContent='请手动复制色值';window.prompt('请复制以下内容',value);return
+  }
+  if(!current())return;
+  icon.innerHTML=ic('Check');status.textContent='已复制色值';
+  a.later(()=>{icon.innerHTML=ic('Copy');status.textContent='点按复制色值'},1800)
  }
 });
 demo('plane-send',s=>controlFrame(`${s.n?'<div class="mc-sent"><span>'+esc(s.msg)+'</span><small>'+ic('CheckCheck')+'已模拟发送</small></div>':''}

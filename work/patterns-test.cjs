@@ -3,6 +3,7 @@ const assert=require('node:assert/strict')
 const {pathToFileURL,fileURLToPath}=require('node:url')
 const {fs,path,modules,launch,url}=require('./common.cjs')
 const expected=require('./expected.cjs')
+const checkEffect=require('./pattern-checks.cjs')
 const JSZip=require(path.join(modules,'jszip'))
 const argv=process.argv.slice(2),ids=argv.filter(arg=>!arg.startsWith('--'))
 const pixels=argv.includes('--pixels')
@@ -16,10 +17,25 @@ assert.equal(files.length,expected.total-expected.categories.visual)
 for(const id of ids)assert.ok(files.some(item=>item.id===id),'Unknown example '+id)
 const selected=files.filter(item=>!ids.length||ids.includes(item.id))
 
-async function extract({id}){
+async function loadBundle(){
+ const file=path.join(__dirname,'..','outputs','StyleLab-implementation-skills.zip')
+ const zip=await JSZip.loadAsync(fs.readFileSync(file),{checkCRC32:true})
+ const names=new Set()
+ for(const entry of Object.values(zip.files)){
+  assert.ok(!entry.dir&&entry.unsafeOriginalName===entry.name,entry.name)
+  names.add(entry.name.split('/')[0])
+ }
+ assert.deepEqual(names,new Set(files.map(({id})=>'stylelab-'+slug(id))),'implementation bundle folders')
+ return zip
+}
+async function extract({id},bundle){
  const name='stylelab-'+slug(id)
  const zip=await JSZip.loadAsync(fs.readFileSync(path.join(path.dirname(fileURLToPath(url)),'skills',slug(id)+'.zip')),{checkCRC32:true})
  const dir=path.join(qa,name)
+ if(bundle){
+  const members=Object.keys(bundle.files).filter(key=>key.startsWith(name+'/'))
+  assert.deepEqual(members.sort(),Object.keys(zip.files).sort(),id+' bundle file list')
+ }
  const present=new Set()
  for(const entry of Object.values(zip.files)){
   assert.ok(entry.name.startsWith(name+'/')&&entry.unsafeOriginalName===entry.name,entry.name)
@@ -27,7 +43,9 @@ async function extract({id}){
   assert.match(relative,/^(SKILL\.md|agents\/openai\.yaml|references\/[a-z-]+\.md|assets\/(example\.html|effect\.css|effect\.js|[a-z]+\.webp))$/)
   const target=path.join(dir,relative)
   fs.mkdirSync(path.dirname(target),{recursive:true})
-  fs.writeFileSync(target,await entry.async('nodebuffer'))
+  const bytes=await (bundle?bundle.file(entry.name):entry).async('nodebuffer')
+  if(bundle)assert.ok(bytes.equals(await entry.async('nodebuffer')),entry.name+' differs from individual ZIP')
+  fs.writeFileSync(target,bytes)
   present.add(target)
  }
  for(const key of ['SKILL.md','assets/example.html','assets/effect.css','assets/effect.js'])assert.ok(present.has(path.join(dir,key)),id+' '+key)
@@ -130,7 +148,7 @@ async function narrowPage(p,{id,category}){
   const allowed=!softMotion.matches
   toggle.click()
   return {
-   fits:root.scrollWidth<=innerWidth&&[canvas,tools,...document.querySelectorAll('header,h1,aside')].every(e=>e.scrollWidth<=e.clientWidth+1),
+   fits:root.scrollWidth<=innerWidth&&[canvas,tools,...document.querySelectorAll('header,h1,.measure,aside')].every(e=>e.scrollWidth<=e.clientWidth+1),
    ratio:Math.abs(sc.clientHeight-sc.clientWidth*.625)<1,
    controls:controls.every(e=>e.textContent.trim()||e.getAttribute('aria-label')||e.getAttribute('aria-labelledby')||e.labels?.length),
    speed:speed?parseFloat(getComputedStyle(speed).fontSize)>0&&speed.offsetWidth>40:false,
@@ -139,6 +157,28 @@ async function narrowPage(p,{id,category}){
  })
  assert.deepEqual(actual,{fits:true,ratio:true,controls:true,speed:category==='motion',motion:true},id+' mobile controls')
  await p.setViewportSize({width:960,height:920})
+ const sizes=await p.evaluate(()=>{
+  const field=document.querySelector('#example-width'),slider=document.querySelector('#example-range')
+  const fit=document.querySelector('[data-fit]'),scene=document.querySelector('#mount .sc')
+  const size=()=>[field.valueAsNumber,slider.valueAsNumber,scene.clientWidth,scene.clientHeight]
+  fit.click()
+  const values=[size()]
+  field.value='400';field.dispatchEvent(new Event('input'));values.push(size())
+  slider.value='240';slider.dispatchEvent(new Event('input'));values.push(size())
+  fit.click();values.push(size())
+  return values
+ })
+ assert.deepEqual(sizes,[[680,680,680,425],[400,400,400,250],[240,240,240,150],[680,680,680,425]],id+' canvas sizing')
+ if(id==='master'){
+  const field=p.locator('#example-width'),slider=p.locator('#example-range')
+  await field.fill('340')
+  await slider.press('ArrowLeft')
+  assert.equal(await field.inputValue(),'339')
+  assert.equal(await p.locator('.mail-panel').isVisible(),false,'339px starts with the list')
+  await slider.press('ArrowRight')
+  assert.equal(await p.locator('.mail-panel').isVisible(),true,'340px shows both panels')
+  await p.locator('[data-fit]').press('Enter')
+ }
 }
 
 // Exercise the standalone package's native event paths as well as comparing its DOM to the gallery.
@@ -226,6 +266,7 @@ async function boundaries(p,id){
 }
 async function run(){
  // Use the same grayscale font rasterization on both pages, independent of composited ancestors.
+ const bundle=argv.includes('--bundle')?await loadBundle():null
  const browser=await launch(pixels?['--disable-gpu','--disable-partial-raster','--disable-lcd-text']:[])
  const problems=[],requests=new Set(),errors=[]
  let current=''
@@ -251,7 +292,7 @@ async function run(){
    const {id,category}=item
    current=id
    try{
-    const start=await extract(item)
+    const start=await extract(item,bundle)
     requests.clear()
     await Promise.all([local.goto(start),site.goto(url)])
     await narrowPage(local,item)
@@ -353,8 +394,18 @@ async function run(){
      await frame(local,400)
      await boundaries(local,id)
     }
+    // A shared bug can produce a perfect pixel match. Check the standalone
+    // result against independent values without carrying over a prior action.
+    if(category==='motion')await local.emulateMedia({reducedMotion:'no-preference'})
+    await local.goto(start)
+    await frame(local,400)
+    const checks=[]
+    await checkEffect(local,id,step,checks)
+    assert.ok(checks.length,id+' missing independent checks')
+    if(category==='motion')await local.emulateMedia({reducedMotion:'reduce'})
     for(const link of requests)assert.ok(link.startsWith(new URL('.',start).href),id+' dependency '+link)
     if(errors.length)throw Error(errors.join('; '))
+    if(argv.includes('--details'))console.log(JSON.stringify({id,category,checks}))
    }catch(e){
     const error=id+' '+e.message.slice(0,450)
     problems.push(error)
@@ -365,7 +416,8 @@ async function run(){
    if((i+1)%25===0)console.log('checked',i+1)
   }
   if(problems.length||errors.length)throw Error((problems.length+errors.length)+' failed')
-  console.log(selected.length,'standalone examples matched gallery at 320 and 640, actions, reset and motion timings',pixels?'including pixels':'')
+  if(bundle)console.log('Verified extracted implementation bundle against individual ZIPs')
+  console.log(selected.length,'standalone examples passed independent checks at 400 and matched gallery at 320 and 640, actions, reset and motion timings',pixels?'including pixels':'')
  }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1})

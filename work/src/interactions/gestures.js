@@ -7,7 +7,7 @@ cord|拉绳灯|Pull Cord Lamp|下拉时灯绳跟手伸长，松开达到阈值�
 coin|抛硬币|Flip Coin|通过透视翻面区分硬币的正反两侧，最终结果用文字保留。|点按硬币随机投掷，观察翻转与落地。|趣味交互 随机选择|1B432C F1C353 FFEB8F 88601D
 ripple-pad|涟漪画板|Ripple Pad|多处点击各自保留波纹，能看出前后两次输入的位置。|在画板上连续点按或拖动，试试交叠的波纹。|手势反馈 互动背景|0F3A47 287884 93EBDE
 bloom-toggle|花朵开关|Bloom Toggle|通过花瓣的展开面积区分状态，文字同步说明开关结果。|点按花心，收起或展开花瓣。|状态切换 习惯养成|E8E8BE F76B34 F9CA3B 3B4318
-swipe-confirm|滑动确认|Swipe to Confirm|拖动手柄越过终点后才执行，途中松手会退回原位。|把箭头滑到最右端，键盘可按回车确认。再次点按复位。|滑动手势 确认操作|E3EEE8 174E3D CDEA76 FFFFFF
+swipe-confirm|滑动确认|Swipe to Confirm|在轨道内向右拖动，松手时位移达到画布宽度的一半才确认。中途退回或取消会复位。|从箭头或轨道起拖，向右滑到提示确认后松手。键盘可按回车确认，再次点按复位。|滑动手势 确认操作|E3EEE8 174E3D CDEA76 FFFFFF
 pull-refresh|下拉刷新|Pull to Refresh|用图标旋转表示拉动距离，松手后替换列表内容。|往下拖动列表并松开，或点按刷新。|内容列表 手势|E7EBF6 FFFFFF 405FDA 223261
 elastic|弹弦|Elastic String|拖动改变曲线的控制点，释放时弦线往复回弹。|拖动横线后松手，也可以直接点按。|互动装置 形变反馈|1E192B D3A5F9 FDE48C
 domino|多米诺|Domino Row|从被点到的位置开始依次倒下，时间差形成方向感。|任选一块推倒，再点一下让它们站起来。|级联反馈 顺序动画|F8EBD4 175C46 EE743C
@@ -18,42 +18,6 @@ radial-menu|扇形菜单|Radial Menu|将一组动作等距排在触点周围，�
 step-track|步骤条|Step Track|把已完成和正在进行的步骤分开标注，方便返回上一环节。|给旅行卡片选照片和规格，再点预览。回到上一步修改，完成后可重新开始。|引导 订单流程|F2EAD9 5F432A C45329 FFFFFF
 breath-orb|呼吸球|Breath Orb|用连续的收缩和扩张表达节奏，暂停时保留进度。|点击开始，跟随文字观察四秒一段的节拍。|计时器 节奏|133D44 A2E7DB 90C4EF F4FDFB
 `);
-// A pointer gesture owns its capture only until release. A following synthetic click
-// is ignored, while keyboard activation remains available on every drag target.
-function dragStudy({move,finish,press,keys,free=false}){
- function track(a,e){
-  const d=a.s.drag;
-  if(!d||e.pointerId!==d.id)return;
-  const dx=e.clientX-d.left,dy=e.clientY-d.top;
-  d.x=Math.max(0,Math.min(1,(e.clientX-d.rect.left)/d.rect.width));
-  d.y=Math.max(0,Math.min(1,(e.clientY-d.rect.top)/d.rect.height));
-  d.dx=100*dx/d.unit;d.dy=100*dy/d.unit;
-  if(Math.hypot(dx,dy)>4)d.moved=true;
-  if(d.moved||free)move?.(a,d)
- }
- function release(a,e,cancel=false){
-  const d=a.s.drag;if(!d||d.id!==e.pointerId)return;
-  if(!cancel)track(a,e);
-  delete a.s.drag;a.s.swallow=d.moved||free;
-  a.root.classList.remove('dragging');
-  if(cancel||d.moved||free)finish?.(a,d,cancel)
- }
- return {
-  action(a,k,el,e){if(e.detail&&a.s.swallow){a.s.swallow=false;return}press?.(a,e)},
-  on:{
-   pointerdown(a,e){
-    const el=e.target.closest('.mg-drag');
-    if(!el||!e.isPrimary||e.button!==0)return;
-    a.s.swallow=false;
-    a.s.drag={id:e.pointerId,left:e.clientX,top:e.clientY,rect:el.getBoundingClientRect(),unit:a.root.clientWidth};
-    el.setPointerCapture(e.pointerId);a.root.classList.add('dragging');track(a,e)
-   },
-   pointermove:track,pointerup:(a,e)=>release(a,e),pointercancel:(a,e)=>release(a,e,true),
-   lostpointercapture:(a,e)=>release(a,e,true),
-   keydown(a,e){if(keys&&e.key.startsWith('Arrow')){e.stopPropagation();e.preventDefault();keys(a,e.key.slice(5))}}
-  }
- }
-}
 const dragTarget=(body,name)=>btn(body,'push',name,'mg-drag');
 function focusGrid(a,x,y){
  a.all('.mg-field i').forEach((el,i)=>{
@@ -121,33 +85,48 @@ function makeRipple(a,x,y){
  a.later(()=>node.remove(),softMotion.matches?260:1200)
 }
 demo('ripple-pad',()=>controlFrame(dragTarget('<b>轻触水面</b>','在水面上绘制涟漪')),dragStudy({
- free:true,move(a,d){if(d.last&&performance.now()-d.last<80)return;d.last=performance.now();makeRipple(a,d.x,d.y)},press(a){makeRipple(a,.5,.5)}
+ free:true,move(a,d){const now=performance.now();if(d.last!=null&&now-d.last<80)return;d.last=now;makeRipple(a,d.x,d.y)},press(a){makeRipple(a,.5,.5)}
 }));
 demo('bloom-toggle',s=>controlFrame(momentSwitch(s,'花朵开关',fills(9,i=>`<i style="--i:${i}"></i>`)+'<b></b>'),s.n?'点按收起':'点按开花'),{
  action(a){a.step(1-a.s.n);a.find('button').setAttribute('aria-checked',!!a.s.n);a.find('small').textContent=a.s.n?'点按收起':'点按开花'}
 });
 function slideCommit(a,done){
+ a.find('output').style.removeProperty('translate');
  a.step(+done);a.root.style.setProperty('--slide',done?1:0);a.find('b').innerHTML=ic(done?'Check':'ArrowRight');liveValue(a,done?'已确认　·　复位':'向右滑动确认');
  a.find('button').setAttribute('aria-label',done?'复位':'向右滑动或按回车确认')
 }
 demo('swipe-confirm',()=>controlFrame(dragTarget('<output>向右滑动确认</output><b>'+ic('ArrowRight')+'</b>','向右滑动或按回车确认')),dragStudy({
- move(a,d){if(!a.s.n)a.root.style.setProperty('--slide',Math.max(0,Math.min(1,d.dx/57)))},
+ move(a,d){
+  if(a.s.n)return;
+  const travel=Math.max(0,Math.min(57,d.dx));
+  a.root.style.setProperty('--slide',travel/57);
+  // Center the hint in the larger free area on either side of the handle.
+  a.find('output').style.translate=(travel/2+(travel<28.5?10:-38.5))+'cqw';
+  liveValue(a,d.dx>=50?'松手确认':'向右滑动确认')
+ },
  finish(a,d,cancel){slideCommit(a,!!a.s.n||(!cancel&&d.dx>=50))},press(a,e){if(!e.detail||a.s.n)slideCommit(a,!a.s.n);else liveValue(a,'按住箭头向右滑')}
 }));
 function refreshList(a){
- a.cancel();a.step(a.s.n+1);a.root.style.setProperty('--pull','9cqw');liveValue(a,'正在刷新…');
- a.later(()=>{a.root.style.removeProperty('--pull');a.redraw()},500)
+ if(a.s.refreshing)return;
+ a.s.refreshing=true;
+ a.step((a.s.completed||0)+1);
+ a.find('button').setAttribute('aria-disabled','true');
+ a.root.style.setProperty('--pull','9cqw');liveValue(a,'正在刷新…');
+ a.later(()=>{
+  a.s.completed=a.s.n;a.s.refreshing=false;
+  a.root.style.removeProperty('--pull');a.redraw()
+ },500)
 }
 const refreshEntries=[
  ['CloudSun','周末天气','多云 · 21°'],['Music','今日歌单','8 首新歌'],
  ['Coffee','手冲记录','浅烘 · 15 g'],['BookOpen','阅读笔记','3 条摘录']
 ];
-demo('pull-refresh',s=>controlFrame(dragTarget(`<span>${ic('RefreshCw')} <output>${s.n?'已更新 '+s.n+' 次':'下拉刷新'}</output></span>${fills(2,i=>{
- const [icon,name,desc]=refreshEntries[(s.n+i)%refreshEntries.length];
+demo('pull-refresh',s=>controlFrame(dragTarget(`<span>${ic('RefreshCw')} <output>${s.completed?'已更新 '+s.completed+' 次':'下拉刷新'}</output></span>${fills(2,i=>{
+ const [icon,name,desc]=refreshEntries[((s.completed||0)+i)%refreshEntries.length];
  return `<b>${ic(icon)}${name}<small>${desc}</small></b>`;
 })}`,'下拉或点击刷新列表')),dragStudy({
  move(a,d){a.root.style.setProperty('--pull',Math.min(14,Math.max(0,d.dy))+'cqw');liveValue(a,d.dy>=8?'松开刷新':'下拉刷新')},
- finish(a,d,cancel){if(!cancel&&d.dy>=8)refreshList(a);else{a.root.style.removeProperty('--pull');liveValue(a,a.s.n?'已更新 '+a.s.n+' 次':'下拉刷新')}},press:refreshList
+ finish(a,d,cancel){if(!cancel&&d.dy>=8)refreshList(a);else{a.root.style.removeProperty('--pull');liveValue(a,a.s.completed?'已更新 '+a.s.completed+' 次':'下拉刷新')}},press:refreshList
 }));
 function bend(a,x,y){a.find('path').setAttribute('d','M4 25 Q'+x+' '+y+' 96 25');a.find('circle').setAttribute('cy',12.5+y/2);a.find('circle').setAttribute('cx',25+x/2)}
 function pluck(a,d,cancel){
@@ -169,12 +148,17 @@ demo('rocker',s=>controlFrame(momentSwitch(s,'电源','<i></i><b>I</b><b>O</b>')
 demo('scrub',()=>controlFrame(`<div class="mg-wave">${fills(53,i=>`<i class="${i<21?'lit':''}" style="height:${15+80*Math.abs(Math.sin(i*.29)*Math.cos(i*2.2))}%"></i>`)}${controlRange('定位波形时间',24,60)}</div>`,'<output>00:24</output>　/　01:00'),{
  on:{input(a,e){const v=+e.target.value;liveValue(a,v===60?'01:00':'00:'+padNumber(v));a.find('.mg-wave').style.setProperty('--played',v/60*100+'%');e.target.setAttribute('aria-valuetext',v+' 秒');a.all('i').forEach((el,i)=>el.classList.toggle('lit',i<Math.round(53*v/60)))}}
 });
-function putTile(a,x,y){
- const pos=a.s.pos=[Math.max(0,Math.min(4,x)),Math.max(0,Math.min(2,y))];
+function putTile(a,x,y,commit=true){
+ const pos=[Math.max(0,Math.min(4,x)),Math.max(0,Math.min(2,y))];
+ if(commit)a.s.pos=pos;
  a.root.style.setProperty('--x',pos[0]);a.root.style.setProperty('--y',pos[1]);liveValue(a,'第 '+(Math.round(pos[1])+1)+' 行　·　第 '+(Math.round(pos[0])+1)+' 列')
 }
 demo('snap-grid',()=>controlFrame(dragTarget(fills(15,()=>'<i></i>')+'<b>'+ic('Move')+'</b>','移动方块'),'<output>第 2 行　·　第 3 列</output>'),dragStudy({
- free:true,move(a,d){putTile(a,d.x*5-.5,d.y*3-.5)},finish(a,d){putTile(a,Math.floor(d.x*5),Math.floor(d.y*3))},
+ free:true,move(a,d){putTile(a,d.x*5-.5,d.y*3-.5,false)},
+ finish(a,d,cancel){
+  if(cancel)putTile(a,...(a.s.pos??[2,1]));
+  else putTile(a,Math.floor(d.x*5),Math.floor(d.y*3))
+ },
  press(a){const [x,y]=a.s.pos??[2,1];putTile(a,(x+1)%5,x===4?(y+1)%3:y)},
  keys(a,k){const [x,y]=a.s.pos??[2,1];putTile(a,x+(k==='Left'?-1:k==='Right'?1:0),y+(k==='Up'?-1:k==='Down'?1:0))}
 }));
@@ -200,11 +184,23 @@ demo('step-track',s=>{
 }});
 demo('breath-orb',()=>controlFrame(btn('<i></i><output>开始</output>','breath','播放呼吸节奏'),'4 秒展开　·　4 秒收拢'),{
  action(a,k,el){
-  const s=a.s;a.cancel();s.running=!s.running;
+  const s=a.s,now=performance.now();
+  a.cancel();
+  s.elapsed=s.running?s.elapsed+now-s.started:s.elapsed??0;
+  s.started=now;s.running=!s.running;
   el.setAttribute('aria-label',s.running?'暂停呼吸节奏':'继续呼吸节奏');
   a.find('small').textContent=s.running?'点按暂停':'已暂停　·　点按继续';
-  a.find('i').style.animationPlayState=s.running?'running':'paused';
-  function beat(){const n=s.n%8;liveValue(a,(n<4?'展开 ':'收拢 ')+(4-n%4));a.later(()=>{a.step(s.n+1);beat()},1000)}
-  if(s.running)beat()
+  const orb=a.find('i');
+  orb.style.animationPlayState=s.running?'running':'paused';
+  const anim=orb.getAnimations().find(x=>x.animationName==='mg-breathe');
+  if(anim)anim.currentTime=s.elapsed%8000;
+  function beat(){
+   const elapsed=s.elapsed+(s.running?performance.now()-s.started:0);
+   a.step(Math.floor(elapsed/1000));
+   const n=s.n%8;
+   liveValue(a,(n<4?'展开 ':'收拢 ')+(4-n%4));
+   if(s.running)a.later(beat,Math.ceil(1000-elapsed%1000))
+  }
+  beat()
  }
 });
