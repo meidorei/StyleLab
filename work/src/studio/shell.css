@@ -10,6 +10,8 @@
 .lab-headline .action-group [data-lab=shuffle]{background:var(--primary);color:var(--on);border-color:var(--primary)}
 .lab-shell{gap:20px;grid-template-columns:clamp(258px,21vw,314px) minmax(0,1fr)}
 .lab-side{position:sticky;top:calc(var(--header) + 15px);padding:21px;gap:19px;grid-row:1 / 3;align-self:start;z-index:2;background:var(--paper)}
+.lab-side>.lab-options{display:contents}
+.lab-side .lab-jump,.lab-tools .lab-jump{display:none}
 .lab-side .lab-label{font-size:14px}
 .lab-side .lab-section{gap:9px}
 .lab-choice{position:relative;gap:9px;min-height:72px;border-radius:11px;padding:10px;cursor:pointer}
@@ -71,6 +73,10 @@
  .lab-shell{grid-template-columns:minmax(0,1fr);gap:15px}
  .lab-shell .lab-side,.lab-right,.lab-notes{grid-column:1;grid-row:auto}
  .lab-shell .lab-side{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px;padding:15px}
+ .lab-options{scroll-margin-bottom:14px}
+ .lab-side .lab-jump,body:not(.lab-focus) .lab-tools .lab-jump{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--primary);width:auto;min-height:32px;font-weight:550}
+ .lab-tools .lab-jump{padding-inline:7px;border-radius:8px;background:var(--pale);margin-right:5px}
+ .lab-jump .ico{width:14px;height:14px}
  .lab-side .lab-style-select,.lab-side .studio-task-mode{grid-column:1/-1}
  .lab-side .lab-style-select{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto}
  .lab-side .lab-style-select .lab-label{display:none}
@@ -82,7 +88,6 @@
  .lab-side>.action{grid-column:2;align-self:end}
  .lab-side .lab-fx-select{grid-column:2;grid-row:2}
  .lab-side .lab-section.lab-scene-select{grid-column:1;grid-row:2}
- .lab-side .studio-task-mode{grid-row:3}
  .lab-side .lab-section{gap:6px}
  .lab-side .lab-label{font-size:13px}
 }
@@ -102,14 +107,15 @@
  .lab-side .lab-choice>button>b{font-size:13px}
  .lab-cycle{gap:4px}
  .lab-side .lab-cycle button{width:34px;height:39px;font-size:0;padding:0;gap:0}
- .lab-fx button,.lab-chips button,.lab-side .l-modes button{font-size:12px;height:38px;min-height:38px}
- .lab-side .lab-label,.lab-side .lab-label button{font-size:12px}
- .lab-side [data-lab=lock]{font-size:11px}
+ .lab-fx button,.lab-chips button,.lab-side .l-modes button{font-size:13px;height:40px;min-height:40px}
+ .lab-side .lab-label,.lab-side .lab-label button{font-size:13px}
+ .lab-side .lab-label [data-lab=lock]{font-size:12px;min-height:28px;margin-block:-4px}
  .studio-palette button[data-copy]{min-height:35px}
  .lab-side>.action{height:38px;min-height:38px;font-size:12px;padding:4px}
  .lab-topline{grid-template-columns:1fr auto;min-height:46px;padding:5px 8px 5px 13px}
  .lab-topline .lab-devices{display:none}
  .lab-topline .lab-tools{gap:3px}
+ .lab-tools .lab-jump{margin-right:0}
  .lab-caption{font-size:12px;padding:11px 14px}
  .lab-notes h2{font-size:17px}
  .lab-shell{gap:12px}
@@ -122,7 +128,7 @@
  .lab-headline .action-group{gap:3px}
  .lab-headline .action-group :is(.icon-button,.action){width:30px}
  .lab-side .lab-label [data-lab=lock] .ico{display:none}
- .lab-side .lab-label [data-lab=lock]{font-size:10px}
+ .lab-side .lab-label [data-lab=lock]{font-size:11px}
  .lab-side .lab-choice .sample{width:35px}
 }
 body.lab-focus :is(.main-header,.lab-side,.lab-notes,.lab-caption,.lab-headline,footer,main>.motion-preference,.to-top){display:none}
@@ -138,6 +144,7 @@ body.lab-focus .pd-app{align-self:center}
 .lab-message-return:hover{box-shadow:inset 0 0 0 1px currentColor}
 .lab-message-return .ico{width:16px;height:16px}
 @media(max-width:410px){
+ body:not(.lab-focus) .lab-topline:has(.lab-message-return) .lab-tools .lab-jump{display:none}
  .lab-topline .lab-message-return{padding-inline:6px}
  .lab-message-return .ico:last-child{display:none}
 }

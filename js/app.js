@@ -184,9 +184,10 @@ function renderHeader(){
   const comparing=page==='compare',saving=page==='saved',labPage=page==='lab';
   $('.intro').hidden=labPage;$('.start-tools').hidden=page!=='explore';$('#lab').hidden=!labPage;
   $('#headline').innerHTML=(saving?'我的收藏':comparing?'风格对比':'界面设计图鉴')+titleStar;
-  $('#summary').textContent=saving?(saved.length?'已收藏 '+saved.length+' 个示例，保存在此浏览器中。':'点击示例旁的爱心，把喜欢的设计留在这里。'):comparing?'并排体验最多 3 个示例，对比设计手法与适用场景。':'点击或拖动控件，体验 '+featured.length+' 个设计示例。';
+  $('#summary').textContent=saving?(saved.length?'已收藏 '+saved.length+' 个示例，保存在此浏览器中。':'点击示例旁的爱心，把喜欢的设计留在这里。'):'点击或拖动控件，体验 '+featured.length+' 个设计示例。';
   $('#explorer').hidden=comparing||labPage;$('#comparison').hidden=!comparing;
   $('.intro').classList.toggle('compact',saving||comparing);
+  $('.intro').classList.toggle('comparing',comparing);
   query.placeholder=page==='saved'?'搜索收藏…':(window.innerWidth<1040?'搜索示例…':'搜索风格、动效、布局…');
   document.title='StyleLab · '+(page==='lab'?'组合实验室':$('#headline').textContent);
 }
@@ -204,6 +205,7 @@ function pin(id,large=false){
 function updateButtons(id){
   for(const [sel,fun] of [['collect',fav],['pin',pin]]){
     $$('[data-'+sel+'="'+id+'"]').forEach(b=>{
+      if(sel==='pin'&&b.closest('.choice-edit'))return; // The remove button always shows an X.
       const focused=b===document.activeElement;
       const e=document.createElement('template');e.innerHTML=fun(id,b.classList.contains('action'));
       const next=e.content.firstElementChild;b.replaceWith(next);
@@ -287,13 +289,16 @@ function renderFilters(){
 }
 function emptyState(){
  const isSaved=page==='saved'&&!saved.length;
- return `<div class="empty-art">${ic(isSaved?'Heart':'SearchX')}</div><h2>${isSaved?'还没有收藏':'没有找到匹配的示例'}</h2><p>${isSaved?'在示例旁点亮爱心，随时回来试用。':'试试其他关键词，或清除筛选以浏览全部示例。'}</p><button class="action solid" ${isSaved?'data-go="explore"':'data-do="reset"'}>${isSaved?'去探索':'清除筛选'} ${ic('ArrowRight')}</button>`;
+ const searching=!!q.trim(),refined=Object.values(libraryFilter).some(Boolean);
+ const label=searching?(refined?'清除搜索和筛选':'清除搜索'):refined?'清除筛选':'查看全部收藏';
+ return `<div class="empty-art">${ic(isSaved?'Heart':'SearchX')}</div><h2>${isSaved?'还没有收藏':'没有找到匹配的示例'}</h2><p>${isSaved?'在示例旁点亮爱心，随时回来试用。':searching?'试试其他关键词，或清除搜索后再浏览。':'试试其他筛选条件，或切换示例类别。'}</p><button class="action solid" ${isSaved?'data-go="explore"':'data-do="reset"'}>${isSaved?'去探索':label} ${ic('ArrowRight')}</button>`;
 }
 function renderGrid(){
   renderFilters();
   visible=filtered();
   renderLibraryFilters(visible.length);
   if(page==='explore'){
+   for(const action of $$('[data-start=guide],[data-start=random]'))action.disabled=!visible.length;
    $('[data-start=guide] span:last-child').textContent=visible.some(v=>v.design)?'阅读风格指南':'查看设计示例';
    const kind=shortCategory[cat];
    const count=samples.filter(v=>v.category===cat).length;
@@ -379,7 +384,10 @@ document.addEventListener('click',e=>{
   }
   return;
  }
- if(a.cat){cat=a.cat;if(!['visual','all'].includes(cat))resetLibraryFilters();renderGrid();target.scrollIntoView({block:'nearest',inline:'nearest'});return}
+ if(a.cat){
+  if(cat!==a.cat&&(patternTopics[cat]||patternTopics[a.cat]))resetLibraryFilters();
+  cat=a.cat;renderGrid();target.scrollIntoView({block:'nearest',inline:'nearest'});return
+ }
  if(a.view){display=a.view;storage.set('view',display);$gallery.classList.toggle('as-list',display==='list');measureCards();renderFilters();return}
  if(a.sort){setSort(a.sort);menu(false);$('#sort-trigger').focus({preventScroll:true});return}
  if(target.id==='sort-trigger'){menu($('#sort-menu').hidden);return}
@@ -394,7 +402,11 @@ document.addEventListener('click',e=>{
    const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
    setTheme(theme);try{localStorage.setItem('stylelab-theme',theme)}catch{}
  }
- if(a.do==='reset'){resetFilters();renderGrid()}
+ if(a.do==='reset'){
+  if(!q.trim()&&!Object.values(libraryFilter).some(Boolean))cat='all';
+  resetLibraryFilters();query.value=q='';renderGrid();
+  $('.filters [aria-pressed=true]').focus();
+ }
  if(a.do==='top'){
   $('.brand').focus({preventScroll:true});
   window.scrollTo({top:0,behavior:softMotion.matches?'instant':'smooth'});
@@ -560,16 +572,46 @@ document.addEventListener('click',e=>{
 });
 function renderCompare(){
  const base=$('#comparison');
+ const origin=document.activeElement;
+ const index=$$('.choice',base).indexOf(origin.closest('.choice'));
  disconnect(base);base.classList.toggle('triple',pins.length===3);base.style.setProperty('--n',Math.max(pins.length,2));
+ $('#summary').textContent=pins.length?'已选 '+pins.length+' / 3 个示例':'最多选择 3 个示例，对比设计手法与适用场景。';
  const ids=pins.slice();while(ids.length<2)ids.push(null);
- base.innerHTML=`<div class="compare-tools"><div>试试这些组合 ${[['glass neo clay','三种拟态'],['bento split sidebar','页面布局'],['spring ripple magnetic','按钮动效']].filter(([ids])=>ids.split(' ').every(id=>byId.has(id))).map(([ids,label])=>`<button class="shortlink" data-preset="${ids}">${label}</button>`).join('')}</div><div>${pins.length?'<button class="action" data-do="clear-pins">'+ic('X')+'清空对比</button>':''}${pins.length<3?'<button class="action solid" data-add="">'+ic('Plus')+'添加示例</button>':''}</div></div><div class="comparison-grid">${ids.map((id,i)=>{
+ const presets=[['glass neo clay','三种拟态'],['bento split sidebar','页面布局'],['spring ripple magnetic','按钮动效']]
+  .filter(([ids])=>ids.split(' ').every(id=>byId.has(id)));
+ base.innerHTML=`<div class="compare-tools">
+  <div role="group" aria-label="预设组合"><span>试试这些组合</span>${presets.map(([ids,label])=>`<button class="shortlink" data-preset="${ids}" aria-pressed="${pins.join(' ')===ids}">${label}</button>`).join('')}</div>
+  <div>
+   ${pins.length===3?`<div class="compare-scroll">${iconAction('ChevronLeft','查看前两项','data-pair="first"')}${iconAction('ChevronRight','查看后两项','data-pair="last"')}</div>`:''}
+   ${pins.length?'<button class="action" data-do="clear-pins">'+ic('X')+'清空对比</button>':''}
+   ${pins.length<3?'<button class="action solid" data-add="">'+ic('Plus')+'添加示例</button>':''}
+  </div>
+ </div><div class="comparison-grid">${ids.map((id,i)=>{
    if(!id)return `<div class="empty-slot"><button data-add="">${ic('Plus')}选择示例</button><p>从风格库添加第 ${i+1} 个示例</p></div>`;
    const item=byId.get(id);
-   return `<section class="choice" aria-label="${item.zh}"><div class="choice-top"><div><button class="choice-title" data-open="${id}">${item.zh}${ic('ArrowUpRight')}</button><div class="choice-en">${item.en}</div></div><div class="choice-edit"><button class="change" data-add="${i}">${ic('ArrowRightLeft')}更换</button>${fav(id)}${iconAction('X','移除'+item.zh,'data-pin="'+id+'"')}</div></div>
-   <div class="cover">${sample(item,true)}</div><div class="detail-row">${item.design?featuredDemo(item,'visit-button'):catName(item.category)}<button class="reset-link" data-reset-scene>${ic('RotateCcw')}重置</button></div>
-   <p class="explanation">${item.design?styleNotes.get(id).lead:item.desc}</p>${item.design?studySummary(item):tipBlock(item)}${showTags(item)}${showPalette(item)}${skillActions(id)}</section>`;
+   return `<section class="choice" aria-label="${item.zh}">
+    <div class="choice-top"><div><button class="choice-title" data-open="${id}">${item.zh}${ic('ArrowUpRight')}</button><div class="choice-en" lang="en">${item.en}</div></div>
+     <div class="choice-edit"><button class="change" data-add="${i}" aria-label="更换${item.zh}">${ic('ArrowRightLeft')}更换</button>${fav(id)}${iconAction('X','移除'+item.zh,'data-pin="'+id+'"')}</div>
+    </div>
+    <div class="cover">${sample(item,true)}</div>
+    <div class="detail-row">${item.design?featuredDemo(item,'visit-button'):catName(item.category)}
+     <button class="compare-jump" data-compare-jump="info" aria-label="查看${item.zh}的说明与 Skill">说明与 Skill${ic('ArrowDown')}</button>
+     <button class="reset-link" data-reset-scene aria-label="重置${item.zh}">${ic('RotateCcw')}重置</button>
+    </div>
+    <div class="choice-details">
+     <div class="choice-heading"><div><h2 tabindex="-1">${item.zh}</h2><span class="choice-en" lang="en">${item.en}</span></div>
+      <button class="compare-jump" data-compare-jump="preview" aria-label="回到${item.zh}预览">回到预览${ic('ArrowUp')}</button>
+     </div>
+     <p class="explanation">${item.design?styleNotes.get(id).lead:item.desc}</p>${item.design?studySummary(item):tipBlock(item)}${showTags(item)}${showPalette(item)}${skillActions(id)}
+    </div>
+   </section>`;
  }).join('')}</div>`;
  $$('.sample.live',base).forEach(connectExample);
+ if(origin.dataset.preset)$('[data-preset][aria-pressed=true]',base)?.focus({preventScroll:true});
+ else if(index>=0||origin.hasAttribute('data-add')||origin.dataset.do==='clear-pins'){
+   const added=index<0?pins.length-1:Math.min(index,pins.length-1);
+   ($$('.choice-title',base)[added]||$('[data-add]',base))?.focus();
+ }
 }
 let swapIndex=null,waitingId='';
 function openPicker(index=null,replaceId='',themePicker=false){
@@ -596,6 +638,17 @@ function setPins(list){
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const a=b.dataset;
+ if(a.pair){
+   const grid=$('.comparison-grid');
+   grid.scrollTo({left:a.pair==='first'?0:grid.scrollWidth,behavior:softMotion.matches?'instant':'smooth'});
+   return;
+ }
+ if(a.compareJump){
+   const choice=b.closest('.choice'),target=$(a.compareJump==='info'?'.choice-heading h2':'.choice-title',choice);
+   target.focus({preventScroll:true});
+   target.scrollIntoView({block:'start',behavior:softMotion.matches?'instant':'smooth'});
+   return;
+ }
  if('add'in a)openPicker(a.add===''?null:Number(a.add));
  if(a.do==='close-picker')picker.close();
  if(a.preset)setPins(a.preset.split(' '));

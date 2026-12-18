@@ -27,6 +27,11 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 #refine label,.picker-selects label{display:grid;gap:6px;min-width:0;color:var(--muted);font-size:13px;font-weight:500}
 #refine button{font-size:14px;color:var(--primary);padding:10px}
 #refine button .ico{width:16px}
+#refine:has(.topic-options){display:block;padding:8px}
+.topic-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#refine [data-topic]{min-height:40px;padding:6px 2px;color:var(--body);border-radius:10px;font-weight:540}
+#refine [data-topic]:hover{color:var(--primary)}
+#refine [data-topic][aria-pressed=true]{background:var(--paper);color:var(--primary);font-weight:650;box-shadow:0 1px 4px #17102c12}
 #refine-summary{justify-content:start;gap:10px 12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:-4px 0 21px}
 #refine-summary button{color:var(--primary);background:var(--pale);padding:6px 10px;border-radius:8px}
 #refine-summary .ico{width:14px;height:14px}
@@ -167,6 +172,8 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
  #gallery .card-title{gap:3px}
  #picker[data-mode=theme] .picker-results{grid-template-columns:1fr}
  #refine{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .topic-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #refine [data-topic]{font-size:13px}
 }
 @media(max-width:580px){
  .intro:not(.compact){min-height:150px}
@@ -262,10 +269,10 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 .group-top:is(:hover,:focus-visible){color:var(--primary);background:var(--pale)}
 .group-top .ico{width:17px;height:17px}
 .gallery-top{display:none}
-/* Ungrouped phone views have no sticky group bar. Keep the return button off the card controls. */
+/* Keep the return button clear of previews and Skill controls on phones. */
 @media(max-width:580px){
- body:has(#gallery>.demo-card)>.to-top{display:none}
- body:has(#gallery>.demo-card):has(>.to-top:not([hidden])) .utilities:not(.searching) .gallery-top{display:flex}
+ body:has(#gallery>.demo-card,#lab:not([hidden]),#comparison:not([hidden]))>.to-top{display:none}
+ body:has(#gallery>.demo-card,#lab:not([hidden]),#comparison:not([hidden])):has(>.to-top:not([hidden])) .utilities:not(.searching) .gallery-top{display:flex}
 }
 @media(min-height:561px){
  body:has(.gallery-group)>.to-top{display:none}

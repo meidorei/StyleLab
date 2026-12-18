@@ -1,5 +1,37 @@
-const libraryFilter={scope:'',family:'',scene:''};
+// Group non-visual examples by what the visitor wants to build. The topic
+// belongs to this category only, unlike the shared visual style selectors.
+const patternTopics={
+  motion:{
+    '操作反馈':'spring ripple magnetic confetti like indicator tilt',
+    '入场与转场':'stagger flip reveal shared slide',
+    '形变与轨迹':'morph parallax path bounce easing wave',
+    '文字与数字':'typing counter marquee',
+    '加载与进度':'shimmer progress loader '+Object.keys(loaderUsage).join(' ')
+  },
+  layout:{
+    '网格与卡片':'bento masonry cards responsive',
+    '分栏与面板':'split master holygrail',
+    '阅读与媒体':'reading immersive newspaper carousel',
+    '导航与展开':'sidebar accordion bottom',
+    '数据与进度':'dashboard kanban timeline table'
+  },
+  ux:{
+    '选择与开关':'filter toggle rating color ink-switch detent odometer pebble notches plans hue-orbit cord bloom-toggle rocker',
+    '输入与编辑':'searchbox validation bulk inline strength chips pin-shake',
+    '流程与导航':'command wizard disclosure tour drawer context leaf-tabs radial-menu step-track',
+    '手势与拖拽':'drag hold swipe compareSlider magnet-grid jelly-pad merge-drops ripple-pad swipe-confirm pull-refresh elastic scrub snap-grid',
+    '状态反馈':'undo confirm empty loadmore tide-progress strike copy-morph plane-send download-ring bell coin domino breath-orb'
+  }
+};
+const topicById=new Map();
+for(const topics of Object.values(patternTopics)){
+  for(const [name,ids] of Object.entries(topics)){
+    for(const id of ids.split(' '))topicById.set(id,name);
+  }
+}
+const libraryFilter={scope:'',family:'',scene:'',topic:''};
 function libraryMatch(item,filter){
+  if(filter.topic&&topicById.get(item.id)!==filter.topic)return false;
   if(filter.scope==='classic'&&!item.design?.original)return false;
   if(filter.scope==='saved'&&!saved.includes(item.id))return false;
   if(filter.family&&item.design?.family!==filter.family)return false;
@@ -28,20 +60,28 @@ function clearLibrary(){
 function renderLibraryFilters(size){
   const box=$('#refine'),summary=$('#refine-summary'),count=$('.refine-count');
   const active=Object.keys(libraryFilter).filter(k=>libraryFilter[k]);
-  if(!box.childElementCount)box.innerHTML=filtersMarkup(libraryFilter)+
-    '<button data-remove-filter="all">'+ic('RotateCcw')+'清空筛选</button>';
+  const topics=patternTopics[cat],mode=topics?cat:'visual';
+  if(box.dataset.category!==mode){
+    box.dataset.category=mode;
+    box.innerHTML=topics?
+      `<div class="topic-options" role="group" aria-label="${shortCategory[cat]}类型">${['',...Object.keys(topics)].map(name=>
+        `<button data-topic="${name}">${name||'全部'+shortCategory[cat]}</button>`).join('')}</div>`:
+      filtersMarkup(libraryFilter)+'<button data-remove-filter="all">'+ic('RotateCcw')+'清空筛选</button>';
+  }
+  $$('[data-topic]',box).forEach(button=>button.setAttribute('aria-pressed',button.dataset.topic===libraryFilter.topic));
   $$('select[data-filter]',box).forEach(el=>{
     el.value=libraryFilter[el.dataset.filter];syncField(el);
   });
   count.hidden=active.length===0;count.textContent=active.length;
   summary.hidden=active.length===0;
-  summary.innerHTML=active.map(k=>`<button data-remove-filter="${k}">${libraryNames[k][libraryFilter[k]]}${ic('X')}</button>`).join('')+
-    '<span>找到 '+size+' 个示例</span>';
+  summary.innerHTML=active.map(k=>{
+    const name=k==='topic'?libraryFilter.topic:libraryNames[k][libraryFilter[k]];
+    return `<button data-remove-filter="${k}" aria-label="移除筛选条件${name}">${name}${ic('X')}</button>`;
+  }).join('')+(q.trim()?'':'<span>找到 '+size+' 个示例</span>');
 }
 function applyLibraryFilter(selector){
   const field=selector.dataset.filter;
   libraryFilter[field]=selector.value;
-  if(Object.values(libraryFilter).some(Boolean)&&cat!=='all')cat='visual';
   renderGrid();
 }
 $('#refine').addEventListener('change',e=>applyLibraryFilter(e.target));
@@ -75,10 +115,15 @@ document.addEventListener('click',event=>{
     const box=$('#refine');box.hidden=!box.hidden;el.setAttribute('aria-expanded',String(!box.hidden));
     if(!box.hidden)box.scrollIntoView({block:'nearest'});
   }
+  if('topic' in a&&libraryFilter.topic!==a.topic){
+    libraryFilter.topic=a.topic;
+    renderGrid();
+  }
   if(a.removeFilter){
     if(a.removeFilter==='all')resetLibraryFilters();
     else libraryFilter[a.removeFilter]='';
     renderGrid();
+    if(!el.isConnected)$('[data-refine]').focus({preventScroll:true});
   }
   if(a.start==='guide'){
     const first=visible.find(v=>v.design)||visible[0];

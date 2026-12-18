@@ -124,18 +124,32 @@ function labSelectors(){
     <div class="lab-label"><label for="lab-scene">应用场景</label><button data-lab="lock" aria-pressed="${s.locked}" title="${s.locked?'切换风格时自动使用推荐场景':'切换风格时保留当前场景'}">${ic(s.locked?'Lock':'LockOpen')}${s.locked?'已固定':'跟随风格'}</button></div>
     ${selectField('应用场景','id="lab-scene"',options,s.scene,true)}
   </div>
-  ${tasks?`<div class="lab-section studio-task-mode"><div class="lab-label">页面布局</div><div class="lab-chips l-modes">${labOptions('mode',layoutModes)}</div></div>`:''}
   <div class="lab-section lab-fx-select"><label for="lab-effect" class="lab-label">入场动效</label><div class="lab-fx">${selectField('入场动效','id="lab-effect"',motionOptions,s.motion,true)}
     <button class="icon-button" data-lab="play" title="播放效果" aria-label="播放效果" ${s.motion==='none'?'disabled':''}>${ic('Play')}</button></div>
   </div>
+  <div class="lab-options" id="lab-options">
+  ${tasks?`<div class="lab-section studio-task-mode"><div class="lab-label">页面布局<button class="lab-jump" data-lab="preview">返回预览${ic('ArrowUp')}</button></div><div class="lab-chips l-modes">${labOptions('mode',layoutModes)}</div></div>`:''}
   ${tasks?`<div class="lab-section studio-delete"><div class="lab-label">删除交互</div><div class="lab-chips">${labOptions('deletion',deleteModes)}</div></div>`:
     `<div class="lab-section studio-palette"><div class="lab-label">场景配色<button data-lab="colors">${ic('Copy')}复制 CSS</button></div>
        <div>${item.design.colors.map(c=>`<button style="background:${c}" data-copy="${c}" title="复制 ${c}" aria-label="复制颜色 ${c}"></button>`).join('')}</div></div>`}
-  ${skillActions(item.id,true)}`;
+  ${skillActions(item.id,true)}</div>`;
 }
 function studioIcon(action,name,label,pressed){
   return iconAction(name,label,'data-lab="'+action+'"',pressed);
 }
+// Move only the secondary controls so resizing preserves the live scene and
+// the order of keyboard navigation follows the two layouts.
+const stackedLab=matchMedia('(max-width:900px)');
+function placeLabOptions(){
+  const panel=$('#lab-options',labHost);
+  if(!panel)return;
+  const focus=panel.contains(document.activeElement)&&document.activeElement;
+  if(stackedLab.matches)$('.lab-right',labHost).after(panel);
+  else $('.lab-side',labHost).append(panel);
+  panel.classList.toggle('lab-side',stackedLab.matches);
+  if(focus)focus.focus({preventScroll:true});
+}
+stackedLab.addEventListener('change',placeLabOptions);
 function labBar(){
   const s=labState;
   if(messageOrigin&&(messageOrigin.id!==s.theme||messageOrigin.scene!==s.scene))messageOrigin=null;
@@ -147,7 +161,8 @@ function labBar(){
     ${studioIcon('desktop','Monitor','宽屏预览',!s.compact)}
     ${studioIcon('mobile','Smartphone','窄屏预览',s.compact)}
    </div>
-   <div class="lab-tools">${studioIcon('restore','RotateCcw','重置当前场景')}
+   <div class="lab-tools"><button class="lab-jump" data-lab="options" aria-controls="lab-options">${s.scene==='tasks'?'布局':'配色'}${ic('ArrowDown')}</button>
+    ${studioIcon('restore','RotateCcw','重置当前场景')}
     ${studioIcon('link','Link','复制当前组合链接')}
     ${studioIcon('expand',s.focusMode?'Minimize2':'Maximize2',s.focusMode?'退出全屏':'全屏体验',s.focusMode)}
    </div></div>`;
@@ -174,6 +189,7 @@ function renderLab(animate=false){
    <section class="lab-notes"><div><h2>${item.zh}</h2><span>${styleFamilies[item.design.family]}</span></div>
     <p>${studyApplication(item,s.scene)}</p>${studySummary(item)}</section>
   </div>`;
+  if(stackedLab.matches)placeLabOptions();
   mountProduct();
   if(animate){if(s.scene==='tasks')labAnim();else productMotion()}
 }
@@ -205,7 +221,21 @@ labHost.addEventListener('click',event=>{
   const a=el.dataset,key=a.lab,s=labState;
   if(!key&&!a.labSet)return;
   if(key==='picker'){openPicker(null,'',true);return}
-  if(key==='play'){if(s.scene==='tasks')labAnim();else productMotion();return}
+  if(key==='options'||key==='preview'){
+    const preview=key==='preview',panel=$(preview?'.lab-right':'.lab-options',labHost);
+    $(preview?'[data-lab=options]':'[data-lab-set=mode][aria-pressed=true],[data-lab=colors]',panel).focus({preventScroll:true});
+    panel.scrollIntoView({block:preview?'start':'end',behavior:softMotion.matches?'instant':'smooth'});
+    return;
+  }
+  if(key==='play'){
+    // On short screens the animation can finish before the first task enters view.
+    const target=$('.lab-window .task-entry,.lab-window .pd-app',labHost);
+    if(target&&!softMotion.matches&&target.getBoundingClientRect().top>innerHeight-80){
+      $('.lab-right',labHost).scrollIntoView({block:'start',behavior:'instant'});
+    }
+    if(s.scene==='tasks')labAnim();else productMotion();
+    return;
+  }
   if(key==='copy'){copySkill(s.theme);return}
   if(key==='colors'){
     copyText(colorVariables(currentStyle()),'CSS 色板');return;
