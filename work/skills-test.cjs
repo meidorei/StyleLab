@@ -44,7 +44,7 @@ async function allFiles(p,site){
    });
    if(md!==article.markdown)throw Error('Copy differs from reader '+id);
    const trial=el.querySelector('.skill-trial')?.lastChild.textContent;
-   records.push({id,category,...article,trial,online,zip:el.querySelector('[data-skill-zip]').href,body:el.querySelector('article').textContent});
+   records.push({id,category,...article,trial,online,prompt:skillInstallPrompt(id),zip:el.querySelector('[data-skill-zip]').href,body:el.querySelector('article').textContent});
   }
   return records;
  });
@@ -53,7 +53,7 @@ async function allFiles(p,site){
  const unique=[new Set(),new Set(),new Set(),new Set(),new Set()];
  const examples=new Set(),trials=new Set();
  const gallery='https://meidorei.github.io/StyleLab/';
- for(const {id,category,slug,markdown,zip,body,online,trial} of items){
+ for(const {id,category,slug,markdown,zip,body,online,trial,prompt} of items){
   const name='stylelab-'+slug;
   assert.equal(slug,id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()));
   assert.equal(zip,new URL('skills/'+slug+'.zip',local).href);
@@ -61,6 +61,8 @@ async function allFiles(p,site){
   assert.equal(markdown,read(base+'.md'),id);
   assert.doesNotMatch(markdown,/个人钱包|余额卡面|流水名称|点击卡片翻|展览预约|放大照片，查看|实例宽度|交互示例|任务工作台|场景配色|应用到.+时，|undefined|TODO|file:\/\//);
   const [title,intent,,first,method,second,behavior]=markdown.split('\n\n');
+  assert.ok(['下载','安装',title.slice(2),name+'.zip',name+'/SKILL.md'].every(s=>prompt.includes(s)),id+' installation prompt');
+  assert.deepEqual(prompt.match(/(?:https?|file):\/\/\S+/gi),[gallery+base+'.zip'],id+' public ZIP');
   assert.ok([first,second].every(s=>s.startsWith('## ')));
   assert.ok(body.includes(method)&&body.includes(behavior),id);
   assert.equal(markdown.includes('## 配色起点'),category==='visual',id);
@@ -180,11 +182,15 @@ async function testImplementationReaders(p){
    for(const item of byId.values()){
     if(item.category==='visual')continue;
     showSkill(item.id);
+    const body=skillReader.querySelector('.skill-content'),viewport=body.getBoundingClientRect();
     const visible=selector=>{
-     const box=skillReader.querySelector(selector).getBoundingClientRect(),modal=skillReader.getBoundingClientRect();
-     return box.width>0&&box.height>0&&box.top>=modal.top&&box.bottom<=modal.bottom;
+     const box=body.querySelector(selector).getBoundingClientRect();
+     return box.width>0&&box.height>0&&box.top>=viewport.top&&box.bottom<=viewport.bottom;
     };
-    if(skillReader.scrollWidth>skillReader.clientWidth||!visible('.skill-trial')||!visible('.skill-tools'))throw Error(item.id+' first screen');
+    if(skillReader.scrollWidth>skillReader.clientWidth||body.scrollWidth>body.clientWidth||!visible('.skill-trial')||!visible('.skill-tools'))throw Error(item.id+' first screen');
+    const tools=Array.from(skillReader.querySelectorAll('.skill-tools .action'));
+    if(tools.length!==2||!tools[0].matches('[data-brief]')||!tools[1].matches('[data-skill-download].solid')||
+       tools[1].offsetWidth<=tools[0].offsetWidth||tools.some(el=>el.offsetTop!==tools[0].offsetTop||el.scrollWidth>el.clientWidth+1))throw Error(item.id+' action row');
     if(copy){
      const before=window.testClip.length;
      skillReader.querySelector('[data-brief]').click();
@@ -207,20 +213,67 @@ async function testReader(p,start,offline){
  const modal=p.locator('#skill-reader');
  const close=async()=>{await p.keyboard.press('Escape');await modal.waitFor({state:'hidden'})};
  const copied=()=>p.evaluate(()=>window.testClip.at(-1));
+ const trigger=modal.getByRole('button',{name:'下载 Skill',exact:true});
+ const options=modal.locator('#skill-download');
+ const direct=options.getByRole('link',{name:'直接下载',exact:true});
+ const install=options.getByRole('button',{name:'复制安装提示词',exact:true});
+ const checkScroll=async()=>{
+  assert.ok(await modal.evaluate(reader=>{
+   const header=reader.querySelector('.dialog-top'),body=reader.querySelector('.skill-content');
+   const bar=header.getBoundingClientRect(),area=body.getBoundingClientRect(),frame=reader.getBoundingClientRect();
+   if(reader.scrollHeight>reader.clientHeight||area.top<bar.bottom||area.bottom>=frame.bottom||body.scrollTop!==0)return false;
+   body.scrollTop=body.scrollHeight;
+   const atEnd=body.scrollTop>0&&header.getBoundingClientRect().top===bar.top&&body.querySelector('article').getBoundingClientRect().bottom<=area.bottom;
+   body.scrollTop=0;
+   return atEnd;
+  }),'Only the reader body scrolls, clear of the header and rounded corners');
+ };
+ const openOptions=async()=>{
+  await trigger.click();await options.waitFor();
+  assert.ok(await options.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.scrollHeight<=el.clientHeight));
+ };
+ const backToReader=async()=>{
+  await options.waitFor({state:'hidden'});
+  assert.ok(await trigger.evaluate(el=>el===document.activeElement));
+ };
+ const download=async slug=>{
+  await openOptions();
+  const name=(offline?'':'stylelab-')+slug+'.zip';
+  assert.equal(await options.locator('#skill-zip-name').innerText(),name);
+  const [zip]=await Promise.all([p.waitForEvent('download'),direct.click()]);
+  assert.equal(zip.suggestedFilename(),name);
+  assert.ok(fs.readFileSync(await zip.path()).equals(file('skills/'+slug+'.zip')));
+  await backToReader();
+ };
  await p.goto(start+'#skill/glass');
  await p.reload();
  await modal.waitFor();
  assert.match(await modal.locator('h2').innerText(),/Glassmorphism/);
  assert.match(await p.title(),/Glassmorphism.*Skill/);
- assert.equal((await modal.locator('[data-skill-link=md]').innerText()).includes('本机'),offline);
+ assert.equal(await modal.locator('.skill-links,[data-skill-link]').count(),0);
+ assert.equal(await modal.locator('.skill-tools > *').count(),2);
+ assert.ok(await options.isHidden());
+ await checkScroll();
+ await p.keyboard.press('PageDown');
+ await p.waitForFunction(()=>skillReader.querySelector('.skill-content').scrollTop>0);
+ await p.keyboard.press('Home');
+ await p.waitForFunction(()=>skillReader.querySelector('.skill-content').scrollTop===0);
+ await modal.locator('[data-skill-close]').focus();
+ for(const selector of ['[data-brief]:not(.solid)','[data-skill-download].solid[aria-haspopup=dialog]']){
+  await p.keyboard.press('Tab');
+  assert.equal(await modal.locator(selector+':focus').count(),1,'Skill tab order '+selector);
+ }
+ await p.keyboard.press('Enter');await options.waitFor();
+ assert.ok(await direct.evaluate(el=>el===document.activeElement));
+ await p.keyboard.press('Tab');
+ assert.ok(await install.evaluate(el=>el===document.activeElement));
+ await p.keyboard.press('Escape');await backToReader();
+ await openOptions();await p.mouse.click(4,4);await backToReader();
  await click('#skill-reader [data-brief]');
  assert.equal(await copied(),read('skills/glass.md'));
- for(const ext of ['md','zip']){
-  await click('[data-skill-link='+ext+']');
-  assert.equal(await copied(),new URL('skills/glass.'+ext,start).href);
- }
- const [download]=await Promise.all([p.waitForEvent('download'),click('[data-skill-zip]')]);
- assert.ok(fs.readFileSync(await download.path()).equals(file('skills/glass.zip')));
+ await openOptions();await install.click();await backToReader();
+ assert.equal(await copied(),await p.evaluate(()=>skillInstallPrompt('glass')));
+ await download('glass');
  await close();
  await click('[data-open=glass]');
  const check=async selector=>{await click(selector);assert.equal(await copied(),read('skills/glass.md'))};
@@ -233,8 +286,10 @@ async function testReader(p,start,offline){
  await click('#detail [data-skill]');
  await modal.waitFor();
  assert.ok(p.url().endsWith('#skill/glass'));
+ await openOptions();
  await p.goBack();await modal.waitFor({state:'hidden'});
  await p.goForward();await modal.waitFor();
+ assert.ok(await options.isHidden());
  await close();await p.waitForURL(start+'#demo/glass');
  assert.equal(await p.evaluate(()=>document.activeElement.dataset.skill),'glass');
  await click('#detail [data-do=close]');
@@ -243,6 +298,7 @@ async function testReader(p,start,offline){
  await check('.choice [data-brief=glass]');
  await click('.choice [data-skill=neo]');
  assert.match(await modal.locator('h2').innerText(),/Neumorphism/);
+ await checkScroll();
  await click('[data-skill-close]');await p.waitForURL(start+'#compare');
  await p.goto(start+'#lab/glass/tasks?layout=board&lock=1');
  await check('[data-lab=copy]');
@@ -258,25 +314,34 @@ async function testReader(p,start,offline){
   assert.ok(await modal.evaluate(e=>e.scrollWidth<=e.clientWidth),id+' reader overflow');
   await click('#skill-reader [data-brief]');
   assert.equal(await copied(),read('skills/'+id+'.md'));
-  const [zip]=await Promise.all([p.waitForEvent('download'),click('[data-skill-zip]')]);
-  assert.ok(fs.readFileSync(await zip.path()).equals(file('skills/'+id+'.zip')));
+  await download(id);
  }
  await p.goto(start+'#demo/compareSlider');
+ await p.locator('#detail [data-brief]').press('Tab');
+ assert.equal(await p.locator('#detail [data-skill=compareSlider].solid:focus').count(),1);
  await click('#detail [data-skill=compareSlider]');
  await modal.waitFor();
  assert.equal(await modal.locator('[data-skill-zip]').getAttribute('href'),new URL('skills/compare-slider.zip',start).href);
  assert.equal(await modal.locator('article a').first().getAttribute('href'),'https://meidorei.github.io/StyleLab/#demo/compareSlider');
+ await openOptions();await install.click();await backToReader();
+ const instruction=await copied();
+ assert.ok(instruction.includes('https://meidorei.github.io/StyleLab/skills/compare-slider.zip'));
  await p.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('blocked')};document.execCommand=()=>false});
- await click('#skill-reader [data-brief]');
- assert.equal(await modal.locator('textarea').inputValue(),read('skills/compare-slider.md'));
- assert.ok(await modal.locator('textarea').evaluate(e=>e.selectionEnd===e.value.length&&e.selectionStart===0));
+ for(const [button,text] of [[modal.locator('[data-brief]'),read('skills/compare-slider.md')],[install,instruction]]){
+  if(button===install)await openOptions();
+  await button.click();
+  assert.equal(await modal.locator('textarea').inputValue(),text);
+  assert.ok(await modal.locator('textarea').evaluate(e=>e.selectionEnd===e.value.length&&e.selectionStart===0));
+ }
  await close();await p.waitForURL(start+'#demo/compareSlider');
  await click('#detail [data-do=close]');
  await p.goto(start+'#skill/spring');
  await p.waitForSelector('#skill-reader[data-item=spring]');
  assert.match(await modal.innerText(),/阻尼/);
+ await openOptions();
  await p.goto(start+'#skill/bento');
  await p.waitForSelector('#skill-reader[data-item=bento]');
+ assert.ok(await options.isHidden());
  assert.match(await modal.innerText(),/跨列/);
  await close();
  await click('#theme');
