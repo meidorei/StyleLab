@@ -186,8 +186,9 @@ function guidance(style,referenceOnly=false){
  const surface=val('layer')===v.sheet?'实色 '+v.sheet:val('layer')
  const edge=v.rule==='transparent'?v.stroke+' 透明占位，不画可见边':v.stroke+' solid '+val('rule')
  const effect=v.filter==='none'?'不加背景滤镜':'只在背板使用 backdrop-filter: '+v.filter+'，文字不模糊'
+ const backdrop=v['backdrop-layer']?'背景单独成层，贴顶对齐，按容器宽度确定尺寸。展开或收起内容时保持图案的位置和比例。长页面上让图层下沿渐隐到底色。':'背景纹理或渐变按整个区域铺一次。'
  const signature=[
-  '画布的 background 用 '+val('finish')+'。'+(art?'这是无图片时的近似配方。使用环境图时保持文字区的遮色与高光方向。':'背景纹理或渐变按整个区域铺一次。'),
+  '画布的 background 用 '+val('finish')+'。'+(art?'这是无图片时的近似配方。使用环境图时保持文字区的遮色与高光方向。':'')+backdrop,
   '主面板圆角 '+v['panel-radius']+'，文字按钮圆角 '+v.radius+'。两者的边框为 '+edge+'。面板背景用 '+surface+'，'+effect+'。',
   '面板 box-shadow 用 '+val('relief')+'。主文字按钮 background 用 '+val('brand-bg')+'，box-shadow 用 '+val('press')+'。值为 none 时保持平面。',
   (val('title-font')===val('copy-font')?'标题与界面文字共用 '+val('title-font'):'标题按 '+val('title-font')+' 回退。界面文字用 '+val('copy-font'))+'。标题字距 '+v.spacing+'。优先使用已有字体，中文缺字时继续按栈回退。'
@@ -232,6 +233,7 @@ function guidance(style,referenceOnly=false){
 }
 
 const cssTemplate=read('skills/theme.css')
+const backdropRules=read('studio/backdrops.css').replaceAll(':is(.product-shell,.task-product)','.sl-theme').replaceAll('--','--sl-')
 const htmlTemplate=read('skills/example.html')
 const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function measurements(info){
@@ -255,6 +257,8 @@ function altProperties({alt,look,night,id}){
   'selection-edge':'var(--signal)',negative:night?'#952530':'#ffb5b5',positive:night?'#14604b':'#8fe6bf'}
  if(props.relief==='none')result.relief='none'
  if(props.finish.includes('var(--signal)')&&!props.finish.includes('var(--media-'))result.finish=props.finish
+ if(props['backdrop-layer'])result['backdrop-base']='var(--ground)'
+ if(props['backdrop-zoom'])Object.assign(result,{'backdrop-zoom':'1','backdrop-position':'center top'})
  if(props.relief.includes('var(--pen)')||props.relief.includes('var(--signal)')||props.relief.includes('var(--second)')){
   result.relief=props.relief
   result.press=props.press
@@ -279,7 +283,7 @@ function assets(style,title,themes){
  const {wide,mobile:small}=sampleFor(id)
  const mode=night?'dark':'light',alt=night?'light':'dark'
  const css=cssTemplate.replace('{{title}}',title).replace('{{tokens}}',declarations(v)).replace('{{alternate}}',declarations(altProperties(style)))
-  .replaceAll('{{mode}}',mode).replaceAll('{{alt}}',alt)
+  .replaceAll('{{mode}}',mode).replaceAll('{{alt}}',alt)+(v['backdrop-layer']?'\n'+backdropRules:'')
  const values={
   title:escape(title),scene:scenes[scene][0],lead:escape(notes.lead),caution:escape(notes.caution),other:scenes[notes.other][0],
   controls:escape(style.controls),altName:alt,modeName:mode,

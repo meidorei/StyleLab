@@ -102,6 +102,15 @@
 .skin[data-look=native]{--radius:17px}
 .skin[data-look=reel]{--radius:4px;--press:2px 0 var(--second)}
 
+/* Only full-scene artwork needs a separate crop. Keep swatches and repeating tiles as-is. */
+.skin:is([data-look=glass],[data-look=liquid],[data-look=vision],[data-look=mica],[data-look=arc],[data-look=mesh],[data-look=aura],[data-look=frost],[data-look=foil],[data-look=chrome],[data-look=leaf],[data-look=aero],[data-look=deco],[data-look=wash],[data-look=bauhaus],[data-look=synth],[data-look=poly],[data-look=stripe],[data-look=service],[data-look=stage],[data-look=night],[data-look=steam]){
+ --backdrop-layer:"";--backdrop-base:var(--ground)
+}
+.skin[data-look=aero]{--backdrop-scale:.85;--backdrop-base:#82c212}
+.skin[data-look=bauhaus]{--backdrop-scale:1.2;--backdrop-base:var(--signal)}
+/* Center the room in the upper left quadrant of the habitat sprite. */
+.skin[data-design=vision]{--backdrop-position:left top,calc(25% + 25cqw) top;--backdrop-zoom:2.05}
+
 /* Use font stacks already present on the device. Keep CJK prose separate from display and numeric type. */
 .skin:is([data-look=bold],[data-look=flat],[data-look=toy],[data-look=pop],[data-look=bauhaus],[data-look=bento],[data-look=cut],[data-look=iso],[data-look=loud],[data-look=round],[data-look=clean]){--title-font:var(--geometric)}
 .skin:is([data-look=swiss],[data-look=carbon],[data-look=industrial],[data-look=stage],[data-look=night],[data-look=assistant],[data-look=sale],[data-look=article],[data-look=editor],[data-look=enterprise],[data-look=service],[data-look=channel],[data-look=weui],[data-look=forum]){--copy-font:var(--compact)}

@@ -28,7 +28,7 @@
 
 把以下基础样式映射到项目组件。主视觉、特殊形状与强调控件优先沿用上面的整页构图。
 
-- 画布的 background 用 radial-gradient(ellipse at -4% 26%,color-mix(in srgb,#879D92 50%,transparent),transparent 26%), radial-gradient(ellipse at 85% 115%,#879D92,transparent 54%), linear-gradient(155deg,#F3F1E7 47%,color-mix(in srgb,#F3F1E7 72%,#879D92))。背景纹理或渐变按整个区域铺一次。
+- 画布的 background 用 radial-gradient(ellipse at -4% 26%,color-mix(in srgb,#879D92 50%,transparent),transparent 26%), radial-gradient(ellipse at 85% 115%,#879D92,transparent 54%), linear-gradient(155deg,#F3F1E7 47%,color-mix(in srgb,#F3F1E7 72%,#879D92))。背景单独成层，贴顶对齐，按容器宽度确定尺寸。展开或收起内容时保持图案的位置和比例。长页面上让图层下沿渐隐到底色。
 - 主面板圆角 4.05px，文字按钮圆角 3px。两者的边框为 1px solid color-mix(in srgb,#2F413A 16%,#FBFBF5)。面板背景用 实色 #FBFBF5，不加背景滤镜。
 - 面板 box-shadow 用 none。主文字按钮 background 用 #A0372C，box-shadow 用 none。值为 none 时保持平面。
 - 标题按 Georgia,"Times New Roman","Noto Serif SC","Songti SC",STZhongsong,SimSun,serif 回退。界面文字用 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif。标题字距 -.02em。优先使用已有字体，中文缺字时继续按栈回退。

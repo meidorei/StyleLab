@@ -28,7 +28,7 @@
 
 把以下基础样式映射到项目组件。主视觉、特殊形状与强调控件优先沿用上面的整页构图。
 
-- 画布的 background 用 linear-gradient(132deg,#F7C6E9 4%,#fffae7 19%,#9DAAFA 35%,#d6fbff 52%,#fff9f9 67%,#F7C6E9 87%,#9DAAFA)。背景纹理或渐变按整个区域铺一次。
+- 画布的 background 用 linear-gradient(132deg,#F7C6E9 4%,#fffae7 19%,#9DAAFA 35%,#d6fbff 52%,#fff9f9 67%,#F7C6E9 87%,#9DAAFA)。背景单独成层，贴顶对齐，按容器宽度确定尺寸。展开或收起内容时保持图案的位置和比例。长页面上让图层下沿渐隐到底色。
 - 主面板圆角 33.75px，文字按钮圆角 25px。两者的边框为 1px solid #ffffffcc。面板背景用 color-mix(in srgb,#FEF2FF 82%,transparent)，只在背板使用 backdrop-filter: blur(26px) saturate(1.22)，文字不模糊。
 - 面板 box-shadow 用 0 8px 22px color-mix(in srgb,#352849 5%,transparent)。主文字按钮 background 用 #6650A6，box-shadow 用 inset 1px 2px 4px #fff8,0 3px 6px #3363。值为 none 时保持平面。
 - 标题与界面文字共用 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif。标题字距 -.03em。优先使用已有字体，中文缺字时继续按栈回退。

@@ -1,0 +1,19 @@
+/* Use the preview width for the artwork, so opening a row only uncovers
+   more of it. The mask blends long pages into the material's base colour. */
+:is(.product-shell,.task-product){
+ position:relative;background:var(--backdrop-base,var(--bg,var(--finish)))
+}
+:is(.product-shell,.task-product)::after{
+ content:var(--backdrop-layer,none);position:absolute;inset:0;pointer-events:none;z-index:-2;border-radius:inherit;
+ --canvas-height:max(800px,75cqw);
+ --art-height:calc(var(--canvas-height) * var(--backdrop-scale,1));
+ contain:paint;max-height:var(--art-height);
+ background:var(--finish);
+ background-position:var(--backdrop-position,center top);
+ background-size:auto var(--art-height),auto calc(var(--art-height) * var(--backdrop-zoom,1));
+ background-repeat:no-repeat;
+ mask:linear-gradient(#000 86%,transparent) top/100% var(--art-height) no-repeat
+}
+@container (max-width:690px){
+ :is(.product-shell,.task-product)::after{--canvas-height:1040px}
+}

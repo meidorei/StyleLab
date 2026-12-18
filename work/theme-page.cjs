@@ -67,6 +67,7 @@ const site=part(css('site'),':root{','.skip:focus').replace('scrollbar-gutter:st
 const reduce=part(css('scenes'),'@media(prefers-reduced-motion:reduce)')
 const panel=part(css('library/study'),'.study-stage .pd-frame{','.study-stage [data-marked]')
 const layouts=css('lab')
+const backdrops=css('studio/backdrops').replace(/\/\*[\s\S]*?\*\//g,'')
 const styles=new Map()
 for(const [scene,[section]] of Object.entries(scenes)){
  const sheets=section==='lab'?[layouts,css('library/materials'),part(css('studio/shell'),'.extended-task{','@media(max-height:815px)')]:
@@ -76,9 +77,10 @@ for(const [scene,[section]] of Object.entries(scenes)){
 }
 // Leave complex selectors intact. A simple rule restricted to other skins
 // cannot apply here. Keep container queries, pseudo states and source order.
-function pageCSS({scene,id,look,night,art},images){
+function pageCSS({scene,id,look,night,art,vars},images){
  const tags={design:id,skin:id,look,tone:night?'night':'day'}
- const body=styles.get(scene).replace(/([^{}]+)\{([^{}]*)\}/g,(rule,selector)=>{
+ const layers=vars['backdrop-layer']?'\n'+backdrops:''
+ const body=(styles.get(scene)+layers).replace(/([^{}]+)\{([^{}]*)\}/g,(rule,selector)=>{
   if(selector.includes(':not('))return rule
   const names=[...selector.matchAll(/\[data-(look|tone|design|skin)=([\w-]+)\]/g)]
   if(names.length&&!names.some(([,k,v])=>tags[k]===v)&&!selector.replace(/:is\([^()]+\)/g,'').includes(','))return ''

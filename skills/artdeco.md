@@ -28,7 +28,7 @@
 
 把以下基础样式映射到项目组件。主视觉、特殊形状与强调控件优先沿用上面的整页构图。
 
-- 画布的 background 用 repeating-radial-gradient(ellipse at top,#d4af6238 0 1px,transparent 1px 11px),#102D2A。背景纹理或渐变按整个区域铺一次。
+- 画布的 background 用 repeating-radial-gradient(ellipse at top,#d4af6238 0 1px,transparent 1px 11px),#102D2A。背景单独成层，贴顶对齐，按容器宽度确定尺寸。展开或收起内容时保持图案的位置和比例。长页面上让图层下沿渐隐到底色。
 - 主面板圆角 4.05px，文字按钮圆角 3px。两者的边框为 1px solid color-mix(in srgb,#EBCB86 63%,#173B36)。面板背景用 实色 #173B36，不加背景滤镜。
 - 面板 box-shadow 用 inset 0 0 0 4px #173B36,inset 0 0 0 5px color-mix(in srgb,#EBCB86 63%,#173B36)。主文字按钮 background 用 #EBCB86，box-shadow 用 none。值为 none 时保持平面。
 - 标题按 Georgia,"Times New Roman","Noto Serif SC","Songti SC",STZhongsong,SimSun,serif 回退。界面文字用 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif。标题字距 -.045em。优先使用已有字体，中文缺字时继续按栈回退。

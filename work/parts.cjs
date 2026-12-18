@@ -2,7 +2,7 @@
 const css=[
   'site','dialogs','responsive','scenes','visual','motion','layout','ux','lab',
   'library/materials','library/covers','library/gallery',
-  'studio/shell','studio/shared','studio/controls','studio/print','studio/shop','studio/sound',
+  'studio/shell','studio/backdrops','studio/shared','studio/controls','studio/print','studio/shop','studio/sound',
   'studio/feed','studio/workspace','studio/metrics','studio/wallet','studio/play','studio/equipment','studio/variants',
   'interactions/controls','interactions/gestures','interactions/loaders','library/selects',
   'studio/editions','library/study','skills/reader'
