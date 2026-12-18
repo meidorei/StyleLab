@@ -66,7 +66,7 @@ node work/build.cjs
 - 保持中文界面、图标按钮的可访问名称、可见焦点和减少动态效果支持。条目 ID 要稳定、唯一，收藏、对比、`#demo/<id>`、`#skill/<id>` 和实验室地址都依赖它。
 - **修改图鉴**时，类别顺序见 [foundations.js](work/src/foundations.js) 的 `categories`，分组与详情顺序见 [app.js](work/src/app.js) 的 `filtered`、`galleryMarkup` 和 `openDetail`。按类别浏览时，组间跳转应保留封面状态，详情前后切换限于当前组。
 - **维护筛选**时，检查 [gallery.js](work/src/library/gallery.js) 的 `patternTopics`。「全部」和「视觉风格」共用浏览范围、风格类别和默认场景。动效、布局、交互各有 5 个主题，每个条目只归入本类的一个主题。[loaders.js](work/src/interactions/loaders.js) 中的 `loaderUsage` 会自动把加载器归入「加载与进度」。切入或离开这三类时重置筛选，点击空结果页的「清除搜索和筛选」时保留当前类别。
-- **修改封面交互**时，检查 `app.js` 的 `connectExample` 和 `limitCoverPlayback`。点标题或「用法」打开详情，点封面优先响应控件。纳入播放控制的循环预览在最后一次点击 8 秒后自动暂停，离开视口、页面隐藏或打开详情时也会暂停。一次性动效和详情播放器不受此时限影响。
+- **修改封面交互**时，检查 `app.js` 的 `connectExample` 和 `limitCoverPlayback`。点标题或「用法」打开详情，点封面优先响应控件。动效图鉴用示例画面本身触发，不额外显示播放／暂停按钮；跑马灯、声波和加载示例在图鉴、详情和对比中触发后约 4.2 秒停止，重复点按不切换为暂停。其他风格或控件中的封面循环保持原有 8 秒上限。循环预览离开视口或页面隐藏时停止。
 - **调整响应式布局**时，对比页选满 3 项后，在 671–900px 宽度下检查前两项和后两项的切换，在 670px 及以下检查「说明与 Skill」和「回到预览」。实验室的 `placeLabOptions` 在 900px 及以下将 `#lab-options` 移到预览后方，跨断点调整宽度时应保留场景和键盘焦点。
 - **新增视觉风格**时，参考 [products.js](work/src/library/products.js) 等风格表，按 `stylesFor` 的格式填写 `id|中文名|英文名|默认场景|材质|五个色值|设计说明`。五色依次为背景、表面、文字、主色、辅助色，以空格分隔，使用不带 `#` 的六位十六进制值。场景与类别见 [registry.js](work/src/library/registry.js)。
 - 以 `spotify` 为例，它属于 `brand` 类别，默认场景为 `sound`，材质为 `stage`。[materials.js](work/src/library/materials.js) 把材质写入 `data-look`，并把五色转换成 `--ground`、`--sheet`、`--pen`、`--signal`、`--second`。调整造型时查看 [materials.css](work/src/library/materials.css) 和 [studio/variants.css](work/src/studio/variants.css)。

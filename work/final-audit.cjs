@@ -4,6 +4,13 @@ const assert=require('node:assert/strict');
 (async()=>{const b=await launch();try{
  const p=await prep(b,1280,800,{reducedMotion:'reduce'});p.setDefaultTimeout(3600);
  const errors=[];p.on('pageerror',e=>errors.push(String(e)))
+ assert.equal(await p.locator('#theme,[data-do=theme]').count(),0);
+ for(const colorScheme of ['dark','light']){
+  await p.emulateMedia({colorScheme});
+  await p.waitForFunction(theme=>document.documentElement.dataset.theme===theme,colorScheme);
+  assert.equal(await p.locator('meta[name=theme-color]').getAttribute('content'),colorScheme==='dark'?'#141419':'#ffffff');
+ }
+
  await p.evaluate(()=>{window.copies=[];Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copies.push(text)}})})
  const g=await p.evaluate(()=>{
    const els=Array.from(document.querySelectorAll('#gallery [data-card]'));
@@ -43,10 +50,10 @@ const assert=require('node:assert/strict');
  await p.click('[data-do=reset]');assert.equal(await p.locator('.demo-card').count(),expected.total);
  for(const [cat,n] of Object.entries(expected.categories)){await p.click('[data-cat='+cat+']');assert.equal(await p.locator('.sample.live').count(),n);}
  await p.locator('[data-open=spring]').first().click();
- await p.click('#detail [data-run]');
+ await p.click('#detail .spring-track');
  assert.equal(await p.locator('#detail .spring-handle').evaluate(el=>el.getAnimations().length),0);
  await p.click('#detail [data-do=toggle-motion]');
- await p.click('#detail [data-run]');
+ await p.click('#detail .spring-track');
  assert.ok(await p.locator('#detail .spring-handle').evaluate(el=>el.getAnimations().some(a=>a.effect.getTiming().duration===920)));
  await p.setViewportSize({width:320,height:740});await snap(p,'reduced-small');
  await p.click('#detail [data-do=toggle-motion]');

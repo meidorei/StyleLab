@@ -26,8 +26,8 @@ const galleryActions={
   'pull-refresh':'push',elastic:'push',domino:'0',rocker:'toggle',scrub:'range','snap-grid':'push',
   'radial-menu':'open','step-track':'next','breath-orb':'breath'
 };
-// Limit looping previews, leaving one-shot effects and the detail player alone.
-const previewDuration=8000;
+// Limit looping previews. Motion studies replay a short sample, not a player.
+const previewDuration=8000, motionPreviewDuration=4200;
 const playingCovers=new Map();
 const coverVisibility=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
  for(const entry of entries)if(!entry.isIntersecting)playingCovers.get(entry.target)?.();
@@ -40,13 +40,32 @@ window.addEventListener('pagehide',pauseCovers);
 function limitCoverPlayback(api,item){
  const {id}=item,{s,view}=api;
  let control;
- if(id==='marquee'||id==='wave'||(item.category==='motion'&&api.find('.ml-stage')))control=()=>s.n&&api.find('[data-act=play]');
+ const motion=item.category==='motion';
+ if(motion)control=()=>s.n&&api.find('[data-act=play]');
  else if(id==='aurora')control=()=>s.n&&api.find('[data-act=next]');
  else if(id==='neo')control=()=>s.running&&api.find('[data-act=play]');
  else if(id==='breath-orb')control=()=>s.running&&api.find('[data-act=breath]');
  else if(item.design?.scene==='sound'&&!item.design.original)control=()=>s.active&&api.find('[data-act=preview]');
  else return;
  let timer,registered=false;
+ if(motion){
+  const label=()=>api.find('[data-act=play]')?.setAttribute('aria-label','体验'+item.zh);
+  api.refreshMotionLabel=label;
+  api.previewMotion=()=>{
+   const button=api.find('[data-act=play]');
+   if(!button||s.n)return;
+   demos.get(id).action(api,button.dataset.act,button);
+   label();
+   watch();
+  };
+  label();
+  // Let native pointer and keyboard activation share a single surface.
+  view.addEventListener('click',event=>{
+   if(!event.target.closest('[data-act=play]'))return;
+   event.stopImmediatePropagation();
+   api.previewMotion();
+  },true);
+ }
  function stopWatching(){
   clearTimeout(timer);
   playingCovers.delete(view);
@@ -57,29 +76,36 @@ function limitCoverPlayback(api,item){
   // Use the example's own pause action to keep its progress and controls in sync.
   const button=control();
   if(button)demos.get(id).action(api,button.dataset.act,button);
+  api.refreshMotionLabel?.();
  }
- view.addEventListener('click',()=>{
+ function watch(){
   if(!control()){stopWatching();return}
   if(!registered){
    api.onCleanup(()=>{stopWatching();registered=false});
    registered=true;
   }
+  if(motion&&playingCovers.has(view))return;
   clearTimeout(timer);
-  timer=setTimeout(pause,previewDuration);
+  timer=setTimeout(pause,motion?motionPreviewDuration:previewDuration);
   playingCovers.set(view,pause);
   coverVisibility?.observe(view);
+ }
+ view.addEventListener('click',()=>{
+  api.refreshMotionLabel?.();
+  watch();
  });
 }
 function connectExample(view){
  const api=connect(view),item=byId.get(view.dataset.scene);
  const motion=item.category==='motion';
+ if(motion)view.classList.add('motion-surface');
  const action=wholeExampleActions[item.id]||($gallery.contains(view)&&
    (item.design&&!item.design.original?'next':galleryActions[item.id]));
  if(!motion&&!action)return;
  view.style.cursor='pointer';
  view.addEventListener('click',e=>{
   if(e.defaultPrevented||!e.target.isConnected||e.target.closest('button,input,textarea,select,label,a,[data-act],[tabindex],.price-probe'))return;
-  if(motion){playMotion(api);return}
+  if(motion){if(api.previewMotion)api.previewMotion();else playMotion(api);return}
   if(action==='range'){
    const input=api.find('input[type=range]');
    const min=Number(input.min),span=Number(input.max)-min;
@@ -99,7 +125,8 @@ function connectExample(view){
   else if(control?.disabled&&action==='plus')api.find('[data-act=minus]').click();
   else control?.click();
  });
- if(view.closest('.cover'))limitCoverPlayback(api,item);
+ const loopingMotion=motion&&(item.id==='marquee'||item.id==='wave'||api.find('.ml-stage'));
+ if(loopingMotion||(!motion&&view.closest('.cover')))limitCoverPlayback(api,item);
 }
 // Keep the full scroll range while the browser skips cards outside the viewport.
 // Measure once per layout. In list view, borders and padding stay outside the reserved space.
@@ -153,12 +180,6 @@ function notify(text,route=''){
   tip.innerHTML=ic('Check')+'<span>'+esc(text)+'</span>'+(route?'<button data-go="'+route+'">查看</button>':'');
   tip.hidden=false;if(tip.showPopover){tip.popover='manual';tip.showPopover()}
   noticeTimer=setTimeout(hideNotice,2600);
-}
-function setTheme(theme){
-  document.documentElement.dataset.theme=theme;
-  const dark=theme==='dark',t=$('#theme');
-  t.innerHTML=ic(dark?'Sun':'Moon');t.title=dark?'切换浅色模式':'切换深色模式';t.setAttribute('aria-label',t.title);
-  $('meta[name=theme-color]').content=dark?'#141419':'#ffffff';
 }
 // The OS preference is the default. An explicit exception lasts only for the current page.
 function updateMotionPreference(){
@@ -398,10 +419,6 @@ document.addEventListener('click',e=>{
    if(softMotion.matches)document.documentElement.dataset.motion='allow';else delete document.documentElement.dataset.motion;
    updateMotionPreference();
  }
- if(a.do==='theme'){
-   const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
-   setTheme(theme);try{localStorage.setItem('stylelab-theme',theme)}catch{}
- }
  if(a.do==='reset'){
   if(!q.trim()&&!Object.values(libraryFilter).some(Boolean))cat='all';
   resetLibraryFilters();query.value=q='';renderGrid();
@@ -426,19 +443,31 @@ document.addEventListener('keydown',e=>{
  if(e.key==='/'||(e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey))){e.preventDefault();showSearch()}
 });
 window.addEventListener('scroll',()=>{$('.to-top').hidden=scrollY<800},{passive:true});
-setTheme(document.documentElement.dataset.theme||'light');
 gotoPage(location.hash.slice(1),false);
 
 // Expanded playground. Each instance, including comparisons, has separate local state.
 function showTags(item){return '<div><div class="meta-title">适用场景</div><div class="tag-line">'+item.tags.map(x=>'<span>'+x+'</span>').join('')+'</div></div>'}
-function tipBlock(item){return `<div class="try-tip"><b>${ic('MousePointerClick')}动手试试</b>${item.tip}</div>`}
+// The downloadable studies still have their own controls. Describe the
+// buttonless site canvas here, rather than changing the standalone recipe.
+const canvasTips={
+ stagger:'点消息卡片，观察三条消息依次进入。',
+ reveal:'点图片切换下一张，观察圆形遮罩从右下角展开。',
+ typing:'点终端画面逐字显示下一句，再点一次可立即显示整句。',
+ shimmer:'点内容卡模拟重新加载，观察闪光占位如何变成内容。',
+ marquee:'点滚动文字体验一轮，结束后可再点重看。',
+ easing:'点图表，让四个圆点同时出发。调慢动效速度对比它们的节奏。',
+ wave:'点波形体验一轮柱条运动。这里只展示视觉效果，不发出声音。',
+ 'fold-sheet':'点导出预览，留意折角的阴影；也可以调慢动效再观察。点「查看结果」可查看封面。',
+ 'flip-tile':'点卡面看两轴交替翻转，也可以调慢动效观察。点「查看结果」可翻开色卡。'
+};
+function tipBlock(item){return `<div class="try-tip"><b>${ic('MousePointerClick')}动手试试</b>${canvasTips[item.id]||item.tip}</div>`}
 function showPalette(item){
  return `<div class="palette-row"><div class="meta-title">${item.design?'封面配色':'配色参考'}<button data-copy="${item.palette.join(' ')}">${ic('Copy')}复制色板</button></div><div class="color-set">${item.palette.map(c=>`<button type="button" data-copy="${c}" style="background:${c}" aria-label="复制颜色 ${c}"><span>${c}</span></button>`).join('')}</div></div>`;
 }
 function demoTools(item){
  const motion=item.category==='motion';
  const speed=motion?selectField('播放速度','data-speed',['0.25','0.5','1','1.5','2'].map(v=>[v,v+'×']),'1'):'';
- return `<div class="d-meta">${motion?`<label class="extra-control">播放速度${speed}</label><button data-run>${ic('Play')}播放效果</button>`:sceneControls(item.id)||'<span>'+(item.design?'封面交互':item.category==='layout'?'布局实例':'交互实例')+'</span>'}<button data-reset-scene>${ic('RotateCcw')}重置</button></div>`
+ return `<div class="d-meta">${motion?`<label class="extra-control">动效速度${speed}</label>`:sceneControls(item.id)||'<span>'+(item.design?'封面交互':item.category==='layout'?'布局实例':'交互实例')+'</span>'}<button data-reset-scene>${ic('RotateCcw')}重置</button></div>`
 }
 function designBrief(item){return skillArticles[item.id].markdown}
 async function copyText(value,label,manual){
@@ -563,10 +592,9 @@ document.addEventListener('click',e=>{
  }
  if(a.copy)copyText(a.copy,a.copy.includes(' ')?'色板':'颜色 '+a.copy);
  if(a.brief)copySkill(a.brief);
- if('run'in a)playMotion(activity.get($('.sample',detail)));
  if('resetScene'in a){
   const host=el.closest('.demo-area,.choice'),box=$('.sample',host);
-  activity.get(box)?.reset();box.style.removeProperty('--speed');
+  const api=activity.get(box);api?.reset();api?.refreshMotionLabel?.();box.style.removeProperty('--speed');
   if(host.classList.contains('demo-area'))$('.d-meta',host).outerHTML=demoTools(byId.get(box.dataset.scene));
  }
 });

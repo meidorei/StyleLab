@@ -344,7 +344,7 @@ async function testReader(p,start,offline){
  assert.ok(await options.isHidden());
  assert.match(await modal.innerText(),/跨列/);
  await close();
- await click('#theme');
+ await p.emulateMedia({colorScheme:'dark'});
  await p.goto(start+'#skill/spotify');
  await modal.waitFor();
  assert.doesNotMatch(await modal.innerText(),/播放|曲目|曲库/);

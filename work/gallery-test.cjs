@@ -170,7 +170,10 @@ async function checkSize(p,view,width){
 
   for(const view of ['grid','list']){
    await p.click('[data-view='+view+']');
-   await p.click('#theme');
+   const colorScheme=view==='grid'?'dark':'light';
+   await p.emulateMedia({colorScheme});
+   await p.waitForFunction(s=>document.documentElement.dataset.theme===s,colorScheme);
+   assert.equal(await p.locator('#theme,[data-do=theme]').count(),0);
    await jump(p,'visual','ux','tap');
    await p.waitForSelector('[data-group=ux] .group-top');
    assert.ok(await p.locator('.to-top').isHidden());

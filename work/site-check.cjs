@@ -19,9 +19,9 @@ const assert=require('node:assert/strict');
  assert.ok(await p.locator('#comparison .d-ink').count());await click('[data-do=clear-pins]');await snap(p,'comp-empty');
  await click('[data-preset]');assert.equal(await p.locator('.choice').count(),3);
  await click('nav [data-route=explore]');await click('[data-collect=glass]');await click('[data-collect=minimal]');
- await click('[data-do=theme]');await snap(p,'site-dark');
+ await p.emulateMedia({colorScheme:'dark'});await snap(p,'site-dark');
  await click('[data-view=list]');await snap(p,'site-list');
- await click('nav [data-route=saved]');await click('[data-view=grid]');await snap(p,'site-fav');await click('[data-do=theme]');
+ await click('nav [data-route=saved]');await click('[data-view=grid]');await snap(p,'site-fav');await p.emulateMedia({colorScheme:'light'});
  await click('nav [data-route=explore]');
  for(const w of [1440,1280,1160,1050,1001,980,941,919,901,880,850,831,825,782,761,740,680,646,610,581,580,560,460,425,414,391,390,375,360,320]){
   await p.setViewportSize({width:w,height:844});

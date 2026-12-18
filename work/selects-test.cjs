@@ -75,7 +75,7 @@ const preview=pathToFileURL(path.join(__dirname,'..','index.html')).href;
   assert.equal(await first('#lab-effect').inputValue(),'ripple');
   await open('#lab-effect',6);await press('End');await press('Enter');await closed();
   assert.ok(await first('[data-lab=play]').isDisabled());
-  await use('[data-do=theme]');
+  await p.emulateMedia({colorScheme:'dark'});
   await open('#lab-scene',16);assert.equal(await entries.locator('.menu-tag').count(),1);
   await press('Home');await press('Enter');
   assert.equal(await first('#lab-scene').inputValue(),'journal');

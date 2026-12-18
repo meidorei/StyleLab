@@ -39,20 +39,30 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 /* The gallery supplies the outer corners. Keep a narrow rim only where the
    material needs a backdrop for transparency, relief or a decorative edge. */
 #gallery .cover:has(.mc,.md-project,.boarding)::after{box-shadow:inset 0 0 0 1px #18132314}
-/* On cards the artwork itself is the keyboard and pointer target. Keep the
-   dedicated controls in the expanded demo, including its playback status. */
-:is(.cover,.mini) .ml-stage .ml-status{display:none}
-:is(.cover,.mini) .sc:is(.d-typing,.d-marquee,.d-easing,.d-wave,.d-stagger) .motion-play{
- position:absolute;inset:0;z-index:1;width:100%;height:100%;aspect-ratio:auto;
+/* Motion artwork is the control, not a decorative row of player buttons.
+   The native button stays focusable and spans the example. */
+:is(.motion-surface,.mini) .ml-stage .ml-status{display:none}
+.motion-surface .sc .motion-play{
+ position:absolute;inset:0;z-index:3;width:100%;height:100%;aspect-ratio:auto;
  border-radius:0;background:none;box-shadow:none;transform:none
 }
-:is(.cover,.mini) :is(.d-typing,.d-marquee,.d-easing,.d-wave,.d-stagger) .motion-play .ico{display:none}
-.cover .sc .motion-play:focus-visible{outline-offset:-1.2cqw}
-:is(.cover,.mini) .d-marquee{display:flex;flex-direction:column;justify-content:center}
-:is(.cover,.mini) .d-wave{grid-template-rows:1fr;padding-bottom:4cqw}
-:is(.cover,.mini) .type-card>.between{height:8.5cqw}
-:is(.cover,.mini) .ease-top{height:8.5cqw}
-:is(.cover,.mini) .in-head{height:10.5cqw}
+.motion-surface .sc .motion-play .ico,.mini :is(.d-typing,.d-marquee,.d-easing,.d-wave,.d-stagger) .motion-play .ico{display:none}
+.motion-surface .sc .motion-play:focus-visible{outline-offset:-1.2cqw}
+.motion-surface .sc .motion-play:active:not(:disabled){transform:none}
+.motion-surface .d-marquee{display:flex;flex-direction:column;justify-content:center}
+.motion-surface .d-wave{grid-template-rows:1fr;padding-bottom:4cqw}
+.motion-surface .type-card>.between{height:8.5cqw}
+.motion-surface .ease-top{height:8.5cqw}
+.motion-surface .in-head{height:10.5cqw}
+.motion-surface .d-shimmer .sk-card>.between{min-height:8.5cqw}
+/* Make density and typography changes readable on the compact covers without
+   adding controls. Album density reflows the same items into one or two rows. */
+.cover .d-cards .album-list:not(.dense){grid-template-columns:repeat(2,minmax(0,1fr));gap:2.5cqw;padding:3cqw}
+.cover .d-cards .album-list:not(.dense) button{flex-direction:row;justify-content:flex-start;gap:2cqw}
+.cover .d-cards .album-list:not(.dense) .album-cover{flex:0 0 14cqw;aspect-ratio:1.25}
+
+.cover .d-reading[data-step="1"] p{font-size:4.4cqw;line-height:1.64}
+.cover .d-newspaper[data-step="1"] p{column-rule-color:#80665b}
 #gallery .mc{padding:0}
 #gallery .mc:not([data-mini=cinema]) .mc-window{margin:2.5cqw;padding:2.5cqw}
 #gallery .mc:not([data-mini=cinema],

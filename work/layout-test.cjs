@@ -6,9 +6,14 @@ for(const [w,h] of [[1300,900],[390,844]]){
  await p.click('[data-cat=layout]');
  const sc=id=>p.locator('.d-'+id), range=sc('split').locator('input');
  const btn=(id,act)=>sc(id).locator('[data-act="'+act+'"]');
+ const columns=async id=>sc(id).locator('.album-list').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+ assert.equal(await columns('cards'),2);
  for(let [id,act] of [['bento','pick-1'],['sidebar','fold'],['sidebar','pick-1'],['master','pick-2'],['dashboard','pick-1'],['kanban','move-0'],['timeline','pick-1'],['carousel','pick-2'],['cards','dense'],['table','sort-1'],['holygrail','right'],['reading','next'],['accordion','pick-1'],['immersive','hide'],['newspaper','next'],['bottom','pick-1']]){
  await btn(id,act).first().click()
  }
+ assert.equal(await columns('cards'),4);
+ await btn('cards','dense').press('Enter');assert.equal(await columns('cards'),2);
+ assert.equal(await sc('cards').locator('.album-list button').count(),4);
  assert.equal(await sc('bento').locator('.bento-sun').count(),1);
  await btn('bento','pick-2').click();assert.equal(await sc('bento').locator('.bento-sleep i').count(),15);
  await btn('bento','pick-3').click();assert.match(await sc('bento').innerText(),/86%/);
@@ -68,7 +73,7 @@ for(const [w,h] of [[1300,900],[390,844]]){
  await p.waitForTimeout(330);await p.mouse.move(1,1);await p.evaluate(()=>scrollTo(0,0));
  const o=await p.locator('.sc').evaluateAll(els=>els.map(el=>[el.className,el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight]).filter(x=>x[1]>1||x[2]>1))
  console.log(w,o)
- if(w>800)await p.locator('#gallery').screenshot({path:'work/qa/layout-changed.png'})
+ if(w>800)await p.locator('#gallery').screenshot({path:'work/qa/layout-changed.png',timeout:10000})
  await p.close()
 }
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

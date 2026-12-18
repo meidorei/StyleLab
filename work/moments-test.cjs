@@ -96,8 +96,8 @@ const assert=require('node:assert/strict');
    await click(id);await step(id,1);
    const playing=await box(id).evaluate(el=>el.querySelector('.ml-object').getAnimations({subtree:true}).filter(m=>m.playState==='running').length);
    assert.ok(playing,id+' should animate');
-   await click(id);await step(id,0);
-   assert.ok(await box(id).evaluate(el=>el.querySelector('.ml-object').getAnimations({subtree:true}).every(m=>m.playState!=='running')),id+' should pause')
+   await click(id);await step(id,1);
+   assert.match(await box(id).locator('.ml-stage').getAttribute('aria-label'),/^体验/)
   }
   for(const id of loaderIDs){
    await p.locator('#gallery [data-open="'+id+'"]').last().click();
@@ -113,10 +113,10 @@ const assert=require('node:assert/strict');
   }
   console.log(width,'All 18 applied loader transitions, results and replay passed');
   await p.locator('[data-open=gap-ring]').first().click();await p.selectOption('#detail [data-speed]','0.5');
-  await p.click('#detail [data-run]');
+  await p.click('#detail .ml-stage');
   assert.ok(await p.locator('#detail .ml-object').evaluate(el=>el.getAnimations({subtree:true}).some(m=>m.effect.getTiming().duration===2000)));
   await p.click('#detail [data-reset-scene]');assert.equal(await p.getAttribute('#detail .ml-stage','aria-pressed'),'false');
-  await p.emulateMedia({reducedMotion:'reduce'});await p.click('#detail [data-run]');
+  await p.emulateMedia({reducedMotion:'reduce'});await p.click('#detail .ml-stage');
   assert.equal(await p.locator('#detail .ml-object').evaluate(el=>el.getAnimations({subtree:true}).length),0);
   await p.keyboard.press('Escape');
   assert.deepEqual(errors,[]);console.log(width,'18 loaders, speed, reset and reduced motion passed');

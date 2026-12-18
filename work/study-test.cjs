@@ -317,7 +317,7 @@ async function checkUsage(p,b){
  await open('minimal');await openNearEdge('[data-op=spec]','.shop-feature .pd-stack');
  await open('pixel');await openNearEdge('[data-op=answer][data-key="2"]','.pd-quiz [data-op=next]');
  await jump('cover');await click('[data-do=close]');
- await click('[data-do=theme]');
+ await p.emulateMedia({colorScheme:'dark'});
  await open('japan-edit');await click('[data-do=big]');
  assert.ok(!(await p.locator('.study-points').isVisible()));
  await click('[data-do=big]');await jump('spec');

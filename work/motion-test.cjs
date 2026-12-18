@@ -15,14 +15,11 @@ async function checkPreviewLimit(b){
  await loops.evaluateAll(els=>els.forEach(e=>e.click()));
  await p.clock.runFor(2000);
  assert.equal(await countPlaying(),20);
- await toggle();assert.equal(await countPlaying(),19);
- await toggle();
- await p.clock.runFor(5999);assert.equal(await countPlaying(),20);
- await p.clock.runFor(1);assert.equal(await countPlaying(),1);
- assert.equal(await wave.getAttribute('aria-label'),'暂停波形');
+ await toggle();assert.equal(await countPlaying(),20,'second activation does not pause');
+ await p.clock.runFor(2199);assert.equal(await countPlaying(),20);
+ await p.clock.runFor(1);assert.equal(await countPlaying(),0);
+ assert.equal(await wave.getAttribute('aria-label'),'体验声波律动');
  assert.equal(await p.locator('#gallery .ml-stage[aria-pressed=true]').count(),0);
- await p.clock.runFor(2000);assert.equal(await countPlaying(),0);
- assert.equal(await wave.getAttribute('aria-label'),'播放波形');
  assert.equal(await p.locator('#gallery').evaluate(el=>el.getAnimations({subtree:true})
   .filter(a=>a.effect.getTiming().iterations===Infinity&&a.playState==='running').length),0);
  await toggle();assert.equal(await countPlaying(),1);
@@ -30,7 +27,7 @@ async function checkPreviewLimit(b){
  await p.evaluate(()=>scrollTo(0,0));
  await p.locator('#gallery .d-wave[data-step="0"]').waitFor({state:'attached',timeout:3000});
  assert.deepEqual(errors,[]);await p.close();
- console.log('20 looping covers: timeout, manual pause, restart and viewport exit OK');
+ console.log('20 looping covers: single-run replay, timeout and viewport exit OK');
 }
 (async()=>{const b=await launch();try{
  await checkPreviewLimit(b);
@@ -48,13 +45,14 @@ async function checkPreviewLimit(b){
   assert.ok(hit.width>=area.width-1&&hit.height>=area.height-1,id+' whole card target');
  }
  const loop=p.locator('#gallery .d-wave [data-act=play]');
- await loop.press('Enter');assert.equal(await loop.getAttribute('aria-label'),'暂停波形');
+ await loop.press('Enter');assert.equal(await loop.getAttribute('aria-label'),'体验声波律动');
+ assert.equal(await loop.locator('..').getAttribute('data-step'),'1');
  assert.equal(await loop.locator('svg:visible').count(),0);
- await loop.press('Space');assert.equal(await loop.getAttribute('aria-label'),'播放波形');
+ await loop.press('Space');assert.equal(await loop.locator('..').getAttribute('data-step'),'1');
  const sc=id=>p.locator('.d-'+id), sel=(id,act='play')=>sc(id).locator('[data-act='+act+']').first(),click=async (id,act='play')=>sel(id,act).click(),has=async(id,pat)=>assert.match(await sc(id).innerText(),pat,id);
  const testAnimation=async(id,act='play')=>{
-  await sc(id).evaluate(el=>{ el.parentNode.addEventListener('click',()=>{el._startAnim=el.getAnimations({subtree:true}).map(anim=>[anim.effect.target.tagName,anim.effect.target.className,anim.effect.getTiming().duration])},{once:true}) }); await click(id,act);
-  const a=await sc(id).evaluate(el=>el._startAnim)
+  await click(id,act);
+  const a=await sc(id).evaluate(el=>el.getAnimations({subtree:true}).map(anim=>[anim.effect.target.tagName,anim.effect.target.className,anim.effect.getTiming().duration]));
   assert.ok(a.length,id+' animated');
  }
  await testAnimation('spring');await has('spring',/OFF/);
@@ -84,7 +82,7 @@ async function checkPreviewLimit(b){
  await p.waitForTimeout(550);
  assert.equal(await sc('shared').locator('.expanded').count(),1);
  await sc('shared').locator('.expanded').click();
- await testAnimation('indicator','pick-2');await testAnimation('tilt');await testAnimation('progress');await testAnimation('bounce');await testAnimation('slide','next');await testAnimation('easing');await testAnimation('wave');
+ await testAnimation('indicator','pick-2');await testAnimation('tilt');await testAnimation('progress');await testAnimation('bounce');await testAnimation('slide','next');await testAnimation('easing');await p.locator('#gallery .d-wave[data-step="0"]').waitFor({state:'attached',timeout:5000});await testAnimation('wave');
  await click('wave');await testAnimation('loader');
  await has('counter',/7,360/);
  await has('progress',/85%/);
@@ -94,7 +92,8 @@ async function checkPreviewLimit(b){
  await sel('loader').getByText('Done').waitFor({timeout:3000});
  await p.locator('[data-open=spring]').last().click();
  await p.locator('#detail [data-speed]').selectOption('0.25');
- await p.locator('[data-run]').click();const dur=await p.locator('#detail .spring-handle').evaluate(el=>el.getAnimations().map(a=>a.effect.getTiming().duration));assert.ok(dur.includes(3680));
+ assert.equal(await p.locator('#detail [data-run]').count(),0);
+ await p.locator('#detail .spring-track').click();const dur=await p.locator('#detail .spring-handle').evaluate(el=>el.getAnimations().map(a=>a.effect.getTiming().duration));assert.ok(dur.includes(3680));
  await p.locator('[data-reset-scene]').click();assert.equal(await p.locator('#detail .spring-state').innerText(),'ON');
  await p.keyboard.press('Escape');
  console.log('Motion OK',w,errors);
