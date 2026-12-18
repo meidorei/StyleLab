@@ -1,6 +1,6 @@
 // Gallery, search, favourites and comparison
 const $gallery=$('#gallery'), detail=$('#detail'), picker=$('#picker'), query=$('#query');
-// Keep an example active once it is used, even if the user scrolls away mid-interaction.
+// Keep the state of interacted cards when the browser skips offscreen content.
 function keepExampleActive(event){
  const cover=event.target.closest('.cover');
  if(cover)cover.classList.add('engaged');
@@ -26,6 +26,50 @@ const galleryActions={
   'pull-refresh':'push',elastic:'push',domino:'0',rocker:'toggle',scrub:'range','snap-grid':'push',
   'radial-menu':'open','step-track':'next','breath-orb':'breath'
 };
+// Limit looping previews, leaving one-shot effects and the detail player alone.
+const previewDuration=8000;
+const playingCovers=new Map();
+const coverVisibility=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
+ for(const entry of entries)if(!entry.isIntersecting)playingCovers.get(entry.target)?.();
+});
+function pauseCovers(){
+ for(const pause of playingCovers.values())pause();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseCovers()});
+window.addEventListener('pagehide',pauseCovers);
+function limitCoverPlayback(api,item){
+ const {id}=item,{s,view}=api;
+ let control;
+ if(id==='marquee'||id==='wave'||(item.category==='motion'&&api.find('.ml-stage')))control=()=>s.n&&api.find('[data-act=play]');
+ else if(id==='aurora')control=()=>s.n&&api.find('[data-act=next]');
+ else if(id==='neo')control=()=>s.running&&api.find('[data-act=play]');
+ else if(id==='breath-orb')control=()=>s.running&&api.find('[data-act=breath]');
+ else if(item.design?.scene==='sound'&&!item.design.original)control=()=>s.active&&api.find('[data-act=preview]');
+ else return;
+ let timer,registered=false;
+ function stopWatching(){
+  clearTimeout(timer);
+  playingCovers.delete(view);
+  coverVisibility?.unobserve(view);
+ }
+ function pause(){
+  stopWatching();
+  // Use the example's own pause action to keep its progress and controls in sync.
+  const button=control();
+  if(button)demos.get(id).action(api,button.dataset.act,button);
+ }
+ view.addEventListener('click',()=>{
+  if(!control()){stopWatching();return}
+  if(!registered){
+   api.onCleanup(()=>{stopWatching();registered=false});
+   registered=true;
+  }
+  clearTimeout(timer);
+  timer=setTimeout(pause,previewDuration);
+  playingCovers.set(view,pause);
+  coverVisibility?.observe(view);
+ });
+}
 function connectExample(view){
  const api=connect(view),item=byId.get(view.dataset.scene);
  const motion=item.category==='motion';
@@ -55,6 +99,7 @@ function connectExample(view){
   else if(control?.disabled&&action==='plus')api.find('[data-act=minus]').click();
   else control?.click();
  });
+ if(view.closest('.cover'))limitCoverPlayback(api,item);
 }
 // Keep the full scroll range while the browser skips cards outside the viewport.
 // Measure once per layout. In list view, borders and padding stay outside the reserved space.
@@ -410,6 +455,7 @@ function rememberDetail(){
 function openDetail(id,origin,push=true,resume=null){
   const item=byId.get(id);if(!item)return;
   if(!detail.open){
+    pauseCovers();
     focusOrigin=origin||null;
     dialogItems=page==='compare'?pins.map(i=>byId.get(i)):visible.slice();
     if(!dialogItems.includes(item))dialogItems=featured.slice();

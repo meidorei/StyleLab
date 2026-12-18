@@ -1,10 +1,56 @@
-const {launch,prep,snap}=require('./common.cjs');
+const {launch,prep,url}=require('./common.cjs');
 const assert=require('node:assert/strict');
+async function checkPreviewLimit(b){
+ // Keep every motion card on screen so leaving the viewport cannot mask a broken timeout.
+ const p=await b.newPage({viewport:{width:1440,height:7600}});
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+ await p.clock.pauseAt(new Date('2026-01-01T12:00:10Z'));
+ await p.goto(url);
+ await p.locator('[data-cat=motion]').evaluate(e=>e.click());
+ const loops=p.locator('#gallery :is(.d-marquee,.d-wave) button,#gallery .ml-stage');
+ const countPlaying=()=>loops.evaluateAll(els=>els.filter(e=>e.closest('.sc').dataset.step==='1').length);
+ const wave=p.locator('#gallery .d-wave button'),toggle=()=>wave.evaluate(e=>e.click());
+ assert.equal(await loops.count(),20);
+ await loops.evaluateAll(els=>els.forEach(e=>e.click()));
+ await p.clock.runFor(2000);
+ assert.equal(await countPlaying(),20);
+ await toggle();assert.equal(await countPlaying(),19);
+ await toggle();
+ await p.clock.runFor(5999);assert.equal(await countPlaying(),20);
+ await p.clock.runFor(1);assert.equal(await countPlaying(),1);
+ assert.equal(await wave.getAttribute('aria-label'),'暂停波形');
+ assert.equal(await p.locator('#gallery .ml-stage[aria-pressed=true]').count(),0);
+ await p.clock.runFor(2000);assert.equal(await countPlaying(),0);
+ assert.equal(await wave.getAttribute('aria-label'),'播放波形');
+ assert.equal(await p.locator('#gallery').evaluate(el=>el.getAnimations({subtree:true})
+  .filter(a=>a.effect.getTiming().iterations===Infinity&&a.playState==='running').length),0);
+ await toggle();assert.equal(await countPlaying(),1);
+ await p.setViewportSize({width:390,height:844});
+ await p.evaluate(()=>scrollTo(0,0));
+ await p.locator('#gallery .d-wave[data-step="0"]').waitFor({state:'attached',timeout:3000});
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('20 looping covers: timeout, manual pause, restart and viewport exit OK');
+}
 (async()=>{const b=await launch();try{
+ await checkPreviewLimit(b);
  for(const w of [1440,390]){
  const p=await prep(b,w,860);p.setDefaultTimeout(2800);
  const errors=[];p.on('pageerror',e=>errors.push(e.message))
  await p.click('[data-cat=motion]');
+ assert.equal(await p.locator('#gallery .ml-status:visible').count(),0);
+ for(const id of ['typing','marquee','easing','wave','stagger']){
+  const card=p.locator('#gallery .d-'+id),target=card.locator('[data-act=play]');
+  await target.scrollIntoViewIfNeeded();
+  assert.equal(await target.locator('svg:visible').count(),0,id+' no play badge');
+  assert.ok(await target.getAttribute('aria-label'));
+  const area=await card.boundingBox(),hit=await target.boundingBox();
+  assert.ok(hit.width>=area.width-1&&hit.height>=area.height-1,id+' whole card target');
+ }
+ const loop=p.locator('#gallery .d-wave [data-act=play]');
+ await loop.press('Enter');assert.equal(await loop.getAttribute('aria-label'),'暂停波形');
+ assert.equal(await loop.locator('svg:visible').count(),0);
+ await loop.press('Space');assert.equal(await loop.getAttribute('aria-label'),'播放波形');
  const sc=id=>p.locator('.d-'+id), sel=(id,act='play')=>sc(id).locator('[data-act='+act+']').first(),click=async (id,act='play')=>sel(id,act).click(),has=async(id,pat)=>assert.match(await sc(id).innerText(),pat,id);
  const testAnimation=async(id,act='play')=>{
   await sc(id).evaluate(el=>{ el.parentNode.addEventListener('click',()=>{el._startAnim=el.getAnimations({subtree:true}).map(anim=>[anim.effect.target.tagName,anim.effect.target.className,anim.effect.getTiming().duration])},{once:true}) }); await click(id,act);
