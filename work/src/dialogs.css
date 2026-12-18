@@ -11,6 +11,11 @@ dialog[open]{animation:enter-dialog .22s ease-out}
 dialog::backdrop{background:rgba(19,18,28,.43);backdrop-filter:blur(6px)}
 #detail{width:1140px}
 .dialog-top{position:sticky;top:0;z-index:6;min-height:70px;background:var(--paper);justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:12px 22px 12px 30px}
+/* Keep native scrollbars below the header and clear of the rounded dialog corners. */
+#detail.study[open],#skill-reader[open]{display:flex;flex-direction:column;overflow:hidden}
+#detail.study .dialog-top,#skill-reader .dialog-top{flex:none;position:static}
+.study-body,.skill-content{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:0 4px 14px 0}
+.study-body:focus-visible,.skill-content:focus-visible{outline:2px solid transparent;outline-offset:-2px;box-shadow:inset 0 2px var(--primary)}
 .dialog-cat{gap:10px;font-size:16px;font-weight:660}
 .dialog-cat>.ico{color:var(--primary)}
 .dialog-tools{gap:3px}

@@ -84,9 +84,10 @@ function studyTransfer(item){
     <div class="study-measures"></div>
   </div>`;
 }
+const studyBody=()=>$('.study-body',detail);
 function studyPage(item){
   const {id,zh,en,design}=item,entry=styleNotes.get(id);
-  return `<div class="study-body">
+  return `<div class="study-body" role="region" aria-label="风格指南正文" tabindex="-1" autofocus>
    <div class="motion-preference" hidden></div>
    <section class="study-case" data-chapter="case" tabindex="-1" aria-labelledby="example-title">
      <div class="study-heading">
@@ -130,7 +131,7 @@ function coverHint(item){
 }
 
 function studyPosition(){
-  return {scroll:detail.scrollTop,compact:$('.study-stage',detail).classList.contains('device'),
+  return {scroll:studyBody().scrollTop,compact:$('.study-stage',detail).classList.contains('device'),
     point:$('[data-point][aria-pressed=true]',detail)?.dataset.point,
     layout:studyLayout,large:detail.classList.contains('large'),
     step:Number($('.study-cover .sc',detail).dataset.step)};
@@ -388,17 +389,17 @@ function highlightPoint(button){
   syncAnnotations();
   if(!active)return;
   const target=studyTarget(+button.dataset.point),rect=target.getBoundingClientRect();
-  const head=$('.dialog-top',detail).getBoundingClientRect(),bottom=detail.getBoundingClientRect().bottom;
-  if(rect.top<head.bottom+8||rect.bottom>bottom-8){
+  const frame=studyBody().getBoundingClientRect();
+  if(rect.top<frame.top+8||rect.bottom>frame.bottom-8){
     target.scrollIntoView({block:'center',behavior:softMotion.matches?'instant':'smooth'});
   }
 }
 function syncStudyChapter(){
   if(!studyItem)return;
-  const top=$('.dialog-top',detail).getBoundingClientRect().bottom+36;
+  const body=studyBody(),top=body.getBoundingClientRect().top+36;
   const sections=$$('[data-chapter]',detail).filter(el=>$('[data-jump="'+el.dataset.chapter+'"]',detail).getClientRects().length);
   if(!sections.length)return;
-  const bottom=detail.scrollTop+detail.clientHeight>=detail.scrollHeight-3;
+  const bottom=body.scrollTop+body.clientHeight>=body.scrollHeight-3;
   const active=bottom?sections.at(-1):sections.filter(el=>el.getBoundingClientRect().top<=top).at(-1)||sections[0];
   for(const b of $$('[data-jump]',detail)){
     if(b.dataset.jump===active.dataset.chapter)b.setAttribute('aria-current','location');
@@ -423,14 +424,15 @@ function initStudy(resume,origin){
   studyResize.observe(stage);studyResize.observe($('.study-surface',detail));
   if(resume){
     // The example above can change height after opening a post or expanding a task.
-    if(resume.coverTop!=null)detail.scrollTop+=$('.study-cover',detail).getBoundingClientRect().top-resume.coverTop;
-    else detail.scrollTop=resume.scroll;
+    const body=studyBody();
+    if(resume.coverTop!=null)body.scrollTop+=$('.study-cover',detail).getBoundingClientRect().top-resume.coverTop;
+    else body.scrollTop=resume.scroll;
   }
   syncStudyChapter();
 }
-$('#detail').addEventListener('scroll',syncStudyChapter,{passive:true});
 $('#detail').addEventListener('scroll',event=>{
-  if(!studyItem||event.target===detail)return;
+  if(!studyItem)return;
+  if(event.target.matches('.study-body'))return syncStudyChapter();
   const stage=event.target.closest('.study-stage');
   if(stage&&$('.study-mark',stage))positionMarker(stage);
 },{capture:true,passive:true});
@@ -439,9 +441,9 @@ $('#detail').addEventListener('click',e=>{
   if(!studyItem||!button)return;
   const a=button.dataset;
   if(a.jump){
-    const section=$('[data-chapter="'+a.jump+'"]',detail);
-    const y=section.getBoundingClientRect().top-$('.dialog-top',detail).getBoundingClientRect().bottom;
-    detail.scrollTo({top:a.jump==='case'?0:detail.scrollTop+y,behavior:softMotion.matches?'instant':'smooth'});
+    const body=studyBody(),section=$('[data-chapter="'+a.jump+'"]',body);
+    const y=section.getBoundingClientRect().top-body.getBoundingClientRect().top;
+    body.scrollTo({top:a.jump==='case'?0:body.scrollTop+y,behavior:softMotion.matches?'instant':'smooth'});
     section.focus({preventScroll:true});
     syncStudyChapter();
   }

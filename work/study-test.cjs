@@ -154,6 +154,22 @@ async function checkUsage(p,b){
  const dismiss=()=>p.keyboard.press('Escape');
  await click('[data-start=guide]');
  assert.match(p.url(),/#demo\/glass$/);
+ const body=p.locator('#detail .study-body');
+ const scrollPosition=()=>body.evaluate(el=>el.scrollTop);
+ const header=p.locator('#detail .dialog-top');
+ const bar=await header.boundingBox();
+ assert.ok(await body.evaluate(el=>{
+  const frame=detail.getBoundingClientRect(),area=el.getBoundingClientRect();
+  return detail.scrollHeight<=detail.clientHeight&&area.top>=$('.dialog-top',detail).getBoundingClientRect().bottom&&
+   area.right<frame.right-1&&area.bottom<frame.bottom-1&&el.scrollHeight>el.clientHeight;
+ }),'The guide scrollbar stays below the header and inside both rounded corners');
+ await p.keyboard.press('End');
+ await p.waitForSelector('[data-jump=cover][aria-current=location]');
+ assert.ok(await body.evaluate(el=>el.scrollTop>0&&el.scrollTop+el.clientHeight>=el.scrollHeight-1));
+ assert.deepEqual(await header.boundingBox(),bar);
+ await p.keyboard.press('Home');
+ await p.waitForFunction(()=>$('.study-body',detail).scrollTop===0);
+ await p.waitForSelector('[data-jump=case][aria-current=location]');
  const coffee=p.locator('#detail [data-op=money][data-key="0"]');
  await glassReceipt(p,coffee);
  await click('[data-study-width=narrow]');
@@ -185,13 +201,14 @@ async function checkUsage(p,b){
  assert.ok(await clean.locator('details p').last().isVisible());
  assert.ok(await clean.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await clean.close();
- const scroll=await p.evaluate(()=>detail.scrollTop);
+ const scroll=await scrollPosition();
+ assert.ok(scroll>0);
  await click('[data-transfer]');
  await p.waitForURL(/#lab\/glass\/home/);
  await click('[data-lab=back]');
  await p.waitForSelector('#detail[open] [data-marked]');
  assert.equal(await p.locator('[data-marked]').getAttribute('data-key'),'2');
- assert.ok(Math.abs(scroll-await p.evaluate(()=>detail.scrollTop))<5);
+ assert.ok(Math.abs(scroll-await scrollPosition())<5);
  await jump('case');await click('[data-study-width=wide]');
  await click('.study-tools [data-experience]');
  await p.waitForURL(/#lab\/glass\/wallet/);
@@ -282,13 +299,14 @@ async function checkUsage(p,b){
  // Start with the control just inside the bottom edge, where opening a panel could hide the result.
  async function openNearEdge(button,result){
   await p.locator('#detail '+button).first().evaluate(el=>{
-   const pane=el.closest('#detail');
+   const pane=el.closest('.study-body');
    pane.scrollTop+=el.getBoundingClientRect().bottom-pane.getBoundingClientRect().bottom+12;
   });
   await click('#detail '+button);
   await p.waitForFunction(selector=>{
    const box=$(selector,detail)?.getBoundingClientRect();
-   return box&&box.top>=$('.dialog-top',detail).getBoundingClientRect().bottom&&box.bottom<=detail.getBoundingClientRect().bottom;
+   const area=$('.study-body',detail).getBoundingClientRect();
+   return box&&box.top>=area.top&&box.bottom<=area.bottom;
   },result);
  }
  await act('account',0);

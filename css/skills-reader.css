@@ -9,15 +9,10 @@
 .panel-actions .skill-actions{flex:1}
 .lab-side .skill-actions>*{gap:4px;padding-inline:8px}
 #skill-reader{width:746px;max-width:calc(100vw - 28px);max-height:calc(100dvh - 40px)}
-#skill-reader[open]{display:flex;flex-direction:column;overflow:hidden}
-#skill-reader .dialog-top{display:flex;flex:none;position:static;padding:8px 20px 8px 30px;min-height:58px}
+#skill-reader .dialog-top{display:flex;padding:8px 20px 8px 30px;min-height:58px}
 #skill-reader .dialog-cat{display:flex;align-items:center}
 #skill-reader .dialog-cat small{color:var(--muted);font-size:13px;font-weight:500}
-.skill-content{
- min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:0 4px 14px 0;
- padding:clamp(20px,4vw,40px);color:var(--body);overflow-wrap:anywhere;line-height:1.8
-}
-.skill-content:focus-visible{outline:2px solid transparent;outline-offset:-2px;box-shadow:inset 0 2px var(--primary)}
+.skill-content{padding:clamp(20px,4vw,40px);color:var(--body);overflow-wrap:anywhere;line-height:1.8}
 .skill-content code{color:var(--primary);font:600 13px/1.5 Consolas,monospace}
 .skill-content h2,.skill-content h3{color:var(--ink);letter-spacing:-.025em}
 .skill-content h2{font-size:clamp(23px,3vw,31px);line-height:1.35;margin:6px 0 10px;text-wrap:balance}

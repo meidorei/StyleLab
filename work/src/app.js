@@ -474,18 +474,19 @@ function openDetail(id,origin,push=true,resume=null){
    <span class="index">${pos+1} / ${dialogItems.length}</span>
    <button class="icon-button" data-next aria-label="下一个${kind}" title="下一个${kind} (→)" ${disable}>${ic('ChevronRight')}</button><span class="sep"></span>
    ${iconAction(detail.classList.contains('large')?'Minimize2':'Maximize2',detail.classList.contains('large')?'还原窗口':item.design?'放大应用实例':'放大演示','data-do="big"')}
-   <button class="icon-button" autofocus data-do="close" aria-label="关闭${item.design?'风格指南':'示例'}" title="关闭 (Esc)">${ic('X')}</button></div></div>
+   <button class="icon-button"${item.design?'':' autofocus'} data-do="close" aria-label="关闭${item.design?'风格指南':'示例'}" title="关闭 (Esc)">${ic('X')}</button></div></div>
   `+(item.design?studyPage(item):`<div class="detail-content"><section class="demo-area" aria-label="互动区域"><div class="motion-preference" hidden></div><div class="detail-box">${sample(item,true)}</div>${demoTools(item)}</section>
   <section class="detail-panel"><div><h2 id="example-title">${item.zh}</h2><span class="english" lang="en">${item.en}</span></div>
   <p class="explanation">${item.desc}</p>${tipBlock(item)}${showTags(item)}${showPalette(item)}
   <div class="panel-actions"><div class="action-group">${fav(id,true)}${pin(id,true)}</div>${skillActions(id)}</div></section></div>`);
   updateMotionPreference();
   if(!detail.open)detail.showModal();
-  connectExample($('.sample.live',detail));detail.scrollTop=0;centerZoom();
+  connectExample($('.sample.live',detail));resetDetailView();
   if(item.design)initStudy(resume,origin);
   document.title=item.zh+' · StyleLab';
 }
-function centerZoom(){
+function resetDetailView(){
+  (studyBody()||detail).scrollTop=0;
   const box=$('.detail-box',detail);
   if(!box)return;
   box.scrollLeft=(box.scrollWidth-box.clientWidth)/2
@@ -544,7 +545,7 @@ document.addEventListener('click',e=>{
  if('next'in a)nextDetail(1);
  if('prev'in a)nextDetail(-1);
  if(a.do==='big'){
-  const large=detail.classList.toggle('large');detail.scrollTop=0;centerZoom();
+  const large=detail.classList.toggle('large');resetDetailView();
   if(studyItem){syncStudyChapter();syncAnnotations();measureScene()}
   el.innerHTML=ic(large?'Minimize2':'Maximize2');el.title=large?'还原窗口':studyItem?'放大应用实例':'放大演示';el.setAttribute('aria-label',el.title);
  }

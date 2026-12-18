@@ -85,11 +85,11 @@ function productMotion(node=$('.pd-app',productHost())){
 // Only move when the new content escapes the visible area of the guide or the lab.
 function revealProductChange(target){
   if(!target)return;
-  const guide=target.closest('#detail');
-  const header=guide?$('.dialog-top',guide):$(labState.focusMode?'.lab-topline':'.main-header');
+  const guide=target.closest('.study-body');
+  const frame=guide?.getBoundingClientRect();
   const note=guide&&$('.study-caption.is-marked',guide);
-  const top=(header?.getBoundingClientRect().bottom||0)+14;
-  let bottom=guide?guide.getBoundingClientRect().bottom:innerHeight;
+  const top=(frame?.top??$(labState.focusMode?'.lab-topline':'.main-header')?.getBoundingClientRect().bottom??0)+14;
+  let bottom=frame?.bottom??innerHeight;
   if(note&&getComputedStyle(note).position==='sticky')bottom=Math.min(bottom,note.getBoundingClientRect().top);
   bottom-=16;
   const box=target.getBoundingClientRect();

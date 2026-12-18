@@ -25,7 +25,7 @@ function collectLines({id,active}){
       button.click();
     }
   }
-  detail.scrollTop=0;
+  $('.study-body',detail).scrollTop=0;
   const frame=stage.getBoundingClientRect();
   const x=Math.floor(frame.left),y=Math.floor(frame.top);
   const clip={x,y,width:Math.ceil(frame.right)-x,height:Math.ceil(frame.bottom)-y};
