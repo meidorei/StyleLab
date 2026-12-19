@@ -1,5 +1,42 @@
 // Gallery, search, favourites and comparison
 const $gallery=$('#gallery'), detail=$('#detail'), picker=$('#picker'), query=$('#query');
+// Hover only previews a surface. Keep the selected values and the click target fixed.
+function followCoverPointer(gallery){
+ const mouse=matchMedia('(hover:hover) and (pointer:fine)');
+ const surfaces='.flow-field,.v-floor,.mc-expand[data-act=zoom],.mc-full-photo,.mc-wallet,.mc-wave';
+ let surface,beat;
+ function leave(){
+  if(!surface)return;
+  surface.style.removeProperty('--aim-x');
+  surface.style.removeProperty('--aim-y');
+  beat?.classList.remove('near-beat');
+  surface=beat=null;
+ }
+ gallery.addEventListener('pointermove',e=>{
+  if(e.buttons||e.pointerType==='touch'||!mouse.matches||softMotion.matches)return;
+  const target=e.target.closest(surfaces);
+  if(surface!==target)leave();
+  if(!target)return;
+  surface=target;
+  const [x,y]=posOf(e,target);
+  if(target.matches('.mc-wave')){
+   const bars=target.querySelectorAll('i');
+   const next=bars[Math.round(x*(bars.length-1))];
+   if(next===beat)return;
+   beat?.classList.remove('near-beat');
+   beat=next;
+   beat?.classList.add('near-beat');
+  }else{
+   target.style.setProperty('--aim-x',Math.round(x*100)+'%');
+   target.style.setProperty('--aim-y',Math.round(y*100)+'%');
+  }
+ });
+ gallery.addEventListener('pointerout',e=>{
+  if(surface&&!surface.contains(e.relatedTarget))leave();
+ });
+ gallery.addEventListener('pointerdown',leave);
+}
+followCoverPointer($gallery);
 // Keep the state of interacted cards when the browser skips offscreen content.
 function keepExampleActive(event){
  const cover=event.target.closest('.cover');

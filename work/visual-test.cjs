@@ -54,7 +54,7 @@ const assert=require('node:assert/strict');
   assert.equal(await q('pixel').evaluate(e=>getComputedStyle(e).getPropertyValue('--window')),'#fff7a6');
   await click('pixel');assert.equal(await sel('pixel','cabin').getAttribute('aria-pressed'),'true');
   for(const title of [/落日归舟/,/寒江初雪/,/山居听泉/]){await click('ink');await check('ink',title)}
-  for(const [id,act,prop] of [['mesh','flow','--flow-x'],['paper','next','--pan'],['y2k','next','--spin']]){
+  for(const [id,act,prop] of [['mesh','next','--flow-x'],['paper','next','--pan'],['y2k','next','--spin']]){
    const target=sel(id,act),before=await q(id).getAttribute('data-step');
    await target.evaluate(e=>e.scrollIntoView({block:'center'}));
    const {x,y,width,height}=await target.boundingBox();
@@ -66,6 +66,8 @@ const assert=require('node:assert/strict');
    assert.equal(await q(id).getAttribute('data-step'),before,id+' drag must not trigger click');
   }
   const dial=q('skeuo').locator('.big-knob'),volume=q('skeuo').locator('input');
+  await volume.click();
+  assert.ok(Math.abs(Number(await volume.inputValue())-50)<3);
   await volume.press('End');await check('skeuo',/100/);
   assert.equal(await q('skeuo').locator('.v-leds i.on').count(),16);
   await dial.evaluate(el=>el.scrollIntoView({block:'center'}));
@@ -93,7 +95,20 @@ const assert=require('node:assert/strict');
   await click('vapor');await check('vapor',/Midnight/);
   await sel('vapor','prev').press('Enter');await step('vapor',0);
   assert.deepEqual(await q('vapor').evaluate(e=>[e.scrollLeft,e.scrollTop]),[0,0]);
-  await q('mono').locator('input').press('End');
+  await click('vapor','prev');await check('vapor',/Mirage/);
+  const floor=sel('vapor','horizon');
+  await q('vapor').locator('.v-type b').hover();
+  assert.equal(await q('vapor').locator('input[type=range]').count(),0);
+  assert.equal(await q('vapor').evaluate(e=>e.scrollWidth-e.clientWidth),0);
+  await floor.click({position:{x:20,y:16}});
+  const tune=()=>q('vapor').evaluate(e=>+e.style.getPropertyValue('--tune'));
+  assert.ok(await tune()<0);
+  await floor.press('End');assert.equal(await tune(),40);
+  await floor.press('ArrowLeft');assert.equal(await tune(),39);
+  await click('vapor');await step('vapor',0);assert.equal(await tune(),39);
+  await click('mono','contrast');
+  assert.equal(await q('mono').locator('output').textContent(),'165%');
+  await sel('mono','contrast').press('End');
   await click('mono');await step('mono',1);
   assert.equal(await q('mono').locator('output').textContent(),'200%');
   assert.equal(await q('mono').locator('.photo').evaluate(e=>getComputedStyle(e).filter),'grayscale(1) contrast(2)');
@@ -125,11 +140,12 @@ const assert=require('node:assert/strict');
   await click('maximal','pick-0');assert.equal(await sel('maximal','pick-0').evaluate(el=>el.style.zIndex),'4');
   await click('luxury','pick-1');await step('luxury',1);
   for(let id of ['nordic','aero','paper']){await click(id);await step(id,1)}
-  const light=q('nordic').locator('input');
+  const light=sel('nordic','brightness');
   await light.press('ArrowRight');await step('nordic',0);
-  await light.press('PageUp');const brightness=await light.inputValue();
-  await click('nordic');assert.equal(await light.inputValue(),'0');
-  await click('nordic');assert.equal(await light.inputValue(),brightness);
+  await light.press('PageUp');const brightness=await light.textContent();
+  assert.equal(brightness,'11%');
+  await click('nordic');assert.equal(await light.textContent(),'0%');
+  await click('nordic');assert.equal(await light.textContent(),brightness);
   await change(sel('aero','bubble-0'));await step('aero',1);
   assert.equal(await q('aero').locator('.aero-bubble.drift').count(),1);
   await click('fluent','pick-2');await click('fluent','list');await check('fluent',/压缩包/);

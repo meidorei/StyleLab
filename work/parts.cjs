@@ -5,7 +5,7 @@ const css=[
   'studio/shell','studio/backdrops','studio/shared','studio/controls','studio/print','studio/shop','studio/sound',
   'studio/feed','studio/workspace','studio/metrics','studio/wallet','studio/play','studio/equipment','studio/variants',
   'interactions/controls','interactions/gestures','interactions/loaders','library/selects',
-  'studio/editions','library/study','skills/reader'
+  'studio/editions','library/study','skills/reader','library/hover'
 ];
 const js=[
   'foundations','catalog','scenes','visual','motion','layout','ux',

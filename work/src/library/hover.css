@@ -1,0 +1,257 @@
+/* Only the gallery responds to proximity. Let the artwork move inside a stable hit area. */
+@media (hover:hover) and (pointer:fine){
+ #gallery :is(.mc-wave,.mc-plot) input{cursor:crosshair}
+ #gallery :is(.mc-geometry button,.mc-travel .mc-inline,.blue-top button,.riso-offset,.sw-head button,.v-type button:last-child):hover,
+ #gallery .mc-change:hover:not(:has(strong)){text-decoration:underline;text-underline-offset:.25em}
+ #gallery :is(.mc-qty button,.mc-doc button,.mc-question button,.md-list button,.md-plus):enabled:hover{background-color:var(--veil,#e9e1fa)}
+ #gallery .mc-window :is(.mc-book,.mc-spread,.mc-post,.mc-doc,.mc-document) .mc-inline:hover strong{
+  text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.12em;text-decoration-color:var(--accent-ink)
+ }
+ #gallery .market .seg button:hover{color:#d3ffee;background-color:#324040}
+ #gallery .term-top button:hover{box-shadow:inset 0 0 0 .3cqw currentColor,0 0 3cqw #61e3843b}
+ #gallery .oshead button:hover{background-color:#e7e7e7}
+ #gallery .mc-window .mc-plot:has(input:hover) .pd-series{stroke-width:4.8}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ /* Print, bookbinding and photography */
+ #gallery .mc{--settle:cubic-bezier(.23,.76,.25,1)}
+ #gallery .mc:is([data-look=pixel],[data-look=terminal],[data-look=tape]){--settle:steps(3,end)}
+ #gallery .mc-window :is(.mc-inline strong,.mc-inline .mc-quote,.mc-inline span,.mc-inline b,.mc-doc .ico,.mc-inline em,.mc-reply-sample>*,.mc-tasks .ico){
+  transition:translate .23s var(--settle),scale .23s var(--settle),rotate .23s var(--settle)
+ }
+ #gallery :is(.mc-spread,.mc-book,.mc-doc,.mc-document,.mc-post,.mc-music,.mc-reply,.mc-ledger) .mc-inline:hover :is(strong,.mc-quote,b,span){translate:1.15cqw 0}
+ #gallery .mc-window .mc-top .mc-change{transition:scale .2s var(--settle);transform-origin:right}
+ #gallery .mc-top .mc-change:hover{scale:1.13}
+ #gallery .mc-book>div:first-child{
+  transform-origin:left center;transition:transform .35s var(--settle),box-shadow .35s
+ }
+ #gallery .mc-book>div:first-child:has(.mc-hit:hover){
+  transform:perspective(95cqw) rotateY(-15deg);box-shadow:1.4cqw 1.2cqw 2cqw #130e2629
+ }
+ #gallery .mc-chapter>div:last-child:after{
+  content:"";position:absolute;right:0;bottom:0;width:4cqw;height:4cqw;pointer-events:none;
+  background:linear-gradient(135deg,transparent 49%,var(--rule) 50%,var(--wash) 94%);
+  transform-origin:bottom right;scale:.42;transition:scale .28s var(--settle)
+ }
+ #gallery .mc-chapter>div:last-child:has(button:hover):after{scale:1}
+ #gallery .mc-chapter button:hover strong{translate:0 -.8cqw}
+ #gallery .mc-expand[data-act=zoom] .lab-art,#gallery .mc-full-photo .lab-art{
+  transform-origin:var(--aim-x,50%) var(--aim-y,50%);transition:scale .35s var(--settle),transform-origin .18s ease-out
+ }
+ #gallery .mc-expand[data-act=zoom]:hover .lab-art{scale:1.16}
+ /* The headset is a cutout. Tilt the entire object without cropping the headband. */
+ #gallery .mc-goods .mc-expand:has(.sheet-headphones){overflow:visible}
+ #gallery .mc-goods .mc-expand .sheet-headphones{transform-origin:center;transition:rotate .36s var(--settle),scale .36s var(--settle),filter .32s}
+ #gallery .mc-goods .mc-expand:hover .sheet-headphones{rotate:7deg;scale:1.045;filter:drop-shadow(0 1.4cqw 1.1cqw #14122220)}
+ #gallery .mc-full-photo:hover .lab-art{scale:1.18}
+ #gallery .mc-full-photo:hover .sheet-headphones{scale:1.04}
+ #gallery .mc-goods .mc-inline:hover strong{translate:0 -1cqw}
+ #gallery .mc-goods .mc-inline:hover small b{translate:1.6cqw 0}
+ #gallery .mc-expand:not([data-act=zoom]):hover .lab-art:before{scale:1.09}
+ #gallery .mc-palette i,#gallery .mc-extract i,#gallery .mc-specimen i,#gallery .mc-lamp-color i{
+  transition:scale .22s var(--settle),margin .22s var(--settle),translate .22s var(--settle)
+ }
+ #gallery .mc-palette button:hover i{translate:0 -.9cqw}
+ #gallery .mc-lamp-color:hover i{scale:1.25}
+ #gallery .mc-extract:hover i:nth-child(even){translate:0 -1.2cqw}
+ #gallery .mc-specimen:hover i+i{margin-left:1cqw}
+ #gallery .mc-specimen:hover i:nth-child(2){translate:0 -.9cqw}
+ #gallery .mc-exhibit .pd-poster{transition:rotate .3s var(--settle),scale .3s var(--settle)}
+ #gallery .mc-exhibit .pd-poster:hover{rotate:-3deg;scale:1.025}
+ #gallery .mc-exhibit .mc-inline:hover em{translate:1.5cqw 0}
+ #gallery .mc-exhibit .mc-change:hover{scale:1.12}
+ #gallery .mc-exhibit .mc-go:hover strong{translate:0 -.75cqw}
+ #gallery .mc-stub [data-act=time]:hover{border-color:currentColor}
+ #gallery .mc-qty button:hover:enabled .ico{scale:1.2}
+ #gallery .mc-doc button:hover .ico{rotate:-10deg;scale:1.12}
+
+ /* Only the ink layer turns. The handles and the paper stay under the pointer. */
+ #gallery .sc:not(.dragging) .mc-print:hover:not(:active,:has([data-transform=scale]:hover)) svg g:has(>[data-transform=turn])>g:first-child{animation:poster-turn .54s ease-in-out}
+ #gallery .mc-canvas:has([data-act=size]:hover) svg g:has(>[data-transform=turn])>g:first-child{animation:poster-resize .48s ease-in-out}
+ #gallery .mc-print [data-transform=scale]:hover rect:first-child{fill:#0079e8}
+ #gallery .mc-canvas .mc-change:hover strong{translate:1.4cqw 0}
+ #gallery [data-design=notpretty] .mc-canvas .mc-change:hover strong{rotate:1deg}
+ #gallery [data-design=craft] .mc-print svg{transition:rotate .3s}
+ #gallery [data-design=craft] .mc-print:hover svg{rotate:-1deg}
+
+ /* The playback head stays put. A few bars rise under the mouse. */
+ #gallery .mc-wave i{transition:scale .14s ease-out}
+ #gallery .mc-wave .near-beat{scale:1 1.65}
+ #gallery .mc-wave .near-beat+i,#gallery .mc-wave i:has(+.near-beat){scale:1 1.32}
+ #gallery .mc-music .lab-art,#gallery .mc-music>div:first-child i,#gallery .mc-reels b{
+  transition:translate .3s var(--settle),rotate .4s var(--settle),scale .3s var(--settle)
+ }
+ #gallery .mc-music:has(.mc-hit:hover) .lab-art{scale:1.055;rotate:-3deg}
+ #gallery .mc-music:has(.mc-hit:hover)>div:first-child i{translate:2.4cqw 0;rotate:24deg}
+ #gallery [data-look=vinyl] .mc-music:has(.mc-hit:hover) .lab-art{rotate:18deg}
+ #gallery [data-design=cassette] .mc-music:has(.mc-hit:hover) .lab-art{rotate:0deg}
+ #gallery .mc-music:has(.mc-hit:hover) .mc-reels b{rotate:60deg}
+ #gallery .mc-wide{transition:scale .48s var(--settle)}
+ #gallery .mc-window:has(.mc-movie .mc-go:hover) .mc-wide{scale:1.06}
+ #gallery .mc-movie .mc-go:hover strong{translate:0 -.9cqw}
+ #gallery .mc-film time{transition:translate .23s ease-out}
+ #gallery .mc-film:hover time{translate:-1.1cqw 0}
+
+ /* Numbers, balances, routes and lighting */
+ #gallery .mc-wallet:before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .18s
+ }
+ #gallery .mc-plot .pd-series{transition:stroke-width .18s}
+ #gallery .mc-plot rect{transition:opacity .18s}
+ #gallery .mc-plot:has(input:hover) rect:not(.is-point){opacity:.54}
+ #gallery .mc-plot .is-point{transform-box:fill-box;transform-origin:center;transition:scale .18s}
+ #gallery .mc-plot:has(input:hover) circle.is-point{scale:1.3}
+ #gallery .mc-bright button:hover strong{scale:1.06}
+ #gallery .mc-data .mc-go:hover strong,#gallery .mc-ledger .mc-inline:hover strong{scale:1.055;transform-origin:left}
+ #gallery .mc-bright strong{transition:scale .2s}
+ #gallery .mc-quotes b{transition:translate .16s var(--settle)}
+ #gallery .mc-quotes button:hover b{translate:1.25cqw 0}
+ #gallery .mc-wallet:before{border-radius:inherit;background:radial-gradient(ellipse at var(--aim-x,50%) var(--aim-y,50%),#fff4,transparent 60%)}
+ #gallery .mc-wallet:has(.mc-go:hover):before{opacity:1}
+ #gallery .mc-wallet .mc-go:hover strong{translate:0 -1cqw}
+ #gallery .mc-privacy .pd-card-chip{transition:scale .2s,filter .2s}
+ #gallery .mc-privacy:hover .pd-card-chip{scale:1.15;filter:drop-shadow(0 0 1cqw currentColor)}
+ #gallery .mc-map .map-pin{transition:translate .28s cubic-bezier(.2,1.6,.4,1)}
+ #gallery .mc-map:hover .map-pin{translate:0 -8px}
+ #gallery .mc-map:hover path[stroke-dasharray]{animation:route-flow .55s ease-out}
+ #gallery .mc-travel .mc-change:hover strong{translate:.8cqw 0}
+ #gallery .mc-lamp .lamp-model span,#gallery .lamp-top{transition:translate .32s ease,filter .25s}
+ #gallery .mc-lamp[data-lit=true]:has(.mc-hit:hover) .lamp-model span,#gallery .tablelamp[aria-pressed=true]:hover .lamp-top{
+  translate:0 -.9cqw;filter:brightness(1.13) drop-shadow(0 .5cqw 1.4cqw var(--lamp,#ffdf87))
+ }
+ #gallery .mc-lamp[data-lit=false]:has(.mc-hit:hover) .lamp-model span,#gallery .tablelamp[aria-pressed=false]:hover .lamp-top{translate:0 -.8cqw}
+ #gallery :is(.lamp-dimmer,.big-knob){transition:filter .2s}
+ #gallery :is(.lamp-dimmer,.big-knob):hover{filter:brightness(1.19)}
+ #gallery .lamp-dimmer:hover:not(:active) i,#gallery .big-knob:hover:not(:active) i{animation:dial-nudge .45s ease-in-out}
+
+ /* Messages, tasks and quiz illustrations */
+ #gallery .mc-bot>.ico,#gallery .mc-learn>svg,#gallery .mc-learn .face,#gallery .mc-question button b{
+  transition:scale .26s,rotate .32s cubic-bezier(.24,1.55,.42,1)
+ }
+ #gallery .mc-bot:has(.mc-go:hover)>.ico{rotate:20deg;scale:1.16}
+ #gallery .mc-threads .mc-go,#gallery .mc-bot .mc-go{transition:scale .22s var(--settle);transform-origin:bottom right}
+ #gallery .mc-bot .mc-go{transform-origin:center}
+ #gallery :is(.mc-bot,.mc-threads) .mc-go:hover{scale:1.07}
+ #gallery .mc-reply-sample:hover>:not(.lab-art){scale:1.06}
+ #gallery .mc-reply-sample .lab-art:before{transition:scale .32s var(--settle)}
+ #gallery .mc-reply-sample:hover .lab-art:before{scale:1.08}
+ #gallery .mc-learn:hover>svg,#gallery .mc-learn:hover .face{rotate:-7deg;scale:1.055}
+ #gallery .mc-learn:hover strong{translate:1.2cqw 0}
+ #gallery .mc-question button:hover b{scale:1.12}
+ #gallery .mc-tasks button:hover .ico{scale:1.2;rotate:10deg}
+ #gallery .mc-task-foot button:hover progress{scale:1 1.4}
+}
+@keyframes poster-turn{45%{rotate:12deg}}
+@keyframes poster-resize{45%{scale:.84}}
+@keyframes route-flow{to{stroke-dashoffset:-44}}
+@keyframes plate-shift{45%{translate:var(--mis-preview) 0}}
+@keyframes ink-shift{45%{text-shadow:var(--mis-preview) .1cqw #3955a7}}
+@keyframes dial-nudge{45%{transform:rotate(12deg)}}
+
+/* The original studies have their own geometry, type and materials. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ #gallery :is(.sonic-type,.poster-cta,.term-top button) .ico{transition:translate .2s}
+ #gallery :is(.explore-ear,.poster-cta,.term-top button):hover .ico{translate:.8cqw 0}
+ #gallery .poster-cta:hover:not(:active){translate:-.5cqw -.5cqw;box-shadow:1.4cqw 1.6cqw #111}
+ #gallery .d-brutal:not([data-step="0"]) .poster-sticker:hover .face{transform:rotate(0deg) scale(1.04)}
+ #gallery .weather-card:has(.seg button:hover) .sunny{transform:translateY(-1.8cqw) rotate(6deg)}
+ #gallery .weather-card :is(.seg,.temp) button:hover{scale:1.09}
+ #gallery .edit-link:hover{box-shadow:0 .38cqw currentColor}
+ #gallery .neo-actions button:hover:not(:active){box-shadow:-.55cqw -.6cqw 1cqw white,.65cqw .7cqw 1.2cqw #a7b6c8}
+ #gallery .neo-actions .ico{transition:scale .24s}
+ #gallery .neo-actions button:hover .ico{scale:1.22}
+ #gallery .d-swiss strong,#gallery .bau-grid button i,#gallery .bau-text strong{transition:translate .22s,scale .22s,rotate .4s}
+ #gallery .d-swiss:has(.sw-head button:hover) strong,#gallery .d-swiss strong:hover{translate:1cqw 0}
+ #gallery .bau-grid button:hover i{scale:.87}
+ #gallery .d-bauhaus:has(.bau-text:hover) .bau-grid i{scale:.92;translate:0 -.6cqw}
+ #gallery .bau-text:hover strong{translate:1cqw 0}
+ #gallery .flow-field:before{
+  content:"";position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .32s;
+  background:radial-gradient(circle at var(--aim-x,50%) var(--aim-y,50%),#fff8,transparent 28%),radial-gradient(ellipse at var(--aim-x,50%) var(--aim-y,50%),var(--b),transparent 62%)
+ }
+ #gallery .flow-field:hover:not(:active):before{opacity:.78}
+ #gallery .flow-field b{transition:scale .35s,text-shadow .35s}
+ #gallery .flow-field:hover b{scale:1.045;text-shadow:0 2cqw 5cqw #33237166}
+ #gallery .d-pixel>svg circle{transform-box:fill-box;transform-origin:center;transition:scale .22s steps(3)}
+ #gallery .d-pixel:has(.camp-sky:hover)>svg circle{scale:1.16}
+ #gallery .d-pixel:has(.camp-house:hover) >svg rect[fill="var(--window)"]{filter:drop-shadow(0 0 1.3px #ffe780);stroke:#ffce79;stroke-width:.8}
+ #gallery .d-ink button{transition:rotate .25s,box-shadow .25s}
+ #gallery .d-ink button:hover{rotate:-6deg;box-shadow:1cqw 1.2cqw 1.6cqw #64302840}
+ #gallery .md-plus .ico,#gallery .sketch-wrap i,#gallery .md-list .ico{transition:rotate .26s,scale .24s}
+ #gallery .md-plus:hover .ico{scale:1.18}
+ #gallery .md-project:not(:has(.md-list button:nth-child(4))) .md-plus:hover .ico{rotate:90deg}
+ #gallery .md-list button:hover .ico{scale:1.18}
+ #gallery .sketch-wrap button:hover i{rotate:-8deg;scale:1.12}
+ #gallery .sketch-wrap span{background:linear-gradient(#ffda607d,#ffda607d) 0 93%/0 38% no-repeat;transition:background-size .32s}
+ #gallery .sketch-wrap button:hover span{background-size:100% 38%}
+ #gallery .fly-cities .ico{transition:translate .38s cubic-bezier(.22,.78,.2,1)}
+ #gallery .fly-cities:hover .ico{translate:4cqw 0}
+ #gallery .v-type b{transition:text-shadow .26s}
+ #gallery .v-type button:hover b{text-shadow:-.7cqw .3cqw #1de3ed,1.1cqw .8cqw #ea2493}
+ #gallery .v-sun{transition:translate .48s cubic-bezier(.22,.7,.24,1)}
+ #gallery .v-grid{transition:transform .48s,transform-origin .48s,filter .22s}
+ #gallery .v-floor:hover .v-grid{filter:brightness(1.22)}
+ #gallery .v-floor:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse 26% 85% at var(--aim-x,50%) var(--aim-y,50%),color-mix(in srgb,var(--rail) 32%,transparent),transparent);
+  opacity:0;transition:opacity .2s}
+ #gallery .v-floor:hover:before{opacity:1}
+ #gallery .mono-photo .photo:before{transition:scale .5s}
+ #gallery .mono-photo:hover .photo:before{scale:1.09}
+ #gallery :is(.mono-left,.lamp-words) output{transition:translate .22s}
+ #gallery :is(.mono-left,.lamp-words) button:hover output{translate:1cqw 0}
+ #gallery .v-leds i{transition:filter .18s,scale .18s}
+ #gallery .v-leds:hover i{scale:1 1.18;filter:brightness(1.22)}
+ #gallery .swabs button>*{transition:scale .24s}
+ #gallery .swabs button:hover>*{scale:1.22}
+ #gallery .botanic{transform-origin:50% 100%;transition:transform .52s cubic-bezier(.2,1.4,.4,1)}
+ #gallery .tea-art:hover .botanic{transform:rotate(7deg)}
+ #gallery .tea-cup i{transition:translate .42s}
+ #gallery .tea-art:hover .tea-cup i{translate:1cqw -3cqw}
+ #gallery .tea-art:hover .tea-cup i:nth-child(2){translate:-1cqw -2cqw}
+ #gallery .pop-cta:hover b{rotate:-6deg}
+ #gallery .pop-cta:hover .pop-burst{rotate:-5deg}
+ #gallery .pop-cta :is(b,.pop-burst){transition:rotate .24s cubic-bezier(.2,1.7,.4,1)}
+ #gallery .aur-light{transition:scale .7s ease-out}
+ #gallery .d-aurora:has(button:hover) .aur-light{scale:1.14}
+ #gallery .d-aurora button b{transition:scale .58s ease-out}
+ #gallery .d-aurora button:hover b{scale:1.07}
+ #gallery .d-isometric svg g{transition:translate .25s}
+ #gallery .d-isometric:has(.iso-stack:hover) svg g:last-child{translate:0 -2.5px}
+ #gallery .d-isometric:has(.iso-tools:hover) svg g:last-child{translate:0 2.5px}
+ #gallery .d-isometric .iso-tools:hover b{color:#5649db}
+ #gallery .foil-card:hover i{filter:drop-shadow(.4cqw 0 .4cqw #c974ec)}
+ #gallery .sensor .ico{transition:scale .24s}
+ #gallery .d-cyber:not(.scanning) .sensor:hover .ico,#gallery .cyber-box:has(button:hover) .sensor .ico{scale:1.18}
+ #gallery .cyber-box button:hover{filter:brightness(1.16)}
+ #gallery .riso-plate strong{transition:text-shadow .24s}
+ #gallery .riso-plate:hover{--mis-preview:calc(var(--mis) + 1.6cqw)}
+ #gallery .d-riso:has(.riso-offset:hover) .riso-plate{--mis-preview:calc(var(--mis) - 1.6cqw)}
+ #gallery .d-riso:has(button:hover) .riso-plate em{animation:plate-shift .55s ease-in-out}
+ #gallery .d-riso:has(button:hover) .riso-plate strong{animation:ink-shift .55s ease-in-out}
+ #gallery .blue-camera .iris{transition:scale .22s,rotate .35s}
+ #gallery .d-blueprint:has(.blue-focus:hover) .iris{scale:1.13}
+ #gallery .blue-top:has(button:hover)~.blue-camera .blue-guides{stroke-width:.65}
+ #gallery .mem-pattern>*{transition:translate .36s cubic-bezier(.24,1.55,.42,1)}
+ #gallery .d-memphis:hover .mem-ring{translate:-1.5cqw 2cqw}
+ #gallery .d-memphis:hover .mem-curve{translate:-2.6cqw -1cqw}
+ #gallery .d-memphis:hover .mem-cone{translate:2.6cqw -1.3cqw}
+ #gallery .d-memphis:hover .mem-dot{translate:0 -2cqw}
+ #gallery .d-maximal:not(.dragging) .mx:hover{scale:1.08;box-shadow:.8cqw .9cqw #161316}
+ #gallery .bottle i{transition:translate .35s cubic-bezier(.2,.75,.22,1),filter .3s}
+ #gallery .bottle:hover i{translate:0 -1.9cqw;filter:brightness(1.2)}
+ #gallery .bottle[aria-pressed=true]:hover i{translate:0 .55cqw}
+ #gallery :is(.aero-bubble,.drop-button):hover{scale:1.1;filter:brightness(1.09)}
+ #gallery .d-paper:not(.dragging) button:hover .paper-layers circle{transform:translateX(3px)}
+ #gallery .d-paper:not(.dragging) .paper-layers circle{transition:fill .6s,translate .32s,transform .42s}
+ #gallery .d-paper:not(.dragging) button:hover .paper-layers path:nth-of-type(5){transform:translateY(-1.6px)}
+ #gallery .d-paper:not(.dragging) .paper-layers path:nth-of-type(5){transition:fill .6s,translate .32s,transform .42s}
+ #gallery .flu-folders button:hover .ico{scale:1.09}
+ #gallery .d-y2k:not(.dragging) .y-disc:hover{--peek:25deg}
+ #gallery .d-y2k:not(.dragging) .y-disc:before,#gallery .d-y2k:not(.dragging) .y-disc span{rotate:calc(var(--spin,0deg) + var(--track-angle,0deg) + var(--peek,0deg))}
+ #gallery :is(.aero-bubble,.drop-button,.mx,.flu-folders .ico,.weather-card button){transition:scale .22s cubic-bezier(.2,1.45,.35,1),box-shadow .2s,filter .23s}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:reduce){
+ #gallery .mc-window button:enabled:hover,#gallery .sample:has(.mc) input:hover,#gallery :is(.flow-field,.bottle,.iso-stack,.tablelamp,.tea-art,.bau-text,.riso-plate):hover{
+  outline:1px solid currentColor;outline-offset:-1px
+ }
+}
