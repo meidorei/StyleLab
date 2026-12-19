@@ -1,0 +1,66 @@
+name: Open a StyleLab issue as DotMeidorei
+run-name: DotMeidorei issue request
+
+on:
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Verify the App permission without opening an issue
+        type: boolean
+        default: true
+      title:
+        description: Issue title
+        type: string
+        default: ''
+      body:
+        description: Issue body (one line; use a literal backslash+n for line breaks)
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  open:
+    if: github.repository == 'meidorei/StyleLab' && github.ref == 'refs/heads/main' && github.actor == 'meidorei'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: dotmeidorei-pr
+    steps:
+      - name: Validate issue text
+        if: ${{ !inputs.verify_only }}
+        env:
+          ISSUE_TITLE: ${{ inputs.title }}
+          ISSUE_BODY: ${{ inputs.body }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${ISSUE_TITLE//[[:space:]]/}" || -z "${ISSUE_BODY//[[:space:]]/}" ]]; then
+            echo "::error::Enter an issue title and body."
+            exit 1
+          fi
+      - name: Mint single-repository issue token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: '6293263'
+          private-key: ${{ secrets.DOTMEIDOREI_PRIVATE_KEY }}
+          permission-issues: write
+      - name: Verify bot identity and repository access
+        env:
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          [[ "$APP_SLUG" == dotmeidorei ]] || { echo "::error::Unexpected App identity."; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY" --jq '.full_name'
+      - name: Create issue
+        if: ${{ !inputs.verify_only }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE_TITLE: ${{ inputs.title }}
+          ISSUE_BODY: ${{ inputs.body }}
+        run: |
+          set -euo pipefail
+          escaped_newline='\n'
+          body="${ISSUE_BODY//"$escaped_newline"/$'\n'}"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/issues" \
+            --raw-field "title=$ISSUE_TITLE" --raw-field "body=$body" --jq '.html_url'
