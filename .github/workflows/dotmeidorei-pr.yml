@@ -1,0 +1,70 @@
+name: Open a StyleLab PR as DotMeidorei
+run-name: DotMeidorei PR request
+
+on:
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Verify the App connection without opening a PR
+        type: boolean
+        default: true
+      head:
+        description: Existing branch in StyleLab (required to open a PR)
+        type: string
+        default: ''
+      title:
+        description: PR title (required to open a PR)
+        type: string
+        default: ''
+      body:
+        description: PR body (optional)
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  open:
+    if: github.repository == 'meidorei/StyleLab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: dotmeidorei-pr
+    steps:
+      - name: Validate request
+        if: ${{ !inputs.verify_only }}
+        env:
+          PR_HEAD: ${{ inputs.head }}
+          PR_TITLE: ${{ inputs.title }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$PR_HEAD" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ || "$PR_HEAD" == main || -z "${PR_TITLE//[[:space:]]/}" ]]; then
+            echo "::error::Enter an existing non-main branch and a title."
+            exit 1
+          fi
+          git check-ref-format --branch "$PR_HEAD" >/dev/null
+      - name: Mint single-repository App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: '6293263'
+          private-key: ${{ secrets.DOTMEIDOREI_PRIVATE_KEY }}
+          permission-pull-requests: write
+      - name: Verify bot identity
+        env:
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          [[ "$APP_SLUG" == dotmeidorei ]] || { echo "::error::Unexpected App identity."; exit 1; }
+          echo "Verified dotmeidorei[bot] installation token."
+      - name: Open draft PR
+        if: ${{ !inputs.verify_only }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR_HEAD: ${{ inputs.head }}
+          PR_TITLE: ${{ inputs.title }}
+          PR_BODY: ${{ inputs.body }}
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pulls" \
+            --raw-field "head=$PR_HEAD" --raw-field base=main \
+            --raw-field "title=$PR_TITLE" --raw-field "body=$PR_BODY" \
+            --field draft=true --jq '.html_url'
