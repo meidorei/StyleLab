@@ -36,20 +36,13 @@ async function download(p,selector,name){
 }
 async function verifySnapshots(p){
  for(const id of artworks){
-  const time=await p.evaluate(id=>{
-   openDetail(id,null,false)
-   const el=s=>document.querySelector('#detail '+s)
-   el('[data-timing]').click()
-   const input=el('.timing-scrub input')
-   input.value=Math.round(input.max*.54)
-   input.dispatchEvent(new Event('input',{bubbles:true}))
-   return input.value
-  },id)
-  assert.deepEqual(await p.locator('#detail [data-output]').evaluateAll(els=>els.map(el=>el.dataset.output)),['svg'],id)
+  await p.evaluate(id=>openDetail(id,null,false),id)
+  assert.equal(await p.locator('#detail [data-output],#detail [data-timing],#detail .timing-panel').count(),0,id)
+  const labels=await p.evaluate(id=>demos.get(id).modes,id)
   for(let i=0;i<2;i++){
-   if(i)await p.click('#detail [data-timing-mode]')
-   assert.equal(await p.locator('#detail .timing-scrub input').inputValue(),time,id)
-   const xml=(await download(p,'#detail [data-output=svg]','stylelab-'+id+'.svg')).toString()
+   await p.click('#detail [data-act='+(i?'variation':'play')+']')
+   assert.equal(await p.locator('#detail .kx-mode span').innerText(),labels[i],id)
+   const xml=await p.locator('#detail .kx-visual svg').evaluate(el=>new XMLSerializer().serializeToString(el))
    assert.doesNotMatch(xml,/NaN|undefined|Infinity/,id)
    const result=await p.evaluate(async xml=>{
     const svg=new DOMParser().parseFromString(xml,'image/svg+xml').documentElement
@@ -58,7 +51,7 @@ async function verifySnapshots(p){
      img.src=url;await img.decode()
      return [svg.localName,svg.getAttribute('viewBox'),img.naturalWidth,img.naturalHeight,
       svg.querySelectorAll('button,script,foreignObject,parsererror,[href]:not([href^="#"])').length,
-      xml===new XMLSerializer().serializeToString(document.querySelector('#detail .timing-stage .kx-visual svg'))]
+      xml===new XMLSerializer().serializeToString(document.querySelector('#detail .sample.live .kx-visual svg'))]
     }finally{URL.revokeObjectURL(url)}
    },xml)
    assert.deepEqual(result,['svg','0 0 640 400',640,400,0,true],id+' version '+i)
@@ -71,30 +64,9 @@ async function verifyDownloads(p){
  await verifySnapshots(p)
  await open('palette-wipe')
  await p.click(q+'[data-act=variation]')
- await p.click('#detail [data-timing]')
- await p.click('#detail [data-cue="895"]')
- const mode=p.locator('#detail [data-timing-mode]')
- assert.equal(await mode.innerText(),'纵向')
- const vertical=await download(p,'#detail [data-output=svg]','stylelab-palette-wipe.svg')
- assert.ok(await p.evaluate(s=>{
-  const root=new DOMParser().parseFromString(s,'image/svg+xml').documentElement
-  const rects=Array.from(root.querySelectorAll('rect')).slice(-7)
-  return rects.length===7&&rects.every(r=>r.getAttribute('height')==='400'&&r.getAttribute('y')==='0')
- },vertical.toString()))
- await mode.click()
- assert.equal(await mode.innerText(),'横向')
- assert.equal(await p.locator('#detail .timing-scrub input').inputValue(),'895')
- const still=await download(p,'#detail [data-output=svg]','stylelab-palette-wipe.svg')
- const svg=await p.evaluate(s=>{
-  const root=new DOMParser().parseFromString(s,'image/svg+xml').documentElement
-  const rects=Array.from(root.querySelectorAll('rect')).slice(-7)
-  return [root.localName,root.getAttribute('viewBox'),root.querySelectorAll('button,script,foreignObject').length,
-   rects.length===7&&rects.every(r=>r.getAttribute('width')==='640'&&r.getAttribute('x')==='0')]
- },still.toString())
- assert.deepEqual(svg,['svg','0 0 640 400',0,true])
- await mode.click()
+ assert.equal(await p.locator(q+'.kx-mode span').innerText(),'纵向')
  await p.click('#detail [data-reset-scene]')
- assert.equal(await p.locator('#detail [data-output=svg]').count(),1)
+ assert.equal(await p.locator('#detail [data-output]').count(),0)
  assert.equal(await p.locator(q+'.kx-mode span').innerText(),'横向')
  await open('sprite-loop')
  assert.match(await p.locator('#detail .index').innerText(),new RegExp('^[1-9]\\d* / '+expected.categories.ux+'$'),'cross-group link updates position and count')
@@ -159,7 +131,7 @@ async function verifyDownloads(p){
  await p.locator(q+'input[max="59"]').waitFor()
  assert.equal(await frame.inputValue(),'0')
  await p.evaluate(()=>closeDetail(false))
- console.log('Checked 36 standalone SVG frames, pixel preview controls and shape JSON, including invalid data and hold frames')
+ console.log('Checked 36 live SVG drawings, pixel preview controls and shape JSON, including invalid data and hold frames')
 }
 async function inputPaths(p){
  await p.evaluate(()=>openDetail('path-editor',null,false))
@@ -237,22 +209,20 @@ async function test(){
    assert.equal(await p.locator('#gallery .kx-play').count(),artworks.length)
    assert.equal(await p.locator('#gallery .kx-play > :not(.kx-visual),#gallery .kx-pace').count(),0)
   }
-  assert.equal(await p.locator('#gallery [data-open-timing]:visible').count(),18)
+  assert.equal(await p.locator('#gallery [data-open-timing],#gallery .timing-mini').count(),0)
   await p.click('#gallery .d-word-cascade [data-act=variation]')
-  await p.click('[data-open-timing=word-cascade]')
-  await p.locator('#detail .timing-stage').waitFor()
-  assert.equal(await p.locator('#detail .timing-stage .kx-visual').getAttribute('data-position'),'400')
-  assert.equal(await p.locator('#detail [data-timing-mode]').innerText(),'从中间')
-  await p.click('#detail [data-skill-cue]')
-  const current=p.locator('#skill-reader [data-skill-frame][aria-pressed=true]')
-  assert.equal(await p.locator('#skill-reader [data-skill-mode][aria-pressed=true]').innerText(),'从中间')
-  assert.match(await current.innerText(),/首行中间两字/)
-  await p.click('#skill-reader [data-skill-mode="0"]')
-  assert.match(await current.innerText(),/首行第一字/)
-  assert.equal(await p.locator('#skill-reader .kx-visual').getAttribute('data-position'),'400')
+  await p.click('#gallery .study-open[data-open=word-cascade]')
+  assert.equal(await p.locator('#detail .kx-mode span').innerText(),'从中间')
+  assert.equal(await p.locator('#detail .sample').count(),1)
+  assert.equal(await p.locator('#detail [data-output],#detail [data-timing]').count(),0)
+  await p.click('#detail [data-skill=word-cascade]')
+  const parameters=p.locator('#skill-reader .skill-chapter').filter({hasText:'动效参数'})
+  const entry=parameters.locator('li').filter({hasText:'400 ms'})
+  assert.match(await entry.innerText(),/从左侧.*首行第一字.*从中间.*首行中间两字/)
+  assert.equal(await p.locator('#skill-reader .kx-visual,#skill-reader [data-skill-frame],#skill-reader .skill-variants').count(),0)
   await p.keyboard.press('Escape')
   await p.waitForURL(/#demo\/word-cascade$/)
-  assert.equal(await p.locator('#detail [data-timing-mode]').innerText(),'从中间')
+  assert.equal(await p.locator('#detail .kx-mode span').innerText(),'从中间')
   await p.click('#detail [data-do=close]')
   await p.click('[data-view=grid]')
   await p.fill('#query','')
@@ -279,7 +249,7 @@ async function test(){
      const scope=detail.querySelector('.detail-panel')
      if(scope.scrollWidth>scope.clientWidth+1||detail.scrollWidth>detail.clientWidth+1)bad.push(id+' panel')
      if(detail.querySelector('.kx-pace,[data-output=gif],[data-act=gif]'))bad.push(id+' unexpected playback or file controls')
-     if(detail.querySelector('.kx-piece')&&detail.querySelectorAll('[data-output=svg]').length!==1)bad.push(id+' SVG control')
+     if(detail.querySelector('[data-output],[data-timing],.timing-panel,[data-skill-cue]'))bad.push(id+' extra detail tools')
      for(const el of canvas.querySelectorAll('button,input:not([hidden])')){
       const box=el.getBoundingClientRect()
       if(box.width&&box.height&&(box.top<frame.top-1||box.left<frame.left-1||box.bottom>frame.bottom+1||box.right>frame.right+1))bad.push([id,el.dataset.act||el.getAttribute('aria-label')])

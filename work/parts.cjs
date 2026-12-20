@@ -5,7 +5,7 @@ const css=[
   'studio/shell','studio/backdrops','studio/shared','studio/controls','studio/print','studio/shop','studio/sound',
   'studio/feed','studio/workspace','studio/metrics','studio/wallet','studio/play','studio/equipment','studio/variants',
   'interactions/controls','interactions/gestures','interactions/loaders','interactions/kinetics','interactions/tools','library/selects',
-  'studio/editions','library/study','skills/reader','library/hover','motion-player','library/cover-features'
+  'studio/editions','library/study','skills/reader','library/hover','library/cover-features'
 ];
 const js=[
   'foundations','catalog','scenes','visual','motion','layout','ux',
@@ -16,6 +16,6 @@ const js=[
   'studio/shared','studio/illustrations','studio/print','studio/shop','studio/sound',
   'studio/feed','studio/posters','studio/workspace','studio/metrics','studio/wallet','studio/play',
   'lab','library/selects','studio/shell','library/gallery',
-  'library/annotations','library/study','motion-player','skills/content','skills/reader','app'
+  'library/annotations','library/study','skills/content','skills/reader','app'
 ];
 module.exports={css,js};

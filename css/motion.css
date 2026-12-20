@@ -252,7 +252,6 @@
 .d-easing{background:#191a28;padding:5cqw 7cqw;color:#f7f6ff}
 .ease-top{font-size:4.5cqw}
 .ease-top .motion-play{background:#393948;color:white}
-.ease-top small{margin:0 auto 0 3cqw;color:#c7c8d7;font:3.4cqw var(--mono)}
 .ease-line{font:600 3.05cqw/1.1 var(--font);margin-top:4.5cqw;gap:3.4cqw}
 .ease-line span{display:flex;width:33cqw;gap:2.8cqw;align-items:center;flex:none;color:#f1f1fc}
 .ease-line svg{width:11.5cqw;height:5.5cqw;color:var(--dot);overflow:visible;background:linear-gradient(0deg,#ffffff19 1px,transparent 1px) 0 0/100% 50%,linear-gradient(90deg,#ffffff19 1px,transparent 1px) 0 0/25% 100%}

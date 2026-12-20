@@ -32,18 +32,8 @@ function skillSections(markdown){
   return {title:title.slice(3),paragraphs,raw};
  });
 }
-function skillFrames(item,cues){
- const modes=demos.get(item.id).modes;
- const choices=modes?`<div class="skill-variants" role="group" aria-label="对比动效版本">${modes.map((label,i)=>
-  `<button type="button" data-skill-mode="${i}" aria-pressed="${i===0}">${esc(label)}</button>`).join('')}</div>`:'';
- return choices+`<div class="skill-frames">
-  <div class="timing-stage" role="img" aria-label="关键时刻预览"></div>
-  <div class="skill-stops" role="group" aria-label="选择时刻查看静帧">${cues.map(([ms,name,note],i)=>
-   `<button type="button" data-skill-frame="${i}" aria-pressed="${i===1}"><b>${ms} ms · ${esc(name)}</b>${esc(note)}</button>`).join('')}</div>
- </div>`;
-}
 function skillMarkup(item){
- const {slug,markdown,cues}=skillArticles[item.id];
+ const {slug,markdown}=skillArticles[item.id];
  // Local files can keep their on-disk name even when a download name is provided.
  const zipName=(location.protocol==='file:'?'':'stylelab-')+slug+'.zip';
  const [title,intent,lead]=markdown.split('\n\n');
@@ -56,7 +46,7 @@ function skillMarkup(item){
    <div class="skill-heading"><h3 tabindex="-1">${esc(title)}</h3>
     <button type="button" data-skill-section="${i}" aria-label="复制${esc(title)}" title="复制本节">${ic('Copy')}<span>复制本节</span></button>
    </div>
-   ${cues&&title==='时序拆解'?skillFrames(item,cues):paragraphs.map(format).join('')}
+   ${paragraphs.map(format).join('')}
   </section>`;
  return `<div class="dialog-top">
    <div class="dialog-cat">${ic('BookOpen')}<span>Skill</span><small>${catName(item.category)}</small></div>
@@ -73,7 +63,7 @@ function skillMarkup(item){
     <button class="action" data-brief="${item.id}">${ic('Copy')}复制提示词</button>
     <button class="action solid" data-skill-download aria-haspopup="dialog" aria-controls="skill-download">${ic('Download')}下载 Skill</button>
    </div>
-   <small>${colors?'解压后打开 assets/page.html 操作整页，打开 assets/example.html 查看标注和组件。':cues?'在「时序拆解」中点选时间查看静帧。解压后打开 assets/example.html 可拖动时间轴。':'解压后打开 assets/example.html 可离线操作，也可调节画布宽度。'}</small>
+   <small>${colors?'解压后打开 assets/page.html 操作整页，打开 assets/example.html 查看标注和组件。':'解压后打开 assets/example.html 可离线操作，也可调节画布宽度。'}</small>
    <label class="skill-manual" hidden>浏览器未能自动复制，请手动复制下方已选内容。
     <textarea rows="5" readonly></textarea>
    </label>
@@ -93,51 +83,7 @@ function skillMarkup(item){
    </button>
   </dialog>`;
 }
-let skillReturn=null,skillPreviousTitle='',skillPreview=null;
-function setupSkillFrames(item){
- const stage=$('.skill-frames .timing-stage',skillReader);
- if(!stage)return;
- const buttons=$$('[data-skill-frame]',skillReader);
- const records=skillArticles[item.id].cues,modes=$$('[data-skill-mode]',skillReader);
- let cues=records,variant=0,recording,selected=1;
- function changeMode(index){
-  if(index===variant)return;
-  variant=index;
-  cues=motionCues(records,index);
-  modes.forEach((button,i)=>button.setAttribute('aria-pressed',i===index));
-  buttons.forEach((button,i)=>{
-   const [ms,name,note]=cues[i];
-   $('b',button).textContent=ms+' ms · '+name;
-   button.lastChild.textContent=note;
-  });
-  if(recording){
-   recording.setVariant(variant);
-   select(selected);
-  }
- }
- for(const button of modes)button.addEventListener('click',()=>changeMode(Number(button.dataset.skillMode)));
- if(modes.length&&detail.open&&activeId===item.id&&activity.get($('.sample.live',detail))?.s.variant===1)changeMode(1);
- function select(index){
-  const [ms,name,note]=cues[index];
-  selected=index;
-  buttons.forEach((button,i)=>button.setAttribute('aria-pressed',i===index));
-  if(!recording||!recording.seek(ms)){
-   recording?.destroy();recording=captureMotion(stage,item,variant);recording.seek(ms);
-  }
-  stage.setAttribute('aria-label',name+'，'+ms+' 毫秒。'+note);
- }
- for(const button of buttons)button.addEventListener('click',()=>select(Number(button.dataset.skillFrame)));
- // Render only when the reader reaches the timeline. No playback or duplicate timers.
- const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
-  if(entries.some(e=>e.isIntersecting)&&stage.isConnected&&!recording)select(selected);
- },{root:$('.skill-content',skillReader),rootMargin:'150px'});
- if(observer)observer.observe(stage);else select(selected);
- const resize=item.id==='shared'?new ResizeObserver(()=>{
-  if(recording&&stage.isConnected){recording.destroy();recording=null;select(selected)}
- }):null;
- resize?.observe(stage);
- skillPreview=()=>{observer?.disconnect();resize?.disconnect();recording?.destroy();skillPreview=null};
-}
+let skillReturn=null,skillPreviousTitle='';
 function copySkill(id,installPrompt=false,section=null){
  const md=skillArticles[id].markdown;
  const text=installPrompt?skillInstallPrompt(id):section===null?md:skillSections(md)[section].raw+'\n';
@@ -155,8 +101,6 @@ function showSkill(id,push=false){
  if(!item||!Object.hasOwn(skillArticles,id))return;
  hideNotice();
  pauseCovers();
- if(detail.open)activity.get($('.sample',detail))?.timing?.pause();
- skillPreview?.();
  if(push){
   skillReturn=location.href;
   history.pushState({skill:id,origin:skillReturn},'','#skill/'+id);
@@ -171,12 +115,10 @@ function showSkill(id,push=false){
   skillReader.showModal();
  }
  document.title=$('#skill-title',skillReader).textContent+' · Skill · StyleLab';
- setupSkillFrames(item);
  $('.skill-content',skillReader).focus({preventScroll:true});
 }
 function closeSkill(write=true){
  hideNotice();
- skillPreview?.();
  const origin=skillReturn;
  $('#skill-download[open]',skillReader)?.close();
  skillReader.close();skillReader.replaceChildren();
@@ -212,7 +154,13 @@ skillReader.addEventListener('change',e=>{
  if(!select.hasAttribute('data-skill-jump')||!select.value)return;
  const index=select.value;
  select.value='';syncField(select);
- jumpSkillChapter(index==='top'?null:$$('.skill-heading h3',skillReader)[Number(index)]);
+ const heading=index==='top'?null:$$('.skill-heading h3',skillReader)[Number(index)];
+ // A native picker restores focus to its select after firing change.
+ if(select.contains(document.activeElement)){
+  requestAnimationFrame(()=>{
+   if(skillReader.open&&select.contains(document.activeElement))jumpSkillChapter(heading);
+  });
+ }else jumpSkillChapter(heading);
 });
 skillReader.addEventListener('click',e=>{
  const button=e.target.closest('button,[data-skill-zip]');
@@ -231,18 +179,6 @@ skillReader.addEventListener('click',e=>{
  }
 });
 document.addEventListener('click',event=>{
- const link=event.target.closest('[data-skill-cue]');
- if(link){
-  const index=$$('[data-cue]',detail).indexOf($('[data-cue][aria-current=step]',detail));
-  showSkill(link.dataset.skillCue,true);
-  const mark=$$('[data-skill-frame]',skillReader)[index];
-  if(mark){
-   mark.click();
-   jumpSkillChapter($('h3',mark.closest('.skill-chapter')));
-   mark.focus({preventScroll:true});mark.scrollIntoView({block:'nearest'});
-  }
-  return;
- }
  const button=event.target.closest('[data-skill]');
  if(button)showSkill(button.dataset.skill,true);
 });

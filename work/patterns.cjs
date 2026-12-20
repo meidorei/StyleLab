@@ -149,10 +149,11 @@ function guidance(id,records,tips,title,scope,units){
  const {file}=registry.get(id)
  const core=[],loop=file===loaders
  const cues=timings.get(id)
+ let parameters=''
  assert.equal(!!cues,categories[registry.get(id).file]==='motion',id+' timing')
  assert.equal(boundaries.has(id),!cues,id+' boundary check')
  if(cues){
-  // Read the displayed mode names from the registration so the player and the copied text agree.
+  // Read the displayed mode names from the registration so the controls and the copied text agree.
   const match=registry.get(id).code.match(/^kinetic\('[\w-]+',(\d+),[\d.]+,\['([^']+)','([^']+)'\]/)
   assert.equal(!!match,file===kinetics,id+' variant names')
   if(match)assert.equal(Number(match[1]),cues.at(-1)[0],id+' variant duration')
@@ -162,7 +163,7 @@ function guidance(id,records,tips,title,scope,units){
    return '- '+ms+' ms · '+(match?'「'+match[2]+'」':'')+name+'　'+note+
     (match?' 「'+match[3]+'」'+other+'　'+description:'')
   })
-  core.push('## 时序拆解',lines.join('\n'))
+  parameters='\n\n'+lines.join('\n')
  }
  let method=structure
  if(loop){
@@ -179,11 +180,11 @@ function guidance(id,records,tips,title,scope,units){
   scope=coords+scope.slice(units.length)
  }
  if(file===kinetics){
-  core.push('## 保存与复用','时序拆解沿用互动区选中的版本。点当前版本名切换，播放头会停在同一时刻，方便对照差异。点「保存 SVG 静帧」可取得当前版本的 640×400 矢量画面。迁移时先替换文字和数据，再按上面的关键时刻核对。')
+  core.push('## 保存与复用','下载包中的 assets/example.html 支持切换版本。点画面右下角的版本名会从头播放新版本。点「保存 SVG」可保存当前可见的 640×400 矢量画面。迁移时先替换文字和数据，再按动效参数核对。')
  }
  core.push('## 画布与适配',scope,'## 迁移示例',example)
  const refs=[{key:'integration',heading:'接入项目时的取舍',when:'更换业务数据或控件结构时查',tips}]
- return {method,behavior,core,check,refs,trigger,trial,cues,boundary:boundaries.get(id)}
+ return {method,behavior:behavior+parameters,core,check,refs,trigger,trial,boundary:boundaries.get(id)}
 }
 function implementation(id){
  const {file,code}=registry.get(id)
@@ -199,6 +200,7 @@ function implementation(id){
   }
  }
  add(code)
+ if(file===kinetics)add('saveArtwork')
  const parts=[...helpers].filter(([key])=>chosen.has(key)).map(([,body])=>body)
  return [...parts,'',code].join('\n')
 }
@@ -294,11 +296,10 @@ const baseJS=[
  between(base,'const systemMotion','const titleStar'),
  between(scene,'const demos=','const disconnect')
 ].join('\n')
-const play=between(app,'function playMotion','\ndocument.addEventListener')
-const player=source('motion-player')
+const play=between(app,'function syncMotionPlayback','\ndocument.addEventListener')
 const exampleTools='<label>播放速度<select aria-label="播放速度" data-speed>'+
  ['0.25','0.5','1','1.5','2'].map(v=>'<option value="'+v+'"'+(v==='1'?' selected':'')+'>'+v+'×</option>').join('')+
- '</select></label><button type="button" data-run>播放效果</button><button type="button" data-timing aria-expanded="false">时序拆解</button>'
+ '</select></label><button type="button" data-run>播放效果</button>'
 // Keep width controls outside the canvas. Resizing should never reset a study.
 function sizeExample(){
  const frame=$('#canvas'),slider=$('#example-range'),field=$('#example-width')
@@ -327,7 +328,7 @@ function sizeExample(){
 function script(id,category,effect){
  const icons={}
  const motion=category==='motion'
- for(const key of new Set((motion?effect+'\n'+player:effect).match(/\b[A-Z][a-zA-Z0-9]*\b/g))){
+ for(const key of new Set((motion?effect+'\n'+play:effect).match(/\b[A-Z][a-zA-Z0-9]*\b/g))){
   if(Array.isArray(lucide[key]))icons[key]=lucide[key].map(([tag,attr])=>'<'+tag+' '+Object.entries(attr).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')
  }
  const js=[
@@ -340,15 +341,18 @@ function script(id,category,effect){
   effect,
   '// 挂载与重置',
   'const item='+JSON.stringify({id,zh:metadata.get(id).zh})+';',
+  registry.get(id).file===kinetics?[
+   "$('[data-output=svg]').addEventListener('click',()=>{",
+   " const art=$('#mount .kx-visual svg');",
+   " const xml=new XMLSerializer().serializeToString(art);",
+   " saveArtwork(new Blob([xml],{type:'image/svg+xml'}),'stylelab-'+item.id+'.svg');",
+   "});"
+  ].join('\n'):'',
   "$('#mount').innerHTML=sample(item,true);",
   "const api=connect($('.sample.live'));",
   sizeExample.toString(),
   'sizeExample();',
-  motion?player+'\n'+play+'\n'+[
-   'const cues='+JSON.stringify(timings.get(id))+';',
-   "const hint=document.createElement('span');hint.className='timing-advice';hint.textContent=timingAdvice;$('.play-advice').after(hint);",
-   "const setupTiming=()=>mountMotionPlayer(api,item,cues,$('.tools'));",
-   "setupTiming();",
+  motion?play+'\n'+[
    "api.view.style.cursor='pointer';",
    "$('[data-speed]').addEventListener('change',e=>api.view.style.setProperty('--speed',1/Number(e.target.value)));",
    "$('[data-run]').addEventListener('click',()=>playMotion(api));",
@@ -358,7 +362,7 @@ function script(id,category,effect){
   ].join('\n'):'',
   "$('[data-reset]').addEventListener('click',()=>{",
   " api.reset();",
-  motion?" api.view.style.removeProperty('--speed');$('[data-speed]').value='1';setupTiming();":'',
+  motion?" api.view.style.removeProperty('--speed');$('[data-speed]').value='1';":'',
   '});',
   "$('[data-motion-toggle]').addEventListener('click',e=>{",
   " const root=document.documentElement;",
@@ -376,14 +380,16 @@ function assets(id,category,title,trial){
  const effect=implementation(id)
  const js=script(id,category,effect)
  const media=sheets[id]||(/\bphoto\(/.test(effect)?['travel']:[])
- const css=sheet(id,js,media)+(category==='motion'?styles('motion-player'):'')
- const tools=category==='motion'?exampleTools:'<span class="tip">本地演示 · 可随时重置</span>'
- const fields={...data,kind:controlNames[category],title,tools,trial}
- const html=template.replace(/\{\{(\w+)\}\}/g,(_,key)=>key==='tools'?tools:escaped(fields[key]))
+ const css=sheet(id,js,media)
+ const snapshot=registry.get(id).file===kinetics?'<button type="button" data-output="svg">保存 SVG</button>':''
+ const tools=category==='motion'?exampleTools+snapshot:'<span class="tip">本地演示 · 可随时重置</span>'
+ const review=category==='motion'?'':'<p><b>复现检查</b>'+escaped(trial)+'</p>'
+ const fields={...data,kind:controlNames[category],title,tools,review}
+ const html=template.replace(/\{\{(\w+)\}\}/g,(_,key)=>key==='tools'||key==='review'?fields[key]:escaped(fields[key]))
  const docs={'assets/example.html':html,'assets/effect.css':css,'assets/effect.js':js}
  for(const name of media)docs['assets/'+name+'.webp']=fs.readFileSync(path.join(__dirname,'src/media',name+'.webp'))
  const links=[
-  '- 用浏览器打开[离线示例](assets/example.html)，保留同目录文件。'+(category==='motion'?'点「时序拆解」逐个核对关键时刻，返回互动后测试连续触发和重置。':'调节画布宽度，按上面的操作检查效果，再点重置。'),
+  '- 用浏览器打开[离线示例](assets/example.html)，保留同目录文件。'+(category==='motion'?'先按原速操作，再慢放观察变化。连续触发后点重置，确认画面和速度都已复原。':'调节画布宽度，按上面的操作检查效果，再点重置。'),
   '- 对照尺寸、颜色、选择器与过渡时查[效果样式](assets/effect.css)。',
   '- 核对结构与事件时查[实现源码](assets/effect.js)，搜索「'+id+' · '+data.zh+'」。替换演示数据，保留目标项目的状态来源。'
  ]

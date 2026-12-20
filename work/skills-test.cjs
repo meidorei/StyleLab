@@ -42,8 +42,10 @@ async function allFiles(p,site){
    const menu=[...el.querySelectorAll('[data-skill-jump] option')].slice(2).map(o=>o.textContent);
    if(menu.join('\n')!==headings.join('\n')||el.querySelectorAll('[data-skill-section]').length!==headings.length)throw Error('Chapter menu '+id);
    if(item.category==='motion'){
-    const frames=[...el.querySelectorAll('[data-skill-frame]')];
-    if(frames.length!==article.cues.length||frames.some((b,i)=>!b.textContent.includes(article.cues[i][2])))throw Error('Frame descriptions '+id);
+    if('cues' in article||/时序拆解|data-skill-(?:frame|cue|mode)|timing-stage/.test(el.innerHTML))throw Error('Unexpected embedded player '+id);
+    const chapter=[...el.querySelectorAll('.skill-chapter')].find(c=>c.querySelector('h3').textContent==='动效参数');
+    const rows=md.split('## 动效参数\n\n')[1].split('\n\n## ')[0].split('\n\n')[1].split('\n').map(line=>line.slice(2));
+    if(!chapter||rows.length<3||JSON.stringify([...chapter.querySelectorAll('li')].map(el=>el.textContent))!==JSON.stringify(rows))throw Error('Motion parameters '+id);
    }
    const online=Array.from(el.querySelectorAll('article a'),a=>{
     if(a.target!=='_blank'||!a.relList.contains('noopener')||!a.relList.contains('noreferrer'))throw Error('External link '+id);
@@ -59,6 +61,9 @@ async function allFiles(p,site){
  assert.equal(fs.readdirSync(path.join(root,'skills')).length,2*items.length);
  const unique=[new Set(),new Set(),new Set(),new Set(),new Set()];
  const examples=new Set(),trials=new Set(),thumbnails=new Set();
+ const points=new Map(fs.readFileSync(path.join(__dirname,'src/skills/patterns/timing.txt'),'utf8').split(/\r?\n/).filter(row=>row&&!row.startsWith('#')).map(row=>{const [id,...lines]=row.split('|');return [id,lines]}));
+ assert.equal(points.size,expected.categories.motion);
+ assert.equal([...points.values()].flat().length,225);
  const gallery='https://meidorei.github.io/StyleLab/';
  for(const {id,category,slug,markdown,zip,body,online,trial,prompt} of items){
   const name='stylelab-'+slug;
@@ -133,7 +138,7 @@ async function allFiles(p,site){
    }
   }else{
    assert.ok(paths.includes('references/integration.md'),id);
-   assert.ok(core.includes(category==='motion'?'## 时序拆解':'## 迁移后复测'),id+' applied checks');
+   assert.ok(core.includes(category==='motion'?'## 动效参数':'## 迁移后复测'),id+' applied checks');
    assert.ok(trial&&!trials.has(trial)&&trial===markdown.split('\n\n')[2],id+' trial');
    trials.add(trial);
    assert.ok(core.indexOf(behavior)<core.indexOf('## 画布与适配'),id+' implementation first');
@@ -143,7 +148,19 @@ async function allFiles(p,site){
    examples.add(example);
    const html=await get('assets/example.html'),css=await get('assets/effect.css'),js=await get('assets/effect.js');
    const encoded=trial.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-   assert.ok(html.includes(encoded),id+' trial missing from example');
+   if(category==='motion'){
+    assert.doesNotMatch(html+js+css,/时序拆解|data-timing|data-cue|timing-stage|timing-panel|captureMotion|motionCues|const cues=/,id+' portable controls');
+    assert.ok(!html.includes(encoded)&&!html.includes('复现检查')&&html.includes('试一试')&&html.includes('data-speed'),id+' demo only');
+    const parameters=markdown.split('## 动效参数\n\n')[1].split('\n\n## ')[0];
+    assert.ok(core.includes('## 动效参数\n\n'+parameters)&&parameters.startsWith(behavior+'\n\n- 0 ms'),id+' complete motion parameters in package');
+    const expectedPoints=points.get(id),lines=parameters.split('\n\n')[1].split('\n');
+    assert.equal(lines.length,expectedPoints.length,id+' all keyframes');
+    for(const [index,source] of expectedPoints.entries()){
+     const [raw,other]=source.split(' ~ '),[ms,label,...note]=raw.split(' '),line=lines[index];
+     assert.ok(line.startsWith('- '+ms+' ms · ')&&line.includes(label+'　'+note.join(' ')),id+' keyframe '+ms);
+     if(other)assert.ok(line.includes(other.replace(' ','　')),id+' second version at '+ms);
+    }
+   }else assert.ok(html.includes(encoded),id+' trial missing from example');
    assert.ok(html.includes('href="effect.css"')&&html.includes('src="effect.js"')&&html.includes('data-reset'),id);
    assert.equal(html.includes('data-run>播放效果'),category==='motion',id);
    assert.ok(js.includes('const item={"id":"'+id+'"')&&css.includes('/* '+id+' */'),id);
@@ -363,20 +380,15 @@ async function testReader(p,start,offline){
  await p.goto(start+'#skill/spring');
  await p.waitForSelector('#skill-reader[data-item=spring]');
  assert.match(await modal.innerText(),/阻尼/);
- await jump.selectOption({label:'时序拆解'});
- const frame=modal.locator('.skill-frames .timing-stage');
- await frame.locator('.spring-handle').waitFor();
- assert.match(await frame.getAttribute('aria-label'),/331 毫秒/);
- for(const index of [3,0,1]){
-  const mark=modal.locator('[data-skill-frame="'+index+'"]');
-  await mark.click();
-  assert.equal(await mark.getAttribute('aria-pressed'),'true');
-  assert.ok((await frame.getAttribute('aria-label')).includes([0,331,515,920][index]+' 毫秒'));
-  assert.equal(await frame.evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.playState==='running')),false);
- }
- await modal.locator('.skill-chapter:has(.skill-frames) [data-skill-section]').click();
- const timing=read('skills/spring.md').split('## 时序拆解\n\n')[1].split('\n\n')[0];
- assert.equal(await modal.locator('textarea').inputValue(),'## 时序拆解\n\n'+timing+'\n','manual copy includes all timing bullets');
+ await jump.selectOption({label:'动效参数'});
+ const parameters=modal.locator('.skill-chapter').filter({has: p.getByRole('heading',{name:'动效参数',exact:true})});
+ await parameters.locator('h3:focus').waitFor();
+ assert.equal(await modal.locator('[data-skill-frame],.skill-frames,.timing-stage').count(),0);
+ assert.match(await parameters.innerText(),/cubic-bezier\(\.24,\.72,\.45,1\)/);
+ assert.deepEqual(await parameters.locator('li').evaluateAll(lines=>lines.map(line=>parseInt(line.textContent))),[0,331,515,920]);
+ await parameters.locator('[data-skill-section]').click();
+ const text=read('skills/spring.md').split('## 动效参数\n\n')[1].split('\n\n## ')[0];
+ assert.equal(await modal.locator('textarea').inputValue(),'## 动效参数\n\n'+text+'\n','manual copy includes the curve and all keyframes');
  await jump.selectOption('top');
  await openOptions();
  await p.goto(start+'#skill/bento');

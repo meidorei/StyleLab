@@ -6,7 +6,7 @@
 .sc .kx-mode{position:absolute;bottom:3.2cqw;padding:0 2.6cqw;min-height:max(8cqw,27px);border-radius:10cqw;gap:1.5cqw;color:#fff;background:#141623e8;box-shadow:0 0 0 1px #ffffff4d;font-size:clamp(12px,3.3cqw,17px);font-weight:550;line-height:1.2;font-variant-numeric:tabular-nums}
 .sc .kx-mode{right:3.5cqw}
 .sc .kx-mode:hover{background:#343447}
-.timing-stage .sc .kx-mode,.mini .sc .kx-mode{display:none}
+.mini .sc .kx-mode{display:none}
 .d-word-cascade{background:#f5efdc;color:#161c2e}
 .d-route-flight{background:#122e39;color:#91ccaa}
 .d-caption-track{background:#182542;color:#ffa56f}
@@ -25,7 +25,7 @@
  .kx-level::-webkit-slider-runnable-track{background:#abd8cd;border-radius:3cqw;width:1.3cqw}
  .kx-level::-webkit-slider-thumb{appearance:none;width:7.3cqw;height:4.35cqw;margin-left:-3cqw;border-radius:3cqw;border:.5cqw solid #fff;background:#016c5e;box-shadow:0 .5cqw 1.3cqw #00433359}
 }
-.timing-stage .kx-level,.mini .kx-level{display:none}
+.mini .kx-level{display:none}
 .d-line-race{background:#172538;color:#f68158}
 .d-ring-proof{background:#faf2df;color:#166658}
 .d-vector-fold{background:#244559;color:#e7e4c9}

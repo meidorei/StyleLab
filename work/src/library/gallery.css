@@ -13,9 +13,6 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 .intro-art{width:55%}
 .intro:not(.compact) .hero-object{height:85%;width:89%;transform:rotate(-5deg)}
 .intro:not(.compact):hover .hero-object{transform:translateY(-2%) rotate(-3deg)}
-.timing-link{display:inline-flex;align-items:center;gap:5px;color:var(--primary);font-size:13px;font-weight:600;min-height:30px;border-radius:4px;white-space:nowrap}
-.timing-link:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
-.timing-link .ico{width:15px;height:15px}
 .filter-scroll,.ordering,.toolbar{min-width:0}
 .filters button,.visit-button,.refine-trigger,.card-en{touch-action:manipulation}
 #gallery .sample.live,.card-title .card-en{-webkit-tap-highlight-color:transparent}

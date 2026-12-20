@@ -119,17 +119,30 @@ const preview=pathToFileURL(path.join(__dirname,'..','index.html')).href;
   await open('[data-skill-jump]');await press('Escape');await closed();
   assert.equal(await p.locator('#skill-reader[open]').count(),1);
   await open('[data-skill-jump]');
-  const index=await entries.evaluateAll(rows=>rows.findIndex(row=>row.textContent==='时序拆解'));
+  const index=await entries.evaluateAll(rows=>rows.findIndex(row=>row.textContent==='动效参数'));
   assert.ok(index>0);
   await choose(index);
-  await first('#skill-reader .timing-stage .spring-handle').waitFor();
-  assert.ok(await first('#skill-reader .skill-frames').evaluate(el=>{
+  const heading=first('#skill-reader .skill-chapter h3:focus');
+  await heading.waitFor();
+  assert.equal(await heading.innerText(),'动效参数');
+  assert.ok(await heading.evaluate(el=>{
    const frame=el.getBoundingClientRect(),body=el.closest('.skill-content').getBoundingClientRect();
-   return frame.top>=body.top&&frame.top<body.bottom;
-  }),'Chapter selection scrolls to the motion preview');
+   return frame.top>=body.top&&frame.bottom<=body.bottom&&el.closest('.skill-chapter').innerText.includes('331 ms');
+  }),'Chapter selection scrolls to the motion parameters');
   assert.equal(await first('[data-skill-jump]').inputValue(),'');
   await open('[data-skill-jump]');await choose(1);
+  await first('#skill-reader .skill-content:focus').waitFor();
   assert.equal(await first('.skill-content').evaluate(el=>el.scrollTop),0);
+  if(!touch){
+   await open('[data-skill-jump]');
+   await press('Home');
+   for(let i=0;i<index;i++)await press('ArrowDown');
+   await press('Enter');await closed();
+   await heading.waitFor();
+   assert.equal(await heading.innerText(),'动效参数');
+   await press('Tab');
+   assert.equal(await p.locator('#skill-reader [data-skill-section]:focus').getAttribute('aria-label'),'复制动效参数');
+  }
   await use('[data-skill-close]');
   await p.waitForURL(file+'#demo/spring');
   if(!touch){

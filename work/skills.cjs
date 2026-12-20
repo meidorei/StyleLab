@@ -11,7 +11,7 @@ const units='图鉴画布宽 100、高 62.5，比例为 8∶5。未标单位的�
 const slugFor=id=>id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())
 const sections={
  visual:['视觉风格','层次与构图','材质、文字与状态','先确定用户要完成的动作和第一眼要看到的内容。用目标项目已有的控件与数据替换下文示例，保留操作习惯。局部请求只改相关组件。做整套主题时，先用一屏真实内容校准层级、字阶与材质。'],
- motion:['动态效果','画面与起点','轨迹与时序',units+'时刻从触发算起，按 1 倍速标注，元素序号从 0 开始。调速只改变经过这些时刻所需的时间。移植时按实际行程缩放位移，保留各段的相对节奏。减少动效时直接呈现结果或静态等待提示，重置或卸载时清理计时与动画。'],
+ motion:['动态效果','画面与起点','动效参数',units+'时刻从触发算起，按 1 倍速标注，元素序号从 0 开始。调速只改变经过这些时刻所需的时间。移植时按实际行程缩放位移，保留各段的相对节奏。减少动效时直接呈现结果或静态等待提示，重置或卸载时清理计时与动画。'],
  layout:['页面布局','区域与尺寸','重排与操作',units+'复现图鉴时保留画布比例。移植时用真实标题、最长数值和主要操作测量每区最小宽度，连同间距一起决定换栏位置。按内容排出阅读顺序，再安排跨栏和折叠。'],
  ux:['交互体验','控件与初态','事件与状态',units+'接入已有控件时沿用它的语义和数据来源。把操作阈值换算到实际命中区域，区分预览、确认与取消。减少动效时仍要看得出当前值和操作结果。']
 }
@@ -109,7 +109,7 @@ function documents(referenceOnly=false){
    }
    article.push(...promptReference(id,slug,category))
    if(assets)Object.assign(files,assets.docs)
-   skills.set(id,{name,slug,files,markdown:article.join('\n\n')+'\n',cues:extra.cues})
+   skills.set(id,{name,slug,files,markdown:article.join('\n\n')+'\n'})
   }
  }
  assert.equal(skills.size,expected.total)
@@ -117,8 +117,8 @@ function documents(referenceOnly=false){
 }
 async function addSkills(files,referenceOnly=false){
  const articles={}
- for(const [id,{name,slug,files:docs,markdown,cues}] of documents(referenceOnly)){
-  articles[id]={slug,markdown,cues}
+ for(const [id,{name,slug,files:docs,markdown}] of documents(referenceOnly)){
+  articles[id]={slug,markdown}
   if(referenceOnly)continue
   const zip=new JSZip()
   for(const [relative,body] of Object.entries(docs)){

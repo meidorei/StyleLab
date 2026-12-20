@@ -23,8 +23,8 @@
 
 ## 复用与核对
 
-- **复现时序**　在「动效」里打开「时序拆解」。56 个示例共标出 225 个关键时刻，切换速度、反向拖动或打开对应 Skill 时，可用相同的毫秒值核对画面。制作参数见[时序源稿](../work/src/skills/patterns/timing.txt)。
-- **保存静帧**　在图鉴搜索 `双版本 SVG`，找到 18 个可切换版本的动效。停在同一时刻切换版本，点「保存 SVG 静帧」取得当前的 640×400 矢量画面。
+- **复现动效**　打开对应的 Skill，跳到「动效参数」。56 个动效的时长、缓动和关键帧说明可整节复制。双版本示例将同一时刻的两种画面写在一起，方便核对。各阶段的数据见[参数源稿](../work/src/skills/patterns/timing.txt)。
+- **保存静帧**　在图鉴搜索 `双版本`，从所选示例的 Skill 下载源码包。解压并打开 `assets/example.html`，切换版本后点「保存 SVG」，即可取得当前的 640×400 矢量画面。
 - **检查矢量文件**　矢量片段只读取本地的简化 Lottie 形状 JSON，文件上限 1 MB，最多 60 层、3600 帧。可试矩形、椭圆、路径、纯色填充、描边和基础二维变换。表达式、外部图片、文字层、蒙版、三维与预合成需交给完整播放器。点 SVG 只保存源画布内的当前帧。
 - **复制参数**　在钢笔曲线复制路径，在缓动编辑复制 CSS 缓动值，在色阶插值复制当前色值。后者可对照 sRGB 和 [OKLab 的转换公式](https://bottosson.github.io/posts/oklab/)。
-- **检查离线版本**　打开独立 Skill 包的 `assets/example.html`，按「复现检查」操作。对应的[动画绘制](../work/src/interactions/kinetics.js)、[交互工具](../work/src/interactions/tools.js)和[时序播放器](../work/src/motion-player.js)与图鉴来自同一份源码。详情列表见[动效实现规范](../work/src/skills/patterns/motion.txt)和[交互实现规范](../work/src/skills/patterns/ux.txt)。
+- **检查离线版本**　用浏览器打开 Skill 包里的 `assets/example.html`，按「试一试」操作，再对照 `SKILL.md` 检查结果。示例的[动画绘制](../work/src/interactions/kinetics.js)、[交互工具](../work/src/interactions/tools.js)和[播放逻辑](../work/src/app.js)与图鉴共用源码。具体要求见[动效实现规范](../work/src/skills/patterns/motion.txt)和[交互实现规范](../work/src/skills/patterns/ux.txt)。

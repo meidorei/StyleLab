@@ -5,8 +5,7 @@ function saveArtwork(blob,name){
  setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 
-// A drawing is a pure function of local progress. The player, SVG snapshot and reader
-// ask for the same picture independently, including after a reverse seek.
+// Each drawing uses local progress and the current variant.
 const kClamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const kPhase=(t,start=0,end=1)=>kClamp((t-start)/(end-start));
 const kEase=x=>x*x*(3-2*x);
@@ -54,7 +53,6 @@ function kinetic(id,ms,poster,modes,draw,levelAt){
   stop(a);
   const length=ms*speed(a);
   a.step(1);
-  if(a.inspect){a.inspect.draw=time=>paint(a,time/ms);paint(a,0);return}
   const finish=()=>{
    stop(a);paint(a,1);a.step(2);
   };
@@ -74,17 +72,13 @@ function kinetic(id,ms,poster,modes,draw,levelAt){
   const el=a.find('[data-act=variation]');
   $('span',el).textContent=modes[index];
   el.setAttribute('aria-label','当前'+modes[index]+'，切换为'+modes[1-index]);
-  if(!a.inspect)paint(a,t);
+  paint(a,t);
  }
  const on=levelAt?{input(a,e){
   if(!e.target.matches('.kx-level'))return;
   stop(a);a.step(0);paint(a,1,e.target.valueAsNumber);
  }}:{};
- function saveSVG(art){
-  const xml=new XMLSerializer().serializeToString(art);
-  saveArtwork(new Blob([xml],{type:'image/svg+xml'}),'stylelab-'+id+'.svg');
- }
- demo(id,view,{mount,play,picture,ms,modes,setVariant,saveSVG,on,action(a,act){
+ demo(id,view,{mount,play,picture,ms,modes,setVariant,on,action(a,act){
   if(act==='variation')setVariant(a,1-a.s.variant,0);
   play(a);
  }});

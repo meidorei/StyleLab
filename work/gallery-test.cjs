@@ -125,8 +125,8 @@ async function checkSize(p,view,width){
    const rect=el=>card.querySelector(el).getBoundingClientRect();
    const label=rect('.card-kind'),title=rect('.card-name h2'),tools=rect('.card-buttons');
    const data=byId.get(card.dataset.card),isMotion=data.category==='motion';
-   const showCaption=!gallery.classList.contains('as-list')||!!data.design||isMotion;
-   if(isMotion&&(!rect('.timing-link').height||rect('.timing-mini').width<30||card.querySelectorAll('.timing-mini i').length!==skillArticles[data.id].cues.length-2))errors.push([data.id,'missing or clipped timeline']);
+   const showCaption=!gallery.classList.contains('as-list')||!!data.design;
+   if(isMotion&&(card.querySelector('[data-open-timing],.timing-link,.timing-mini,.kx-pace')||/时序拆解|\d+\s*ms\b/.test(card.innerText)))errors.push([data.id,'unexpected player or parameters']);
    if(!rect('.study-open').width||!rect('.card-en').width||!!rect('.card-application').height!==showCaption)errors.push([card.dataset.card,'card footer']);
    const collision=label.right>tools.left&&label.bottom>tools.top&&label.top<tools.bottom&&label.left<tools.right;
    if(!label.width||!label.height||label.top>=title.bottom||title.right>label.left||collision||label.right>card.getBoundingClientRect().right+1)errors.push(card.dataset.card);

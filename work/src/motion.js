@@ -2,7 +2,7 @@
 const speed=a=>Number(a.view.style.getPropertyValue('--speed'))||1;
 function move(a,el,frames,ms=650,opts={}){
  if(typeof el==='string')el=a.find(el);
- if(!el||softMotion.matches&&!a.inspect)return;
+ if(!el||softMotion.matches)return;
  return el.animate(frames,{duration:ms*speed(a),easing:'cubic-bezier(.22,.75,.25,1)',...opts});
 }
 function motion(id,view,perform,on={}){
@@ -43,7 +43,7 @@ motion('ripple',()=>savedPlaceMap()+btn(ic('Bookmark')+'<b>收藏地点</b>','pl
  b.setAttribute('aria-pressed',!!a.s.n);
  b.setAttribute('aria-label',a.s.n?'取消收藏地点':'点击产生涟漪并收藏地点');
  b.querySelector('b').textContent=a.s.n?'已收藏':'收藏地点';
- if(softMotion.matches&&!a.inspect){r.remove();return}
+ if(softMotion.matches){r.remove();return}
  move(a,r,[{transform:'translate(-50%,-50%) scale(0)',opacity:.6},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],920,{easing:'ease-out'});
  a.later(()=>r.remove(),930*speed(a))
 });
@@ -161,7 +161,7 @@ motion('typing',()=>`<div class="type-card"><div class="between"><span class="ty
  const line=a.find('.console-line span'),control=a.find('button');
  const stop=()=>{a.s.busy=false;line.textContent=lines[a.s.n];control.innerHTML=ic('Play');control.setAttribute('aria-label','开始打字')};
  a.cancel();if(a.s.busy)return stop();
- a.step((a.s.n+1)%lines.length);if(softMotion.matches&&!a.inspect)return stop();
+ a.step((a.s.n+1)%lines.length);if(softMotion.matches)return stop();
  a.s.busy=true;control.innerHTML=ic('SkipForward');control.setAttribute('aria-label','立即显示');line.textContent='';
  Array.from(lines[a.s.n]).forEach((c,i)=>a.later(()=>line.textContent+=c,i*90*speed(a)));
  a.later(stop,lines[a.s.n].length*90*speed(a))
@@ -169,7 +169,6 @@ motion('typing',()=>`<div class="type-card"><div class="between"><span class="ty
 function interpolate(a,from,to,el,format,ms=800){
  a.cancel();
  const draw=progress=>{el.textContent=format(Math.round(from+(to-from)*(1-(1-progress)**3)))};
- if(a.inspect){a.inspect.draw=t=>draw(Math.min(t/ms,1));return}
  const start=performance.now(),duration=ms*speed(a);
  a.s.finishInterpolation=()=>{a.cancel();draw(1);delete a.s.finishInterpolation};
  function frame(){
@@ -212,8 +211,8 @@ motion('shimmer',s=>{
 });
 
 function particles(a,count,hearts){
- if(softMotion.matches&&!a.inspect)return;
- const random=a.inspect?.random||Math.random;
+ if(softMotion.matches)return;
+ const random=Math.random;
  const colors=['#ff9526','#f36382','#6542ef','#2bba90','#5dacfb','#ffe862'];
  for(let i=0;i<count;i++){
   const span=document.createElement('i'),dir=i/count*Math.PI*2,r=12+random()*12;
@@ -256,7 +255,7 @@ function ribbon(str){
 motion('marquee',()=>ribbon('MOTION')+ribbon('STUDIO')+playButton('播放文字滚动'),a=>{
  a.step(1-a.s.n);a.root.classList.add('started');
  a.find('button').innerHTML=ic(a.s.n?'Pause':'Play');a.find('button').setAttribute('aria-label',a.s.n?'暂停滚动':'播放文字滚动');
- if(softMotion.matches&&!a.inspect)a.all('.ribbon').forEach((r,i)=>r.style.transform='translateX('+(a.s.n?-12:0)+'%)');
+ if(softMotion.matches)a.all('.ribbon').forEach((r,i)=>r.style.transform='translateX('+(a.s.n?-12:0)+'%)');
 });
 motion('shared',()=>fills(4,i=>btn(photo(i,'full'),'pic-'+i,'查看'+journeys[i],'shared-item')), (a,act,el)=>{
  if(a.s.current!=null)el=a.all('button')[a.s.current];else if(!el)el=a.find('button');
@@ -379,7 +378,7 @@ motion('easing',()=>{
   const curve=sv('60 28',`<path d="${paths[i]}" fill="none" stroke-width="3" stroke="currentColor"/>`);
   return `<div class="row ease-line" style="--dot:${['#b698ff','#63e5d7','#f6cd68','#ffa2c3'][i]}"><span>${curve}${name}</span><div><b></b></div></div>`
  });
- return `<div class="between ease-top"><b>缓动曲线</b><small>1.45 s</small>${playButton()}</div>${lines.join('')}`;
+ return `<div class="between ease-top"><b>缓动曲线</b>${playButton()}</div>${lines.join('')}`;
 },a=>{
  const end=a.s.n?'0%':'100%',from=a.s.n?'100%':'0%';a.step(1-a.s.n);
  a.all('.ease-line b').forEach((el,i)=>{el.style.left=end;move(a,el,[{left:from},{left:end}],1450,{easing:['linear','ease-in','ease-out','ease-in-out'][i]})})

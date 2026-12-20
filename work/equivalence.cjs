@@ -50,16 +50,17 @@ async function checkBuild(filePath=path.join(__dirname,'..','index.html')){
  for(const p of pages)await p.keyboard.press('Escape');
  await check('motion-mobile',async p=>{await p.click('nav [data-route=explore]');await p.click('[data-cat=motion]')});
  await check('motion-list',async p=>{await p.setViewportSize({width:1366,height:860});await p.click('[data-view=list]')});
- // Disabling animations during a screenshot would fast-forward the paused spring.
- await check('timeline',async p=>{
-  await p.locator('#gallery [data-open=spring]').first().click();
-  await p.click('#detail [data-timing]');
-  await p.click('#detail [data-cue="515"]');
- },'allow');
- await check('skill-frame',async p=>{
-  await p.click('[data-skill-cue=spring]');
-  await p.waitForSelector('#skill-reader .timing-stage[aria-label*="515 毫秒"]');
- },'allow');
+  await check('motion-detail',async p=>{
+   await p.locator('#gallery [data-open=spring]').first().click();
+   await p.click('#detail [data-run]');
+   await p.waitForSelector('#detail .spring-track[aria-pressed=false]');
+   assert.equal(await p.locator('#detail [data-timing],#detail .timing-panel').count(),0);
+  });
+  await check('skill-parameters',async p=>{
+   await p.click('#detail [data-skill=spring]');
+   await p.locator('#skill-reader [data-skill-jump]').selectOption({label:'动效参数'});
+   await p.locator('#skill-reader .skill-chapter li').filter({hasText:'515 ms'}).waitFor();
+  });
  assert.deepEqual(errors,[]);
  }finally{await b.close()}
 }

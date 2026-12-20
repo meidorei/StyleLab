@@ -52,19 +52,6 @@
 .skill-heading .ico{width:15px;height:15px}
 .skill-chapter+.skill-chapter,.skill-content article>p+.skill-chapter{margin-top:21px}
 .skill-chapter p+p,.skill-chapter ul+p,.skill-chapter p+ul{margin-top:9px}
-.skill-variants{display:inline-flex;align-items:center;gap:2px;padding:3px;background:var(--light);border-radius:10px;margin:2px 0 12px}
-.skill-variants button{min-width:76px;min-height:34px;padding:4px 12px;border-radius:8px;font-size:14px;line-height:1.4;font-weight:600;color:var(--body)}
-.skill-variants button:hover{color:var(--primary)}
-.skill-variants button[aria-pressed=true]{background:var(--paper);color:var(--primary);box-shadow:0 1px 4px #20213c18}
-@media(forced-colors:active){.skill-variants button[aria-pressed=true]{outline:2px solid Highlight}}
-.skill-frames{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-.skill-frames .timing-stage{position:sticky;top:12px;aspect-ratio:1.6;background:var(--light);border-radius:12px}
-.skill-stops{display:grid;gap:2px}
-.skill-stops button{text-align:left;border-radius:9px;font-size:14px;line-height:1.55;padding:9px 12px}
-.skill-stops b{display:block;color:var(--ink);font-variant-numeric:tabular-nums;margin-bottom:3px}
-.skill-stops button:hover{background:var(--light)}
-.skill-stops button[aria-pressed=true]{background:var(--pale)}
-.skill-stops button[aria-pressed=true] b{color:var(--primary)}
 .skill-content ul{padding-left:1.3em;margin:0}
 .skill-content li{padding-left:3px;margin-top:9px}
 .skill-content li::marker{color:var(--primary)}
@@ -83,9 +70,6 @@
  .lab-side .skill-actions>*{padding-block:5px;min-height:38px}
 }
 @media(max-width:620px){
- .skill-frames{grid-template-columns:minmax(0,1fr);gap:8px}
- .skill-frames .timing-stage{top:0;width:min(100%,360px);justify-self:center;z-index:1;box-shadow:0 0 0 6px var(--paper);max-width:48dvh}
- .skill-stops button{scroll-margin-top:min(64vw,32dvh)}
  .skill-heading button span{display:none}
  .skill-heading button{width:36px;justify-content:center}
  .skill-content h3{font-size:17px}

@@ -4,7 +4,7 @@ const {pathToFileURL,fileURLToPath}=require('node:url')
 const {fs,path,modules,launch,url}=require('./common.cjs')
 const expected=require('./expected.cjs')
 const checkEffect=require('./pattern-checks.cjs')
-const {checkTimeline,checkReduction}=require('./motion-player-test.cjs')
+const {checkPlayback,checkReduction,moments}=require('./motion-player-test.cjs')
 const JSZip=require(path.join(modules,'jszip'))
 const argv=process.argv.slice(2),ids=argv.filter(arg=>!arg.startsWith('--'))
 const pixels=argv.includes('--pixels')
@@ -148,6 +148,41 @@ async function pixelMatch(one,two,width,label){
   fs.writeFileSync(path.join(qa,'gallery-'+label+'.png'),b)
  }
  assert.equal(diff,0,label+' pixels')
+}
+async function replayAndSave(page,id,variant,at){
+ const offset=await page.evaluate(ms=>(16-((performance.now()+ms)%16))%16,at)
+ if(offset)await page.clock.runFor(offset)
+ await step(page,variant?'variation':'play')
+ await page.clock.runFor(at)
+ await checkSnapshot(page,id,variant,at)
+}
+async function checkSnapshot(page,id,variant,at){
+ const [file,state]=await Promise.all([page.waitForEvent('download',{timeout:7000}),page.evaluate(()=>{
+  const art=document.querySelector('#mount .kx-visual svg')
+  document.querySelector('[data-output=svg]').click()
+  return [new XMLSerializer().serializeToString(art),+art.parentElement.dataset.position,api.s.variant]
+ })])
+ try{
+  assert.equal(file.suggestedFilename(),'stylelab-'+id+'.svg')
+  assert.equal(await file.failure(),null)
+  const xml=fs.readFileSync(await file.path(),'utf8')
+  assert.deepEqual(state,[xml,at,variant],id+' portable SVG matches selected version and active frame')
+  assert.doesNotMatch(xml,/NaN|undefined|Infinity/,id)
+  const result=await page.evaluate(async ({xml,wipe,variant})=>{
+   const svg=new DOMParser().parseFromString(xml,'image/svg+xml').documentElement
+   const url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'})),img=new Image()
+   try{
+    img.src=url;await img.decode()
+    const strips=Array.from(svg.querySelectorAll('rect')).slice(-7)
+    const covers=variant?r=>r.getAttribute('height')==='400'&&r.getAttribute('y')==='0':
+     r=>r.getAttribute('width')==='640'&&r.getAttribute('x')==='0'
+    return [svg.localName,svg.getAttribute('viewBox'),img.naturalWidth,img.naturalHeight,
+     svg.querySelectorAll('button,script,foreignObject,parsererror,[href]:not([href^="#"])').length,
+     !wipe||strips.length===7&&strips.every(covers)]
+   }finally{URL.revokeObjectURL(url)}
+  },{xml,wipe:id==='palette-wipe'&&at===895,variant})
+  assert.deepEqual(result,['svg','0 0 640 400',640,400,0,true],id+' SVG version '+variant)
+ }finally{await file.delete()}
 }
 async function narrowPage(p,{id,category}){
  await p.setViewportSize({width:320,height:760})
@@ -360,17 +395,18 @@ async function run(){
     await Promise.all([local.evaluate(()=>document.querySelector('[data-reset]').click()),site.evaluate(()=>window.testApi.reset())])
     equal(...await pair(320),id+' reset')
     if(category==='motion'){
-     const times=await site.evaluate(id=>skillArticles[id].cues.map(c=>c[0]),id)
-     assert.deepEqual(await local.evaluate(checkTimeline,id),times,id+' portable timing in reduced motion')
+     const times=moments.get(id)
+     assert.deepEqual(await local.evaluate(checkPlayback,{id,times}),times,id+' portable reduced motion')
      await local.evaluate(checkReduction,id)
      await Promise.all(pages.map(p=>p.emulateMedia({reducedMotion:'no-preference'})))
-     assert.deepEqual(await local.evaluate(checkTimeline,id),times,id+' portable timing')
+     assert.deepEqual(await local.evaluate(checkPlayback,{id,times}),times,id+' portable playback')
      // Playwright schedules rAF on multiples of 16 ms relative to each
      // document, independent of when its navigation completed. Start both
      // clocks so the 375 ms sample is itself a frame, down to the millisecond.
-     const drawn=await site.evaluate(id=>!!skillArticles[id].cues[0][3],id)
+     const drawn=await site.evaluate(id=>!!demos.get(id).picture,id)
      assert.equal(await local.locator('#mount .kx-visual').count(),Number(drawn),id+' drawing surface')
-     assert.equal(await local.locator('.kx-pace,[data-output=gif],[data-act=gif]').count(),0,id+' obsolete control')
+     assert.equal(await local.locator('[data-output=svg]').count(),Number(drawn),id+' still available offline')
+     assert.equal(await local.locator('.kx-pace,[data-output=gif],[data-act=gif],[data-timing],[data-cue],.timing-panel').count(),0,id+' obsolete control')
      if(drawn){
       await Promise.all(pages.map(async p=>{
        const delta=await p.evaluate(()=>(16-((performance.now()+375)%16))%16)
@@ -408,19 +444,13 @@ async function run(){
       assert.notEqual(await drawing.innerHTML(),initial[i],id+' SVG geometry did not advance')
      }
      equal(...await pair(320),id+' playing')
-     if(drawn){
-      const [file,xml]=await Promise.all([local.waitForEvent('download',{timeout:6000}),local.evaluate(()=>{
-       const art=document.querySelector('#mount .kx-visual svg')
-       document.querySelector('[data-output=svg]').click()
-       return new XMLSerializer().serializeToString(art)
-      })])
-      try{
-       assert.equal(file.suggestedFilename(),'stylelab-'+id+'.svg')
-       assert.equal(await file.failure(),null)
-       assert.equal(fs.readFileSync(await file.path(),'utf8'),xml,id+' portable save matches the active frame')
-      }finally{await file.delete()}
-     }
      if(pixels)await pixelMatch(local,site,320,id+' playing')
+     if(drawn){
+      await checkSnapshot(local,id,0,375)
+      const at=id==='palette-wipe'?895:375
+      if(id==='palette-wipe')await replayAndSave(local,id,0,at)
+      await replayAndSave(local,id,1,at)
+     }
      if(loops.includes(id)){
       await step(local,'play')
       assert.equal(await local.locator('.ml-stage').getAttribute('aria-pressed'),'false',id+' pause')

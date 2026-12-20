@@ -273,19 +273,11 @@ function togglePin(id){
 function previewSizeLabel(expanded){
  return expanded?ic('Minimize2')+'缩小预览':ic('Maximize2')+'放大预览';
 }
-function timelineLink(item){
-  const {id,zh}=item,cues=skillArticles[id].cues;
-  const ms=cues.at(-1)[0],time=ms/1000+' 秒';
-  const marks=cues.slice(1,-1).map(([at])=>`<i style="left:${100*at/ms}%"></i>`).join('');
-  return `<button class="timing-link" data-open-timing="${id}" aria-label="查看${zh}时序拆解，${time}，${cues.length} 个时刻">${ic('Timer')}时序拆解
-    <span class="timing-mini" aria-hidden="true">${marks}</span><small>${time}</small></button>`;
-}
 function galleryCard(item){
   const {id,zh,en,desc,category,tags}=item;
   const guide=styleNotes.get(id);
   const lead=guide?.lead??desc.replace(/。.*$/,'。');
   const enlarge=guide?`<button class="preview-size" data-preview-size="${id}" aria-expanded="false">${previewSizeLabel(false)}</button>`:'';
-  const timing=category==='motion'?timelineLink(item):'';
   const label=`<span class="card-kind" data-card-type="${category}">${ic(categories[category][1])}${shortCategory[category]}</span>`;
   return `<article class="demo-card" data-card="${id}" aria-label="${catName(category)} · ${zh}">
     <div class="cover">${sample(item,true)}</div>
@@ -294,7 +286,7 @@ function galleryCard(item){
       <div class="list-desc">${desc}<p>${tags.join(' / ')}</p></div></div>
       <div class="card-buttons"><button class="study-open" data-open="${id}" aria-label="查看${zh}用法">${ic('BookOpen')}用法</button>${pin(id)}${fav(id)}</div>
     </div>
-    <div class="card-application">${featuredDemo(item,'visit-button')}${enlarge}<span>${lead}</span>${timing}</div>
+    <div class="card-application">${featuredDemo(item,'visit-button')}${enlarge}<span>${lead}</span></div>
   </article>`;
 }
 // Keep the grouped view in the same order as its detail navigation.
@@ -387,10 +379,8 @@ function renderGrid(){
    const summary=$('#summary');
    if(cat==='all')summary.innerHTML='<span>'+samples.length+' 个可操作的设计示例，</span><span>每个都附源码和中文 Skill。</span>';
    else if(cat==='visual')summary.innerHTML='<span>'+count+' 种视觉风格，'+Object.keys(scenes).length+' 个场景。</span><span>解析配色、排版和交互。</span>';
-   else if(cat==='motion'){
-     const withStill=samples.filter(v=>v.category==='motion'&&demos.get(v.id).saveSVG).length;
-     summary.innerHTML='<span>'+count+' 个动效，点击播放或拆解时序。</span><span>其中 '+withStill+' 个可保存 SVG 静帧。</span>';
-   }else if(cat==='ux')summary.innerHTML='<span>'+count+' 个交互示例，</span><span>试着拖动、编辑或撤销。</span>';
+   else if(cat==='motion')summary.innerHTML='<span>'+count+' 个动效，点按画面播放。</span><span>打开用法可调节播放速度。</span>';
+   else if(cat==='ux')summary.innerHTML='<span>'+count+' 个交互示例，</span><span>试着拖动、编辑或撤销。</span>';
    else summary.textContent=count+' 个'+kind+'示例，点击或拖动控件来体验。';
   }
   const message=$('#search-feedback'),clear=$('.search-clear');
@@ -489,12 +479,6 @@ document.addEventListener('click',e=>{
  if(a.collect){toggleSave(a.collect);return}
  if(a.pin){togglePin(a.pin);return}
  if(a.open){openDetail(a.open,target);return}
- if(a.openTiming){
-  openDetail(a.openTiming,target);
-  const api=activity.get($('.sample',detail));
-  api?.timing?.open();
-  return;
- }
  if(a.do==='toggle-motion'){
    if(softMotion.matches)document.documentElement.dataset.motion='allow';else delete document.documentElement.dataset.motion;
    updateMotionPreference();
@@ -532,13 +516,8 @@ gotoPage(location.hash.slice(1),false);
 
 // Expanded playground. Each instance, including comparisons, has separate local state.
 function showTags(item){return '<div><div class="meta-title">适用场景</div><div class="tag-line">'+item.tags.map(x=>'<span>'+x+'</span>').join('')+'</div></div>'}
-function tipBlock(item,timing=false){
- const action=`<b>${ic('MousePointerClick')}动手试试</b>${item.tip}`;
- if(!timing)return `<div class="try-tip">${action}</div>`;
- return `<div class="try-tip"><div>${action}</div><div class="timing-hint">
-   <b>${ic('Timer')}时序拆解</b>${timingAdvice}
-   <button type="button" data-skill-cue="${item.id}">${ic('BookOpen')}在 Skill 中对照这一段</button>
-  </div></div>`;
+function tipBlock(item){
+ return `<div class="try-tip"><b>${ic('MousePointerClick')}动手试试</b>${item.tip}</div>`;
 }
 function showPalette(item){
  return `<div class="palette-row"><div class="meta-title">${item.design?'封面配色':'配色参考'}<button data-copy="${item.palette.join(' ')}">${ic('Copy')}复制色板</button></div><div class="color-set">${item.palette.map(c=>`<button type="button" data-copy="${c}" style="background:${c}" aria-label="复制颜色 ${c}"><span>${c}</span></button>`).join('')}</div></div>`;
@@ -546,10 +525,7 @@ function showPalette(item){
 function demoTools(item){
  const motion=item.category==='motion';
  const speed=motion?selectField('播放速度','data-speed',['0.25','0.5','1','1.5','2'].map(v=>[v,v+'×']),'1'):'';
- return `<div class="d-meta">${motion?`<label class="extra-control"><span>播放速度</span>${speed}</label><button data-run>${ic('Play')}播放效果</button><button data-timing aria-expanded="false">${ic('Timer')}时序拆解</button>`:sceneControls(item.id)||'<span>'+(item.design?'封面交互':item.category==='layout'?'布局实例':'交互实例')+'</span>'}<button data-reset-scene>${ic('RotateCcw')}重置</button></div>`
-}
-function setupDemoTools(item){
- if(item.category==='motion')mountMotionPlayer(activity.get($('.sample',detail)),item,skillArticles[item.id].cues,$('.d-meta',detail));
+ return `<div class="d-meta">${motion?`<label class="extra-control"><span>播放速度</span>${speed}</label><button data-run>${ic('Play')}播放效果</button>`:sceneControls(item.id)||'<span>'+(item.design?'封面交互':item.category==='layout'?'布局实例':'交互实例')+'</span>'}<button data-reset-scene>${ic('RotateCcw')}重置</button></div>`
 }
 function designBrief(item){return skillArticles[item.id].markdown}
 async function copyText(value,label,manual){
@@ -601,9 +577,9 @@ function openDetail(id,origin,push=true,resume=null){
    <button class="icon-button" data-next aria-label="下一个${kind}" title="下一个${kind} (→)" ${disable}>${ic('ChevronRight')}</button><span class="sep"></span>
    ${iconAction(detail.classList.contains('large')?'Minimize2':'Maximize2',detail.classList.contains('large')?'还原窗口':item.design?'放大应用实例':'放大演示','data-do="big"')}
    <button class="icon-button"${item.design?'':' autofocus'} data-do="close" aria-label="关闭${item.design?'风格指南':'示例'}" title="关闭 (Esc)">${ic('X')}</button></div></div>
-  `+(item.design?studyPage(item):`<div class="detail-content"><section class="demo-area" aria-label="互动区域"><div class="motion-preference" hidden></div><div class="detail-box">${sample(item,true)}</div>${demoTools(item)}</section>
+  `+(item.design?studyPage(item):`<div class="detail-content"><section class="demo-area${item.category==='motion'?' motion-demo':''}" aria-label="互动区域"><div class="motion-preference" hidden></div><div class="detail-box">${sample(item,true)}</div>${demoTools(item)}</section>
   <section class="detail-panel"><div class="detail-heading"><h2 id="example-title">${item.zh}</h2><span class="english" lang="en">${item.en}</span></div>
-  <p class="explanation">${item.desc}</p>${tipBlock(item,item.category==='motion')}${showTags(item)}${showPalette(item)}
+  <p class="explanation">${item.desc}</p>${tipBlock(item)}${showTags(item)}${showPalette(item)}
   <div class="panel-actions"><div class="action-group">${fav(id,true)}${pin(id,true)}</div>${skillActions(id)}</div></section></div>`);
   updateMotionPreference();
   if(!detail.open)detail.showModal();
@@ -613,7 +589,7 @@ function openDetail(id,origin,push=true,resume=null){
    const source=origin?.closest?.('.demo-card')?.querySelector('.sample.live');
    if(source?.dataset.scene===id&&activity.get(source)?.s.variant===1)demos.get(id).setVariant(activity.get(live),1);
   }
-  setupDemoTools(item);resetDetailView();
+  resetDetailView();
   if(item.design)initStudy(resume,origin);
   document.title=item.zh+' · StyleLab';
 }
@@ -663,6 +639,22 @@ detail.addEventListener('input',e=>{
  }
  if('speed'in a){const box=$('.sample',detail);box.style.setProperty('--speed',1/Number(e.target.value));}
 });
+function syncMotionPlayback(){
+ // Settle active animations when reduced motion is enabled. Preserve pending task timers.
+ if(!softMotion.matches)return;
+ for(const view of $$('.sample.live')){
+  const id=view.dataset.scene,api=activity.get(view),impl=demos.get(id);
+  if(!api||!impl?.play)continue;
+  if(api.s.n&&(api.find('.ml-stage')||id==='wave'||id==='marquee'))api.find('[data-act=play]')?.click();
+  if(id==='typing'&&api.s.busy)impl.play(api);
+  api.s.finishInterpolation?.();
+  for(const track of api.root.getAnimations({subtree:true})){
+   if(track.playState==='running'&&Number.isFinite(track.effect.getComputedTiming().endTime))track.finish();
+  }
+ }
+}
+systemMotion.addEventListener('change',syncMotionPlayback);
+new MutationObserver(syncMotionPlayback).observe(document.documentElement,{attributes:true,attributeFilter:['data-motion']});
 function playMotion(api){
  if(!api)return;
  const impl=demos.get(api.view.dataset.scene);
@@ -689,7 +681,7 @@ document.addEventListener('click',e=>{
   activity.get(box)?.reset();box.style.removeProperty('--speed');
   if(host.classList.contains('demo-area')){
    const item=byId.get(box.dataset.scene),focused=document.activeElement===el;
-   $('.d-meta',host).outerHTML=demoTools(item);setupDemoTools(item);
+   $('.d-meta',host).outerHTML=demoTools(item);
    if(focused)$('[data-reset-scene]',host).focus({preventScroll:true});
   }
  }

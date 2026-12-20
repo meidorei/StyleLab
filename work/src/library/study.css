@@ -6,20 +6,10 @@
 .card-application{flex-wrap:wrap;gap:2px 9px;margin-top:7px;min-height:26px;color:var(--body);font-size:13px;line-height:1.6;text-wrap:pretty}
 .card-application .visit-button,.card-application .visit-button:is(:hover,:focus-visible){padding:0;margin:0;min-height:inherit;color:var(--primary);background:none;border-radius:4px}
 .card-application .visit-button:hover{text-decoration:underline;text-underline-offset:3px}
-.card-application:has(.timing-link){flex-direction:column;align-items:stretch;gap:4px}
-.card-application .timing-link{justify-content:flex-start;gap:6px;width:100%;font-variant-numeric:tabular-nums}
-.timing-link small{font-size:13px;font-weight:550;color:var(--muted)}
-.timing-mini{flex:1;margin:0 7px;position:relative;height:2px;border-radius:2px;background:var(--line)}
-.timing-mini i,.timing-mini:before,.timing-mini:after{content:"";position:absolute;left:0;top:50%;translate:-50% -50%;height:7px;width:2px;border-radius:3px;background:color-mix(in srgb,var(--primary) 62%,var(--line))}
-.timing-mini:before,.timing-mini:after{height:5px;width:5px;background:var(--primary)}
-.timing-mini:after{left:100%}
-.timing-link:is(:hover,:focus-visible) .timing-mini{background:color-mix(in srgb,var(--primary) 34%,var(--line))}
-.timing-link:is(:hover,:focus-visible) small{color:var(--primary)}
-.as-list .demo-card:has(.visit-button,.timing-link){grid-template-rows:1fr auto;row-gap:5px}
+.as-list .demo-card:has(.visit-button){grid-template-rows:1fr auto;row-gap:5px}
 .as-list .demo-card .cover{grid-row:1/-1;align-self:center}
 .as-list .card-application{margin:0;grid-column:2}
-.as-list .card-application:not(:has(.visit-button,.timing-link)),.as-list .card-application:has(.timing-link)>span{display:none}
-.as-list .card-application .timing-link{max-width:360px}
+.as-list .card-application:not(:has(.visit-button)){display:none}
 #gallery.as-list .card-buttons{margin-right:0}
 #gallery.as-list .card-application .visit-button{padding:0;min-height:32px}
 

@@ -94,11 +94,11 @@ async function checkEffect(page,id,perform,checks){
  }
  if(drawings[id]){
   const [ms,mode,at,label]=drawings[id]
-  const data=await run(([id,at])=>{
-   document.querySelector('[data-timing]').click()
-   const range=document.querySelector('.timing-scrub input')
-   range.value=at;range.dispatchEvent(new Event('input',{bubbles:true}))
-   const svg=document.querySelector('.timing-stage .kx-visual svg')
+  // Align the real player with a browser animation frame at the target time.
+  const offset=await run(at=>(16-((performance.now()+at)%16))%16,at)
+  await actions(offset,'play',at)
+  const data=await run(id=>{
+   const svg=document.querySelector('#mount .kx-visual svg')
    const all=q=>[...svg.querySelectorAll(q)],attr=(el,k)=>el.getAttribute(k)
    const named=value=>all('text').find(el=>el.textContent===value)
    const group=value=>attr(named(value).parentNode.parentNode,'transform')
@@ -125,10 +125,9 @@ async function checkEffect(page,id,perform,checks){
     case 'palette-wipe':ok=!!named('LUNA')&&all('rect').slice(-7).every(r=>+attr(r,'x')===0&&+attr(r,'width')===640);break
     case 'iso-blocks':ok=tiles.length===27&&tiles.some(g=>transform(g)==='translate(320 87)')&&tiles.some(g=>transform(g)==='translate(320 291)');break
    }
-   document.querySelector('[data-timing]').click()
-   return {ok,ms:+range.max}
-  },[id,at])
-  expect(label,data,{ok:true,ms})
+   return {ok,ms:demos.get(id).ms,position:+svg.parentElement.dataset.position}
+  },id)
+  expect(label,data,{ok:true,ms,position:at})
   const delta=await run(ms=>(16-((performance.now()+ms)%16))%16,ms)
   await actions(delta,'variation')
   expect('切换后从首帧播放，无额外进度轨',[await read('.kx-mode span'),await get('.kx-visual','data-position'),await timing()],[mode,'0',[]])

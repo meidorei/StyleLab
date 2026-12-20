@@ -32,15 +32,13 @@
 - **[分屏布局](https://meidorei.github.io/StyleLab/#demo/split)**　把分隔线拖到最左侧，标题字号随之缩小，仍然排成两行。
 - **[滑动确认](https://meidorei.github.io/StyleLab/#demo/swipe-confirm)**　右滑至「松手确认」，再往回拖。松手时位移不足画布宽度的一半，滑块就会复位。
 
-## 时序拆解与静帧
+## 试用动效
 
-打开[点赞反馈](https://meidorei.github.io/StyleLab/#demo/like)，点「时序拆解」。选 **51 ms** 看心形放大，再选 **245 ms** 看彩粒散开。点「在 Skill 中对照这一段」，就能在制作说明里看到同一时刻的画面。
+点[点赞反馈](https://meidorei.github.io/StyleLab/#demo/like)里的爱心，观察心形回弹和彩粒散开。再点一次取消，看看两次操作的反馈有何不同。
 
-页面用 CSS、JavaScript 和 SVG 实时呈现动效。56 个动效共标出 225 个关键时刻。拖动时间轴可以来回查看，聚焦后按左右方向键可微调 1 毫秒。开启「减少动效」后仍可逐个查看静帧。
+在图鉴搜索 `双版本` 可以找到 18 个可切换版本的动效。例如在[波纹翻板](https://meidorei.github.io/StyleLab/#demo/tile-wave)里，点右下角的版本名切换「中心」和「左上角」，比较翻板从哪里开始、最后在哪里合拢。
 
-在首页搜索 `双版本 SVG`，可以找到 18 个能切换版本的动效。以[波纹翻板](https://meidorei.github.io/StyleLab/#demo/tile-wave)为例，打开时间轴，停在 **1026 ms**，切换「中心」和「左上角」就能看到翻板顺序改变。点「保存 SVG 静帧」下载当前画面。
-
-[![波纹翻板切到左上角版本，时间轴停在 1026 毫秒，画面右侧可以保存 SVG 静帧](docs/motion-versions.jpg)](https://meidorei.github.io/StyleLab/#demo/tile-wave)
+[![波纹翻板从左上角展开，画面下方可调速、播放和重置](docs/motion-versions.jpg)](https://meidorei.github.io/StyleLab/#demo/tile-wave)
 
 ## 直接操作的设计工具
 
@@ -55,14 +53,14 @@
 
 ## 下载 Skill
 
-从卡片的「用法」进入「Skill」，用「章节目录」跳到需要的部分。比如在[弹簧回弹](https://meidorei.github.io/StyleLab/#skill/spring)里找到「轨迹与时序」，点「复制本节」就能取用回弹参数。每份 Skill 都有「缩略预览」，说明在小卡片上保留什么、如何试操作。视觉风格还提供交互反馈示例，布局和交互列出了迁移后要复测的操作。
+从卡片的「用法」进入「Skill」，用「章节目录」跳到需要的部分。比如在[弹簧回弹](https://meidorei.github.io/StyleLab/#skill/spring)里找到「动效参数」，点「复制本节」就能同时取用时长、缓动曲线和关键帧说明。每份 Skill 都有「缩略预览」，说明在小卡片上保留什么、如何试操作。视觉风格还提供交互反馈示例，布局和交互列出了迁移后要复测的操作。
 
 「复制提示词」会复制完整的制作步骤与验收条件。点「下载 Skill」可以下载单个源码包，或复制安装提示词发给 AI 助手。也可以按类别下载合集。
 
 - [视觉风格](https://meidorei.github.io/StyleLab/outputs/StyleLab-visual-skills.zip) · 171 份 · 76.6 MB
-- [动效、布局与交互](https://meidorei.github.io/StyleLab/outputs/StyleLab-implementation-skills.zip) · 145 份 · 12.7 MB
+- [动效、布局与交互](https://meidorei.github.io/StyleLab/outputs/StyleLab-implementation-skills.zip) · 145 份 · 12.4 MB
 
-解压后，用浏览器打开对应 Skill 目录下的 `assets/example.html`。动效示例的时间轴可离线使用。视觉风格包另附 `assets/page.html`，可体验完整页面。
+解压后，用浏览器打开对应 Skill 目录下的 `assets/example.html`，即可离线操作。18 个双版本动效的离线示例还可保存当前 SVG 画面。视觉风格包另附 `assets/page.html`，可体验完整页面。
 
 **找回合并前的示例**　旧版收藏、对比和 `#demo/`、`#skill/` 链接会自动打开合并后的条目。也可以搜旧名称，例如输入「石子评分」后，在「星级评价」里切换到石子模式。旧版 Markdown 和 ZIP 直链已更换，请从当前条目重新获取。
 
@@ -71,7 +69,7 @@
 <details>
 <summary>查看完整截图</summary>
 
-[图鉴首页](docs/gallery-preview.jpg) · [时序拆解](docs/motion-timeline.jpg) · [手机端时间轴](docs/motion-mobile.jpg) · [轨道相机](docs/orbit-view.jpg) · [Skill 阅读器](docs/skill-reader.jpg)
+[图鉴首页](docs/gallery-preview.jpg) · [动效参数](docs/motion-parameters.jpg) · [手机端动效](docs/motion-mobile.jpg) · [轨道相机](docs/orbit-view.jpg) · [Skill 阅读器](docs/skill-reader.jpg)
 
 [风格指南](docs/style-guide.jpg) · [手机端指南](docs/style-guide-mobile.jpg) · [风格对比](docs/compare-preview.jpg) · [组合实验室](docs/lab-preview.jpg)
 
@@ -84,9 +82,9 @@
 
 - 所有示例在 [thumbnails.txt](work/src/skills/thumbnails.txt) 中各写一条缩略预览建议，写清可辨认的特征和能直接试用的动作。
 - 视觉风格在 [feedback.txt](work/src/skills/feedback.txt) 中写一次操作，指出哪些元素随之变化、哪些应保持原位。
-- 动效在 [timing.txt](work/src/skills/patterns/timing.txt) 中写 3 至 5 个关键时刻，从 0 毫秒递增到演示结束。双版本动效在同一时刻后用 ` ~ ` 加上第二组标签和说明。图鉴、Skill 和离线播放器共用这份数据。
+- 动效在 [timing.txt](work/src/skills/patterns/timing.txt) 中写 3 至 5 个关键时刻，从 0 毫秒递增到演示结束。双版本动效在同一时刻后用 ` ~ ` 加上第二组标签和说明。构建时将这些数据与运动轨迹、缓动规则合并到 Skill 的「动效参数」一节。
 - 布局和交互在 [boundaries.txt](work/src/skills/patterns/boundaries.txt) 中写一个迁移后的边界情况，给出操作和预期结果。
 
-构建后运行 `node work/motion-player-test.cjs` 检查时序和静帧。运行 `node work/creative-test.cjs` 检查创作控件、文件导入与导出。
+构建后运行 `node work/motion-player-test.cjs`，对照 Skill 检查实际播放、调速、重置和减少动效。运行 `node work/creative-test.cjs` 检查创作控件、文件导入与导出。
 
 </details>
