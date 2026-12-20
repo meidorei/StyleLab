@@ -434,7 +434,34 @@ demo('isometric',s=>{
  move(a,'svg g:last-child',{opacity:[.45,1]},150);
 }));
 demo('hand',s=>`<div class="sketch-wrap"><b>✳ 今日小事</b>${['画一张速写','喝杯热咖啡','出门走走'].map((t,i)=>btn('<i>'+((s.done||[0]).includes(i)?ic('Check'):'')+'</i><span>'+t+'</span>','task-'+i,'',(s.done||[0]).includes(i)?'marked':'',(s.done||[0]).includes(i))).join('')}${sv('60 60','<g stroke="#345eae" stroke-width="2.6" stroke-linecap="round"><path d="M25 12Q6 12 12 33C21 61 57 40 47 19Q36 3 22 15M20 30Q27 42 40 25M22 22v3M35 18l1 4M49 7l5-6M54 12l5-2"/></g>','sketch-smile')}</div>`,{action(a,act){const list=a.s.done??=[0],i=+act.slice(5);a.s.done=list.includes(i)?list.filter(k=>k!==i):[...list,i];a.redraw()}});
-demo('holo',s=>btn('<div class="between"><b>Holo Pass</b>'+ic('Aperture')+'</div><span>ADMIT ONE / A–08</span>'+(s.n?'<b class="foil-stamp">'+ic('Check')+' 已验票</b>':'<i></i>')+'<small>STUDIO 03　 /　ALL ACCESS</small>','next',s.n?'还原镭射票面':'模拟验票，切换镭射角度','foil-card',!!s.n),{on:{pointermove(a,e){if(softMotion.matches)return;const [x,y]=posOf(e,a.root);a.root.style.setProperty('--hx',x*100+'%');a.root.style.setProperty('--hy',y*100+'%')},pointerleave(a){a.root.style.cssText=''}}});
+const foilLabel=checked=>checked?'还原镭射票面':'模拟验票，切换镭射角度';
+const foilGesture=dragStudy({
+ target:'.foil-card',
+ press(a,e,act,el){
+  a.step(1-a.s.n);
+  el.setAttribute('aria-pressed',!!a.s.n);
+  el.setAttribute('aria-label',foilLabel(a.s.n));
+ }
+});
+demo('holo',s=>btn(`<div class="between"><b>Holo Pass</b>${ic('Aperture')}</div>
+ <span>ADMIT ONE / A–08</span><i></i><b class="foil-stamp">${ic('Check')} 已验票</b>
+ <small>STUDIO 03　 /　ALL ACCESS</small>`,'next',foilLabel(s.n),'foil-card',!!s.n),{
+ action:foilGesture.action,
+ on:{
+  ...foilGesture.on,
+  pointermove(a,e){
+   foilGesture.on.pointermove(a,e);
+   if(softMotion.matches)return;
+   const [x,y]=posOf(e,a.root);
+   a.root.style.setProperty('--hx',x*100+'%');
+   a.root.style.setProperty('--hy',y*100+'%');
+  },
+  pointerleave(a){
+   a.root.style.removeProperty('--hx');
+   a.root.style.removeProperty('--hy');
+  }
+ }
+});
 demo('cyber',()=>`<div class="cyber-box"><span class="between"><b>SYS / 004</b><i>ONLINE</i></span><div class="sensor">${ic('ScanLine')}<i></i><span aria-hidden="true"></span></div><h3>TARGET_01</h3>${btn('SCAN '+ic('ArrowRight'),'scan','开始模拟扫描')}</div>`,{action(a){
  a.cancel();a.root.classList.remove('scan-match','scanning');void a.root.offsetWidth;a.root.classList.add('scanning');a.find('h3').textContent='SCANNING…';
  a.later(()=>{a.root.classList.remove('scanning');a.root.classList.add('scan-match');a.find('h3').textContent='MATCH_100%'},1150);

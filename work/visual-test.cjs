@@ -131,7 +131,36 @@ const assert=require('node:assert/strict');
   assert.equal(await q('isometric').locator('.slab-add:visible').count(),1);
   await click('isometric','less');await check('isometric',/03/);
   await click('hand','task-1');assert.equal(await q('hand').locator('.marked').count(),2);
-  await click('holo');await step('holo',1);await click('cyber','scan');await check('cyber',/SCANNING/);
+  const foil=sel('holo','next'),stamp=foil.locator('.foil-stamp'),barcode=foil.locator('i');
+  await foil.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+  const tilt=async()=>{
+   // A tap can reverse the press transition before it finishes.
+   await p.waitForFunction(el=>!el.getAnimations().length,await foil.elementHandle());
+   return foil.evaluate(e=>{
+    const center=el=>{const r=el.getBoundingClientRect();return r.y+r.height/2};
+    const [name,icon]=e.querySelector('.between').children;
+    return center(icon)-center(name);
+   });
+  };
+  assert.ok(await barcode.isVisible());
+  if(w===390)await foil.tap();
+  else{
+   await foil.hover();await p.mouse.down();
+   assert.ok(await tilt()>1,'press keeps the ticket tilted');
+   const box=await q('holo').boundingBox();
+   await p.mouse.move(box.x+.7*box.width,box.y+.5*box.height,{steps:6});
+   await p.mouse.up();await step('holo',0);
+   assert.ok(await q('holo').evaluate(el=>Math.abs(parseFloat(el.style.getPropertyValue('--hx'))-70)<1));
+   await foil.click();
+  }
+  await step('holo',1);assert.equal(await foil.getAttribute('aria-pressed'),'true');
+  assert.ok(await stamp.isVisible());assert.ok(!await barcode.isVisible());
+  assert.ok(await tilt()<-1);
+  await foil.press('Space');await step('holo',0);
+  assert.equal(await foil.getAttribute('aria-pressed'),'false');
+  assert.ok(await barcode.isVisible());assert.ok(!await stamp.isVisible());
+  assert.ok(await tilt()>1);
+  await click('cyber','scan');await check('cyber',/SCANNING/);
   await click('riso','plus');await check('riso',/2 mm/);
   for (let id of ['blueprint','memphis']){await click(id);await step(id,1)}
   await click('blueprint','guides');await check('blueprint',/5\.6/);

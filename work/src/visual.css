@@ -435,14 +435,19 @@
 .sketch-wrap span{position:relative}
 .sketch-wrap .marked span:after{content:"";position:absolute;top:46%;left:-5%;width:110%;height:.6cqw;background:#3465bb;rotate:-4deg;border-radius:50%}
 .sketch-smile{position:absolute;width:19cqw;right:-5cqw;bottom:4cqw}
-.d-holo{background:linear-gradient(116deg,#aab4ce,#e6ecf6,#b4b1c6);display:grid;place-items:center;--hx:22%;--hy:6%}
-.sc .foil-card{width:72%;padding:4cqw 5cqw;flex-direction:column;height:41cqw;align-items:flex-start;justify-content:space-between;border-radius:3cqw;transform:rotate(6deg);border:.26cqw solid white;box-shadow:0 3cqw 4cqw #5c516f4d,inset 0 .4cqw 1cqw #fff7;position:relative;overflow:hidden;
- background:radial-gradient(ellipse at var(--hx) var(--hy),#fff9f9 0,transparent 43%),repeating-linear-gradient(135deg,#ffffff29 0 .35cqw,transparent .35cqw .7cqw),conic-gradient(from 10deg at var(--hx) var(--hy),#91dfed,#d2f0bc,#b286f7,#ffc5da,#b5e9ee,#fff1c9,#91dfed)}
+.d-holo{background:linear-gradient(116deg,#aab4ce,#e6ecf6,#b4b1c6);display:grid;place-items:center;--hx:32%;--hy:18%;--tilt:6deg}
+.d-holo[data-step="1"]{--hx:70%;--hy:38%;--tilt:-6deg}
+.sc .foil-card{width:72%;padding:4cqw 5cqw;flex-direction:column;height:41cqw;align-items:flex-start;justify-content:space-between;border-radius:3cqw;touch-action:pan-y pinch-zoom;rotate:var(--tilt);transition:rotate .3s cubic-bezier(.22,.75,.25,1),transform .16s,box-shadow .22s;border:.26cqw solid white;box-shadow:0 3cqw 4cqw #5c516f4d,inset 0 .4cqw 1cqw #fff7;position:relative;overflow:clip}
+/* Counter-rotate the scene-sized reflection so the highlight stays under the pointer. */
+.foil-card:before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:100cqw;aspect-ratio:1.6;translate:-50% -50%;rotate:calc(-1 * var(--tilt));transition:inherit;
+ background:radial-gradient(ellipse 34% 47% at var(--hx) var(--hy),#fff9f9,transparent),repeating-linear-gradient(135deg,#ffffff29 0 .35cqw,transparent .35cqw .7cqw),conic-gradient(from 10deg at var(--hx) var(--hy),#91dfed,#d2f0bc,#b286f7,#ffc5da,#b5e9ee,#fff1c9,#91dfed)}
 .foil-card .between{width:100%;font-size:5.4cqw;letter-spacing:-.04em}
 .foil-card>span,.foil-card small{font:600 2.8cqw var(--mono)}
-.foil-card i{display:block;height:7cqw;width:100%;background:repeating-linear-gradient(to right,#181923 0 .46cqw,transparent .46cqw 1cqw,#181923 1cqw 1.86cqw,transparent 1.86cqw 2.6cqw,#181923 2.6cqw 2.81cqw,transparent 2.81cqw 3.5cqw)}
-.foil-stamp{display:flex;align-items:center;gap:2cqw;padding:.6cqw 3cqw;rotate:-8deg;border:.55cqw double;border-radius:1cqw;font-size:4cqw;letter-spacing:.3em}
-.sc.d-holo[data-step="1"] .foil-card{transform:rotate(-6deg);background-position:100%;background-size:145% 145%}
+/* Group the bars with a faint shadow to keep thin lines continuous at an angle. */
+.foil-card i{display:block;filter:drop-shadow(.12cqw 0 .15cqw #714bb560);height:7cqw;width:100%;background:repeating-linear-gradient(to right,#181923 0 .46cqw,transparent .46cqw 1cqw,#181923 1cqw 1.86cqw,transparent 1.86cqw 2.6cqw,#181923 2.6cqw 2.81cqw,transparent 2.81cqw 3.5cqw)}
+.foil-stamp{display:none;align-items:center;gap:2cqw;height:7cqw;padding:0 3cqw;rotate:-8deg;border:.55cqw double;border-radius:1cqw;font-size:4cqw;letter-spacing:.3em}
+.foil-card[aria-pressed=true] i{display:none}
+.foil-card[aria-pressed=true] .foil-stamp{display:flex}
 .d-cyber{background:linear-gradient(120deg,#fd338811,transparent),#06141d;color:#2ef6e3;display:grid;place-items:center;font-family:var(--mono)}
 .cyber-box{display:flex;flex-direction:column;align-items:center;width:86%;gap:2.2cqw}
 .cyber-box>span{width:100%;font-size:3cqw;letter-spacing:.1em}
