@@ -12,7 +12,7 @@
 
 ## 开发入口
 
-以下命令都从项目根目录执行。
+首次接手可按[开发交接](docs/handoff.md)从一张动效卡片追到源码，核对手势、详情和离线包，再比较暂存站点与根目录。以下命令都从项目根目录执行。
 
 - **只改说明或截图**　编辑 [README.md](README.md)、本文件或 [docs/](docs/)，核对相对链接、示例地址和截图中的控件。无需构建或更新 ZIP。
 - **修改网页或 Skill**　在 [work/src/](work/src/) 编辑，先[构建并核对暂存目录](#构建与同步)，再按改动范围[选择测试](#测试选择)，将核对过的变更同步到根目录预览。
@@ -28,6 +28,7 @@
 | [work/parts.cjs](work/parts.cjs) | CSS、JS 的加载顺序。新增文件时写入相对 `work/src/` 的路径，省略扩展名 |
 | [work/src/foundations.js](work/src/foundations.js)、[catalog.js](work/src/catalog.js)、[scenes.js](work/src/scenes.js) | 公共工具、基础条目、图鉴及详情中各示例的渲染和事件 |
 | [work/src/app.js](work/src/app.js) | 图鉴分组、排序、搜索、封面播放、路由、收藏、对比与详情导航 |
+| [gallery.css](work/src/library/gallery.css)、[cover-features.css](work/src/library/cover-features.css) | 图鉴卡片的呈现、画面点击区域与控件层级 |
 | [work/src/dialogs.css](work/src/dialogs.css) | 对比页布局、弹窗样式、风格指南与 Skill 阅读器的正文滚动区域 |
 | [work/src/library/](work/src/library/) | 风格和场景注册、搜索别名、材质、封面、筛选与下拉菜单 |
 | [annotations.js](work/src/library/annotations.js)、[study.js](work/src/library/study.js)、[study.css](work/src/library/study.css) | 风格指南的标注、实例定位、设计参数与片段复制 |
@@ -36,7 +37,8 @@
 | [outputs/](outputs/) | 两份可下载的 Skill 合集，分别包含 171 份视觉主题和 145 份动效、布局与交互实现 |
 | [studio/shell.js](work/src/studio/shell.js)、[shell.css](work/src/studio/shell.css) | 组合实验室的地址、风格切换、选项布局与焦点管理 |
 | [work/src/studio/](work/src/studio/)、[lab.js](work/src/lab.js)、[lab.css](work/src/lab.css) | 指南与实验室共用的场景及状态。项目任务由 `lab.js` 和 `lab.css` 单独实现 |
-| [work/src/interactions/](work/src/interactions/) | 控件、手势与加载动效示例 |
+| [motion.js](work/src/motion.js)、[layout.js](work/src/layout.js)、[ux.js](work/src/ux.js) | 基础动效、布局与交互示例，样式在同名 CSS 文件中 |
+| [work/src/interactions/](work/src/interactions/) | 控件、手势与加载动效。[kinetics.js](work/src/interactions/kinetics.js) 负责双版本 SVG 动效，[tools.js](work/src/interactions/tools.js) 负责曲线、时间轴、节点等交互工具 |
 | [work/icons.txt](work/icons.txt)、[work/media.json](work/media.json)、[work/src/media/](work/src/media/) | 图标清单、素材元数据和构建时使用的 WebP 文件 |
 | `work/source-bundle/StyleLab/` | 网站暂存目录。对应根目录的 `index.html`、`css/`、`js/`、`media/`、`skills/` 和空文件 `.nojekyll` |
 | `work/qa/` | 测试截图与解压验收目录。README 使用的截图单独放在 `docs/` |
@@ -55,10 +57,20 @@ node work/build.cjs
 
 1. [build.cjs](work/build.cjs) 读取源码和已提交的 WebP，生成图标、素材引用和 Skill，检查脚本语法，写入并逐文件核对暂存目录。[source-bundle.cjs](work/source-bundle.cjs) 是兼容入口，任选其一。
 2. JS 保留子目录，CSS 平铺并把路径分隔符转为 `-`，例如 `library/selects.css` 对应 `css/library-selects.css`。清单中的 `skills/content` 由构建生成，排在 `skills/reader` 和 `app` 之前。
-3. 对照暂存目录与根目录，保护已有改动，只同步已检查的变更。检查入口、`js/icons.js`、`css/media.css`、`js/skills/`、`skills/` 和 `.nojekyll`。从分支发布 GitHub Pages 时保留 `.nojekyll`，以便直接提供 Markdown 原文。
+3. [比较暂存目录与根目录](docs/handoff.md#2-比较并同步差异)，保护已有改动，只同步已检查的变更。检查入口、`js/icons.js`、`css/media.css`、`js/skills/`、`skills/` 和 `.nojekyll`。从分支发布 GitHub Pages 时保留 `.nojekyll`，以便直接提供 Markdown 原文。
 4. 构建不会清空目录。移除或重命名模块、条目时，检查暂存目录和根目录有无旧文件，尤其是成对的 `.md` 与 `.zip`。
 
 如需重新生成 WebP，按 `work/media.json` 中的名称将原图放在 `work/originals/<name>.png`，或在 `work/media.local.json` 中用图片名映射本机原图绝对路径。两处均由 Git 忽略，路径映射优先。[assets.cjs](work/assets.cjs) 会先检查所有原图是否存在，再逐一覆盖 `work/src/media/` 中的 WebP。普通构建可跳过这一步。
+
+## 封面交互
+
+首页和收藏里的卡片要让人从静帧看出特点，直接点按或拖动画面里的元素就能试用。保留操作本身必需的控制柄、滑杆和选项，避免在画面上重复添加播放、切换版本或跳转按钮。点标题或「用法」打开详情。网格和列表遵循同一规则。
+
+- **作用范围**　[app.js](work/src/app.js) 的 `connectExample` 负责画面空白处的默认动作。原生控件和 `[data-act]` 优先响应，避免一次点按触发两次。图鉴专用的逻辑和样式以 `#gallery` 为界。对比页也使用 `.cover`，选择器内的 `.mini` 是静态缩略图。
+- **双版本动效**　`kinetic` 在图鉴里用 `.kx-play` 承载整个画面。第一次播放默认版本，之后每次点按都从头播放另一版。用可访问名称说明下一次动作，封面不生成 `.kx-mode`。从卡片进入详情时沿用所选版本，详情保留版本选择、播放、调速和重置。时长、曲线与关键帧写入 Skill 的「动效参数」。
+- **交互工具**　`placeCoverAction` 将工具栏里的播放、试跑或镜像按钮移到绘图区域，保留原生键盘操作和可访问名称。`.cover-action` 的点击区域要避开控制柄和滑杆。像「节点连线」这样的多目标操作，把点击区域对准对应节点。
+- **手势和焦点**　复用 [scenes.js](work/src/scenes.js) 的 `dragStudy` 区分轻点与拖动。移动超过 4px 后，松手产生的点击不能再次触发动作。处理取消和指针捕获丢失。检查键盘焦点、触屏竖向滚动和减少动态效果，详见[手动验收](docs/handoff.md#手动验收)。
+- **循环播放**　`limitCoverPlayback` 管理的循环预览在最后一次点击 8 秒后自动暂停，离开视口、页面隐藏或打开详情时也会暂停。一次性动效和详情播放器不受此时限影响。
 
 ## 扩展示例
 
@@ -67,7 +79,6 @@ node work/build.cjs
 - **合并示例**时，在 [aliases.js](work/src/library/aliases.js) 的 `mergedExamples` 处维护旧 ID、保留 ID 和旧搜索词。旧链接、收藏和对比都指向保留项。用 [merged-examples-test.cjs](work/merged-examples-test.cjs) 核对去重、回退导航和停用文件。
 - **修改图鉴**时，类别顺序见 [foundations.js](work/src/foundations.js) 的 `categories`，分组与详情顺序见 [app.js](work/src/app.js) 的 `filtered`、`galleryMarkup` 和 `openDetail`。按类别浏览时，组间跳转应保留封面状态，详情前后切换限于当前组。
 - **维护筛选**时，检查 [gallery.js](work/src/library/gallery.js) 的 `patternTopics`。「全部」和「视觉风格」共用浏览范围、风格类别和默认场景。动效、布局、交互各有 5 个主题，每个条目只归入本类的一个主题。[loaders.js](work/src/interactions/loaders.js) 中的 `loaderUsage` 会自动把加载器归入「加载与进度」。切入或离开这三类时重置筛选，点击空结果页的「清除搜索和筛选」时保留当前类别。
-- **修改封面交互**时，卡片以能看出特点、试用核心操作为主。动效页保留播放、调速、重置和示例本身的交互。时长、曲线与关键帧说明放在对应 Skill 的「动效参数」一节。检查 `app.js` 的 `connectExample` 和 `limitCoverPlayback`。点标题或「用法」打开详情，点封面优先响应控件。纳入播放控制的循环预览在最后一次点击 8 秒后自动暂停，离开视口、页面隐藏或打开详情时也会暂停。一次性动效和详情播放器不受此时限影响。
 - **调整响应式布局**时，对比页选满 3 项后，在 671–900px 宽度下检查前两项和后两项的切换，在 670px 及以下检查「说明与 Skill」和「回到预览」。实验室的 `placeLabOptions` 在 900px 及以下将 `#lab-options` 移到预览后方，跨断点调整宽度时应保留场景和键盘焦点。
 - **新增视觉风格**时，参考 [products.js](work/src/library/products.js) 等风格表，按 `stylesFor` 的格式填写 `id|中文名|英文名|默认场景|材质|五个色值|设计说明`。五色依次为背景、表面、文字、主色、辅助色，以空格分隔，使用不带 `#` 的六位十六进制值。场景与类别见 [registry.js](work/src/library/registry.js)。
 - 以 `spotify` 为例，它属于 `brand` 类别，默认场景为 `sound`，材质为 `stage`。[materials.js](work/src/library/materials.js) 把材质写入 `data-look`，并把五色转换成 `--ground`、`--sheet`、`--pen`、`--signal`、`--second`。调整造型时查看 [materials.css](work/src/library/materials.css) 和 [studio/variants.css](work/src/studio/variants.css)。
@@ -85,7 +96,10 @@ node work/build.cjs
 1. 在 [visual.txt](work/src/skills/visual.txt)、[motion.txt](work/src/skills/motion.txt)、[layout.txt](work/src/skills/layout.txt) 或 [ux.txt](work/src/skills/ux.txt) 中按条目类别维护一行 `id|主题键|标题|意图|方法|行为|验收`。保留原 ID 的大小写，七个字段均非空且首尾无空格。标题、意图、方法、行为和验收分别需在全站唯一。在 [thumbnails.txt](work/src/skills/thumbnails.txt) 以 `id|缩略预览` 写清卡片的核心特征和一次有效操作。视觉风格还要在 [feedback.txt](work/src/skills/feedback.txt) 用 `id|交互反馈示例` 补充操作前后的变化。
 2. 主题键可用单个空格分隔多个值，例如 `spring reduce`。在 [references.txt](work/src/skills/references.txt) 中按 `键|标题|要点一|要点二|…` 定义，每个键唯一，只用小写字母和短横线，至少写两条要点。修改共享要点会更新所有引用它的条目。
 3. [skills.cjs](work/skills.cjs) 将 ID 中的大写字母转成短横线加小写字母，得到文件名中的 `slug`。例如 `#skill/compareSlider` 对应 `skills/compare-slider.md` 和 `skills/compare-slider.zip`。包名 `stylelab-<slug>` 须唯一且少于 64 个字符。类别说明与意图拼成的短描述须为 25–64 个字符。视觉风格的五色从风格表读取。
-4. 视觉风格还需按 ID 配对 [themes.txt](work/src/skills/themes.txt) 和 [composition.txt](work/src/skills/composition.txt)。默认场景或视觉参数变化后，运行 `node work/theme-previews.cjs glass` 更新指定风格的[参考图和测量数据](work/src/skills/previews/)，将 `glass` 换成目标 ID，省略 ID 可更新全部。动效、布局和交互的实现规范在 [patterns/](work/src/skills/patterns/)，按 `id|构造与尺寸|行为与边界|迁移示例|验收|操作与预期` 配对。末字段供 Skill 阅读器显示「复现检查」，写明一次可操作的输入和可观察的结果。布局和交互的离线示例也显示这段文字。动效在 [timing.txt](work/src/skills/patterns/timing.txt) 逐项填写时序，布局和交互在 [boundaries.txt](work/src/skills/patterns/boundaries.txt) 补充边界验证。新增主题键时补齐 [patterns.cjs](work/patterns.cjs) 的参考资料用途。
+4. 按类别补齐数据，新增动效、布局或交互的主题键时，在 [patterns.cjs](work/patterns.cjs) 补齐参考资料用途。
+   - **视觉风格**　按 ID 配对 [themes.txt](work/src/skills/themes.txt) 和 [composition.txt](work/src/skills/composition.txt)。默认场景或视觉参数变化后，运行 `node work/theme-previews.cjs glass` 更新指定风格的[参考图和测量数据](work/src/skills/previews/)，将 `glass` 换成目标 ID，省略 ID 可更新全部。
+   - **动效、布局和交互**　在 [patterns/](work/src/skills/patterns/) 以 `id|构造与尺寸|行为与边界|迁移示例|验收|操作与预期` 填写实现规范。末字段供阅读器显示「复现检查」，写明一次输入和可观察的结果。布局和交互的离线示例也显示这段文字。这两类还需在 [boundaries.txt](work/src/skills/patterns/boundaries.txt) 补充迁移后的边界验证。
+   - **动效时序**　在 [timing.txt](work/src/skills/patterns/timing.txt) 写 3 至 5 个关键时刻，从 0 毫秒递增到演示结束。每个时刻填 `毫秒数 标签 说明`，双版本在同一字段后用 ` ~ ` 追加第二组标签和说明。每个标签最多 4 个字。对照实际播放检查生成的「动效参数」。
 5. [reader.js](work/src/skills/reader.js) 使用生成的 `js/skills/content.js` 离线显示正文。「复制提示词」应与 Markdown 原文一致。「下载 Skill」中的「直接下载」指向当前站点或本机的 `skills/<slug>.zip`。「复制安装提示词」始终使用 GitHub Pages 的公开 ZIP 地址，避免把本机路径发给其他设备。两种复制操作都支持失败后手动复制。
 6. 独立 ZIP 在 `stylelab-<slug>/` 下保存 `SKILL.md`、`agents/openai.yaml`、按主题拆分的 `references/*.md` 和可运行的 `assets/example.html`。视觉风格包另含整页实例 `assets/page.html`。修改源稿后重新构建，避免手改这些产物。
 7. 独立包有改动时，先同步到根目录并运行 `node work/skills-test.cjs .`。按改动范围运行 `node work/skills.cjs --pack-visual` 或 `node work/skills.cjs --pack-implementation`，更新对应的合集。动效、布局与交互合集可用 `node work/patterns-test.cjs --bundle --pixels` 逐文件核对并直接解压测试，追加 `--details` 输出逐项通过的检查。
@@ -97,7 +111,7 @@ node work/build.cjs
 | 检查范围 | 从根目录运行 | 读取的版本 |
 | --- | --- | --- |
 | 交互、详情、收藏、对比、搜索 | `node work/smoke.cjs` | 暂存目录 |
-| 分组与组内导航、键盘和触屏跳转、封面状态、网格与列表、收藏排序 | `node work/gallery-test.cjs` | 暂存目录 |
+| 点封面留在图鉴、标题和「用法」打开详情、键盘和触屏分组导航、网格与列表、收藏排序 | `node work/gallery-test.cjs` | 暂存目录 |
 | 主题筛选与重置、对比页分栏与跳转、实验室窄屏操作及调整宽度后的焦点和场景 | `node work/responsive-test.cjs` | 暂存目录 |
 | 全部 316 个示例的详情、控件名称、键盘、减少动效、异常存储及链接 | `node work/final-audit.cjs` | 暂存目录 |
 | 全部 Skill 的原文、ZIP、引用，阅读器的直接下载、两种提示词复制、历史导航和手动复制回退 | `node work/skills-test.cjs` | 默认暂存目录，追加 `.` 检查根目录。每次都验证本机文件和本地模拟的 `/StyleLab/` 站点 |
@@ -105,13 +119,15 @@ node work/build.cjs
 | 动效、布局和交互的独立示例、画布调节、重置与动画时序 | `node work/patterns-test.cjs --pixels` | 暂存目录的独立 ZIP，可追加条目 ID。在 320px、640px 与图鉴比对，另用 [pattern-checks.cjs](work/pattern-checks.cjs) 逐项检查预期结果 |
 | 171 份风格指南、513 处标注、参数复制、交易凭证、窄屏标记定位、正文滚动范围及从实验室返回时的阅读位置 | `node work/study-test.cjs` | 暂存目录 |
 | 视觉卡片操作、动效封面自动暂停、布局和交互专项 | `node work/visual-test.cjs`、`node work/motion-test.cjs`、`node work/layout-test.cjs`、`node work/ux-test.cjs` | 暂存目录 |
-| 手势、控件、加载动效和触屏 | `node work/moments-test.cjs`、`node work/touch.cjs` | 暂存目录 |
+| 手势、控件、加载动效、触屏横拖调进度与竖滑滚动 | `node work/moments-test.cjs`、`node work/touch.cjs` | 暂存目录 |
 | 16 个场景的交互流程、任务布局 | `node work/studio-test.cjs`、`node work/lab-test.cjs` | 暂存目录 |
 | 宽窄屏下展开与收起钱包交易、项目任务时的背景稳定性，以及 1.5 倍像素比下的玻璃拟态指南 | `node work/backdrops-test.cjs` | 暂存目录，使用 Sharp 比对背景边缘像素 |
 | 从指南连续操作场景，覆盖改签、撤销、书签、评论、海报导出、会话跳转等 | `node work/interaction-review-test.cjs` | 暂存目录 |
 | 下拉菜单的原生与兼容路径、快捷键和草稿保留 | `node work/selects-test.cjs` | 桌面用暂存目录，触屏用根目录预览 |
 | 封面交互、样式差异与整页联动 | `node work/cover-interactions-test.cjs`、`node work/cover-variants-test.cjs`、`node work/covers-test.cjs` | 暂存目录 |
-| 动效播放与参数、创作工具、合并条目的旧地址、搜索与收藏 | `node work/motion-player-test.cjs`、`node work/creative-test.cjs`、`node work/merged-examples-test.cjs` | 暂存目录 |
+| 双版本动效点按、拖动、键盘与详情联动，创作工具、文件操作和仓库搜索 | `node work/creative-test.cjs` | 暂存目录 |
+| 动效播放、参数、调速、重置和减少动态效果 | `node work/motion-player-test.cjs` | 暂存目录 |
+| 合并条目的旧地址、搜索、收藏和对比 | `node work/merged-examples-test.cjs` | 暂存目录 |
 | 风格分类、色板对比度、场景初始布局 | `node work/studio-matrix.cjs` | 暂存目录 |
 | 交互后的溢出、选中态和纯色背景文字对比度 | `node work/states-test.cjs` 或 `node work/states-test.cjs --all-scenes` | 暂存目录 |
 | 默认场景中渐变、图片和叠层上的文字对比度 | `node work/contrast-test.cjs`，操作后用 `node work/contrast-test.cjs --active` | 暂存目录 |

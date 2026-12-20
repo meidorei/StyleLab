@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://meidorei.github.io/StyleLab/"><strong>在线体验 ↗</strong></a>&ensp;·&ensp;<a href="https://meidorei.github.io/StyleLab/#lab">组合实验室</a>&ensp;·&ensp;<a href="#下载-skill">下载 Skill</a>
+  <a href="https://meidorei.github.io/StyleLab/"><strong>在线体验 ↗</strong></a>&ensp;·&ensp;<a href="https://meidorei.github.io/StyleLab/#lab">组合实验室</a>&ensp;·&ensp;<a href="#下载-skill">下载 Skill</a>&ensp;·&ensp;<a href="docs/handoff.md">开发交接</a>
 </p>
 
 [![StyleLab 图鉴精选，展示玻璃拟态、极简主义、新粗野主义、沉浸式播放器、东方水墨和瑞士风格](docs/gallery.webp)](https://meidorei.github.io/StyleLab/)
@@ -25,7 +25,9 @@
 
 图鉴收录 171 种视觉风格、56 个动效、18 种布局和 71 个交互示例。首页提供网格和列表两种视图。按用途筛选，或选取最多 3 个示例进行[风格对比](https://meidorei.github.io/StyleLab/#compare)。
 
-卡片突出一个设计特点，可以直接操作。点标题或「用法」再看完整示例。例如在[环形进度](https://meidorei.github.io/StyleLab/#demo/progress)里，先选一项目标，再点圆环推进，打开详情还能慢放核对读数。
+在首页直接操作卡片里的元素。搜索「全息镭射」，在票面上移动指针看反光，再点一下盖上「已验票」。搜索「星级评价」，选好分数后点表情，星星会变成石子，分数保持不变。
+
+点卡片标题或「用法」打开完整示例。下面的链接直接进入详情。
 
 - **[风格指南](https://meidorei.github.io/StyleLab/#demo/brutal)**　选中「预约与票根」，再点「预约入场」。标注会从按钮移到票根上。
 - **[弹簧回弹](https://meidorei.github.io/StyleLab/#demo/spring)**　把播放速度调到 0.25×，点一下开关，看圆钮如何越过终点再回落。
@@ -36,19 +38,25 @@
 
 点[点赞反馈](https://meidorei.github.io/StyleLab/#demo/like)里的爱心，观察心形回弹和彩粒散开。再点一次取消，看看两次操作的反馈有何不同。
 
-在图鉴搜索 `双版本` 可以找到 18 个动效。点画面播放，再点一次换个版本。左右拖动[轮廓变形](https://meidorei.github.io/StyleLab/#demo/shape-shift)的图形能让尖角伸缩，在[笔锋描边](https://meidorei.github.io/StyleLab/#demo/ink-trail)上沿着底稿拖动就能控制笔尖。键盘聚焦画面后，按左右方向键也能调整进度。
+在[图鉴首页](https://meidorei.github.io/StyleLab/)搜索 `双版本` 可以找到 18 个动效。点画面播放，再点一次从头播放另一版。试试下面两张卡片。
 
-点标题或「用法」打开详情，可以单独选定一个版本反复播放。例如在[波纹翻板](https://meidorei.github.io/StyleLab/#demo/tile-wave)的详情里，点右下角的版本名切换「中心」和「左上角」，比较翻板从哪里开始、最后在哪里合拢。
+[![首页的笔锋描边和轮廓变形，笔尖与图形可以直接拖动](docs/motion-cards.png)](https://meidorei.github.io/StyleLab/)
 
-[![波纹翻板从左上角展开，画面下方可调速、播放和重置](docs/motion-versions.jpg)](https://meidorei.github.io/StyleLab/#demo/tile-wave)
+- **笔锋描边**　沿着底稿拖动笔尖。点画面看「留墨」留下整条笔迹，再点看「追光」的线尾如何收回。
+- **轮廓变形**　左右拖动图形让尖角伸缩，松手就停在这一帧。点按画面，在「星芒」和「方圆」之间切换。
+
+聚焦画面后，用 `←` `→` 微调进度，`Home` 和 `End` 跳到首尾，`Enter` 或空格与点按画面的效果相同。
+
+想反复看同一版，点标题或「用法」打开详情。比如在[波纹翻板](https://meidorei.github.io/StyleLab/#demo/tile-wave)里，点右下角的版本名切换「中心」和「左上角」，再用「播放效果」重看选中的版本。时长、缓动和关键帧见 [Skill 的「动效参数」](https://meidorei.github.io/StyleLab/#skill/tile-wave)。
 
 ## 直接操作的设计工具
 
 首页可以直接试用交互工具，打开详情可使用精细调节、导入和导出。在首页搜索仓库全名或粘贴 GitHub 链接也能定位相关示例，详见[14 个动画仓库的研究与应用](docs/motion-sources.md)。
 
-- **[钢笔曲线](https://meidorei.github.io/StyleLab/#demo/path-editor)**　拖动控制柄，或用方向键微调，然后复制 SVG 路径。用[缓动编辑](https://meidorei.github.io/StyleLab/#demo/curve-lab)可以试跑并复制 CSS 缓动值。
+- **[钢笔曲线](https://meidorei.github.io/StyleLab/#demo/path-editor)**　在卡片上拖动控制柄，点曲线看镜像变化。打开详情可复制 SVG 路径。[缓动编辑](https://meidorei.github.io/StyleLab/#demo/curve-lab)支持试跑和复制 CSS 缓动值。
+- **[节点连线](https://meidorei.github.io/StyleLab/#demo/connector)**　点右侧的输出节点切换通路，再拖动中间的滤镜节点，观察连线如何跟着端口移动。
 - **[轨道相机](https://meidorei.github.io/StyleLab/#demo/orbit-view)**　拖动旋转、缩放查看部件。打开[零件拆解](https://meidorei.github.io/StyleLab/#demo/layers-3d)，拖动滑杆把键帽、轴体和底座分开。
-- **[矢量片段](https://meidorei.github.io/StyleLab/#demo/vector-player)**　下载内置 JSON 再载入，按标记截取静帧。只支持基础 Lottie 形状层和二维变换，文件在本机读取。可用范围见[矢量片段 Skill](skills/vector-player.md)。
+- **[矢量片段](https://meidorei.github.io/StyleLab/#demo/vector-player)**　点图形播放或暂停，拖动下方滑杆定位帧。详情里可以载入本地 JSON、反向播放和导出 SVG。支持的 Lottie 形状层和二维变换见[矢量片段 Skill](skills/vector-player.md)。
 - **[像素动画](https://meidorei.github.io/StyleLab/#demo/sprite-loop)**　在四帧里画出不同图案。用半速逐格检查，也可以在播放中切到双速。
 
 [![轨道相机里的灯塔和海岛，底部显示水平角、仰角、缩放和复位控件](docs/orbit-view.jpg)](https://meidorei.github.io/StyleLab/#demo/orbit-view)
@@ -71,22 +79,14 @@
 <details>
 <summary>查看完整截图</summary>
 
-[图鉴首页](docs/gallery-preview.jpg) · [动效参数](docs/motion-parameters.jpg) · [手机端动效](docs/motion-mobile.jpg) · [轨道相机](docs/orbit-view.jpg) · [Skill 阅读器](docs/skill-reader.jpg)
+[图鉴首页](docs/gallery-preview.jpg) · [动效卡片](docs/motion-cards.png) · [手机端卡片](docs/motion-cards-mobile.png) · [双版本动效详情](docs/motion-versions.jpg) · [手机端动效详情](docs/motion-mobile.jpg) · [动效参数](docs/motion-parameters.jpg)
 
-[风格指南](docs/style-guide.jpg) · [手机端指南](docs/style-guide-mobile.jpg) · [风格对比](docs/compare-preview.jpg) · [组合实验室](docs/lab-preview.jpg)
-
-</details>
-
-<details>
-<summary>维护示例和 Skill</summary>
-
-按[开发约定](AGENTS.md#维护-skill)填写 Skill 源稿，再用同一个条目 ID 补充对应的操作说明。
-
-- 所有示例在 [thumbnails.txt](work/src/skills/thumbnails.txt) 中各写一条缩略预览建议，写清可辨认的特征和能直接试用的动作。
-- 视觉风格在 [feedback.txt](work/src/skills/feedback.txt) 中写一次操作，指出哪些元素随之变化、哪些应保持原位。
-- 动效在 [timing.txt](work/src/skills/patterns/timing.txt) 中写 3 至 5 个关键时刻，从 0 毫秒递增到演示结束。双版本动效在同一时刻后用 ` ~ ` 加上第二组标签和说明。构建时将这些数据与运动轨迹、缓动规则合并到 Skill 的「动效参数」一节。
-- 布局和交互在 [boundaries.txt](work/src/skills/patterns/boundaries.txt) 中写一个迁移后的边界情况，给出操作和预期结果。
-
-构建后运行 `node work/motion-player-test.cjs`，对照 Skill 检查实际播放、调速、重置和减少动效。运行 `node work/creative-test.cjs` 检查创作控件、文件导入与导出。
+[轨道相机](docs/orbit-view.jpg) · [Skill 阅读器](docs/skill-reader.jpg) · [风格指南](docs/style-guide.jpg) · [手机端指南](docs/style-guide-mobile.jpg) · [风格对比](docs/compare-preview.jpg) · [组合实验室](docs/lab-preview.jpg)
 
 </details>
+
+## 参与开发
+
+首次接手请看[开发交接](docs/handoff.md)，从一张卡片找到源码，完成构建、验收和根目录同步。网页和 Skill 源稿都在 [work/src/](work/src/)，根目录保存可直接打开的站点。
+
+[项目约定](AGENTS.md) · [维护 Skill](AGENTS.md#维护-skill) · [按改动选择测试](AGENTS.md#测试选择) · [动效参考与示例](docs/motion-sources.md)
