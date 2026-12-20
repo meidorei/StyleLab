@@ -36,7 +36,9 @@
 
 点[点赞反馈](https://meidorei.github.io/StyleLab/#demo/like)里的爱心，观察心形回弹和彩粒散开。再点一次取消，看看两次操作的反馈有何不同。
 
-在图鉴搜索 `双版本` 可以找到 18 个可切换版本的动效。例如在[波纹翻板](https://meidorei.github.io/StyleLab/#demo/tile-wave)里，点右下角的版本名切换「中心」和「左上角」，比较翻板从哪里开始、最后在哪里合拢。
+在图鉴搜索 `双版本` 可以找到 18 个动效。点画面播放，再点一次换个版本。左右拖动[轮廓变形](https://meidorei.github.io/StyleLab/#demo/shape-shift)的图形能让尖角伸缩，在[笔锋描边](https://meidorei.github.io/StyleLab/#demo/ink-trail)上沿着底稿拖动就能控制笔尖。键盘聚焦画面后，按左右方向键也能调整进度。
+
+点标题或「用法」打开详情，可以单独选定一个版本反复播放。例如在[波纹翻板](https://meidorei.github.io/StyleLab/#demo/tile-wave)的详情里，点右下角的版本名切换「中心」和「左上角」，比较翻板从哪里开始、最后在哪里合拢。
 
 [![波纹翻板从左上角展开，画面下方可调速、播放和重置](docs/motion-versions.jpg)](https://meidorei.github.io/StyleLab/#demo/tile-wave)
 

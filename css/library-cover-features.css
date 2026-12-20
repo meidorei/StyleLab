@@ -204,22 +204,27 @@
 
 /* Previews lead with the interaction. File operations, values and fine controls
    stay available in the full editor, including the downloadable examples. */
-#gallery .cover .d-vector-player [data-act=load],
-#gallery .cover .d-vector-player [data-act=save-svg],
-#gallery .cover .d-vector-player [data-act=sample],
+#gallery .cover :is(.d-vector-player,.d-curve-lab,.d-path-editor) .tx-bar,
 #gallery .cover .d-sprite-loop [data-act=tempo],
-#gallery .cover :is(.d-curve-lab,.d-path-editor) [data-act=copy],
 #gallery .cover .d-frame-cut :is([data-act=prev],[data-act=next]),
 #gallery .cover .d-snap-board :is([data-act=minus],[data-act=plus],output),
 #gallery .cover .d-orbit-view .tx-bar :is([data-act=minus],[data-act=plus],output){display:none}
-#gallery .cover .d-vector-player .tx-bar{width:48cqw;gap:1.7cqw;left:26cqw;bottom:4.5cqw}
-#gallery .cover .d-vector-player [data-act=play]{border-radius:50%;background:#234641;color:#fff}
-#gallery .cover .tx-vector-track{width:73%;left:13.5%;top:62%}
+#gallery .cover .cover-action{position:absolute;inset:0;width:100%;height:100%;outline-offset:-1.4cqw;transform:none}
+#gallery .cover .cover-action .ico{display:none}
+#gallery .cover .d-frame-cut .cover-action{height:53%}
+#gallery .cover .d-vector-player .cover-action{height:78%}
+#gallery .cover .tx-vector-track{width:78%;left:11%;top:78%}
+#gallery .cover .d-vector-player .tx-drawing svg svg{translate:0 3cqw}
+#gallery .cover .d-compare-tween .cover-action{top:23%;height:61%}
+#gallery .cover .d-spring-lab .cover-action{height:71%}
+#gallery .cover .tx-rates{width:100%}
+#gallery .cover :is(.tx-weight,.tx-marker){pointer-events:none}
+#gallery .cover .rating-mood{border-radius:50%;padding:1cqw;margin:-1cqw 0}
+/* Match the two 130 × 82 output nodes at (549,90) and (549,235) in txRoute. */
+#gallery .cover .d-connector .tx-bar{left:75.625%;width:20.3125%;top:12.25%;bottom:31%;flex-direction:column;justify-content:space-between}
+#gallery .cover .d-connector .tx-btn{width:100%;height:12.8125cqw;padding:0;font-size:0;background:transparent;color:var(--tx-action)}
+#gallery .cover .d-connector .tx-btn .ico{display:none}
 #gallery .cover .d-sprite-loop [data-act=preview]{width:100%;background:#d7c6ff;color:#211c36}
-#gallery .cover .d-frame-cut .tx-bar{gap:3cqw}
-#gallery .cover .d-frame-cut [data-act=play]{background:#e0d9ff;color:#25203f;border-radius:50%}
-#gallery .cover :is(.d-curve-lab,.d-path-editor) .tx-bar{justify-content:flex-end;bottom:2.6cqw}
-#gallery .cover .d-curve-lab .tx-btn{background:#472bac;color:white}
 #gallery .cover .d-snap-board .tx-bar{justify-content:space-between}
 #gallery .cover .d-orbit-view .tx-bar{bottom:3cqw;left:auto;right:3cqw;transform:none;background:none;box-shadow:none;padding:0;width:max-content}
 #gallery .cover .d-orbit-view .tx-bar [data-act=home]{background:#fffffff0;box-shadow:0 .8cqw 1.6cqw #21463226}
@@ -233,8 +238,8 @@
 #gallery .cover :is(.d-orbit-pair,.d-signal-return,.d-clock-hands,.d-fold-sheet,.d-gap-ring,.d-square-lap,.d-flip-tile,.d-sand-turn,.d-nested-squares) .ml-object{scale:1.26}
 #gallery .cover .d-orbit-pair .ml-object{scale:1.42}
 #gallery .cover .d-liquid-meter .kx-level{left:5cqw}
-#gallery .cover .kx-mode{min-height:8.3cqw;right:3.2cqw;bottom:3cqw;padding:0 2.4cqw;font-size:3.45cqw;gap:1.25cqw;background:#131620dd;backdrop-filter:blur(.75cqw)}
-#gallery .cover .kx-mode:hover{background:#272d40}
+#gallery .cover .kx-play{touch-action:pan-y pinch-zoom;user-select:none;cursor:grab}
+#gallery .cover .dragging .kx-play{cursor:grabbing}
 
 /* Book samples show different ways into a text, from browsing to choosing a chapter. */
 #gallery [data-design=contrast] .mc-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:2cqw;border-top:0}

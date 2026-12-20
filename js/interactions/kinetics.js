@@ -24,18 +24,31 @@ const kGrid=(color,step=40)=>kPath(fills(Math.ceil(640/step),i=>'M'+i*step+' 0v4
 function kScene(body,uid){
  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" aria-hidden="true" font-family="Arial,Microsoft YaHei,PingFang SC,sans-serif" fill="none" stroke-linecap="round" stroke-linejoin="round">${body.replaceAll('__',uid+'-')}</svg>`;
 }
-function kinetic(id,ms,poster,modes,draw,levelAt){
+function kinetic(id,ms,poster,modes,draw,{levelAt,trace}={}){
  const picture=(progress,mode=0,uid='frame',manual)=>kScene(draw(kClamp(progress),mode,manual),uid);
  const view=s=>`<div class="kx-piece">
    ${btn('<span class="kx-visual">'+picture(poster,0,s.uid)+'</span>','play','播放动效','kx-play')}
-   <button type="button" class="kx-mode" data-act="variation" aria-label="当前${modes[0]}，切换为${modes[1]}">${ic('ArrowRightLeft')}<span>${modes[0]}</span></button>
    ${levelAt?'<input class="kx-level" type="range" aria-label="水位百分比" min="0" max="100" value="'+Math.round(levelAt(poster,0))+'">':''}
   </div>`;
+ function labelCover(a){
+  const next=a.s.played?1-a.s.variant:0;
+  a.find('.kx-play').setAttribute('aria-label','播放「'+modes[next]+'」，再次点按切换效果');
+ }
  function mount(a){
   a.s.variant=0;
+  a.s.cover=!!a.view.closest('#gallery');
+  const surface=a.find('.kx-play');
+  if(a.s.cover){
+   labelCover(a);
+   surface.setAttribute('aria-description',(trace?'沿笔迹拖动':'左右拖动')+'或按左右方向键调整进度');
+  }else{
+   surface.insertAdjacentHTML('afterend',`<button type="button" class="kx-mode" data-act="variation" aria-label="当前${modes[0]}，切换为${modes[1]}">${ic('ArrowRightLeft')}<span>${modes[0]}</span></button>`);
+  }
   a.onCleanup(()=>stop(a));
  }
  function paint(a,t,manual){
+  a.s.progress=t;
+  a.s.manual=manual;
   const face=a.find('.kx-visual');
   face.innerHTML=picture(t,a.s.variant,a.s.uid,manual);
   if(levelAt){
@@ -70,18 +83,52 @@ function kinetic(id,ms,poster,modes,draw,levelAt){
   stop(a);
   a.s.variant=index;
   const el=a.find('[data-act=variation]');
-  $('span',el).textContent=modes[index];
-  el.setAttribute('aria-label','当前'+modes[index]+'，切换为'+modes[1-index]);
+  if(el){
+   $('span',el).textContent=modes[index];
+   el.setAttribute('aria-label','当前'+modes[index]+'，切换为'+modes[1-index]);
+  }
   paint(a,t);
  }
- const on=levelAt?{input(a,e){
-  if(!e.target.matches('.kx-level'))return;
-  stop(a);a.step(0);paint(a,1,e.target.valueAsNumber);
- }}:{};
- demo(id,view,{mount,play,picture,ms,modes,setVariant,on,action(a,act){
-  if(act==='variation')setVariant(a,1-a.s.variant,0);
-  play(a);
- }});
+ function seek(a,t,manual){
+  stop(a);a.step(0);paint(a,kClamp(t),manual);
+ }
+ const gestures=dragStudy({
+  target:'#gallery .kx-play',
+  press(a,e,act){
+   if(a.s.cover){
+    if(a.s.played)a.s.variant=1-a.s.variant;
+    a.s.played=true;
+    labelCover(a);
+   }else if(act==='variation')setVariant(a,1-a.s.variant,0);
+   play(a);
+  },
+  move(a,d){
+   if(d.start==null){
+    if(!trace&&Math.abs(d.px)<Math.abs(d.py))return;
+    d.start=a.s.progress??poster;
+    d.manual=a.s.manual;
+   }
+   // Relative travel keeps the first dragged frame close to the current one.
+   const t=trace?trace(d.x*640,d.y*400,a.s.progress??poster):d.start+d.dx/60;
+   seek(a,t);
+  },
+  finish(a,d,cancel){
+   if(cancel&&d.start!=null)seek(a,d.start,d.manual);
+  },
+  on:{
+   input(a,e){
+    if(e.target.matches('.kx-level'))seek(a,1,e.target.valueAsNumber);
+   },
+   keydown(a,e){
+    if(!a.s.cover||a.s.drag||!e.target.matches('.kx-play'))return;
+    const t=a.s.progress??poster;
+    const next={ArrowLeft:t-.05,ArrowRight:t+.05,Home:0,End:1}[e.key];
+    if(next==null)return;
+    e.preventDefault();seek(a,next);
+   }
+  }
+ });
+ demo(id,view,{mount,play,picture,ms,modes,setVariant,...gestures});
 }
 kinetic('word-cascade',1600,.89,['从左侧','从中间'],(t,m)=>{
  const ink='#161c2e',red='#e75230',blue='#2e50b0';
@@ -119,7 +166,17 @@ function kSamplePath(points){
   const [x,y]=points[i-1],[u,v]=points[i];
   return [kMix(x,u,f),kMix(y,v,f),Math.atan2(v-y,u-x)*180/Math.PI];
  };
- return {at,path:'M'+points.join('L')};
+ // At a crossing, prefer the branch near the last pen position.
+ const nearest=(x,y,previous)=>{
+  let best=Infinity,index=0;
+  for(let i=0;i<points.length;i++){
+   const [u,v]=points[i];
+   const distance=(u-x)**2+(v-y)**2+Math.min(16**2,((lengths[i]-previous*sum)*.1)**2);
+   if(distance<best){best=distance;index=i}
+  }
+  return lengths[index]/sum;
+ };
+ return {at,nearest,path:'M'+points.join('L')};
 }
 function kBezierLine(points){
  const array=[];
@@ -192,7 +249,7 @@ kinetic('ink-trail',2200,.72,['留墨','追光'],(t,m)=>{
   kGroup('translate('+x+' '+y+') rotate('+angle+')',kCircle(0,0,14,'#f8f3dc')+kPath('M-6 -5L9 0 -6 5Z','#142d25'))+
   kText('STUDIO   /   Pen 03',46,54,19,'#d4fd94',500,'start','letter-spacing="2"')+
   kText('签名练习',47,351,23,'#f8f3dc',500);
-});
+},{trace:(x,y,t)=>.89*kInkLine.nearest(x,y,kPhase(t,0,.89))});
 kinetic('shape-shift',1600,.34,['星芒','方圆'],(t,m)=>{
  const f=kAt(t,.03,.94),ink='#271d34';
  function contour(phase,s){
@@ -298,7 +355,7 @@ kinetic('liquid-meter',2000,.61,['72%','95%'],(t,m,value)=>{
   kClip('tank',kCircle(320,195,150,'white'),kRect(150,0,340,400,'#e6f9ef')+kPath(back,'#9af1c4')+label('#134c45')+
    kPath(front,'#047663')+kClip('level',kPath(front,'white'),label('#fff'))+
    fills(9,i=>kCircle(211+i*25,333-((i*63+t*98)%82),3+i%4,'#bbffe4','opacity="'+(1-t)*kPhase(333-((i*63+t*98)%82),y+12,y+39)+'"')));
-},fluidLevel);
+},{levelAt:fluidLevel});
 kinetic('line-race',2100,.83,['动态排名','固定行位'],(t,m)=>{
  const names=['海岸','山谷','城市','森林'],values=[84,66,47,32].map((v,i)=>kMix(v,[47,82,94,59][i],kAt(t,.05,.92)));
  const colors=['#f68158','#a4e5cc','#b4c2ff','#f2d783'];

@@ -42,11 +42,14 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 /* On cards the artwork itself is the keyboard and pointer target. Keep the
    dedicated controls in the expanded demo, including its playback status. */
 :is(.cover,.mini) .ml-stage .ml-status{display:none}
-:is(.cover,.mini) .sc:is(.d-typing,.d-marquee,.d-easing,.d-wave,.d-stagger) .motion-play{
- position:absolute;inset:0;z-index:1;width:100%;height:100%;aspect-ratio:auto;
+:is(.cover,.mini) .sc:is(.d-typing,.d-marquee,.d-easing,.d-wave,.d-stagger) .motion-play,
+#gallery .motion-play{
+ position:absolute;inset:0;z-index:2;width:100%;height:100%;aspect-ratio:auto;
  border-radius:0;background:none;box-shadow:none;transform:none
 }
-:is(.cover,.mini) :is(.d-typing,.d-marquee,.d-easing,.d-wave,.d-stagger) .motion-play .ico{display:none}
+:is(.cover,.mini) :is(.d-typing,.d-marquee,.d-easing,.d-wave,.d-stagger) .motion-play .ico,
+#gallery .motion-play .ico,#gallery .morph-options{display:none}
+#gallery .d-morph .morph-shape{width:44cqw;height:44cqw}
 .cover .sc .motion-play:focus-visible{outline-offset:-1.2cqw}
 :is(.cover,.mini) .d-marquee{display:flex;flex-direction:column;justify-content:center}
 :is(.cover,.mini) .d-wave{grid-template-rows:1fr;padding-bottom:4cqw}

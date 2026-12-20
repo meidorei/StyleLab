@@ -230,13 +230,15 @@ function previewRating(a,k){
  a.find('.rating-face').outerHTML=ratingFace(k);
 }
 demo('rating',s=>{
- const score=s.score??4;
+ const score=s.score??4,label=s.stones?'换成星星评分':'换成石子评分';
+ const face=ratingFace(score);
  return panel(`<div class="between">
-  <b>${ratingFace(score)}这次体验怎么样？</b>
-  ${btn(ic('ArrowRightLeft')+(s.stones?'星星':'石子'),'surface',s.stones?'换成星星评分':'换成石子评分','rating-surface')}
+  <b>${s.cover?btn(face,'surface',label,'rating-mood'):face}这次体验怎么样？</b>
+  ${s.cover?'':btn(ic('ArrowRightLeft')+(s.stones?'星星':'石子'),'surface',label,'rating-surface')}
  </div><div class="rate-stars">${fills(5,i=>btn(s.stones?i+1:ic('Star'),'pick-'+(i+1),(i+1)+(s.stones?' 分':' 星'),i<score?'lit':'',i+1===score))}</div>
  <div class="between rating-foot"><span class="rating-text" role="status">${ratings[score]}</span>${btn('清空重选','clear')}</div>`,s.stones?'stone-score':'')
 },{
+ mount(a){if(a.view.closest('#gallery')){a.s.cover=true;a.redraw()}},
  action(a,act){
   if(act==='surface'){a.s.stones=!a.s.stones;a.redraw('surface');return}
   a.s.score=act==='clear'?0:+act.slice(5);previewRating(a,a.s.score)

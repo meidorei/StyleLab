@@ -56,12 +56,12 @@ async function checkPreviewLimit(b){
  const errors=[];p.on('pageerror',e=>errors.push(e.message))
  await p.click('[data-cat=motion]');
  assert.equal(await p.locator('#gallery .ml-status:visible').count(),0);
- for(const id of ['typing','marquee','easing','wave','stagger']){
+ for(const id of ['typing','marquee','easing','wave','stagger','reveal','shimmer']){
   const card=p.locator('#gallery .d-'+id),target=card.locator('[data-act=play]');
   await target.scrollIntoViewIfNeeded();
   assert.equal(await target.locator('svg:visible').count(),0,id+' no play badge');
   assert.ok(await target.getAttribute('aria-label'));
-  const area=await card.boundingBox(),hit=await target.boundingBox();
+  const area=await (id==='shimmer'?card.locator('.sk-card'):card).boundingBox(),hit=await target.boundingBox();
   assert.ok(hit.width>=area.width-1&&hit.height>=area.height-1,id+' whole card target');
  }
  const loop=p.locator('#gallery .d-wave [data-act=play]');
@@ -79,6 +79,7 @@ async function checkPreviewLimit(b){
  assert.equal(await sel('ripple').getAttribute('aria-pressed'),'true');await has('ripple',/已收藏/);
  await testAnimation('magnetic');
  await testAnimation('stagger');
+ assert.equal(await sc('morph').locator('button:visible').count(),1);
  await testAnimation('morph');
  await testAnimation('parallax');
  await testAnimation('flip');
@@ -120,9 +121,11 @@ async function checkPreviewLimit(b){
  await has('progress',/85%/);
  assert.equal(await sc('reveal').locator('.reveal-base .photo-1').count(),1);
  assert.equal(await sc('reveal').locator('.reveal-label').count(),1);
- await click('route-flight','variation');
- assert.equal(await sc('route-flight').locator('.kx-mode span').innerText(),'全景返航');
+ assert.equal(await p.locator('#gallery .kx-mode,#gallery [data-act=variation]').count(),0);
+ assert.match(await sel('route-flight').getAttribute('aria-label'),/全景返航/);
+ await click('route-flight');
  assert.match(await sc('route-flight').locator('.kx-visual svg').textContent(),/东岛\s*→\s*南湾/);
+ assert.match(await sel('route-flight').getAttribute('aria-label'),/跟随/);
  await sel('loader').getByText('十点，老地方见！').waitFor({timeout:3000});
  await p.locator('[data-open=spring]').last().click();
  await p.locator('#detail [data-speed]').selectOption('0.25');

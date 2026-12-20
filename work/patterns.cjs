@@ -194,7 +194,7 @@ function implementation(id){
    if(chosen.has(word)||!helpers.has(word))continue
    // CSS class names, action names and drag callbacks can share names with other studies' helpers.
    if(['move','bars','panel'].includes(word)&&!body.includes(word+'('))continue
-   if(word==='move'&&file===gestures||word==='magnet'&&file!=='motion')continue
+   if(word==='move'&&(file===gestures||file===kinetics)||word==='magnet'&&file!=='motion')continue
    chosen.add(word)
    add(helpers.get(word))
   }

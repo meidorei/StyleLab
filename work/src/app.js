@@ -107,8 +107,21 @@ function limitCoverPlayback(api,item){
   coverVisibility?.observe(view);
  });
 }
+// Let the drawing take over the toolbar action. Keep the native button in
+// front of the artwork and behind the draggable handles and range controls.
+function placeCoverAction(api){
+ const drawing=api.find(':scope > .tx-drawing');
+ if(!drawing)return;
+ const control=api.find('.tx-bar > :is([data-act=play],[data-act=run],[data-act=flip])');
+ if(!control)return;
+ if(!control.hasAttribute('aria-label'))control.setAttribute('aria-label',control.textContent);
+ control.className='cover-action';
+ control.replaceChildren();
+ drawing.after(control);
+}
 function connectExample(view){
  const api=connect(view),item=byId.get(view.dataset.scene);
+ if(item.category==='ux'&&$gallery.contains(view))placeCoverAction(api);
  const motion=item.category==='motion';
  const action=wholeExampleActions[item.id]||($gallery.contains(view)&&
    (item.design&&!item.design.original?'next':galleryActions[item.id]));
