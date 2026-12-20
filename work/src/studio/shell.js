@@ -205,9 +205,13 @@ function chooseStyle(id){
   if(!labState.locked)labState.scene=designs.get(id).scene;
 }
 function cycleStyles(delta){
-  const available=labPool.some(item=>item.id===labState.theme)?labPool:labStyles;
-  const index=available.findIndex(item=>item.id===labState.theme);
-  chooseStyle(available[(index+available.length+delta)%available.length].id);
+  // Leaving a filtered collection switches to the full sequence until the next visit.
+  let index=labPool.findIndex(item=>item.id===labState.theme);
+  if(index<0){
+    labPool=labStyles;
+    index=labPool.findIndex(item=>item.id===labState.theme);
+  }
+  chooseStyle(labPool[(index+labPool.length+delta)%labPool.length].id);
 }
 labHost.addEventListener('change',event=>{
   const el=event.target;

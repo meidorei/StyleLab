@@ -230,7 +230,7 @@ demo('skeuo',()=>`<div class="speaker">
 demo('material',s=>{
  const done=s.done||[0],labels=['整理参考资料','绘制图标','检查移动布局','完成设计评审'];
  const total=s.total||3;
- return '<div class="md-project"><div class="between"><b>今天</b><small>'+done.length+' / '+total+'</small></div><div class="md-list">'+labels.slice(0,total).map((v,i)=>btn(ic(done.includes(i)?'CircleCheck':'Circle')+v,'task-'+i,'',done.includes(i)?'checked':'',done.includes(i))).join('')+'</div>'+icoBtn(total===3?'Plus':'Minus','add',total===3?'增加任务':'移除新增任务','md-plus')+'</div>'
+ return '<div class="md-project"><div class="between"><b>今天</b><small role="status"><i aria-hidden="true" style="--done:'+done.length/total*100+'%"></i>'+done.length+' / '+total+'</small></div><div class="md-list">'+labels.slice(0,total).map((v,i)=>btn(ic(done.includes(i)?'CircleCheck':'Circle')+v,'task-'+i,'',done.includes(i)?'checked':'',done.includes(i))).join('')+'</div>'+icoBtn(total===3?'Plus':'Minus','add',total===3?'增加任务':'移除新增任务','md-plus')+'</div>'
 },{action(a,act){let list=a.s.done??=[0];if(act==='add'){a.s.total=a.s.total===4?3:4;a.s.done=list.filter(n=>n<a.s.total)}else{let i=+act.slice(5);a.s.done=list.includes(i)?list.filter(v=>v!==i):[...list,i]}a.redraw()}});
 demo('bauhaus',()=>`<div class="bau-grid">${fills(6,i=>btn('<i></i>','turn-'+i,'旋转第'+(i+1)+'块积木'))}</div><button class="bau-text" data-act="next" aria-label="旋转全部积木"><strong>Bau<br>haus</strong><small>ARCHIV<br>Weimar · 1919</small></button>`,{stable:true,count:4,action(a,act,el){
  if(act==='next')a.step((a.s.n+1)%4);
@@ -405,7 +405,7 @@ demo('retro',s=>{
 },on:{input(a,e){if(e.target.matches('textarea'))a.s.note=e.target.value}}});
 function slab(i){
  const color=['#a99afa','#95e6da','#fff','#a89cff','#ffa87c'][i];
- return '<g stroke="#4a40a1" stroke-width=".7" stroke-linejoin="round" transform="translate(0 '+(-i*7)+')"><path d="M16 42L36 32 56 42 36 52Z" fill="'+color+'"/><path d="M16 42V46L36 56V52Z" fill="#9890e6"/><path d="M36 52V56L56 46V42Z" fill="#5e54bb"/><path d="M22 42 36 35 50 42 36 49Z" stroke-dasharray="1 1" fill="none" opacity=".55"/></g>'
+ return '<g stroke="#4a40a1" stroke-width=".7" stroke-linejoin="round" transform="translate(0 '+(-i*7)+')"><path d="M16 42L36 32 56 42 36 52Z" fill="'+color+'"/><path d="M16 42V46L36 56V52Z" fill="#9890e6"/><path d="M36 52V56L56 46V42Z" fill="#5e54bb"/><path d="M22 42 36 35 50 42 36 49Z" stroke-dasharray="1 1" fill="none" opacity=".55"/><path class="slab-add" d="M32 42h8M36 38.7v6.6" stroke-width="1.35" stroke-linecap="round"/></g>'
 }
 // The artwork advances one step, its number goes back. Arrow keys stop at the ends.
 function artworkSteps(initial,min,max,render){
@@ -435,9 +435,9 @@ demo('isometric',s=>{
 }));
 demo('hand',s=>`<div class="sketch-wrap"><b>✳ 今日小事</b>${['画一张速写','喝杯热咖啡','出门走走'].map((t,i)=>btn('<i>'+((s.done||[0]).includes(i)?ic('Check'):'')+'</i><span>'+t+'</span>','task-'+i,'',(s.done||[0]).includes(i)?'marked':'',(s.done||[0]).includes(i))).join('')}${sv('60 60','<g stroke="#345eae" stroke-width="2.6" stroke-linecap="round"><path d="M25 12Q6 12 12 33C21 61 57 40 47 19Q36 3 22 15M20 30Q27 42 40 25M22 22v3M35 18l1 4M49 7l5-6M54 12l5-2"/></g>','sketch-smile')}</div>`,{action(a,act){const list=a.s.done??=[0],i=+act.slice(5);a.s.done=list.includes(i)?list.filter(k=>k!==i):[...list,i];a.redraw()}});
 demo('holo',s=>btn('<div class="between"><b>Holo Pass</b>'+ic('Aperture')+'</div><span>ADMIT ONE / A–08</span>'+(s.n?'<b class="foil-stamp">'+ic('Check')+' 已验票</b>':'<i></i>')+'<small>STUDIO 03　 /　ALL ACCESS</small>','next',s.n?'还原镭射票面':'模拟验票，切换镭射角度','foil-card',!!s.n),{on:{pointermove(a,e){if(softMotion.matches)return;const [x,y]=posOf(e,a.root);a.root.style.setProperty('--hx',x*100+'%');a.root.style.setProperty('--hy',y*100+'%')},pointerleave(a){a.root.style.cssText=''}}});
-demo('cyber',()=>`<div class="cyber-box"><span class="between"><b>SYS / 004</b><i>ONLINE</i></span><div class="sensor">${ic('ScanLine')}<i></i></div><h3>TARGET_01</h3>${btn('SCAN '+ic('ArrowRight'),'scan','开始模拟扫描')}</div>`,{action(a){
- a.cancel();a.root.classList.remove('scanning');void a.root.offsetWidth;a.root.classList.add('scanning');a.find('h3').textContent='SCANNING…';
- a.later(()=>{a.root.classList.remove('scanning');a.find('h3').textContent='MATCH_100%'},1150);
+demo('cyber',()=>`<div class="cyber-box"><span class="between"><b>SYS / 004</b><i>ONLINE</i></span><div class="sensor">${ic('ScanLine')}<i></i><span aria-hidden="true"></span></div><h3>TARGET_01</h3>${btn('SCAN '+ic('ArrowRight'),'scan','开始模拟扫描')}</div>`,{action(a){
+ a.cancel();a.root.classList.remove('scan-match','scanning');void a.root.offsetWidth;a.root.classList.add('scanning');a.find('h3').textContent='SCANNING…';
+ a.later(()=>{a.root.classList.remove('scanning');a.root.classList.add('scan-match');a.find('h3').textContent='MATCH_100%'},1150);
 }});
 
 demo('riso',s=>btn('<span>02—09<br>PRINT FAIR</span><strong>Riso<br>club.</strong><i></i><em></em>','plus','轻点印版增加错位','riso-plate')+
@@ -547,6 +547,15 @@ demo('aero',()=>`<div class="aero-land"><div class="aero-hill"></div><div class=
  el.classList.toggle('drift');
  move(a,el,[{scale:1},{scale:1.28,opacity:0,offset:.23},{scale:0,opacity:0,offset:.24},{scale:1,opacity:1}],530);
 }});
+function paperForest(){
+ // Silhouettes share a paper sheet. Local roots overlap the cut edge at every pan distance.
+ const pines=[[2,44,13],[9,44,8],[14,46,15],[20,47,9],[25,49,11],[30,51,6],[73,54,8],[78,52,6],[96,49,11],[101,49,15]];
+ const woods=pines.map(([x,y,h])=>`<path transform="translate(${x} ${y}) scale(${h/10})" d="M0 -10 -1.9 -6 -1 -6.3 -2.7 -3 -1.5 -3.4 -3.1 -.5 -.65 -1.1V3H.65V-1.1L3.1 -.5 1.5 -3.4 2.7 -3 1 -6.3 1.9 -6Z"/>`).join('');
+ return `<g class="paper-grove" fill="var(--p4)">${woods}
+  <path d="M81 52V43H79L86 37 89 39.6V37H91V41.2L93 43H91V52Z"/>
+  <path d="M83 43h2.2v2.2H83ZM87 43h2.2v2.2H87ZM85 47h2v3h-2Z" fill="var(--lit)"/>
+ </g>`
+}
 function paperValley(){
  const stars=fills(17,i=>`<path transform="translate(${6+i*47%89} ${3+i*13%16}) scale(${.4+i%4*.19})" d="M0 -2 .55 -.5 2 0 .55 .5 0 2 -.55 .5 -2 0 -.55 -.5Z"/>`);
  return sv('100 62.5',`<circle cx="55" cy="26" r="14" fill="var(--orb)"/>
@@ -556,7 +565,7 @@ function paperValley(){
  'M-2 31Q13 19 36 36T68 42Q86 31 101 32V65H-2Z',
  'M-3 36Q14 30 38 44T85 43Q96 36 103 40V65H-3Z',
  'M-4 42C29 37 36 65 73 52Q94 44 104 46V65H-4Z'
- ].map((d,i)=>'<path fill="var(--p'+i+')" d="'+d+'"/>').join('')+'<path class="paper-birds" stroke="var(--p4)" stroke-width=".6" d="M30 11q2 -1 4 1 1 -2 4 -2M37 17q1.5 -.5 2.5 1 1-1.5 2.5-1.5"/>','full paper-layers')
+ ].map((d,i)=>(i===4?paperForest():'')+'<path fill="var(--p'+i+')" d="'+d+'"/>').join('')+'<path class="paper-birds" stroke="var(--p4)" stroke-width=".6" d="M30 11q2 -1 4 1 1 -2 4 -2M37 17q1.5 -.5 2.5 1 1-1.5 2.5-1.5"/>','full paper-layers')
 }
 // Drag changes the composition without consuming a tap or a keyboard activation.
 function slideArtwork(target,update){

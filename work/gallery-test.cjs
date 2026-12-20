@@ -124,7 +124,9 @@ async function checkSize(p,view,width){
   for(const card of gallery.querySelectorAll('.demo-card')){
    const rect=el=>card.querySelector(el).getBoundingClientRect();
    const label=rect('.card-kind'),title=rect('.card-name h2'),tools=rect('.card-buttons');
-   const showCaption=!gallery.classList.contains('as-list')||!!byId.get(card.dataset.card).design;
+   const data=byId.get(card.dataset.card),isMotion=data.category==='motion';
+   const showCaption=!gallery.classList.contains('as-list')||!!data.design||isMotion;
+   if(isMotion&&(!rect('.timing-link').height||rect('.timing-mini').width<30||card.querySelectorAll('.timing-mini i').length!==skillArticles[data.id].cues.length-2))errors.push([data.id,'missing or clipped timeline']);
    if(!rect('.study-open').width||!rect('.card-en').width||!!rect('.card-application').height!==showCaption)errors.push([card.dataset.card,'card footer']);
    const collision=label.right>tools.left&&label.bottom>tools.top&&label.top<tools.bottom&&label.left<tools.right;
    if(!label.width||!label.height||label.top>=title.bottom||title.right>label.left||collision||label.right>card.getBoundingClientRect().right+1)errors.push(card.dataset.card);

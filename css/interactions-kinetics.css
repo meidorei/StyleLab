@@ -1,0 +1,35 @@
+/* All drawings use a 640 × 400 artboard. The foreground controls aren't part of the SVG snapshot. */
+.kx-piece,.kx-visual,.sc .kx-play,.kx-visual svg{display:block;width:100%;height:100%}
+.sc button.kx-play{position:absolute;inset:0;padding:0;transition:none;overflow:hidden}
+.sc .kx-play:focus-visible{outline-offset:-5px}
+.sc button.kx-play:active:not(:disabled){transform:none}
+.sc .kx-mode{position:absolute;bottom:3.2cqw;padding:0 2.6cqw;min-height:max(8cqw,27px);border-radius:10cqw;gap:1.5cqw;color:#fff;background:#141623e8;box-shadow:0 0 0 1px #ffffff4d;font-size:clamp(12px,3.3cqw,17px);font-weight:550;line-height:1.2;font-variant-numeric:tabular-nums}
+.sc .kx-mode{right:3.5cqw}
+.sc .kx-mode:hover{background:#343447}
+.timing-stage .sc .kx-mode,.mini .sc .kx-mode{display:none}
+.d-word-cascade{background:#f5efdc;color:#161c2e}
+.d-route-flight{background:#122e39;color:#91ccaa}
+.d-caption-track{background:#182542;color:#ffa56f}
+.d-tile-wave{background:#19233a;color:#fda961}
+.d-ink-trail{background:#142d25;color:#d4fd94}
+.d-shape-shift{background:#ffe1ef;color:#bd2463}
+.d-split-flap{background:#171b23;color:#f5e9ce}
+.d-layout-flip{background:#f5ebd7;color:#20222a}
+.d-sheet-stack{background:#173e37;color:#f7e7bd}
+.d-spring-chain{background:#100e25;color:#b7a5ff}
+.d-liquid-meter{background:#def1ec;color:#124c45}
+.d-liquid-meter input.kx-level{position:absolute;left:3cqw;top:12cqw;width:12cqw;height:38cqw;margin:0;writing-mode:vertical-lr;direction:rtl;accent-color:#047663;cursor:ns-resize;touch-action:none}
+.d-liquid-meter .kx-level:focus-visible{outline:.6cqw solid #13534a;outline-offset:1cqw;border-radius:6cqw}
+@supports selector(input::-webkit-slider-thumb){
+ .d-liquid-meter input.kx-level{appearance:none;background:linear-gradient(90deg,transparent 39%,#fff 39% 61%,transparent 61%),repeating-linear-gradient(#3e867d 0 .35cqw,transparent .35cqw 10%) center/7cqw 100% no-repeat}
+ .kx-level::-webkit-slider-runnable-track{background:#abd8cd;border-radius:3cqw;width:1.3cqw}
+ .kx-level::-webkit-slider-thumb{appearance:none;width:7.3cqw;height:4.35cqw;margin-left:-3cqw;border-radius:3cqw;border:.5cqw solid #fff;background:#016c5e;box-shadow:0 .5cqw 1.3cqw #00433359}
+}
+.timing-stage .kx-level,.mini .kx-level{display:none}
+.d-line-race{background:#172538;color:#f68158}
+.d-ring-proof{background:#faf2df;color:#166658}
+.d-vector-fold{background:#244559;color:#e7e4c9}
+.d-signal-path{background:#17182b;color:#9585f8}
+.d-icon-scene{background:#e2ebff;color:#2c50c6}
+.d-palette-wipe{background:#f0bb4c;color:#183635}
+.d-iso-blocks{background:#f2e7d5;color:#e56b48}

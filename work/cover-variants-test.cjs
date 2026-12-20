@@ -92,6 +92,21 @@ function checkVariants(){
  expect(find('swiss-grid','.mc-chart.show-grid'),'alignment grid');
  hit('salesforce','latest');
  expect(text('salesforce','.mc-data span').includes('06.30'),'latest figures');
+ const daily=find('salesforce','[data-adjust-cover=day]');
+ expect(daily.getAttribute('aria-valuetext').startsWith('06.30'),'initial reporting date announced');
+ daily.value=daily.max-1;
+ daily.dispatchEvent(new Event('input',{bubbles:true}));
+ expect(text('salesforce','.mc-data span').includes('06.29')&&daily.getAttribute('aria-valuetext').includes('06.29'),'scrub date and label');
+ expect(text('salesforce','[data-act=latest]')==='区间汇总','return to summary after scrubbing');
+ hit('salesforce','latest');
+ expect(text('salesforce','.mc-data span').includes('近 ')&&text('salesforce','[data-act=latest]')==='最新一天','restore period summary');
+ for(const [id,chart] of [['geist','棒棒糖图'],['darktech','阶梯图']]){
+  const before=text(id,'[data-act=chart]');
+  hit(id,'chart');
+  const after=text(id,'[data-act=chart]');
+  expect(before!==after&&[before,after].includes(chart)&&[before,after].includes('柱状图'),id+' chart labels');
+  expect(act(id,'chart').getAttribute('aria-label')==='切换为'+before,id+' next graph');
+ }
  const issue=find('primer','[data-phase="0"]').dataset.act;
  hit('primer',issue);
  expect(act('primer',issue).dataset.phase==='2','close issue');

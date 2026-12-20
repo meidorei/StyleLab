@@ -4,6 +4,7 @@ const {pathToFileURL,fileURLToPath}=require('node:url')
 const {fs,path,modules,launch,url}=require('./common.cjs')
 const expected=require('./expected.cjs')
 const checkEffect=require('./pattern-checks.cjs')
+const {checkTimeline,checkReduction}=require('./motion-player-test.cjs')
 const JSZip=require(path.join(modules,'jszip'))
 const argv=process.argv.slice(2),ids=argv.filter(arg=>!arg.startsWith('--'))
 const pixels=argv.includes('--pixels')
@@ -56,28 +57,34 @@ async function extract({id},bundle){
 // Steps are data-act names, input values (=), or elapsed milliseconds (+).
 const tests={
  spring:'play',ripple:'play',magnetic:'play',stagger:'play',morph:'play',parallax:'play',flip:'play',
- reveal:'play +990',typing:'play +310 play',counter:'more +810',shimmer:'play +1350',path:'play',
+ reveal:'play +990',typing:'play +310 play',counter:'more +810',shimmer:'play +1350',
  confetti:'play +1480',like:'play +640',marquee:'play',shared:'pic-2',indicator:'pick-2',tilt:'play',
  progress:'play +810',bounce:'play',slide:'next',easing:'play',wave:'play',loader:'play +1910',
  bento:'pick-2',split:'=30',masonry:'next photo-5 back',sidebar:'fold pick-3 pref-0',master:'pick-2',
  dashboard:'pick-1 bar-1 metric-2',kanban:'move-0',timeline:'pick-1',carousel:'pick-2',cards:'dense pick-2',
  table:'sort-1',holygrail:'layer-2 color',reading:'next',accordion:'pick-1',immersive:'hide',
  newspaper:'next',responsive:'=28 =54 =92',bottom:'pick-2',
- command:'=theme cmd-0',wizard:'ans-1 next ans-2 next next',drag:'down-0',undo:'hide-1 hide-0 undo',
- confirm:'confirm delete',searchbox:'=sea place-0 back',filter:'tag-0 tag-1 tag-2',toggle:'sw-0',rating:'pick-4',
+ command:'=theme cmd-0',wizard:'ans-1 next ans-2 paper-1 next photo pick-0 ans-2 pick-2 next',drag:'down-0',undo:'hide-1 hide-0 undo',
+ confirm:'confirm delete',searchbox:'=sea place-0 back',filter:'tag-0 tag-1 tag-2',toggle:'sw-0',rating:'pick-4 surface pick-5',
  validation:'submit =studio-01 submit',hold:'two done',swipe:'show archive',disclosure:'next =100 pick-2 next',
  empty:'next =清单 add check',loadmore:'add +550 add +550',bulk:'sel-1 finish all finish',inline:'edit =新名字 save',
  tour:'next next',drawer:'next mode-2 next',color:'other =360',context:'menu star',compareSlider:'=6',
- 'ink-switch':'toggle',detent:'=10',odometer:'plus','leaf-tabs':'pick-2','tide-progress':'=100',
- strike:'1',pebble:'rank-5',notches:'=5',strength:'=tiny',chips:'=中文 add',plans:'pick-1','copy-morph':'copy',
+ 'ink-switch':'toggle',detent:'=10',odometer:'plus','leaf-tabs':'pick-2',
+ strike:'1',notches:'=5',strength:'=tiny',chips:'=中文 add',plans:'pick-1','copy-morph':'copy',
  'plane-send':'=文字 go +560','download-ring':'go +200 go','pin-shake':'=4321 =1234',bell:'toggle',
  'magnet-grid':'magnet','jelly-pad':'push','hue-orbit':'push','merge-drops':'=100',cord:'pull',coin:'flip',
  'ripple-pad':'push','bloom-toggle':'toggle','swipe-confirm':'push','pull-refresh':'push +520',
  elastic:'push',domino:'3',rocker:'toggle',scrub:'=0 =9 =60','snap-grid':'push','radial-menu':'open 1',
- 'step-track':'option-0 next option-1 next','breath-orb':'breath +4100 breath'
+ 'breath-orb':'breath +4100 breath',
+ 'notice-stack':'read read undo','reaction-dock':'react-0 react-3','snap-board':'snap plus minus undo',
+ 'path-editor':'flip','curve-lab':'run','orbit-view':'plus home minus','layers-3d':'=40 pad',
+ 'frame-cut':'=37 next','vector-player':'segment reverse play','sprite-loop':'ink-1 paint frame-2 preview',
+ 'palette-lab':'oklab =72',follow:'pad slow','scrub-story':'next =141','function-trace':'=90 cos',
+ 'drag-fling':'next next prev','compare-tween':'mode-2 =1350',connector:'export','spring-lab':'=24 play'
 }
+for(const id of 'word-cascade route-flight caption-track tile-wave ink-trail shape-shift split-flap layout-flip sheet-stack spring-chain liquid-meter line-race ring-proof vector-fold signal-path icon-scene palette-wipe iso-blocks'.split(' '))tests[id]='variation play'
 const loops=files.filter(item=>item.category==='motion'&&!tests[item.id]).map(item=>item.id)
-assert.equal(loops.length,18)
+assert.equal(loops.length,15)
 for(const id of loops)tests[id]='play mode play play mode finish'
 assert.deepEqual(Object.keys(tests).sort(),files.map(x=>x.id).sort())
 async function step(p,action){
@@ -104,7 +111,13 @@ async function frame(p,width){
   const props='display position fontFamily fontSize fontWeight lineHeight color backgroundColor backgroundImage borderRadius transform opacity boxShadow clipPath gridTemplateColumns gap padding'.split(' ')
   const geometry=[root,...root.querySelectorAll('*')].map(el=>{
    const r=el.getBoundingClientRect(),s=getComputedStyle(el)
-   return [el.nodeName,el.getAttribute('class'),...[r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10),...props.map(key=>s[key].replace(/url\("[^"]*\/([^"/]+)"\)/g,'url($1)'))]
+   // Local SVG IDs depend on the number of examples already mounted. Check
+   // ownership first, then compare every referenced clip and its actual ID suffix.
+   for(const attr of ['clip-path','fill','stroke']){
+    const ref=el.getAttribute(attr)?.match(/^url\(#(scene\d+-[\w-]+)\)$/)
+    if(ref&&(!ref[1].startsWith(root.id+'-')||!root.querySelector('#'+CSS.escape(ref[1]))))throw Error('Broken drawing reference '+ref[1])
+   }
+   return [el.nodeName,el.getAttribute('class'),...[r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10),...props.map(key=>s[key].replaceAll(/#scene\d+-/g,'#sceneX-').replace(/url\("[^"]*\/([^"/]+)"\)/g,'url($1)'))]
   })
   const html=root.outerHTML.replaceAll(/scene\d+/g,'sceneX')
   const values=[...root.querySelectorAll('input,textarea')].map(el=>el.value)
@@ -347,7 +360,23 @@ async function run(){
     await Promise.all([local.evaluate(()=>document.querySelector('[data-reset]').click()),site.evaluate(()=>window.testApi.reset())])
     equal(...await pair(320),id+' reset')
     if(category==='motion'){
+     const times=await site.evaluate(id=>skillArticles[id].cues.map(c=>c[0]),id)
+     assert.deepEqual(await local.evaluate(checkTimeline,id),times,id+' portable timing in reduced motion')
+     await local.evaluate(checkReduction,id)
      await Promise.all(pages.map(p=>p.emulateMedia({reducedMotion:'no-preference'})))
+     assert.deepEqual(await local.evaluate(checkTimeline,id),times,id+' portable timing')
+     // Playwright schedules rAF on multiples of 16 ms relative to each
+     // document, independent of when its navigation completed. Start both
+     // clocks so the 375 ms sample is itself a frame, down to the millisecond.
+     const drawn=await site.evaluate(id=>!!skillArticles[id].cues[0][3],id)
+     assert.equal(await local.locator('#mount .kx-visual').count(),Number(drawn),id+' drawing surface')
+     assert.equal(await local.locator('.kx-pace,[data-output=gif],[data-act=gif]').count(),0,id+' obsolete control')
+     if(drawn){
+      await Promise.all(pages.map(async p=>{
+       const delta=await p.evaluate(()=>(16-((performance.now()+375)%16))%16)
+       if(delta)await p.clock.runFor(delta)
+      }))
+     }
      const cues=await Promise.all(pages.map(p=>p.evaluate(()=>{
       const root=document.querySelector('#mount .sc')
       root.getBoundingClientRect()
@@ -361,10 +390,36 @@ async function run(){
       })
      })))
      assert.deepEqual(cues[0],cues[1],id+' timing')
-     if(!['counter','typing'].includes(id))assert.ok(cues[0].length>0,id+' no animation')
+     // SVG scenes draw on each animation frame without a separate progress track.
+     let initial
+     if(drawn){
+      assert.deepEqual(cues[0],[],id+' unexpected animation over SVG')
+      initial=await Promise.all(pages.map(async p=>{
+       const drawing=p.locator('#mount .kx-visual')
+       assert.equal(await drawing.getAttribute('data-position'),'0',id+' starts at zero')
+       return drawing.innerHTML()
+      }))
+     }else if(!['counter','typing'].includes(id))assert.ok(cues[0].length>0,id+' no animation')
      // Sample active CSS/Web Animations and timer-driven values at the same elapsed time.
      await Promise.all(pages.map(p=>p.clock.runFor(375)))
+     if(drawn)for(const [i,p] of pages.entries()){
+      const drawing=p.locator('#mount .kx-visual')
+      assert.equal(await drawing.getAttribute('data-position'),'375',id+' actual frame')
+      assert.notEqual(await drawing.innerHTML(),initial[i],id+' SVG geometry did not advance')
+     }
      equal(...await pair(320),id+' playing')
+     if(drawn){
+      const [file,xml]=await Promise.all([local.waitForEvent('download',{timeout:6000}),local.evaluate(()=>{
+       const art=document.querySelector('#mount .kx-visual svg')
+       document.querySelector('[data-output=svg]').click()
+       return new XMLSerializer().serializeToString(art)
+      })])
+      try{
+       assert.equal(file.suggestedFilename(),'stylelab-'+id+'.svg')
+       assert.equal(await file.failure(),null)
+       assert.equal(fs.readFileSync(await file.path(),'utf8'),xml,id+' portable save matches the active frame')
+      }finally{await file.delete()}
+     }
      if(pixels)await pixelMatch(local,site,320,id+' playing')
      if(loops.includes(id)){
       await step(local,'play')

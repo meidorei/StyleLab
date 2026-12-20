@@ -84,6 +84,7 @@ const assert=require('node:assert/strict');
   assert.equal(await q('skeuo').locator('.v-leds i.on').count(),0);
   assert.equal(await volume.getAttribute('aria-valuetext'),'0%');
   await click('material','task-1');await click('material','add');await check('material',/2 \/ 4/);
+  assert.equal(await q('material').locator('[role=status] i').evaluate(el=>el.style.getPropertyValue('--done')),'50%');
   for(let id of ['bauhaus','flat']){await click(id);await step(id,1)}
   await change(sel('bauhaus','turn-2'));
   assert.deepEqual(await q('bauhaus').locator('.bau-grid button').evaluateAll(els=>els.map(e=>+e.dataset.turns)),[1,1,2,1,1,1]);
@@ -127,6 +128,8 @@ const assert=require('node:assert/strict');
   await q('retro').locator('.osfiles [data-act=open]').click();
   assert.equal(await note.inputValue(),'06:20　去山顶看日出');
   await click('isometric','more');await check('isometric',/04/);
+  assert.equal(await q('isometric').locator('.slab-add:visible').count(),1);
+  await click('isometric','less');await check('isometric',/03/);
   await click('hand','task-1');assert.equal(await q('hand').locator('.marked').count(),2);
   await click('holo');await step('holo',1);await click('cyber','scan');await check('cyber',/SCANNING/);
   await click('riso','plus');await check('riso',/2 mm/);
@@ -156,6 +159,8 @@ const assert=require('node:assert/strict');
   assert.ok(await sel('fluent','folder-1').evaluate(el=>document.activeElement===el));
   await click('y2k');await check('y2k',/Haze/);
   await q('cyber').getByText('MATCH_100%').waitFor();await check('terminal',/Preview complete/);await check('cyber',/MATCH_100%/);
+  assert.ok(await q('cyber').evaluate(e=>e.classList.contains('scan-match')));
+  assert.equal(await q('paper').locator('.paper-grove').evaluate(e=>getComputedStyle(e).getPropertyValue('--lit').trim()),'#fff4a6');
   const overflow=await p.locator('.sc').evaluateAll(els=>els.map(el=>[el.className,el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight]).filter(x=>x[1]>1||x[2]>1));
   console.log('Visual OK',w,errors,overflow);assert.deepEqual(errors,[])
   await p.close()

@@ -31,8 +31,20 @@
 #gallery [data-design=discord] .mc-peers [aria-pressed=true]{background:#40424b;color:white}
 #gallery .mc-chat .mc-threads{gap:3cqw;line-height:1.4;font-size:3.45cqw}
 #gallery .mc-chat .mc-go{font-size:3.4cqw;text-align:left;line-height:1.35;padding:2.1cqw 2.8cqw}
-#gallery [data-design=telegram] .mc-chat{background:var(--wash);padding:2cqw 3cqw;border-radius:3cqw}
+#gallery [data-design=telegram] .mc-chat{position:relative;isolation:isolate;background:linear-gradient(135deg,#d4e5d9,#eff5da);padding:2cqw 3cqw;border-radius:3cqw}
+#gallery .mc-chat .mc-sky{position:absolute;z-index:-1;inset:0;width:100%;height:100%;color:#376243;opacity:.26;pointer-events:none}
 #gallery [data-design=telegram] .mc-threads>div>span:last-child{background:var(--sheet)}
+#gallery [data-design=telegram] .mc-threads .mc-go{background:#e0ffc7;color:var(--pen)}
+#gallery [data-design=telegram] .mc-threads>div{align-items:flex-end}
+#gallery [data-design=telegram] .mc-threads>div>:last-child{box-shadow:0 .5cqw .9cqw #22413026}
+#gallery [data-design=soft-glow] .mc-threads>div>span:not(.pd-avatar){background:var(--sheet);padding:2.1cqw 2.8cqw;border-radius:1cqw 4cqw 4cqw;box-shadow:0 1cqw 3cqw #9260c522}
+#gallery [data-design=soft-glow] .mc-threads .mc-go{box-shadow:0 1.6cqw 4cqw #663ac42f;border-radius:4cqw 4cqw 1cqw}
+#gallery [data-design=soft-glow] .mc-react{background:var(--sheet);box-shadow:0 .6cqw 2cqw #9260c51c}
+#gallery [data-design=soft-glow] .mc-react[aria-pressed=true]{color:#b22762;background:#fff1fa}
+#gallery [data-design=weui] .mc-threads>div>:last-child{position:relative}
+#gallery [data-design=weui] .mc-threads .mc-go{background:var(--second);color:var(--pen);margin-right:1.5cqw;text-wrap:balance;max-width:calc(100% - 2cqw)}
+#gallery [data-design=weui] .mc-threads>div>:last-child:after{content:"";position:absolute;top:3.3cqw;left:-.85cqw;width:1.8cqw;height:1.8cqw;rotate:45deg;background:inherit;pointer-events:none}
+#gallery [data-design=weui] .mc-threads .mc-go:after{right:-.85cqw;left:auto}
 #gallery .mc-react{width:9cqw;height:9cqw;border-radius:50%;background:var(--wash);color:var(--accent-ink)}
 #gallery .mc-react .ico{width:5cqw;height:5cqw}
 #gallery .mc-window .mc-reply-sample{padding:1.6cqw 2cqw 8cqw;min-height:18cqw}
@@ -63,12 +75,21 @@
 #gallery .mc-doc.with-photo .mc-go{flex:1}
 #gallery .mc-doc.with-photo .mc-excerpt{width:100%;height:16cqw}
 #gallery .mc-doc.with-photo .lab-art{width:100%;height:100%}
-#gallery [data-design=safari] .mc-doc{grid-template-columns:1fr;grid-template-rows:10cqw 1fr;gap:1cqw}
+#gallery [data-design=safari] .mc-doc{grid-template-columns:1fr;grid-template-rows:10cqw 1fr;gap:2.5cqw}
 #gallery [data-design=safari] .mc-doc>div:first-child{flex-direction:row;align-items:center;padding:1cqw}
 #gallery [data-design=safari] .mc-doc>div:first-child button{justify-content:center}
 #gallery [data-design=safari] .mc-doc [aria-pressed=true]{background:var(--sheet);box-shadow:0 .5cqw 1cqw #1018201a}
 #gallery [data-design=safari] .mc-doc>div:last-child{flex-direction:row;align-items:center;padding:1cqw 3cqw}
-#gallery [data-design=safari] .mc-doc-tool{flex-shrink:0}
+#gallery [data-design=safari] .mc-doc-tool{flex-shrink:0;padding-inline:1.8cqw;background:var(--veil);border-radius:5cqw}
+#gallery [data-design=safari] .mc-doc .mc-inline{position:relative;padding-left:21cqw}
+#gallery .mc-doc .mc-tab-photo{position:absolute;left:0;top:50%;translate:0 -50%;height:18cqw;width:18cqw;border-radius:2.3cqw;overflow:hidden}
+#gallery .mc-doc .mc-tab-photo .lab-art{width:100%;height:100%}
+#gallery [data-design=safari] .mc-doc>div:first-child button:before{content:"";width:2.45cqw;aspect-ratio:1;border-radius:.7cqw;background:#687587}
+#gallery [data-design=safari] .mc-doc>div:first-child button:nth-child(2):before{background:#e27a43}
+#gallery [data-design=safari] .mc-doc>div:first-child button:nth-child(3):before{background:#3c8574}
+#gallery [data-design=minimal-mono] .mc-doc:not(.full-width) .mc-go{border-top:.45cqw solid;padding-top:2.8cqw}
+#gallery [data-design=minimal-mono] .mc-doc:not(.full-width) strong{letter-spacing:.025em;font-size:5.8cqw}
+#gallery [data-design=arc] .mc-doc-tool{border-radius:2.8cqw;padding-inline:2cqw;background:var(--veil)}
 @media (hover:hover) and (pointer:fine){
  #gallery .mc-welcome button:hover,#gallery .mc-prompt-editor button:hover,#gallery .mc-commands button:hover,#gallery .mc-doc-tool:hover{outline:.45cqw solid var(--accent-ink)}
  #gallery .mc-peers button:hover{box-shadow:inset .9cqw 0 var(--signal)}

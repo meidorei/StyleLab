@@ -191,14 +191,14 @@ function guidance(style,referenceOnly=false){
   '画布的 background 用 '+val('finish')+'。'+(art?'这是无图片时的近似配方。使用环境图时保持文字区的遮色与高光方向。':'')+backdrop,
   '主面板圆角 '+v['panel-radius']+'，文字按钮圆角 '+v.radius+'。两者的边框为 '+edge+'。面板背景用 '+surface+'，'+effect+'。',
   '面板 box-shadow 用 '+val('relief')+'。主文字按钮 background 用 '+val('brand-bg')+'，box-shadow 用 '+val('press')+'。值为 none 时保持平面。',
-  (val('title-font')===val('copy-font')?'标题与界面文字共用 '+val('title-font'):'标题按 '+val('title-font')+' 回退。界面文字用 '+val('copy-font'))+'。标题字距 '+v.spacing+'。优先使用已有字体，中文缺字时继续按栈回退。'
+  (val('title-font')===val('copy-font')?'标题与界面文字共用 '+val('title-font'):'标题按 '+val('title-font')+' 回退。界面文字用 '+val('copy-font'))+'。示例标题字距 '+v.spacing+'。优先使用已有字体。换用中文字体时先按默认字距试排，检查标点、断行和中英文基线。'
  ]
  const core=[
   '## 配色起点',
   '默认使用'+mode+'。'+palette(colors)+'。主操作上的文字用 '+v['on-signal'].toUpperCase()+'，辅助色整块填充时用 '+v['on-second'].toUpperCase()+'。'+
    (family==='brand'?'按图鉴示例的视觉关系迁移，保留目标产品的名称、标志和内容。':'让相同颜色在各页表示相同用途。'),
   '## 整页构图',
-  '同类页面沿用下面的构图和字阶。换业务时，用目标内容承担相应的视觉角色，保留主次比例、对齐方式和材质分布。按需增减分区，保留项目原有的功能和用户指定的约束。',
+  '用目标内容替换示例中的主视觉、标题与操作，保留相对大小和对齐关系。窄屏先排出主要信息和下一步操作，按内容增减分区。遵循用户指定的布局与项目已有功能。',
   list(['宽屏布局　'+style.layout,'窄屏重排　'+style.mobile,...(referenceOnly?[]:[scale(style)])]),
   '## 主题基准',
   '把以下基础样式映射到项目组件。主视觉、特殊形状与强调控件优先沿用上面的整页构图。',

@@ -143,7 +143,7 @@ function remainingLight(room){
 function updateLight(room){
   if(room.auto&&!remainingLight(room)){room.power=room.auto=false;room.until=0}
 }
-const dimmerDesigns=new Set(['neo','skeuo','skeuo-dark','metal','grey']);
+const dimmerDesigns=new Set(['neo','skeuo','skeuo-dark','metal','grey','german']);
 // Dedicated fixtures also appear on their own covers. Other scenes borrow the style's material.
 function roomFixture({id,design:{scene,treatment}}){
   if(scene==='home'||['glass','neo','skeuo','aero','material','organic','pixel','jelly','soft-glow','ding','metal','command-ui','grey','playful','kyoto'].includes(id))return 'pd-lamp';

@@ -117,13 +117,14 @@ function feedArticle(s,i,id){
   const [,,,title,body,pic]=postFeed[i];
   const open=s.active===i,short=['twitter','weibo','reddit','linkedin','zhihu'].includes(id);
   const subject=id==='zhihu'?discussionHeadings[i]:title;
-  const image=open?postPhoto(s,i,pic):short?'':control('post',i,postArtwork(pic),'post-picture',title);
+  const questionFirst=id==='zhihu'&&!open;
+  const image=open?postPhoto(s,i,pic):short&&id!=='weibo'?'':control('post',i,postArtwork(pic),'post-picture',title);
   return `<article class="pd-post ${open?(short?'is-story':'is-photo')+(s.zoom?' enlarged':''):''}">
     ${id==='reddit'?'<div class="post-topic">r / '+postTopics[i]+'</div>':''}
-    ${postAuthor(s,i)}
+    ${questionFirst?'':postAuthor(s,i)}
     ${image}
     <div class="post-words">
-      <h3>${subject}</h3><p>${id==='zhihu'?postDetails[i]:body}</p>
+      <h3>${subject}</h3>${questionFirst?postAuthor(s,i):''}<p>${id==='zhihu'?postDetails[i]:body}</p>
       ${open?'<p>'+ (id==='zhihu'?body:postDetails[i])+'</p>':''}
       ${['twitter','weibo','linkedin','astryx'].includes(id)?'<small class="post-tag">#'+postTopics[i]+'</small>':''}
     </div>

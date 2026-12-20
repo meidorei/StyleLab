@@ -2,7 +2,7 @@ const {launch,prep,url}=require('./common.cjs');
 const assert=require('node:assert/strict');
 async function checkPreviewLimit(b){
  // Keep every motion card on screen so leaving the viewport cannot mask a broken timeout.
- const p=await b.newPage({viewport:{width:1440,height:7600}});
+ const p=await b.newPage({viewport:{width:1440,height:9400}});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.clock.install({time:new Date('2026-01-01T12:00:00Z')});
  await p.clock.pauseAt(new Date('2026-01-01T12:00:10Z'));
@@ -11,13 +11,17 @@ async function checkPreviewLimit(b){
  const loops=p.locator('#gallery :is(.d-marquee,.d-wave) button,#gallery .ml-stage');
  const countPlaying=()=>loops.evaluateAll(els=>els.filter(e=>e.closest('.sc').dataset.step==='1').length);
  const wave=p.locator('#gallery .d-wave button'),toggle=()=>wave.evaluate(e=>e.click());
- assert.equal(await loops.count(),20);
+ assert.equal(await loops.count(),17);
+ assert.deepEqual(await loops.evaluateAll(els=>els.filter(e=>{
+  const rect=e.getBoundingClientRect();
+  return rect.top<0||rect.bottom>innerHeight;
+ }).map(e=>e.closest('.sample').dataset.scene)),[],'all loops start inside the viewport');
  await loops.evaluateAll(els=>els.forEach(e=>e.click()));
  await p.clock.runFor(2000);
- assert.equal(await countPlaying(),20);
- await toggle();assert.equal(await countPlaying(),19);
+ assert.equal(await countPlaying(),17);
+ await toggle();assert.equal(await countPlaying(),16);
  await toggle();
- await p.clock.runFor(5999);assert.equal(await countPlaying(),20);
+ await p.clock.runFor(5999);assert.equal(await countPlaying(),17);
  await p.clock.runFor(1);assert.equal(await countPlaying(),1);
  assert.equal(await wave.getAttribute('aria-label'),'暂停波形');
  assert.equal(await p.locator('#gallery .ml-stage[aria-pressed=true]').count(),0);
@@ -25,12 +29,25 @@ async function checkPreviewLimit(b){
  assert.equal(await wave.getAttribute('aria-label'),'播放波形');
  assert.equal(await p.locator('#gallery').evaluate(el=>el.getAnimations({subtree:true})
   .filter(a=>a.effect.getTiming().iterations===Infinity&&a.playState==='running').length),0);
+ // Test viewport exit at normal desktop and phone sizes. Rasterizing all motion cards
+ // in the tall timer fixture can otherwise delay the browser's resize event.
+ await p.clock.resume();
+ await p.setViewportSize({width:1440,height:860});
+ await wave.scrollIntoViewIfNeeded();
+ assert.ok(await wave.evaluate(e=>{
+  const rect=e.getBoundingClientRect();
+  return rect.top>=0&&rect.bottom<=innerHeight;
+ }),'wave is on screen before playback');
  await toggle();assert.equal(await countPlaying(),1);
+ const started=await p.evaluate(()=>performance.now());
  await p.setViewportSize({width:390,height:844});
  await p.evaluate(()=>scrollTo(0,0));
+ assert.ok(await wave.evaluate(e=>e.getBoundingClientRect().top>innerHeight),'wave left the viewport');
  await p.locator('#gallery .d-wave[data-step="0"]').waitFor({state:'attached',timeout:3000});
+ assert.ok(await p.evaluate(t=>performance.now()-t<8000,started),'viewport exit beat the timer');
+ assert.equal(await wave.getAttribute('aria-label'),'播放波形');
  assert.deepEqual(errors,[]);await p.close();
- console.log('20 looping covers: timeout, manual pause, restart and viewport exit OK');
+ console.log('17 looping covers: timeout, manual pause, restart and viewport exit OK');
 }
 (async()=>{const b=await launch();try{
  await checkPreviewLimit(b);
@@ -76,7 +93,20 @@ async function checkPreviewLimit(b){
  assert.deepEqual(await sc('reveal').locator('.reveal-label').allTextContents(),['Alpine','Riviera']);
  assert.equal(await sc('reveal').locator('.reveal-base').evaluate(el=>getComputedStyle(el).isolation),'isolate');
  await click('typing');await click('typing');await has('typing',/Design in motion/);
- await testAnimation('counter','more');await testAnimation('shimmer');await testAnimation('path');
+ await testAnimation('counter','more');await testAnimation('shimmer');
+ const route=sc('route-flight');
+ assert.equal(await p.locator('#gallery .kx-play > :not(.kx-visual),#gallery .kx-pace').count(),0);
+ await route.evaluate(el=>el.parentNode.addEventListener('click',()=>{
+  const drawing=el.querySelector('.kx-visual');
+  el._firstFrame=[drawing.dataset.position,drawing.innerHTML];
+ },{once:true}));
+ await click('route-flight');
+ await p.waitForFunction(()=>{
+  const el=document.querySelector('#gallery .d-route-flight'),drawing=el.querySelector('.kx-visual');
+  return +drawing.dataset.position>0&&el._firstFrame[1]!==drawing.innerHTML;
+ });
+ assert.equal(await route.evaluate(el=>el._firstFrame[0]),'0');
+ assert.equal(await route.evaluate(el=>el.getAnimations({subtree:true}).length),0);
  await testAnimation('confetti');await has('confetti',/You did it/);
  await testAnimation('like');await has('like',/129/);
  await testAnimation('marquee');await click('marquee');
@@ -90,8 +120,10 @@ async function checkPreviewLimit(b){
  await has('progress',/85%/);
  assert.equal(await sc('reveal').locator('.reveal-base .photo-1').count(),1);
  assert.equal(await sc('reveal').locator('.reveal-label').count(),1);
- await click('path');assert.deepEqual(await sc('path').locator('.route-cities b').allTextContents(),['TYO','SHA']);
- await sel('loader').getByText('Done').waitFor({timeout:3000});
+ await click('route-flight','variation');
+ assert.equal(await sc('route-flight').locator('.kx-mode span').innerText(),'全景返航');
+ assert.match(await sc('route-flight').locator('.kx-visual svg').textContent(),/东岛\s*→\s*南湾/);
+ await sel('loader').getByText('十点，老地方见！').waitFor({timeout:3000});
  await p.locator('[data-open=spring]').last().click();
  await p.locator('#detail [data-speed]').selectOption('0.25');
  await p.locator('[data-run]').click();const dur=await p.locator('#detail .spring-handle').evaluate(el=>el.getAnimations().map(a=>a.effect.getTiming().duration));assert.ok(dur.includes(3680));

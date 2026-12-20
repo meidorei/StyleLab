@@ -33,6 +33,23 @@ dialog::backdrop{background:rgba(19,18,28,.43);backdrop-filter:blur(6px)}
 .glass-control output,.extra-control output{min-width:45px;font-variant-numeric:tabular-nums}
 .d-meta button[data-run]{gap:6px;color:var(--primary)}
 .d-meta button[data-run] .ico{fill:currentColor}
+.d-meta [data-timing]{color:var(--primary)}
+.d-meta:has([data-timing]){container:play-controls / inline-size;gap:8px}
+.d-meta:has([data-timing])>button{min-height:38px;padding:6px 3px}
+.d-meta:has([data-timing])>[data-timing]{background:var(--paper);border-radius:9px;padding-inline:10px}
+.demo-area:has(.timing-panel:not([hidden])){padding-block:18px;gap:8px}
+.demo-area:has(.timing-panel:not([hidden])) .detail-box{max-width:min(100%,max(320px,(100dvh - 402px)*1.6))}
+#detail.large .d-meta:has([data-timing]){max-width:940px}
+.d-meta .timing-track button:not(:disabled):hover{background:var(--primary);color:var(--on)}
+@container play-controls (max-width:445px){
+ .d-meta .extra-control>span:first-child{display:none}
+ .d-meta:has([data-timing])>button{gap:4px}
+}
+@container play-controls (max-width:340px){
+ .d-meta:has([data-timing])>button{padding-inline:0}
+ .d-meta:has([data-timing])>button .ico{display:none}
+ .d-meta:has([data-timing])>[data-timing]{padding-inline:6px}
+}
 .detail-panel{display:flex;flex-direction:column;align-items:stretch;gap:20px;min-width:0;padding:30px 28px}
 .detail-panel h2,.choice-title{font-size:26px;line-height:1.4;font-weight:740;letter-spacing:-.03em}
 .detail-panel .english,.choice-en{font-size:15px;color:var(--muted);margin-top:2px}
@@ -40,6 +57,10 @@ dialog::backdrop{background:rgba(19,18,28,.43);backdrop-filter:blur(6px)}
 .try-tip{font-size:14px;color:var(--body);line-height:1.7;background:var(--pale);border-radius:12px;padding:14px 16px}
 .try-tip b{display:flex;align-items:center;gap:6px;margin-bottom:5px;color:var(--primary);font-weight:640}
 .try-tip .ico{height:17px;width:17px}
+.try-tip .timing-hint,#detail:has([data-timing][aria-expanded=true]) .try-tip>div:first-child{display:none}
+#detail:has([data-timing][aria-expanded=true]) .timing-hint{display:block}
+.timing-hint button{display:flex;align-items:center;gap:6px;margin-top:6px;min-height:34px;color:var(--primary);font-weight:600;text-align:left}
+.timing-hint button:hover{text-decoration:underline;text-underline-offset:4px}
 .meta-title{font-size:13px;color:var(--muted);font-weight:550;margin:0 0 8px}
 .tag-line{display:flex;flex-wrap:wrap;gap:7px}
 .tag-line span{background:var(--light);color:var(--body);font-size:13px;line-height:1.55;display:inline-block;padding:4px 9px;border-radius:7px}
@@ -152,6 +173,8 @@ body:has(#detail[open].large) #detail{width:min(1500px,calc(100vw - 48px))}
  .choice .try-tip{margin:0}
 }
 @media(max-width:820px){
+ .detail-heading{order:-2}
+ .detail-panel .panel-actions{order:-1;margin-top:0;gap:8px}
  .detail-content{display:block}
  #detail{width:700px}
  .detail-panel{padding:22px 24px 26px;gap:18px}
@@ -195,7 +218,12 @@ body:has(#detail[open].large) #detail{width:min(1500px,calc(100vw - 48px))}
  .empty-slot>button{aspect-ratio:2.6}
  .empty-slot>p{font-size:13px}
  .choice-edit .icon-button{width:36px;height:36px}
- .panel-actions{display:grid}
+ .panel-actions{display:flex}
+ .panel-actions .action-group{gap:5px}
+ .panel-actions .action-group .action{width:38px;min-height:40px;flex:none}
+ .panel-actions .action-group span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .panel-actions .skill-actions{gap:5px}
+ .panel-actions .skill-actions button{padding-inline:7px;gap:4px}
  .detail-panel{padding:20px}
  dialog{border:0;max-width:calc(100% - 16px);max-height:calc(100dvh - 28px);border-radius:18px}
  .dialog-tools{gap:0}
@@ -234,6 +262,14 @@ body:has(#detail[open].large) #detail{width:min(1500px,calc(100vw - 48px))}
  #detail .demo-area{position:sticky;top:0}
  #detail.large .detail-content{display:block}
  #detail.large .detail-box,#detail.large .d-meta{max-width:calc((100dvh - 90px)*1.6)}
+ #detail:has(.timing-panel:not([hidden])) .detail-content{display:block}
+ #detail .demo-area:has(.timing-panel:not([hidden])){position:static;padding:10px 12px;gap:12px;min-height:unset}
+ #detail .demo-area:has(.timing-panel:not([hidden])) .detail-box{max-width:min(100%,max(200px,(100dvh - 105px)*1.6))}
+ #detail .demo-area:has(.timing-panel:not([hidden])) .d-meta{padding:0;max-width:100%}
+}
+@media(min-width:540px) and (max-height:520px) and (orientation:landscape){
+ #detail .demo-area:has(.timing-panel:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,1fr)}
+ #detail .demo-area>.motion-preference{grid-column:1/-1;margin:0}
 }
 
 /* The preference is offered only when the system reduces motion. */

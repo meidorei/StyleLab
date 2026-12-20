@@ -8,6 +8,35 @@ const styles=file=>read(file+'.css')
 const controls='interactions/controls',gestures='interactions/gestures',loaders='interactions/loaders'
 const escaped=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const count=expected.categories.motion+expected.categories.layout+expected.categories.ux
+// One source of truth for the gallery scrubber, the portable player and the written checks.
+const timings=new Map()
+for(const line of read('skills/patterns/timing.txt').trim().split('\n')){
+ if(!line||line.startsWith('#'))continue
+ const [id,...points]=line.split('|')
+ assert.ok(!timings.has(id)&&points.length>=3&&points.length<=5,id+' timing')
+ let previous=-1
+ const cues=points.map((value,index)=>{
+  const [first,other,...rest]=value.split(' ~ ')
+  assert.equal(rest.length,0,id+' variant count')
+  const [,time,name,note]=first.match(/^(\d+) (\S+) (.+)$/)||[]
+  assert.ok(note&&name.length<=4&&Number(time)>previous&&(index||time==='0'),id+' cue '+value)
+  previous=Number(time)
+  if(other===undefined)return [previous,name,note]
+  const [,label,description]=other.match(/^(\S+) (.+)$/)||[]
+  assert.ok(label&&label.length<=4&&description&&description!==note,id+' second cue '+value)
+  return [previous,name,note,label,description]
+ })
+ timings.set(id,cues)
+}
+assert.equal(timings.size,expected.categories.motion)
+const boundaries=new Map()
+for(const line of read('skills/patterns/boundaries.txt').trim().split('\n')){
+ if(!line||line.startsWith('#'))continue
+ const [id,check,...rest]=line.split('|')
+ assert.ok(id&&!boundaries.has(id)&&check&&check===check.trim()&&!rest.length,id+' boundary check')
+ boundaries.set(id,check)
+}
+assert.equal(new Set(boundaries.values()).size,expected.categories.layout+expected.categories.ux,'unique boundary checks')
 const between=(text,start,end)=>{
  const i=text.indexOf(start),j=end?text.indexOf(end,i+1):text.length
  assert.ok(i>=0&&j>i,'Missing section '+start+' … '+end)
@@ -16,14 +45,15 @@ const between=(text,start,end)=>{
 const lines=(raw,pattern)=>raw.split('\n').filter(line=>pattern.test(line)).join('\n')
 const base=source('foundations'),scene=source('scenes'),app=source('app')
 const helpers=new Map(),registry=new Map(),metadata=new Map(),geometry=new Map()
-const files=['motion','layout','ux',controls,gestures]
+const kinetics='interactions/kinetics',tools='interactions/tools'
+const files=['motion','layout','ux',controls,gestures,kinetics,tools]
 function define(id,file,code){
  assert.ok(!registry.has(id),id)
  registry.set(id,{file,code})
 }
-// Top-level declarations and calls start at column zero in the five study modules.
+// Top-level declarations and calls start at column zero in the study modules.
 function collect(file,raw){
- const starts=[...raw.matchAll(/^(?:(?:const |function )(\w+)|(?:motion|demo)\('([\w-]+)')/gm)]
+ const starts=[...raw.matchAll(/^(?:(?:const |(?:async )?function )(\w+)|(?:motion|kinetic|demo)\('([\w-]+)')/gm)]
  for(const [i,m] of starts.entries()){
   const body=raw.slice(m.index,starts[i+1]?.index).trim()
   if(m[2])define(m[2],file,body)
@@ -45,14 +75,14 @@ const materials=source('library/materials'),loaderJs=source(loaders)
 collect('contrast',between(materials,'function luminance','function paintStyle'))
 const loopData=runInNewContext(between(loaderJs,'const loaderStudies','function loaderResult')+'\n;({loaderStudies,loaderUsage})')
 const controlNames={motion:'动态效果',layout:'页面布局',ux:'交互体验'}
-const categories={motion:'motion',layout:'layout',ux:'ux',[controls]:'ux',[gestures]:'ux',[loaders]:'motion'}
+const categories={motion:'motion',layout:'layout',ux:'ux',[controls]:'ux',[gestures]:'ux',[loaders]:'motion',[kinetics]:'motion',[tools]:'ux'}
 for(const file of ['catalog',controls,gestures]){
  for(const row of source(file).split('\n')){
   const [id,zh,en,desc,tip,uses,palette]=row.split('|')
   if(registry.has(id)&&palette)metadata.set(id,{id,zh,en,desc,tip,palette,uses})
  }
 }
-// All 18 loaders share one controller. Keep only the chosen job and its finished view.
+// The loop studies share one controller. Keep only the chosen job and its finished view.
 const result=between(loaderJs,'function loaderResult','function runStudy')
 const loopEffect=between(loaderJs,'const colors=','\n}').trimEnd()
 for(const row of loopData.loaderStudies.trim().split('\n')){
@@ -90,6 +120,12 @@ function catalog(category,rows){
  return records
 }
 const referenceUses={
+ geometry:'核对曲线与投影坐标',frames:'转换帧率、分段或定位',camera:'调整视角与图层遮挡',
+ vector:'组织图层或接入外部动画',retarget:'保留改向前的位置与速度',export:'把当前画面保存为独立的 SVG 静帧',
+ glass:'检查透明叠层或准备无滤镜版本',contrast:'校验实际背景上的文字和轮廓',color:'调整渐变色带或跨屏色差',
+ paper:'处理印刷纹理、套色或导出',system:'映射现有设计系统的组件与状态',quiet:'精简信息或重排主次',
+ shape:'校准异形轮廓与点击区域',signal:'控制辉光或改成静态提示',refraction:'控制折射边界与文字清晰度',
+ 'material-you':'跨平台适配动态配色和组件',
  spring:'调整回弹幅度或允许中途换向',reduce:'需要静态替代或暂停入口',timing:'处理重播、打断或计时漂移',
  gesture:'协调拖动、滚动与取消',transform:'校准旋转中心或裁切范围',scroll:'跟踪滚动位置或保留阅读锚点',
  data:'处理单位、缺失值或数字对齐',loading:'接入真实任务的完成与失败状态',loop:'控制多段循环的相位与停播',
@@ -104,25 +140,50 @@ function referenceWhen(key){
  assert.ok(referenceUses[key],'Missing usage for '+key)
  return referenceUses[key]+'时查'
 }
-function guidance(id,records,tips,title,scope){
+function guidance(id,records,tips,title,scope,units){
  assert.ok(records.has(id),id+' implementation')
  const [structure,behavior,example,check,trial]=records.get(id)
  const {zh,en,palette}=metadata.get(id)
  const aliases=[zh,en].filter(label=>!title.split(' / ').includes(label))
  const trigger='「'+title+'」'+(aliases.length?'（图鉴名 '+aliases.join(' / ')+'）':'')
- const core=[],loop=registry.get(id).file===loaders
+ const {file}=registry.get(id)
+ const core=[],loop=file===loaders
+ const cues=timings.get(id)
+ assert.equal(!!cues,categories[registry.get(id).file]==='motion',id+' timing')
+ assert.equal(boundaries.has(id),!cues,id+' boundary check')
+ if(cues){
+  // Read the displayed mode names from the registration so the player and the copied text agree.
+  const match=registry.get(id).code.match(/^kinetic\('[\w-]+',(\d+),[\d.]+,\['([^']+)','([^']+)'\]/)
+  assert.equal(!!match,file===kinetics,id+' variant names')
+  if(match)assert.equal(Number(match[1]),cues.at(-1)[0],id+' variant duration')
+  const lines=cues.map(cue=>{
+   assert.equal(cue.length,match?5:3,id+' cue descriptions')
+   const [ms,name,note,other,description]=cue
+   return '- '+ms+' ms · '+(match?'「'+match[2]+'」':'')+name+'　'+note+
+    (match?' 「'+match[3]+'」'+other+'　'+description:'')
+  })
+  core.push('## 时序拆解',lines.join('\n'))
+ }
  let method=structure
  if(loop){
   const [ground,ink,accent]=palette.split(' ')
-  const scale={'floating-type':68,pendulum:58,'draft-card':60.4}[id]||76
+  const scale={'floating-type':68,pendulum:58}[id]||76
   method+='背景 #'+ground+'，主形 #'+ink+'，点色 #'+accent+'。'
   core.push('## 播放与结果',
    '单看动效时在画布中央按原尺寸绘制。复现任务卡时，左侧区域为 41×43.6，图形缩至 '+scale+'% 并上移 3.5，右侧放状态、任务名和结果入口。',
    '示例从暂停开始。点按图形或用键盘切换播放与暂停，恢复时延续原相位。单独触发完成时停播并替换结果，重播回到等待态。接入真实任务后按请求状态启停，循环次数不代表进度。')
  }
+ if(file===kinetics||file===tools){
+  const coords='例图采用 640×400 的局部坐标。未标单位的长度按此换算，显示宽 320px 时 1 单位为 0.5px。标注为 cqw 的控件尺寸按容器宽度的百分比计算。'
+  assert.ok(scope.startsWith(units))
+  scope=coords+scope.slice(units.length)
+ }
+ if(file===kinetics){
+  core.push('## 保存与复用','时序拆解沿用互动区选中的版本。点当前版本名切换，播放头会停在同一时刻，方便对照差异。点「保存 SVG 静帧」可取得当前版本的 640×400 矢量画面。迁移时先替换文字和数据，再按上面的关键时刻核对。')
+ }
  core.push('## 画布与适配',scope,'## 迁移示例',example)
  const refs=[{key:'integration',heading:'接入项目时的取舍',when:'更换业务数据或控件结构时查',tips}]
- return {method,behavior,core,check,refs,trigger,trial}
+ return {method,behavior,core,check,refs,trigger,trial,cues,boundary:boundaries.get(id)}
 }
 function implementation(id){
  const {file,code}=registry.get(id)
@@ -164,7 +225,7 @@ for(const file of files){
 const loaderCss=styles(loaders)
 const sheetNames=['travel','records','goods','habitat','headphones']
 const atlas=i=>sheetNames[Math.floor(i/4)]
-const sheets={'step-track':['travel'],'leaf-tabs':['travel','habitat'],masonry:['travel','habitat']}
+const sheets={'leaf-tabs':['travel','habitat'],masonry:['travel','habitat']}
 for(const [id,values] of Object.entries(loopData.loaderUsage)){
  const [art,kind]=values.slice(7)
  if(kind==='grid')sheets[id]=['records','habitat','travel']
@@ -178,8 +239,8 @@ function loopStyles(id){
   const owners=[...line.matchAll(/\.d-([\w-]+)\b/g)].map(m=>m[1])
   if(owners.length)return owners.includes(id)
   if(line.startsWith('[data-kind='))return line.startsWith('[data-kind='+kind+']')
-  const result=line.match(/^\.ml-(story|grid|schedule|route|chat|pixel|swatch)\b/)
-  return !result||result[1]===(kind==='message'?'chat':kind)
+  const result=line.match(/^\.ml-(grid|schedule|route|pixel|swatch)\b/)
+  return !result||result[1]===kind
  }).join('\n')
  const frames=loaderCss.split('\n').filter(l=>l.startsWith('@keyframes ')&&body.includes(l.split(' ')[1].split('{')[0]))
  return body.trim()+'\n'+frames.join('\n')
@@ -234,9 +295,10 @@ const baseJS=[
  between(scene,'const demos=','const disconnect')
 ].join('\n')
 const play=between(app,'function playMotion','\ndocument.addEventListener')
+const player=source('motion-player')
 const exampleTools='<label>播放速度<select aria-label="播放速度" data-speed>'+
  ['0.25','0.5','1','1.5','2'].map(v=>'<option value="'+v+'"'+(v==='1'?' selected':'')+'>'+v+'×</option>').join('')+
- '</select></label><button type="button" data-run>播放效果</button>'
+ '</select></label><button type="button" data-run>播放效果</button><button type="button" data-timing aria-expanded="false">时序拆解</button>'
 // Keep width controls outside the canvas. Resizing should never reset a study.
 function sizeExample(){
  const frame=$('#canvas'),slider=$('#example-range'),field=$('#example-width')
@@ -264,7 +326,8 @@ function sizeExample(){
 }
 function script(id,category,effect){
  const icons={}
- for(const key of new Set(effect.match(/\b[A-Z][a-zA-Z0-9]*\b/g))){
+ const motion=category==='motion'
+ for(const key of new Set((motion?effect+'\n'+player:effect).match(/\b[A-Z][a-zA-Z0-9]*\b/g))){
   if(Array.isArray(lucide[key]))icons[key]=lucide[key].map(([tag,attr])=>'<'+tag+' '+Object.entries(attr).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')
  }
  const js=[
@@ -281,7 +344,11 @@ function script(id,category,effect){
   "const api=connect($('.sample.live'));",
   sizeExample.toString(),
   'sizeExample();',
-  category==='motion'?play+'\n'+[
+  motion?player+'\n'+play+'\n'+[
+   'const cues='+JSON.stringify(timings.get(id))+';',
+   "const hint=document.createElement('span');hint.className='timing-advice';hint.textContent=timingAdvice;$('.play-advice').after(hint);",
+   "const setupTiming=()=>mountMotionPlayer(api,item,cues,$('.tools'));",
+   "setupTiming();",
    "api.view.style.cursor='pointer';",
    "$('[data-speed]').addEventListener('change',e=>api.view.style.setProperty('--speed',1/Number(e.target.value)));",
    "$('[data-run]').addEventListener('click',()=>playMotion(api));",
@@ -291,7 +358,7 @@ function script(id,category,effect){
   ].join('\n'):'',
   "$('[data-reset]').addEventListener('click',()=>{",
   " api.reset();",
-  category==='motion'?" api.view.style.removeProperty('--speed');$('[data-speed]').value='1';":'',
+  motion?" api.view.style.removeProperty('--speed');$('[data-speed]').value='1';setupTiming();":'',
   '});',
   "$('[data-motion-toggle]').addEventListener('click',e=>{",
   " const root=document.documentElement;",
@@ -309,14 +376,14 @@ function assets(id,category,title,trial){
  const effect=implementation(id)
  const js=script(id,category,effect)
  const media=sheets[id]||(/\bphoto\(/.test(effect)?['travel']:[])
- const css=sheet(id,js,media)
+ const css=sheet(id,js,media)+(category==='motion'?styles('motion-player'):'')
  const tools=category==='motion'?exampleTools:'<span class="tip">本地演示 · 可随时重置</span>'
  const fields={...data,kind:controlNames[category],title,tools,trial}
  const html=template.replace(/\{\{(\w+)\}\}/g,(_,key)=>key==='tools'?tools:escaped(fields[key]))
  const docs={'assets/example.html':html,'assets/effect.css':css,'assets/effect.js':js}
  for(const name of media)docs['assets/'+name+'.webp']=fs.readFileSync(path.join(__dirname,'src/media',name+'.webp'))
  const links=[
-  '- 用浏览器打开[离线示例](assets/example.html)，保留同目录文件。可调画布宽度，按上面的操作检查效果，再点重置。',
+  '- 用浏览器打开[离线示例](assets/example.html)，保留同目录文件。'+(category==='motion'?'点「时序拆解」逐个核对关键时刻，返回互动后测试连续触发和重置。':'调节画布宽度，按上面的操作检查效果，再点重置。'),
   '- 对照尺寸、颜色、选择器与过渡时查[效果样式](assets/effect.css)。',
   '- 核对结构与事件时查[实现源码](assets/effect.js)，搜索「'+id+' · '+data.zh+'」。替换演示数据，保留目标项目的状态来源。'
  ]

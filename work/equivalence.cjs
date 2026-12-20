@@ -17,8 +17,8 @@ async function checkBuild(filePath=path.join(__dirname,'..','index.html')){
  await p.evaluate(async()=>{await document.fonts.ready});
  pages.push(p);
  }
- const check=async(name,fn)=>{
- const [a,b]=await Promise.all(pages.map(async(p,i)=>{await fn(p);await p.mouse.move(1,1);await p.waitForTimeout(360);const png=await p.screenshot({animations:'disabled',path:'work/qa/eq-'+name+'-'+i+'.png'});return sharp(png).removeAlpha().raw().toBuffer({resolveWithObject:true})}));
+ const check=async(name,fn,animations='disabled')=>{
+ const [a,b]=await Promise.all(pages.map(async(p,i)=>{await fn(p);await p.mouse.move(1,1);await p.waitForTimeout(360);const png=await p.screenshot({animations,path:'work/qa/eq-'+name+'-'+i+'.png'});return sharp(png).removeAlpha().raw().toBuffer({resolveWithObject:true})}));
  assert.deepEqual(a.info,b.info);const W=a.info.width,H=a.info.height,chn=a.info.channels;
  let x1=W,y1=H,x2=0,y2=0,n=0,max=0;
  for(let i=0;i<a.data.length;i+=chn){
@@ -47,6 +47,19 @@ async function checkBuild(filePath=path.join(__dirname,'..','index.html')){
   });
  }
  await check('scene-menu',async p=>{await p.click('#lab-scene');await p.waitForSelector('#lab-scene:open')});
+ for(const p of pages)await p.keyboard.press('Escape');
+ await check('motion-mobile',async p=>{await p.click('nav [data-route=explore]');await p.click('[data-cat=motion]')});
+ await check('motion-list',async p=>{await p.setViewportSize({width:1366,height:860});await p.click('[data-view=list]')});
+ // Disabling animations during a screenshot would fast-forward the paused spring.
+ await check('timeline',async p=>{
+  await p.locator('#gallery [data-open=spring]').first().click();
+  await p.click('#detail [data-timing]');
+  await p.click('#detail [data-cue="515"]');
+ },'allow');
+ await check('skill-frame',async p=>{
+  await p.click('[data-skill-cue=spring]');
+  await p.waitForSelector('#skill-reader .timing-stage[aria-label*="515 毫秒"]');
+ },'allow');
  assert.deepEqual(errors,[]);
  }finally{await b.close()}
 }

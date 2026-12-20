@@ -38,6 +38,15 @@ const expected=require('./expected.cjs');
   await click('#gallery [data-experience="'+from[0]+'"]');
   assert.equal(await $('#lab-scene').inputValue(),'sound');
   await use('next');assert.equal(await $('.product-shell').getAttribute('data-design'),from[1]);
+  await use('picker');
+  const choices=await p.locator('#picker [data-use-theme]').evaluateAll(els=>els.map(el=>el.dataset.useTheme));
+  // Walk through a member of the filtered pool from outside. The next arrow stays in global order.
+  const middle=choices.findIndex((id,i)=>i>0&&i<choices.length-1&&from.includes(id)&&!from.includes(choices[i-1])&&!from.includes(choices[i+1]));
+  assert.ok(middle>0);
+  await click('#picker [data-use-theme="'+choices[middle-1]+'"]');
+  for(const id of choices.slice(middle,middle+2)){
+   await use('next');assert.equal(await $('#lab [data-collect]').getAttribute('data-collect'),id);
+  }
   await use('back');await $('#gallery [data-card]').waitFor();
   assert.equal(await $('#refine [data-filter=scope]').inputValue(),'classic');
   assert.equal(await $('#refine [data-filter=scene]').inputValue(),'sound');
@@ -117,6 +126,12 @@ const expected=require('./expected.cjs');
   await enter('uber','guide');await act('to',2);await act('mode',2);await act('trip');await act('trip');await seen(/已到达/);await act('restart');
   await enter('apple','home');await act('room',1);await act('power');await act('hue',2);await field('level').press('End');await seen(/100%/);
   await act('fan');await act('auto');await pressed('fan');await pressed('auto');
+  await enter('german','home');
+  const dial=p.locator('[data-design=german][data-product=home] .lamp-dimmer');
+  await field('level').press('End');
+  assert.equal(await dial.evaluate(el=>el.style.getPropertyValue('--turn')),'280deg');
+  await field('level').press('Home');
+  assert.equal(await dial.evaluate(el=>el.style.getPropertyValue('--turn')),'0deg');
   await enter('duo','quiz');for(const n of [1,0,2,1]){await act('answer',n);await seen(/答对了/);await act('next')}
   await seen(/答对 4 \/ 4 题/);await act('restart');await act('answer',0);await seen(/再看一下/);await use('restore');
   await p.selectOption('#lab-scene','tasks');await click('[data-task=add]');await p.fill('.task-form input','新的演示任务');await p.press('.task-form input','Enter');await seen(/新的演示任务/,'.task-page');

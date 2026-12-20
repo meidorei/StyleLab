@@ -43,7 +43,9 @@ const assert=require('node:assert/strict');
  assert.match(await sc('filter').locator('.matched-tools').innerText(),/免费 · 中文 · 离线/);
  await click('filter','reset');await check('filter',/4 款/);
  await click('toggle','sw-0');assert.equal(await btn('toggle','sw-2').isDisabled(),true);await click('toggle','sw-0');await click('toggle','sw-2');assert.equal(await btn('toggle','sw-2').getAttribute('aria-checked'),'true');
+ const mood=await sc('rating').locator('.rating-face').innerHTML();
  await click('rating','pick-1');await p.mouse.move(1,1);await check('rating',/很不满意/);
+ assert.notEqual(await sc('rating').locator('.rating-face').innerHTML(),mood);
  await click('validation','submit');await check('validation',/至少/);await input('validation').fill('a b');await check('validation',/只可/);await input('validation').fill('studio-01');await click('validation','submit');await check('validation',/已创建/);
  assert.equal(await sc('validation').locator('.valid-project small').textContent(),'studio-01');
  await click('validation','revise');assert.equal(await input('validation').inputValue(),'studio-01');
@@ -59,18 +61,21 @@ const assert=require('node:assert/strict');
  assert.equal(await btn('empty','check').getAttribute('aria-pressed'),'true');
  await click('empty','next');await check('empty',/还没有/);
  await click('loadmore','add');await click('loadmore','add');await btn('loadmore','reset').waitFor();await check('loadmore',/9 \/ 9/);
- await click('bulk','sel-1');await click('bulk','finish');await click('bulk','all');await click('bulk','finish');await check('bulk',/全部已完成/);
+ const progress=()=>sc('bulk').locator('.bulk-meter').evaluate(el=>el.style.getPropertyValue('--done'));
+ await click('bulk','sel-1');assert.equal(await progress(),'0');await click('bulk','finish');assert.equal(await progress(),'1');await click('bulk','all');await click('bulk','finish');await check('bulk',/全部已完成/);assert.equal(await progress(),'3');
  await click('inline','edit');await input('inline').fill('  ');assert.equal(await btn('inline','save').isDisabled(),true);await input('inline').fill('cancel');await p.keyboard.press('Escape');await check('inline',/周末/);
  await click('inline','edit');await input('inline').fill('<b>123</b>');await input('inline').press('Enter');await check('inline',/<b>123<\/b>/);
  await click('tour','next');await click('tour','next');await check('tour',/常用收藏/);await click('tour','next');await check('tour',/已了解 3 个工具/);await click('tour','reset');
- await click('drawer','next');await click('drawer','mode-2');await check('drawer',/公交/);
+ const route=()=>sc('drawer').locator('.route-art path[stroke="#267052"]').getAttribute('d');
+ const walking=await route();await click('drawer','next');await click('drawer','mode-2');assert.notEqual(await route(),walking);await check('drawer',/公交/);
  await click('drawer','next');assert.equal(await btn('drawer','mode-2').getAttribute('aria-pressed'),'true');await p.waitForTimeout(360);await drag(sc('drawer').locator('.u-handle'),0,35);await check('drawer',/选择出行方式/);
  await click('color','other');const hex=await sc('color').locator('.color-block b').innerText();
  await input('color').press('End');assert.equal(await sc('color').locator('output').first().textContent(),'360°');assert.notEqual(hex,await sc('color').locator('.color-block b').innerText());
  await sc('context').locator('.context-file').click({button:'right'});await click('context','star');await check('context',/★/);await click('context','menu');await click('context','move');await check('context',/已移至归档/);
  await input('compareSlider').press('Home');assert.equal(await sc('compareSlider').evaluate(el=>el.style.getPropertyValue('--divide')),'6%');
  const overflow=await p.locator('.sc').evaluateAll(nodes=>nodes.filter(el=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1).map(el=>el.className))
- assert.deepEqual(errors,[]);console.log('UX OK',w,'overflow',overflow);
+ assert.deepEqual(overflow,[],'UX canvas overflows at '+w);
+ assert.deepEqual(errors,[]);console.log('UX OK',w,'no canvas overflow');
  await p.close()
  }
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

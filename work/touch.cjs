@@ -48,6 +48,13 @@ const assert=require('node:assert/strict');
  await swipe('.d-compareSlider input',65,0);
  assert.ok(Number(await l('.d-compareSlider input').inputValue())>60)
  await tap('[data-cat=layout]');
+ const lane='.d-kanban .k-board>div',task='.d-kanban [data-act=move-0]';
+ const dx=await l(lane).evaluate(el=>el.nextElementSibling.getBoundingClientRect().x-el.getBoundingClientRect().x);
+ await swipe(task,Math.round(dx*2),0);
+ assert.equal(await p.locator(lane+':nth-child(3) [data-act=move-0]').count(),1);
+ assert.match(await l('.d-kanban .k-status').innerText(),/2\s*\/\s*5/);
+ await swipe(task,-Math.round(dx*2),0);
+ assert.equal(await p.locator(lane+':first-child [data-act=move-0]').count(),1);
  await swipe('.d-split input',40,0);
  console.log('split',await l('.d-split input').inputValue());assert.ok(Number(await l('.d-split input').inputValue())>50);
  await swipe('.d-carousel .travel-book:nth-child(2)',-24,0);assert.equal(await l('.d-carousel').getAttribute('data-step'),'0');

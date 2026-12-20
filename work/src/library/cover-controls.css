@@ -116,10 +116,25 @@
 /* A board moves items between phases. A split view changes the selected record. */
 #gallery [data-design=atlassian] .mc-tasks{display:flex;gap:1.6cqw}
 #gallery .mc-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6cqw;flex:1}
-#gallery .mc-lanes>div{background:var(--wash);border-radius:1.6cqw;padding:1.35cqw;display:flex;flex-direction:column;gap:1cqw}
-#gallery .mc-lanes>div>b{background:none;box-shadow:none;padding:0 0 .5cqw;font-size:3cqw;color:var(--accent-ink)}
-#gallery .mc-lanes button{font-size:2.75cqw;text-align:left;justify-content:start}
-#gallery .mc-lanes button b{padding:1cqw .65cqw;width:100%;font-size:inherit;line-height:1.4;white-space:nowrap}
+#gallery .mc-lanes>div{--phase:#687890;background:var(--wash);border-radius:1.6cqw;padding:1.35cqw;display:flex;flex-direction:column;gap:1cqw}
+#gallery .mc-lanes>div:nth-child(2){--phase:var(--signal)}
+#gallery .mc-lanes>div:nth-child(3){--phase:#218666}
+#gallery .mc-lanes>div>b{background:none;box-shadow:none;padding:0 0 .5cqw;font-size:3cqw;color:var(--pen);display:flex;align-items:center;gap:1.5cqw}
+#gallery .mc-lanes>div>b:before{content:"";width:2cqw;height:2cqw;background:var(--phase);border-radius:50%}
+#gallery .mc-lanes button{display:flex;flex-direction:column;align-items:stretch;gap:1cqw;font-size:2.75cqw;text-align:left;justify-content:start;background:var(--sheet);border-radius:1cqw;box-shadow:0 .55cqw .8cqw #10204d1a}
+#gallery .mc-lanes button b{padding:1cqw .65cqw;box-shadow:none;width:100%;font-size:inherit;line-height:1.4;white-space:nowrap}
+#gallery .mc-lanes button small{display:none}
+#gallery .mc-lanes button:only-of-type b{padding:1.8cqw 1.6cqw .6cqw;font-size:3.25cqw;white-space:normal}
+#gallery .mc-lanes button:only-of-type small{display:flex;align-items:center;justify-content:space-between;margin:0;padding:1cqw 1.6cqw 1.6cqw;font:500 2.8cqw/1.3 var(--code);color:var(--dim)}
+#gallery .mc-lanes button em{font:500 2.7cqw/1.6 var(--copy-font);border-radius:.8cqw;padding-inline:1cqw;background:color-mix(in srgb,var(--phase) 12%,var(--sheet));color:var(--pen)}
+#gallery .mc-lanes button:is(:hover,:focus-visible){box-shadow:0 0 0 .35cqw var(--phase),0 .8cqw 1.4cqw #10204d1a}
+#gallery [data-design=saas] .mc-tasks:not(.mc-rows)>button[data-phase]{align-content:space-between;border-top:.8cqw solid var(--rule)}
+#gallery [data-design=saas] .mc-tasks:not(.mc-rows)>button[data-phase="1"]{border-top-color:var(--signal)}
+#gallery [data-design=saas] .mc-tasks:not(.mc-rows)>button[data-phase="2"]{border-top-color:#288465}
+#gallery [data-design=linear] .mc-tasks>button[data-phase="1"] .ico{color:#f2cb67}
+#gallery [data-design=linear] .mc-tasks>button[data-phase="2"] .ico{color:#a69aff}
+#gallery [data-design=feishu] .mc-task-counts span{padding:.45cqw 2cqw;border-radius:1cqw;background:var(--wash)}
+#gallery [data-design=feishu] .mc-task-counts span:nth-child(2){background:var(--veil)}
 #gallery .mc-task-split{display:grid;flex:1;grid-template-columns:1.2fr 1fr;gap:3cqw}
 #gallery .mc-task-split>div{display:flex;flex-direction:column;justify-content:space-evenly;align-items:stretch;padding:2.2cqw}
 #gallery .mc-task-split button{justify-content:flex-start;padding:1.7cqw 2cqw;font-size:3.3cqw}

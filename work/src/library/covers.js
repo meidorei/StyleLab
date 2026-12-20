@@ -1,7 +1,7 @@
 // Small previews use the same models, imagery and materials as the product views.
 // Only the gallery gets local controls. Guide and comparison links still open the full product.
-function coverRange(key,label,max,value){
-  return `<input type="range" data-adjust-cover="${key}" aria-label="${label}" min="0" max="${max}" value="${value}">`;
+function coverRange(key,label,max,value,caption){
+  return `<input type="range" data-adjust-cover="${key}" aria-label="${label}"${caption?` aria-valuetext="${esc(caption)}"`:''} min="0" max="${max}" value="${value}">`;
 }
 function coverQuantity(qty,unit,max){
   const step=(delta,icon,disabled)=>`<button type="button" data-act="${delta}" aria-label="${delta==='more'?'增加':'减少'}一${unit}"${disabled?' disabled':''}>${ic(icon)}</button>`;
@@ -111,7 +111,9 @@ function miniProduct(item,offset,preview){
           ${artwork(postFeed[at][5])}<b>${zoom?postFeed[at][3]:postTopics[at]}${preview?'':ic('ArrowUpRight')}</b></button>`;
       })}${s.tile!=null?btn(postColors[s.tile].map(([,,,hex])=>`<i style="background:${hex}"></i>`).join(''),'palette','查看照片配色','mc-extract'):''}</div>`;
       const photo=artwork(post[5]),subject=id==='zhihu'?discussionTitles[n]:post[3];
-      const type=active?excerpt(id==='zhihu'?postDetails[n].split('。')[0]+'。':postReplies[n]):name(subject);
+      const question=id==='zhihu'&&preview;
+      const type=question?name(subject)+(active?excerpt(postDetails[n].split('。')[0]+'。'):'<span class="mc-answer">查看回答 '+ic('ArrowRight')+'</span>'):
+        active?excerpt(postReplies[n]):name(subject);
       return head+`<div class="mc-post">${preview?btn(photo,'palette','从照片取色','mc-expand'):photo}<div>
         <span>${authorBadge(n)}${post[0]}<em>${postTopics[n]}</em></span>
         ${preview?toggle(type,active?'返回动态':(id==='zhihu'?'看回答，':'读评论，')+subject)+coverReactions(item,n,preview):type+open(ic('MessageCircle')+' 看讨论')}</div></div>`;
@@ -248,7 +250,10 @@ function adjustCover(api,e){
       if(value)room.level=value;
       lamp.dataset.lit=String(room.power);
       lamp.style.setProperty('--power',value/100);
-      api.find('.mc-bright strong').textContent=value+'%';
+      const label=api.find('[data-act=brightness]');
+      label.querySelector('strong').textContent=value+'%';
+      label.setAttribute('aria-label','切换亮度档位，当前 '+value+'%');
+      label.closest('.mc-dimmer-panel').style.setProperty('--lit',value+'%');
       power.setAttribute('aria-pressed',room.power);
       range.setAttribute('aria-valuetext',value+'%');
       break;
@@ -256,12 +261,13 @@ function adjustCover(api,e){
     case 'day':{
       const vals=series(api.s.active?1:0,n);
       s.day=value;
-      api.find('.pd-graph').outerHTML=plotLine(vals,value,s.bars??barPreview(item,n),s.mean);
+      api.find('.pd-graph').outerHTML=coverPlot(item,vals,value,s.bars??barPreview(item,n),s.mean);
       for(const button of api.all('.mc-extremes [data-act^=day-]'))
         button.setAttribute('aria-pressed',button.dataset.act==='day-'+value);
       api.find('.mc-data strong').textContent=toMetric(n,vals[value]);
       api.find('.mc-data span').textContent=reportDate(vals.length,value)+' · '+dayChange(value,vals);
       api.find('.mc-go').setAttribute('aria-label','回到区间汇总');
+      if(item.id==='salesforce')api.find('[data-act=latest]').textContent='区间汇总';
       range.setAttribute('aria-valuetext',chartCaption(value,n,vals));
       break;
     }

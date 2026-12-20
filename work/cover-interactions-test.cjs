@@ -351,13 +351,20 @@ async function checkMouseFeedback(b){
   for(let i=0;i<count;i++)await p.keyboard.press(key);
   await settle(paper);
   assert.ok(await paper.evaluate(el=>{
-   const box=el.getBoundingClientRect(),moon=el.querySelector('circle').getBoundingClientRect();
-   return Math.abs(parseFloat(el.style.getPropertyValue('--pan')))===1&&moon.left>=box.left&&moon.right<=box.right&&
-    Array.from(el.querySelectorAll('path[fill]')).every(path=>{
+   const box=el.getBoundingClientRect();
+   // Only the five paper sheets span the canvas. The nested cabin windows move
+   // with the forest. Test both celestial bodies, including the actual crescent.
+   const layers=Array.from(el.querySelectorAll('.paper-layers > path[fill]'));
+   const inside=Array.from(el.querySelectorAll('.paper-layers > circle,.paper-moon,.paper-grove path[fill]'));
+   return Math.abs(parseFloat(el.style.getPropertyValue('--pan')))===1&&layers.length===5&&
+    inside.length===3&&inside.every(shape=>{
+     const rect=shape.getBoundingClientRect();
+     return rect.width>0&&rect.left>=box.left&&rect.right<=box.right&&rect.top>=box.top&&rect.bottom<=box.bottom;
+    })&&layers.every(path=>{
      const layer=path.getBoundingClientRect();
      return layer.left<=box.left+.5&&layer.right>=box.right-.5;
     });
-  }),key+' exposed a paper edge or moved the moon outside the scene');
+  }),key+' exposed a sheet edge or cropped the sun, crescent or cabin lights');
  }
  const lamp=p.locator('#gallery .d-bento-ui .mc-lamp');
  await lamp.locator('.mc-hit').click();

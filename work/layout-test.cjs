@@ -9,6 +9,30 @@ for(const [w,h] of [[1300,900],[390,844]]){
  for(let [id,act] of [['bento','pick-1'],['sidebar','fold'],['sidebar','pick-1'],['master','pick-2'],['dashboard','pick-1'],['kanban','move-0'],['timeline','pick-1'],['carousel','pick-2'],['cards','dense'],['table','sort-1'],['holygrail','right'],['reading','next'],['accordion','pick-1'],['immersive','hide'],['newspaper','next'],['bottom','pick-1']]){
  await btn(id,act).first().click()
  }
+ const task=btn('kanban','move-0'),lanes=sc('kanban').locator('.k-board>div');
+ const position=()=>task.evaluate(el=>[...el.parentElement.parentElement.children].indexOf(el.parentElement));
+ const dragTask=async (destination,abort=false)=>{
+  await task.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await task.waitFor();await task.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+  const b=await task.boundingBox(),d=await lanes.nth(destination).boundingBox();
+  await p.mouse.move(b.x+b.width/2,b.y+b.height/2);
+  await p.mouse.down();await p.mouse.move(d.x+d.width/2,b.y+b.height/2,{steps:6});
+  assert.equal(await lanes.nth(destination).evaluate(el=>el.classList.contains('drop-here')),true);
+  if(abort==='key')await p.keyboard.press('Escape');
+  if(abort==='cancel')await task.dispatchEvent('pointercancel',{isPrimary:true,pointerId:1,bubbles:true});
+  if(abort==='outside')await p.mouse.move(d.x+d.width/2,d.y-10);
+  await p.mouse.up();
+  assert.equal(await sc('kanban').locator('.lifted,.drop-here').count(),0);
+ };
+ await dragTask(2,'key');assert.equal(await position(),1);
+ await dragTask(2,'cancel');assert.equal(await position(),1);
+ await dragTask(2,'outside');assert.equal(await position(),1);
+ await dragTask(2);assert.equal(await position(),2);
+ assert.equal(await task.evaluate(el=>el===document.activeElement),true);
+ await task.press('ArrowRight');assert.equal(await position(),2);
+ await task.press('ArrowLeft');assert.equal(await position(),1);
+ await dragTask(0);assert.equal(await position(),0);
+ await task.press('ArrowRight');assert.equal(await position(),1);
  assert.equal(await sc('bento').locator('.bento-sun').count(),1);
  await btn('bento','pick-2').click();assert.equal(await sc('bento').locator('.bento-sleep i').count(),15);
  await btn('bento','pick-3').click();assert.match(await sc('bento').innerText(),/86%/);

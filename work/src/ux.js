@@ -71,20 +71,56 @@ demo('command',s=>{
    if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();a.find('.cmd-list .picked')?.click()}
   }}
 });
-const wizardAnswers=[['海边','山间','城市'],['1 天','2 天','3 天']];
+const wizardAnswers=[['海边','山间','城市'],['1 天','2 天','3 天'],['明信片','方形卡纸']];
+const tripPhotos=['日照雪峰','海边白帆','光影街巷','春日田野'];
+const tripRoutes=[['海岸步道','灯塔日出','渔港市集'],['山麓茶园','森林栈道','山顶观景'],['老城街巷','美术馆','城市夜游']];
+function tripSteps(s){
+ return `<div class="trip-steps">${['目的地','规格','预览','完成'].map((t,i)=>
+  `<button data-act="pick-${i}" aria-label="第 ${i+1} 步，${t}" ${i===s.n?'aria-current="step"':''} ${i>(s.visited??0)?'disabled':''}><i>${i<s.n?ic('Check'):i+1}</i>${t}</button>`).join('')}</div>`;
+}
 demo('wizard',s=>{
- let choices=s.answers||[0,1];
+ const [place,days,size]=s.answers||[0,1,0],index=s.cover??[1,0,2][place];
+ const caption=tripPhotos[index],format=size?'10 × 10':'15 × 10';
+ const picture=`<div class="wizard-print${size?' square':''}">${photo(index,'full')}</div>`;
+ const options=(field,act)=>wizardAnswers[field].map((value,i)=>btn(value,act+'-'+i,'','',i===[place,days,size][field])).join('');
+ const summary=wizardAnswers[0][place]+' · '+wizardAnswers[1][days];
  if(s.n===3){
-  const routes=[['海岸步道','灯塔日出','渔港市集'],['山麓茶园','森林栈道','山顶观景'],['老城街巷','美术馆','城市夜游']];
-  return panel(`<div class="trip-done">
-   <div class="between"><b>${ic('CircleCheck')}已生成旅行计划</b><span>${wizardAnswers[0][choices[0]]} · ${wizardAnswers[1][choices[1]]}</span></div>
-   <ol>${routes[choices[0]].slice(0,choices[1]+1).map((place,i)=>`<li><small>DAY 0${i+1}</small>${place}</li>`).join('')}</ol>
-   ${textButton('重新体验','reset')}</div>`);
+  return `<div class="trip-done">
+   <div class="between"><b>${ic('CircleCheck')}已生成旅行计划</b>${btn('重新开始','reset')}</div>
+   <div>${picture}<section><b>${summary}</b><ol>${tripRoutes[place].slice(0,days+1).map((stop,i)=>`<li><small>DAY 0${i+1}</small>${stop}</li>`).join('')}</ol></section></div>
+   <div class="between"><span>${caption} · ${format} cm</span>${btn('返回预览','prev')}</div>
+  </div>`;
  }
- return panel(`<div class="wizard-dots row">${fills(3,i=>'<i class="'+(i<=s.n?'done':'')+'"></i>')}<small>${s.n+1} / 3</small></div><strong>${['想去哪里玩？','准备玩几天？','确认你的选择'][s.n]}</strong>
- ${s.n===2?'<div class="wizard-summary">'+ic('Map')+wizardAnswers[0][choices[0]]+'　'+wizardAnswers[1][choices[1]]+'</div>':'<div class="wizard-options">'+wizardAnswers[s.n].map((v,i)=>btn((s.n===0?ic(['Waves','Mountain','Building2'][i]):'')+v,'ans-'+i,'',choices[s.n]===i?'picked':'',choices[s.n]===i)).join('')+'</div>'}
- <div class="between wizard-nav">${s.n?btn(ic('ChevronLeft')+'上一步','prev'):'<span></span>'}${textButton(s.n===2?'完成':'下一步 '+ic('ArrowRight'))}</div>`)
-},{count:4,action(a,act){if(!act.startsWith('ans-'))return false;a.s.answers??=[0,1];a.s.answers[a.s.n]=+act.slice(4);a.redraw()}});
+ const choices=[
+  `<strong>这次去哪里？</strong><div>${options(0,'ans')}</div>`,
+  `<div>${options(1,'ans')}</div><div>${options(2,'paper')}</div>`,
+  `<strong>${summary}</strong><span>${wizardAnswers[2][size]} · ${format} cm</span>`
+ ];
+ return `<div class="trip-plan">${tripSteps(s)}
+  <div class="trip-content">${picture}<section>${choices[s.n]}</section></div>
+  <div class="between wizard-nav">
+   ${s.n?btn(ic('ChevronLeft')+'上一步','prev'):'<span>'+caption+'</span>'}
+   ${s.n===2?btn(ic('Image')+caption,'photo','换一张照片，当前'+caption):''}
+   ${textButton(s.n===2?'生成行程卡':'下一步 '+ic('ArrowRight'))}
+  </div>
+ </div>`
+},{action(a,k){
+ const s=a.s,[act,value]=k.split('-');
+ s.answers??=[0,1,0];
+ if(act==='reset'){a.reset();a.find('[data-act=ans-0]').focus({preventScroll:true});return}
+ if(act==='ans'||act==='paper'){
+  const field=act==='paper'?2:s.n;
+  if(!field&&s.answers[field]!==+value)delete s.cover;
+  s.answers[field]=+value;
+ }else if(act==='photo')s.cover=((s.cover??[1,0,2][s.answers[0]])+1)%tripPhotos.length;
+ else{
+  if(act==='pick'&&+value>(s.visited??0))return;
+  s.n=act==='pick'?+value:s.n+(act==='prev'?-1:1);
+  s.visited=Math.max(s.visited??0,Math.min(2,s.n));
+  a.redraw(s.n===3?'prev':'pick-'+s.n);return
+ }
+ a.redraw()
+}});
 const dragLabels=['Sketch ideas','Choose colors','Build layout'];
 function moveItem(a,from,to){
  if(to<0||to>=3||from===to)return;
@@ -124,9 +160,16 @@ demo('undo',s=>{
  if(act==='undo')a.redraw('hide-'+hidden.pop());
  else{hidden.push(+act.slice(5));a.redraw('undo')}
 }});
+function handbookArt(){
+ return sv('16 19',`<rect width="15" height="18" x=".5" y=".7" rx=".9" fill="#af6556"/><rect width="15" height="18" x=".5" y=".2" rx=".9" fill="#ffd7a0"/>
+ <path d="M2 0V18" stroke="#d3885b" stroke-width=".55"/>
+ <path fill="#284f42" d="M9 18 8.6 11Q4 10 4 8Q7 8 8.6 10V6H9V12Q11 10 14 10Q13 14 9 13V18Z"/>
+ <g transform="translate(8.5 6)" fill="#d94538">${fills(6,i=>'<ellipse transform="rotate('+i*60+')" cy="-2" rx="1.3" ry="2"/>')}<circle r="1.3" fill="#ffebbc"/></g>
+ <path d="M4 15H7M4 16H6" stroke="#9d4b37" stroke-width=".35"/>`,'draft-art')
+}
 demo('confirm',s=>{
  const name='春日展览手册';
- const draft=`<div class="between draft-file">${ic('FileText')}<div><b>${name}</b><span>未发布的草稿　·　6 页</span></div></div>${textButton('移除草稿','confirm','u-danger')}`;
+ const draft=`<div class="between draft-file">${handbookArt()}<div><b>${name}</b><span>未发布的草稿　·　6 页</span></div></div>${textButton('移除草稿','confirm','u-danger')}`;
  const question=`<div class="between draft-file">${ic('CircleAlert')}<div><b>要移除这份草稿吗？</b><span>《${name}》</span></div></div><p>草稿将从当前列表移除，可在此恢复。</p><div class="between">${textButton('取消','cancel','u-secondary')}${textButton('确认移除','delete','u-danger')}</div>`;
  const removed=`<div class="between draft-file">${ic('Trash2')}<div><b>草稿已移除</b><span>《${name}》</span></div></div>${textButton(ic('Undo2')+'恢复草稿','reset','u-secondary')}`;
  return panel([draft,question,removed][s.n]);
@@ -170,25 +213,50 @@ demo('toggle',s=>{
  const values=s.val||[true,true,false];
  return panel(['允许通知','提示音','振动'].map((title,i)=>`<div class="between setting-row ${i&&!values[0]?'dim':''}"><b>${ic(['Bell','Volume2','Smartphone'][i])}${title}</b>${pressSwitch(title,'sw-'+i,values[i],i&&!values[0])}</div>`).join(''))
 },{action(a,act){a.s.val??=[true,true,false];const i=+act.slice(3);a.s.val[i]=!a.s.val[i];a.redraw()}});
-const ratings=['请选择星级','很不满意','不太满意','一般','满意','非常满意'];
+const ratings=['请打分','很不满意','不太满意','一般','满意','非常满意'];
+function ratingFace(score){
+ const lips=['M7 13H13','M6 15Q10 8 14 15','M7 14Q10 11 13 14','M7 13H13','M6 12Q10 17 14 12','M6 12Q10 20 14 12Z'];
+ const eyes=score===5?'M5 8q1 -3 3 0M12 8q2 -3 3 0':'M7 7v1M13 7v1';
+ return sv('20 20',`<circle cx="10" cy="10" r="9" fill="${['#ede5d8','#ff9882','#ffc078','#ffdb78','#ffcf5e','#ffc441'][score]}"/>
+  <path d="${eyes}" stroke="#533521" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="${lips[score]}" stroke="#533521" stroke-width="1.2" stroke-linecap="round" fill="${score===5?'#8f4432':'none'}"/>`,'rating-face')
+}
 function previewRating(a,k){
  a.all('.rate-stars button').forEach((b,i)=>{
   b.classList.toggle('lit',i<k);
   b.setAttribute('aria-pressed',i+1===(a.s.score??4));
  });
  a.find('.rating-text').textContent=ratings[k];
+ a.find('.rating-face').outerHTML=ratingFace(k);
 }
-demo('rating',s=>panel(`<b>这次体验怎么样？</b>
- <div class="rate-stars">${fills(5,i=>btn(ic('Star'),'pick-'+(i+1),(i+1)+' 星',i<(s.score??4)?'lit':'',i+1===(s.score??4)))}</div>
- <div class="rating-text" role="status">${ratings[s.score??4]}</div>${btn('清空重选','clear')}`),{
- action(a,act){a.s.score=act==='clear'?0:+act.slice(5);previewRating(a,a.s.score)},
+demo('rating',s=>{
+ const score=s.score??4;
+ return panel(`<div class="between">
+  <b>${ratingFace(score)}这次体验怎么样？</b>
+  ${btn(ic('ArrowRightLeft')+(s.stones?'星星':'石子'),'surface',s.stones?'换成星星评分':'换成石子评分','rating-surface')}
+ </div><div class="rate-stars">${fills(5,i=>btn(s.stones?i+1:ic('Star'),'pick-'+(i+1),(i+1)+(s.stones?' 分':' 星'),i<score?'lit':'',i+1===score))}</div>
+ <div class="between rating-foot"><span class="rating-text" role="status">${ratings[score]}</span>${btn('清空重选','clear')}</div>`,s.stones?'stone-score':'')
+},{
+ action(a,act){
+  if(act==='surface'){a.s.stones=!a.s.stones;a.redraw('surface');return}
+  a.s.score=act==='clear'?0:+act.slice(5);previewRating(a,a.s.score)
+ },
  on:{
   pointerover(a,e){const b=e.target.closest('.rate-stars button');if(b&&e.pointerType!=='touch')previewRating(a,+b.dataset.act.slice(5))},
-  pointerout(a,e){if(e.target.closest('.rate-stars button'))previewRating(a,a.s.score??4)}
+  pointerout(a,e){if(e.target.closest('.rate-stars button'))previewRating(a,a.s.score??4)},
+  keydown(a,e){
+   const b=e.target.closest('.rate-stars button');if(!b)return;
+   const v=+b.dataset.act.slice(5),score={ArrowRight:v+1,ArrowLeft:v-1,Home:1,End:5}[e.key];
+   if(!Number.isInteger(score))return;
+   e.preventDefault();e.stopPropagation();
+   const next=a.find('[data-act="pick-'+Math.min(5,Math.max(1,score))+'"]');
+   next.focus({preventScroll:true});next.click()
+  }
  }
 });
 function validateCode(a,submit=false){
- const input=a.find('input'),v=input.value,issue=v.length<2?'至少输入 2 个字符':!/^[-a-z0-9]+$/i.test(v)?'只可使用英文字母、数字和短横线':'';
+ const input=a.find('input'),v=input.value,issue=v.length<2?'至少输入 2 个字符':v.length>18?'最多输入 18 个字符':!/^[-a-z0-9]+$/i.test(v)?'只可使用英文字母、数字和短横线':'';
+ a.find('.valid-field span').textContent=v.length+'/18';
  if(submit&&!issue){
   a.s.code=v;a.s.n=1;a.redraw('again');return;
  }
@@ -197,9 +265,17 @@ function validateCode(a,submit=false){
  if(submit)input.focus({preventScroll:true});
 }
 demo('validation',s=>s.n?panel(`<div class="valid-project" role="status">${ic('FolderPlus')}<span><b>项目已创建</b><small>${esc(s.code)}</small></span>${ic('CircleCheck')}</div>
- <div class="between">${textButton('修改代号','revise','u-secondary')}${textButton('再建一个','again')} </div>`):panel(`<label>项目代号<input type="text" autocomplete="off" value="${esc(s.code||'')}" placeholder="studio-01" maxlength="18" spellcheck="false" aria-describedby="${s.uid}-message"></label>
+ <div class="between">${textButton('修改代号','revise','u-secondary')}${textButton('再建一个','again')} </div>`):panel(`<div class="between valid-head">
+  <label for="${s.uid}-code">项目代号</label>
+  <div>${btn('含空格','bad-example','填入含空格的示例')}${btn('正确示例','valid-example','填入正确示例')}</div></div>
+  <div class="valid-field">${ic('FolderPlus')}<input id="${s.uid}-code" type="text" autocomplete="off" value="${esc(s.code||'')}" placeholder="输入代号" maxlength="18" spellcheck="false" aria-describedby="${s.uid}-message"><span aria-hidden="true">${(s.code||'').length}/18</span></div>
  <small id="${s.uid}-message" class="valid-msg" aria-live="polite">2–18 个字符，支持字母、数字和短横线</small>${textButton('创建项目','submit')}`),{
  action(a,act){
+  if(act==='bad-example'||act==='valid-example'){
+   const input=a.find('input');
+   input.value=act==='bad-example'?'studio 01':'studio-01';
+   validateCode(a);input.focus({preventScroll:true});input.select();return;
+  }
   if(act==='submit')return validateCode(a,true);
   if(act==='again')a.s.code='';
   a.s.n=0;a.redraw();a.find('input').focus({preventScroll:true});a.find('input').select();
@@ -273,15 +349,24 @@ demo('swipe',s=>`<div class="swipe-panel"><div class="between"><b>收件箱</b><
 });
 demo('disclosure',s=>{
  const v=s.q??85,scale=s.scale??1;
- return panel(`<div class="between"><b>图片导出</b><small>JPG</small></div>
+ return panel(`<div class="between"><b>${photo(0,'export-thumb')}图片导出</b><small>JPG</small></div>
  <button type="button" data-act="next" class="advanced" aria-expanded="${!!s.n}">高级选项 ${ic(s.n?'ChevronUp':'ChevronDown')}</button>
  ${s.n?`<label class="between">画质${styledRange('quality','画质',v,30,100,'%')}<output>${v}%</output></label>
  <div class="between"><span>尺寸</span>${segs(['1×','2×','3×'],scale)}</div>`:`<p>画质 ${v}%　 · 　尺寸 ${scale+1}×</p>`}`)
 },{action(a,act){if(!act.startsWith('pick-'))return false;a.s.scale=+act.slice(5);a.redraw()},on:{input(a,e){
  a.s.q=+e.target.value;syncRange(e.target);a.find('output').textContent=a.s.q+'%';
 }}});
+function emptyFolder(){
+ return sv('42 16',`<ellipse cx="21" cy="14.8" rx="11.4" ry="1" fill="#d8e7fc"/>
+ <path d="M12 13V4a1 1 0 0 1 1 -1h5l2 2h8q1 0 1 1v7Z" fill="#3964c5"/>
+ <g transform="rotate(-10 21 7)"><rect x="16" y="1" width="11" height="12" rx=".7" fill="#f3f8ff" stroke="#729ce6" stroke-width=".4"/>
+ <path d="M18 4H25M18 6H23" stroke="#6e91d0" stroke-width=".5"/></g>
+ <path d="M12 13 14 7.5Q14.2 7 15 7H30Q31 7 30.5 8L29 13Q28.6 14 27 14H13Q11.8 14 12 13" fill="#83b5fc"/>
+ <path d="M6 7h3M7.5 5.5v3M33 4h4M35 2v4" stroke="#e28d3e" stroke-width=".8" stroke-linecap="round"/>
+ <circle cx="34" cy="12" r=".8" fill="#8faff3"/><circle cx="9" cy="3" r=".7" fill="#8faff3"/>`,'empty-folder')
+}
 demo('empty',s=>{
- if(!s.n)return panel('<div class="empty-list">'+ic('FolderPlus')+'<b>还没有清单</b><p>创建清单，收集待办事项。</p>'+textButton(ic('Plus')+' 新建清单')+'</div>');
+ if(!s.n)return panel('<div class="empty-list">'+emptyFolder()+'<b>还没有清单</b><p>创建清单，收集待办事项。</p>'+textButton(ic('Plus')+' 新建清单')+'</div>');
  return panel(`<div class="new-list">
   <div class="between"><b>${ic('ListChecks')}我的新清单</b>${icoBtn('Trash2','next','删除示例清单')}</div>
   ${s.entry?btn(ic(s.done?'CircleCheck':'Circle')+esc(s.entry),'check','','list-entry',!!s.done):`<div class="row"><input type="text" aria-label="第一项待办" placeholder="输入第一项待办" maxlength="12" autocomplete="off">
@@ -296,20 +381,69 @@ demo('empty',s=>{
  if(!e.isComposing&&e.target.tagName==='INPUT'&&e.key==='Enter'){e.preventDefault();a.find('[data-act=add]').click()}
 }}});
 const updates=['上架春季配色','更新设计规范','新增自适应网格','优化图标对齐','发布夜间主题','新增键盘快捷键','统一按钮样式','改进提示信息','完成易用性测试'];
-demo('loadmore',s=>`<div class="logbook"><div class="between"><b>更新记录</b><small>${3+s.n*3} / 9</small></div><div class="log-rows" tabindex="0">${updates.slice(0,3+s.n*3).map((v,i)=>'<div class="between"><span>'+ic('FileText')+v+'</span><time>03.'+(29-i)+'</time></div>').join('')}</div>${btn(s.n===2?'已全部显示 · 重新开始':ic('Plus')+'加载更多',s.n===2?'reset':'add')}</div>`,{action(a,act,el){
- if(act==='reset')return false;el.textContent='正在加载…';el.disabled=true;
- a.later(()=>{a.s.n++;a.redraw();const box=a.find('.log-rows');box.scrollTop=box.scrollHeight},530)
-}});
+demo('loadmore',s=>{
+ const visible=(s.n+1)*3;
+ const icons=['Palette','FileText','LayoutGrid','Image','Moon','Keyboard','Layers','MessageCircle','CircleCheck'];
+ const list=updates.slice(0,visible).map((v,i)=>`<div class="between"><span>${ic(icons[i])}${v}</span><time>03.${29-i}</time></div>`);
+ return `<div class="logbook">
+  <div class="between"><b>更新记录</b><div class="log-batches">${fills(3,i=>`<button data-act="batch-${i}" aria-label="查看第 ${i+1} 批" ${i>s.n?'disabled':''} aria-pressed="${i===s.n}"><i></i></button>`)}</div><small role="status">${visible} / 9</small></div>
+  <div class="log-rows" tabindex="0" aria-label="已加载的记录">${list.join('')}</div>${btn(s.n===2?'已全部显示 · 重新开始':ic('Plus')+'加载更多',s.n===2?'reset':'add')}</div>`
+},{
+ action(a,act,el){
+  if(act==='reset')return false;
+  if(act.startsWith('batch-')){
+   const box=a.find('.log-rows');
+   box.scrollTop=box.clientHeight*Number(act.slice(6));return
+  }
+  if(el.disabled||a.s.n>=2)return;
+  const held=document.activeElement===el;
+  el.textContent='正在加载…';el.disabled=true;
+  a.find('.log-rows').setAttribute('aria-busy','true');
+  a.later(()=>{
+   const restore=a.root.contains(document.activeElement)||held&&document.activeElement===document.body;
+   a.s.n++;a.redraw(restore?(a.s.n===2?'reset':'add'):'');
+   const box=a.find('.log-rows');box.scrollTop=box.scrollHeight
+  },530)
+ },
+ mount(a){this.after(a)},
+ after(a){
+  const box=a.find('.log-rows');
+  box.onscroll=()=>{
+   const pos=Math.round(box.scrollTop/box.clientHeight);
+   a.all('.log-batches button').forEach((el,i)=>el.setAttribute('aria-pressed',pos===i))
+  }
+ }
+});
 const bulkNames=['整理本周任务','更新产品原型','记录用户反馈'];
 demo('bulk',s=>{
- const done=s.done||[],picked=s.picked||[],all=done.length+picked.length===3;
- return panel(`<div class="between"><b>今日待办</b>${btn(done.length===3?'重置':all?'取消全选':'全选',done.length===3?'reset':'all')}</div>
- <div class="bulk-list">${bulkNames.map((t,i)=>`<button data-act="sel-${i}" aria-pressed="${picked.includes(i)}" ${done.includes(i)?'disabled':''}>${ic(done.includes(i)?'CircleCheck':picked.includes(i)?'SquareCheck':'Square')}${t}</button>`).join('')}</div>
- <button class="u-main" data-act="finish" ${picked.length?'':'disabled'}>${done.length===3?'全部已完成':'标记完成（'+picked.length+'）'}</button>`)
-},{action(a,act){if(act==='reset')return false;const done=a.s.done??=[],p=a.s.picked??=[];
- if(act==='finish'){a.s.done=[...done,...p];a.s.picked=[]}
- else if(act==='all')a.s.picked=done.length+p.length===3?[]:[0,1,2].filter(i=>!done.includes(i));
- else{const k=+act.slice(4);a.s.picked=p.includes(k)?p.filter(i=>i!==k):[...p,k]}
+ const done=s.done||[],picked=s.picked||[],all=done.length+picked.length===bulkNames.length;
+ const toggle=done.length===3?btn('重置','reset'):
+  `<button role="checkbox" aria-checked="${all?'true':picked.length?'mixed':'false'}" data-act="all"><i></i>${all?'取消全选':'全选'}</button>`;
+ return panel(`<div class="between"><b>今日待办<i class="bulk-meter" aria-hidden="true" style="--done:${done.length}"></i></b>${toggle}</div>
+  <div class="bulk-list">${bulkNames.map((t,i)=>`<button data-act="sel-${i}" aria-pressed="${picked.includes(i)}" ${done.includes(i)?'disabled':''}>${ic(done.includes(i)?'CircleCheck':picked.includes(i)?'SquareCheck':'Square')}${t}<small>${['计划','原型','调研'][i]}</small></button>`).join('')}</div>
+  <button class="u-main" data-act="finish" ${picked.length?'':'disabled'}>${done.length===3?'全部已完成':'标记完成（'+picked.length+'）'}</button>`)
+},{action(a,act,el,event){
+ if(act==='reset')return false;
+ const s=a.s,done=s.done??=[],p=s.picked??=[];
+ const available=bulkNames.map((_,i)=>i).filter(i=>!done.includes(i));
+ if(act==='finish'){
+  s.done=[...done,...p];s.picked=[];delete s.anchor;
+  a.redraw(s.done.length===3?'reset':'all');
+  return;
+ }
+ if(act==='all'){
+  s.picked=p.length===available.length?[]:available;
+  delete s.anchor;
+ }else{
+  const k=+act.slice(4);
+  if(event?.shiftKey&&s.anchor!=null){
+   const [lo,hi]=[Math.min(s.anchor,k),Math.max(s.anchor,k)];
+   s.picked=available.filter(i=>i>=lo&&i<=hi||p.includes(i));
+  }else{
+   s.picked=p.includes(k)?p.filter(i=>i!==k):[...p,k];
+   s.anchor=k;
+  }
+ }
  a.redraw()
 }});
 function finishEdit(a,save){
@@ -323,10 +457,22 @@ demo('inline',s=>{
 const tourSteps=[['FolderPlus','新建项目','把同一主题的内容放在一起。'],['Search','快速查找','输入关键词即可定位项目。'],['Star','常用收藏','给常用项目加星，方便下次访问。']];
 demo('tour',s=>`<div class="tour-app"><div class="tour-actions">${tourSteps.map(([icon,label],i)=>btn(ic(icon),'pick-'+i,label,i===s.n?'current':'')).join('')}</div>${s.n<3?`<div class="tour-note fade-on"><b>${s.n+1}/3　${tourSteps[s.n][1]}</b><p>${tourSteps[s.n][2]}</p><div class="between">${btn('跳过','end')}${textButton(s.n===2?'知道了':'下一步')}</div></div>`:`<div class="tour-end"><b>${ic('CircleCheck')} ${s.skipped?'已跳过引导':'已了解 3 个工具'}</b><p>点选任一图标可单独查看说明。</p>${textButton('重新观看','reset')}</div>`}</div>`,{count:4,action(a,act){if(act!=='end'&&!(act==='next'&&a.s.n===2))return false;a.s.skipped=act==='end';a.s.n=3;a.redraw('reset')}});
 const tripsBy=[['Footprints','步行','18 分钟'],['Bike','骑行','6 分钟'],['Bus','公交','9 分钟']];
+function townMap(){
+ // Place all three itineraries on one street network and keep the landmarks fixed.
+ const blocks=fills(28,i=>{
+  const x=(i%7)*15-3,y=Math.floor(i/7)*16-3;
+  return `<g transform="translate(${x} ${y})"><rect width="12" height="13" rx="1.3" fill="${['#e9ebdd','#e4ebe5','#eee8d9'][i%3]}"/><path d="M2 2h4v4H2zM7 2h3v9H7zM2 7h4v4H2z" fill="#d6dccf"/></g>`
+ });
+ return `<rect width="100" height="62.5" fill="#faf9ee"/>${blocks}
+ <path d="M89 -4Q71 2 68 19T44 43T25 68" fill="none" stroke="#94d2e4" stroke-width="7"/>
+ <g fill="#accfa9"><rect x="27" y="20" width="19" height="12" rx="2"/><path d="M79 0H100V15H88Z"/><rect x="60" y="47" width="9" height="16" rx="2"/></g>
+ <g fill="#71a57c"><circle cx="31" cy="25" r="2"/><circle cx="35" cy="28" r="1.5"/><circle cx="40" cy="24" r="1.8"/><circle cx="87" cy="4" r="1.4"/><circle cx="94" cy="8" r="2"/></g>
+ <path d="M5 8V16H61L87 42V45H66L27 6M5 6H50V25H75V45H87" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/>`
+}
 demo('drawer',s=>{
  const mode=s.mode??0,[icon,label,time]=tripsBy[mode];
  const route=['M5 6h45v19h25v20h12','M5 6h22l39 39h21','M5 6v10h56l26 26v3'][mode];
- return `<div class="route-art">${sv('100 62.5','<path d="'+route+'" stroke="white" stroke-width="3.2" stroke-linejoin="round"/><path d="'+route+'" stroke="#267052" stroke-width="1.7" stroke-linejoin="round"/><circle fill="#267052" cx="87" cy="45" r="2.5" stroke="white"/><circle fill="#267052" cx="5" cy="6" r="2.5" stroke="white"/>','full')}${ic('MapPin')}</div>
+ return `<div class="route-art">${sv('100 62.5',townMap()+'<path d="'+route+'" stroke="white" stroke-width="3.2" stroke-linejoin="round"/><path d="'+route+'" stroke="#267052" stroke-width="1.7" stroke-linejoin="round"/><circle fill="#267052" cx="87" cy="45" r="2.5" stroke="white"/><circle fill="#267052" cx="5" cy="6" r="2.5" stroke="white"/>','full')}${ic('MapPin')}</div>
  ${s.n?'<div class="drawer-shade"></div><div class="u-sheet fade-on">'+btn('<i></i>','next','收起出行方式','u-handle')+tripsBy.map(([icn,l,t],i)=>btn(ic(icn)+l+'<span>'+t+'</span>'+ic(i===mode?'CircleCheck':'Circle'),'mode-'+i,'',i===mode?'picked':'',i===mode)).join('')+'</div>':'<div class="travel-ask"><div class="between"><b>'+ic(icon)+label+'</b><span>'+time+'</span></div>'+textButton('选择出行方式 '+ic('ChevronUp'))+'</div>'}`
 },dragStudy({
  target:'.u-handle',

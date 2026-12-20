@@ -154,7 +154,7 @@
 [data-design=glass] .pd-ledger-icon:is([data-icon-name=Coffee],[data-icon-name=House]){--tile:#99502a}
 [data-design=glass] .pd-ledger-icon:is([data-icon-name=Music],[data-icon-name=BookOpen]){--tile:#a33472}
 [data-design=glass] .pd-ledger-icon:is([data-icon-name=Bike],[data-icon-name=Ticket]){--tile:#03695f}
-[data-design=bloom-glass] .pd-ledger-icon{--tile:#166575}
+[data-design=bloom-glass] .pd-ledger-icon{--tile:#166575;border-radius:50%}
 [data-design=glass] .pd-transaction [aria-expanded=true] .pd-ledger-icon{
  color:white;border-color:#ffffff8a;background:linear-gradient(136deg,#9475f1,#5944d3 55%,#3d61bb);
  box-shadow:0 3px 8px #4338ac30,inset 0 1px 1px #ffffff80
@@ -169,6 +169,11 @@
 [data-design=glass-dark] .pd-ledger-icon{background:#737fb040;color:#e2e7ff;border:1px solid #a3afe243}
 [data-design=glass-dark] .pd-wallet[aria-pressed=true]{background:linear-gradient(125deg,#192442ef,#371f4fd1),var(--media-aurora) center/cover;color:white;border:1px solid #bdc2ff80}
 [data-design=bloom-glass] .pd-ledger{--entry-surface:linear-gradient(115deg,#f7fffeea,#d2f6f1b0 61%,#d1e4fbcc);--entry-edge:#fff;--entry-shadow:0 6px 18px #125c770e}
+[data-design=bloom-glass] .pd-records{
+ background:linear-gradient(126deg,#f5fffed9,#e1f9f9a6 52%,#e6f4ff82);
+ box-shadow:inset 0 0 0 1px #ffffffde,0 10px 28px #134e6612;
+ padding:clamp(6px,1.65cqw,19px);border-radius:clamp(14px,2.5cqw,26px)
+}
 [data-design=bloom-glass] .pd-wallet[aria-pressed=true]{background:radial-gradient(ellipse at 110% 5%,#45b2ab,transparent 54%),linear-gradient(130deg,#19354e,#2f416a);color:white}
 [data-design=stripe] .pd-ledger{--entry-corner:8px;--entry-edge:#d9d6f7;--entry-surface:linear-gradient(110deg,#f3f2ff,#f6f8ff);--entry-shadow:inset 3px 0 #6153d9,0 2px 5px #3127850a}
 [data-design=stripe] .pd-transaction [aria-expanded=true] .pd-ledger-icon{background:#e2dfff;color:#4934c1}

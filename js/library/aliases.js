@@ -1,3 +1,21 @@
+// Resolve retired IDs at the boundary. They never create additional cards or Skill packages.
+const mergedExamples=new Map();
+for(const [oldId,id,keywords] of [
+  ['path','route-flight','路径运动 Motion Path 飞行路径'],
+  ['draft-card','shimmer','文稿骨架 文本骨架 Article Skeleton'],
+  ['level-bars','wave','电平 节奏柱 Level Bars 音频载入'],
+  ['beat-bounce','loader','节拍弹跳 Beat Bounce 对方正在输入'],
+  ['tide-progress','liquid-meter','潮汐进度 Tide Progress 水位百分比'],
+  ['pebble','rating','石子评分 Pebble Rating 满意度'],
+  ['step-track','wizard','步骤条 Step Track 选款 规格']
+]){
+  const item=byId.get(id);
+  if(!item||byId.has(oldId)||mergedExamples.has(oldId))throw Error('Invalid example alias '+oldId);
+  mergedExamples.set(oldId,id);
+  item.search+=' '+oldId+' '+keywords.toLowerCase();
+}
+const exampleId=id=>mergedExamples.get(id)??id;
+
 // Alternate names extend search without changing the displayed titles or IDs.
 for(const row of `
 academic|黑暗学院
@@ -138,4 +156,38 @@ zhihu|知乎问答蓝 Zhihu Q&A
   const item=byId.get(id);
   if(!item)throw Error('Unknown search alias ID '+id);
   item.search+=' '+aliases.toLowerCase();
+}
+
+// A pasted repository path selects the related examples. Plain names stay searchable
+// with other words, such as “Konva 曲线”. No request leaves the page.
+const motionSources=new Map();
+for(const row of `
+flohoeller/affectui|Affect UI AffectUI|word-cascade split-flap notice-stack reaction-dock odometer
+remotion-dev/skills|Remotion|route-flight caption-track frame-cut palette-wipe scrub-story
+motiondivision/motion|Motion Framer Motion|layout-flip spring-lab drag-fling spring-chain kanban
+airbnb/lottie-web|Lottie Web Lottie-web|vector-player icon-scene
+juliangarnier/anime|Anime.js AnimeJS|tile-wave word-cascade sheet-stack shape-shift
+motion-canvas/motion-canvas|Motion Canvas|signal-path compare-tween connector
+ManimCommunity/manim|Manim Community|ring-proof function-trace shape-shift
+jonobr1/two.js|Two.js|ink-trail path-editor route-flight
+konvajs/konva|Konva|snap-board connector path-editor
+CreateJS/TweenJS|CreateJS TweenJS|split-flap compare-tween icon-scene
+lume/lume|LUME|orbit-view layers-3d iso-blocks vector-fold
+mattdesl/gifenc|gifenc|sprite-loop
+jeremyckahn/shifty|Shifty|curve-lab palette-lab line-race liquid-meter
+franciscop/ola|Ola|follow spring-chain
+`.trim().split('\n')){
+  const [path,aliases,values]=row.split('|');
+  const ids=new Set(values.split(' '));
+  motionSources.set(path.toLowerCase(),ids);
+  for(const id of ids){
+    const item=byId.get(id);
+    if(!item)throw Error('Unknown motion source ID '+id);
+    item.search+=' '+aliases.toLowerCase();
+  }
+}
+function fromRepository(token){
+  if(!token.includes('/'))return;
+  const path=token.replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i,'').split(/[?#]/)[0];
+  return motionSources.get(path.split('/').slice(0,2).join('/').replace(/\.git$/,'').toLowerCase());
 }

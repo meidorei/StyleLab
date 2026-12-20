@@ -77,12 +77,18 @@ if(!nativeMenus){
     field.setAttribute('aria-expanded','true');
     query='';active={field,list,select,index:select.selectedIndex};
     [...list.children].forEach((row,i)=>row.setAttribute('aria-selected',i===active.index));
+    // A transformed dialog temporarily becomes the containing block of a fixed popup.
+    // Settle just its entrance so the popup keeps the same viewport coordinates after a fast tap.
+    const dialog=field.closest('dialog');
+    for(const effect of dialog?.getAnimations?.()||[]){
+      if(effect.animationName==='enter-dialog')effect.finish();
+    }
     const anchor=field.closest('.lab-fx')||field;
     const rect=anchor.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=innerHeight;
     const min=select.hasAttribute('data-speed')?112:178;
     list.style.minWidth=Math.min(vw-20,Math.max(rect.width,min))+'px';
     list.style.maxHeight='';
-    (field.closest('dialog')||document.body).append(list);
+    (dialog||document.body).append(list);
     list.hidden=false;
     const below=vh-rect.bottom-14,above=rect.top-14;
     const flip=below<list.offsetHeight&&above>below;

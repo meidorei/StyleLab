@@ -283,8 +283,9 @@ function exercise({width,sceneOverride}){
  try{
   const p=await prep(browser,1440,1000,{reducedMotion:'reduce'});
   p.on('pageerror',e=>errors.push(e.message));
-  p.on('requestfailed',r=>errors.push(r.url().slice(0,150)));
-  await readArtwork(p);await p.goto(url+'#lab');await p.waitForSelector('#lab .lab-window');
+  p.on('requestfailed',r=>errors.push([r.url().slice(0,150),r.failure()?.errorText]));
+  await p.goto(url+'#lab');await p.waitForSelector('#lab .lab-window');
+  assert.equal((await readArtwork(p)).length,expected.media);
   const all=process.argv.includes('--all-scenes');
   const sceneIds=all?await p.evaluate(()=>Object.keys(scenes)):[null];
   const widths=all?[900,341]:[1000,672,345,280];

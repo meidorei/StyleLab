@@ -16,11 +16,17 @@ const prep=async (b,w=1440,h=960,options={},start=url)=>{
 const snap=(p,name,opt={})=>p.screenshot({path:path.join(__dirname,'qa',name+'.png'),animations:'disabled',...opt});
 // Decode the split assets before tests that rapidly replace whole subtrees.
 // Chromium may cancel an unpainted background when its last consumer is detached.
-const readArtwork=async p=>p.evaluate(async names=>Promise.all(names.map(async name=>{
- const img=new Image();
- img.src='media/'+name+'.webp';
- await img.decode();
- if(!img.naturalWidth||!img.naturalHeight)throw Error('Empty artwork '+name);
- return name+'.webp';
-})),require('./media.json').map(m=>m.name));
+// Keep decoded images alive for the lifetime of the document, including long
+// all-scenes runs where the browser can collect detached images between views.
+const readArtwork=async p=>p.evaluate(async names=>{
+ const images=await Promise.all(names.map(async name=>{
+  const img=new Image();
+  img.src='media/'+name+'.webp';
+  await img.decode();
+  if(!img.naturalWidth||!img.naturalHeight)throw Error('Empty artwork '+name);
+  return img;
+ }));
+ document[Symbol.for('stylelab.test.artwork')]=images;
+ return names.map(name=>name+'.webp');
+},require('./media.json').map(m=>m.name));
 module.exports={fs,path,modules,url,launch,prep,snap,readArtwork}

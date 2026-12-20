@@ -48,6 +48,14 @@ const preview=pathToFileURL(path.join(__dirname,'..','index.html')).href;
   }
   async function choose(i){
    const option=entries.nth(i);
+   // Short viewports show only five rows. Bring the option inside the list before tapping its center.
+   if(compat){
+    await option.scrollIntoViewIfNeeded();
+    assert.ok(await option.evaluate(row=>{
+     const box=row.getBoundingClientRect();
+     return row.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+    }),'List item must receive the tap');
+   }
    const box=await option.boundingBox();
    const x=box.x+box.width/2,y=box.y+box.height/2;
    if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
@@ -102,6 +110,28 @@ const preview=pathToFileURL(path.join(__dirname,'..','index.html')).href;
   await open('#detail [data-speed]',5);await choose(1);
   assert.equal(await first('#detail [data-speed]').inputValue(),'0.5');
   assert.equal(await first('#detail .sample').evaluate(el=>el.style.getPropertyValue('--speed')),'2');
+  await use('#detail [data-skill=spring]');
+  // Reproduce a fast tap during dialog entry even when the test driver waits for stable bounds.
+  if(compat)await first('#skill-reader').evaluate(dialog=>{
+   const opening=dialog.getAnimations().find(a=>a.animationName==='enter-dialog');
+   if(opening){opening.pause();opening.currentTime=48}
+  });
+  await open('[data-skill-jump]');await press('Escape');await closed();
+  assert.equal(await p.locator('#skill-reader[open]').count(),1);
+  await open('[data-skill-jump]');
+  const index=await entries.evaluateAll(rows=>rows.findIndex(row=>row.textContent==='时序拆解'));
+  assert.ok(index>0);
+  await choose(index);
+  await first('#skill-reader .timing-stage .spring-handle').waitFor();
+  assert.ok(await first('#skill-reader .skill-frames').evaluate(el=>{
+   const frame=el.getBoundingClientRect(),body=el.closest('.skill-content').getBoundingClientRect();
+   return frame.top>=body.top&&frame.top<body.bottom;
+  }),'Chapter selection scrolls to the motion preview');
+  assert.equal(await first('[data-skill-jump]').inputValue(),'');
+  await open('[data-skill-jump]');await choose(1);
+  assert.equal(await first('.skill-content').evaluate(el=>el.scrollTop),0);
+  await use('[data-skill-close]');
+  await p.waitForURL(file+'#demo/spring');
   if(!touch){
    await press('Escape');
    await p.emulateMedia({reducedMotion:'reduce'});

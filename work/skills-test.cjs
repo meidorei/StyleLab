@@ -38,6 +38,13 @@ async function allFiles(p,site){
    if(Object.values(scenes).some(s=>md.includes(s[2]))||md.includes(item.tip))throw Error('Example in '+id);
    const el=document.createElement('div');
    el.innerHTML=skillMarkup(item);
+   const headings=[...md.matchAll(/^## (.+)$/gm)].map(match=>match[1]);
+   const menu=[...el.querySelectorAll('[data-skill-jump] option')].slice(2).map(o=>o.textContent);
+   if(menu.join('\n')!==headings.join('\n')||el.querySelectorAll('[data-skill-section]').length!==headings.length)throw Error('Chapter menu '+id);
+   if(item.category==='motion'){
+    const frames=[...el.querySelectorAll('[data-skill-frame]')];
+    if(frames.length!==article.cues.length||frames.some((b,i)=>!b.textContent.includes(article.cues[i][2])))throw Error('Frame descriptions '+id);
+   }
    const online=Array.from(el.querySelectorAll('article a'),a=>{
     if(a.target!=='_blank'||!a.relList.contains('noopener')||!a.relList.contains('noreferrer'))throw Error('External link '+id);
     return [a.textContent,a.href];
@@ -51,7 +58,7 @@ async function allFiles(p,site){
  assert.equal(items.length,expected.total);
  assert.equal(fs.readdirSync(path.join(root,'skills')).length,2*items.length);
  const unique=[new Set(),new Set(),new Set(),new Set(),new Set()];
- const examples=new Set(),trials=new Set();
+ const examples=new Set(),trials=new Set(),thumbnails=new Set();
  const gallery='https://meidorei.github.io/StyleLab/';
  for(const {id,category,slug,markdown,zip,body,online,trial,prompt} of items){
   const name='stylelab-'+slug;
@@ -67,11 +74,15 @@ async function allFiles(p,site){
   assert.ok(body.includes(method)&&body.includes(behavior),id);
   assert.equal(markdown.includes('## 配色起点'),category==='visual',id);
   const check=markdown.split('## 验收\n\n')[1].split('\n\n')[0];
+  const thumbnail=markdown.split('## 缩略预览\n\n')[1]?.split('\n\n')[0];
+  assert.ok(thumbnail&&!thumbnails.has(thumbnail)&&body.includes(thumbnail),id+' unique thumbnail guidance');
+  thumbnails.add(thumbnail);
   [title,intent,method,behavior,check].forEach((s,i)=>{assert.ok(s&&!unique[i].has(s),id+' repeated text '+s);unique[i].add(s)});
   const archive=await JSZip.loadAsync(file(base+'.zip'),{checkCRC32:true});
   const get=relative=>archive.file(name+'/'+relative).async('string');
   const skill=await get('SKILL.md'),yaml=await get('agents/openai.yaml');
   const [,actual,description,core,refs]=skill.match(/^---\nname: ([a-z0-9-]+)\ndescription: (.+)\n---\n\n(.*?)\n\n## 按需查阅\n\n(.*)$/s);
+  assert.ok(core.includes('## 缩略预览\n\n'+thumbnail),id+' portable preview');
   assert.equal(actual,name);
   assert.ok(name.length<64&&JSON.parse(description).includes(intent));
   assert.ok(JSON.parse(description).length<=1024&&!/[<>]/.test(JSON.parse(description)),id+' description');
@@ -89,6 +100,7 @@ async function allFiles(p,site){
   assert.ok(paths.length>2,id);
   if(category==='visual'){
    for(const key of ['materials','components','adaptation'])assert.ok(paths.includes('references/'+key+'.md'),id);
+   assert.ok(core.includes('## 交互反馈示例'),id+' feedback');
    assert.ok(['## 整页构图','## 主题基准','## 导航与控件','## 跨页示例与适配'].every(s=>markdown.includes(s)),id);
    const plan=core.match(/- 宽屏布局　[^\n]+\n- 窄屏重排　[^\n]+\n- 从宽屏到窄屏，.+字重 .+内容内边距约 \d+.+/);
    assert.ok(plan&&plan[0].split('\n').every(s=>body.includes(s.slice(2))),id+' composition');
@@ -121,6 +133,7 @@ async function allFiles(p,site){
    }
   }else{
    assert.ok(paths.includes('references/integration.md'),id);
+   assert.ok(core.includes(category==='motion'?'## 时序拆解':'## 迁移后复测'),id+' applied checks');
    assert.ok(trial&&!trials.has(trial)&&trial===markdown.split('\n\n')[2],id+' trial');
    trials.add(trial);
    assert.ok(core.indexOf(behavior)<core.indexOf('## 画布与适配'),id+' implementation first');
@@ -254,6 +267,18 @@ async function testReader(p,start,offline){
  assert.equal(await modal.locator('.skill-tools > *').count(),2);
  assert.ok(await options.isHidden());
  await checkScroll();
+ const jump=modal.locator('[data-skill-jump]');
+ await jump.selectOption({label:'交互反馈示例'});
+ assert.equal(await modal.locator('.skill-heading h3:focus').innerText(),'交互反馈示例');
+ const feedback=read('skills/glass.md').match(/## 交互反馈示例\n\n[^\n]+\n/)[0];
+ await modal.locator('.skill-heading:has(h3:focus) button').click();
+ assert.equal(await copied(),feedback,'only the selected Markdown section');
+ await jump.selectOption({label:'缩略预览'});
+ assert.equal(await modal.locator('.skill-heading h3:focus').innerText(),'缩略预览');
+ await modal.locator('.skill-heading:has(h3:focus) button').click();
+ assert.equal(await copied(),read('skills/glass.md').match(/## 缩略预览\n\n[^\n]+\n/)[0]);
+ await jump.selectOption('top');
+ await checkScroll();
  await p.keyboard.press('PageDown');
  await p.waitForFunction(()=>skillReader.querySelector('.skill-content').scrollTop>0);
  await p.keyboard.press('Home');
@@ -338,6 +363,21 @@ async function testReader(p,start,offline){
  await p.goto(start+'#skill/spring');
  await p.waitForSelector('#skill-reader[data-item=spring]');
  assert.match(await modal.innerText(),/阻尼/);
+ await jump.selectOption({label:'时序拆解'});
+ const frame=modal.locator('.skill-frames .timing-stage');
+ await frame.locator('.spring-handle').waitFor();
+ assert.match(await frame.getAttribute('aria-label'),/331 毫秒/);
+ for(const index of [3,0,1]){
+  const mark=modal.locator('[data-skill-frame="'+index+'"]');
+  await mark.click();
+  assert.equal(await mark.getAttribute('aria-pressed'),'true');
+  assert.ok((await frame.getAttribute('aria-label')).includes([0,331,515,920][index]+' 毫秒'));
+  assert.equal(await frame.evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.playState==='running')),false);
+ }
+ await modal.locator('.skill-chapter:has(.skill-frames) [data-skill-section]').click();
+ const timing=read('skills/spring.md').split('## 时序拆解\n\n')[1].split('\n\n')[0];
+ assert.equal(await modal.locator('textarea').inputValue(),'## 时序拆解\n\n'+timing+'\n','manual copy includes all timing bullets');
+ await jump.selectOption('top');
  await openOptions();
  await p.goto(start+'#skill/bento');
  await p.waitForSelector('#skill-reader[data-item=bento]');

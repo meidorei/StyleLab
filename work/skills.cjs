@@ -10,10 +10,10 @@ const read=file=>fs.readFileSync(path.join(__dirname,'src',file),'utf8')
 const units='图鉴画布宽 100、高 62.5，比例为 8∶5。未标单位的长度以画布宽度的 1%（1cqw）计，宽 400px 时每单位为 4px。尺寸按宽×高，双值内外边距按上下×左右。'
 const slugFor=id=>id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())
 const sections={
- visual:['视觉风格','层次与构图','材质、文字与状态','制作完整主题时，先统一各页的色彩、排版与表面，再覆盖已有导航、表单、列表、弹层和反馈状态。局部请求仅调整相关组件。'],
- motion:['动态效果','画面与起点','轨迹与时序',units+'时长按 1 倍速，计算延迟时序号从 0 开始。接入已有组件时保留相对行程与节奏。减少动态效果时直接呈现状态，重置或卸载时清理计时和动画。'],
- layout:['页面布局','区域与尺寸','重排与操作',units+'复现图鉴时按上述比例排版。接入真实页面时以宿主内宽、内容最小尺寸和阅读顺序决定重排，无需固定页面比例。'],
- ux:['交互体验','控件与初态','事件与状态',units+'接入已有界面时保留操作阈值的参照物，沿用项目的控件语义和数据来源。减少动态效果时仍要显示操作结果。']
+ visual:['视觉风格','层次与构图','材质、文字与状态','先确定用户要完成的动作和第一眼要看到的内容。用目标项目已有的控件与数据替换下文示例，保留操作习惯。局部请求只改相关组件。做整套主题时，先用一屏真实内容校准层级、字阶与材质。'],
+ motion:['动态效果','画面与起点','轨迹与时序',units+'时刻从触发算起，按 1 倍速标注，元素序号从 0 开始。调速只改变经过这些时刻所需的时间。移植时按实际行程缩放位移，保留各段的相对节奏。减少动效时直接呈现结果或静态等待提示，重置或卸载时清理计时与动画。'],
+ layout:['页面布局','区域与尺寸','重排与操作',units+'复现图鉴时保留画布比例。移植时用真实标题、最长数值和主要操作测量每区最小宽度，连同间距一起决定换栏位置。按内容排出阅读顺序，再安排跨栏和折叠。'],
+ ux:['交互体验','控件与初态','事件与状态',units+'接入已有控件时沿用它的语义和数据来源。把操作阈值换算到实际命中区域，区分预览、确认与取消。减少动效时仍要看得出当前值和操作结果。']
 }
 const sources=['classics','movements','products','finishes','editions']
 // Copied text has no local assets. Use the public demo ID for navigation and the file slug for downloads.
@@ -38,6 +38,19 @@ function rows(file){
 }
 function documents(referenceOnly=false){
  const themes=theme.catalog(sources,rows('themes'),rows('composition')),references=new Map(),skills=new Map(),names=new Set()
+ const feedback=new Map()
+ for(const [id,note,...rest] of rows('feedback')){
+  assert.ok(themes.has(id)&&!feedback.has(id)&&note&&note.trim()===note&&!rest.length,id+' feedback')
+  feedback.set(id,note)
+ }
+ assert.equal(new Set(feedback.values()).size,expected.categories.visual,'unique visual feedback')
+ const thumbnails=new Map()
+ for(const [id,note,...rest] of rows('thumbnails')){
+  assert.ok(id&&!thumbnails.has(id)&&note&&note.trim()===note&&!rest.length,id+' thumbnail guidance')
+  thumbnails.set(id,note)
+ }
+ assert.equal(thumbnails.size,expected.total,'thumbnail count')
+ assert.equal(new Set(thumbnails.values()).size,expected.total,'unique thumbnail guidance')
  for(const [key,heading,...tips] of rows('references')){
   assert.ok(/^[a-z-]+$/.test(key)&&!references.has(key)&&heading&&tips.length>=2&&tips.every(Boolean),key)
   references.set(key,{heading,tips})
@@ -50,16 +63,17 @@ function documents(referenceOnly=false){
    const [id,topic,title,intent,method,behavior,check]=fields
    const slug=slugFor(id)
    const name='stylelab-'+slug
+   assert.ok(thumbnails.has(id),id+' missing thumbnail guidance')
    assert.ok(fields.length===7&&fields.every(x=>x.trim()===x&&x.length),id+' fields')
    assert.ok(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)&&name.length<64&&!names.has(name),id)
    names.add(name)
    const refs=topic.split(' ').map(key=>{
     assert.ok(references.has(key),id+' reference '+key)
-    return {key,...references.get(key),when:specs?patterns.referenceWhen(key):''}
+    return {key,...references.get(key),when:patterns.referenceWhen(key)}
    })
    const style=themes.get(id)
    assert.equal(!!style,category==='visual',id+' design')
-   const extra=style?theme.guidance(style,referenceOnly):patterns.guidance(id,specs,[method,behavior,check],title,scope)
+   const extra=style?theme.guidance(style,referenceOnly):patterns.guidance(id,specs,[method,behavior,check],title,scope,units)
    const assets=referenceOnly?null:style?theme.assets(style,title,themes):patterns.assets(id,category,title,extra.trial)
    refs.unshift(...extra.refs)
    assert.equal(new Set(refs.map(r=>r.key)).size,refs.length,id+' references')
@@ -67,9 +81,12 @@ function documents(referenceOnly=false){
     '# '+title,intent,style?scope:extra.trial,
     '## '+first,style?method:extra.method,
     '## '+second,style?behavior:extra.behavior,
+    ...(style?['## 交互反馈示例',feedback.get(id)]:[]),
+    '## 缩略预览',thumbnails.get(id),
     ...extra.core,
     '## 验收',style?check:extra.check,
-    ...(style?['分别检查宽屏和窄屏。先看主视觉、标题和操作的占比与顺序，再对照材质边缘、文字层级、选中项和输入焦点。换上目标内容后，操作一次主流程并检查失败恢复。说明已验证范围和有意偏离的地方。']:[])
+    ...(extra.boundary?['## 迁移后复测',extra.boundary]:[]),
+    ...(style?['用目标内容在宽屏和窄屏各走一次主要流程。停在操作前、处理中和结果出现后，核对主次顺序、焦点与反馈。关闭动效后再试一次，确认仍能辨认结果、处理错误并接着操作。说明实际验证的范围。']:[])
    ]
    const description=style?'当用户指定「'+title+'」或明确要求相应视觉语言时，用于整套界面主题、组件实现与风格评审。'+intent:
      '实现、移植或调试'+extra.trigger+'。'+intent
@@ -92,7 +109,7 @@ function documents(referenceOnly=false){
    }
    article.push(...promptReference(id,slug,category))
    if(assets)Object.assign(files,assets.docs)
-   skills.set(id,{name,slug,files,markdown:article.join('\n\n')+'\n'})
+   skills.set(id,{name,slug,files,markdown:article.join('\n\n')+'\n',cues:extra.cues})
   }
  }
  assert.equal(skills.size,expected.total)
@@ -100,8 +117,8 @@ function documents(referenceOnly=false){
 }
 async function addSkills(files,referenceOnly=false){
  const articles={}
- for(const [id,{name,slug,files:docs,markdown}] of documents(referenceOnly)){
-  articles[id]={slug,markdown}
+ for(const [id,{name,slug,files:docs,markdown,cues}] of documents(referenceOnly)){
+  articles[id]={slug,markdown,cues}
   if(referenceOnly)continue
   const zip=new JSZip()
   for(const [relative,body] of Object.entries(docs)){

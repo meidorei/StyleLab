@@ -23,6 +23,12 @@ function coverPrompts(item,n){
   return `<div class="mc-welcome">${intro}<strong>${title}</strong>
     <div>${prompts.map((q,i)=>send(q,i)).join('')}</div></div>`;
 }
+// A quiet layer behind the chat. It never receives clicks or contributes to message length.
+const chatSky=`<svg class="mc-sky" viewBox="0 0 90 43" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width=".55" aria-hidden="true">
+  <path d="M-2 4q5-3 7 2t8-1M0 23q6 3 5 6t6 6q5 3 8 0t6-1M29 4q3 3 7 0t8 0M51 39l7-9 5 6 3-4 7 9M73 15l7-3-2 8-1-5zM77 15l3-3M29 37l5-5 7 5-4 5zM31 36l5 2 4-2M64 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM11 32l1-2 1 2 2 1-2 1-1 2-1-2-2-1z"/>
+  <path stroke-dasharray="1.1 1.5" d="M51 14q6-7 12 1t12 1M58 24q-5 5-10 2t-9 7M9 6q8-2 11 5"/>
+  <circle cx="20" cy="29" r="2.7"/><circle cx="86" cy="6" r="3.2"/><circle cx="82" cy="39" r="1.5"/><circle cx="50" cy="9" r="1.8"/><circle cx="19" cy="4" r="1.4"/>
+</svg>`;
 function coverChat(item,n,state){
   const id=item.id,s=state.local||{};
   if(state.active)return coverReply(item,n,s);
@@ -36,7 +42,7 @@ function coverChat(item,n,state){
   const preview=btn(reply,'preview','试着回复，'+reply,'mc-go');
   const folder=id==='acrylic'?btn(folded?ic('PanelLeftOpen'):ic('PanelLeftClose'),'contacts',folded?'展开联系人':'收起联系人','mc-contacts'):'';
   const attachment=id==='slack'?btn(artwork([0,1,14][n])+['首页提案','拍摄地点','封面草案'][n],'attach','查看附件示例','mc-attachment'):'';
-  return `<div class="mc-chat">${folder}${folded?'':list}<div class="mc-threads">
+  return `<div class="mc-chat">${id==='telegram'?chatSky:''}${folder}${folded?'':list}<div class="mc-threads">
     <div>${people&&!channel?'':authorBadge(n)}<span>${channel?'<b>'+user+'</b>':''}${question}</span>${reaction}</div>
     <div>${attachment}${preview}</div></div></div>`;
 }
@@ -121,7 +127,8 @@ function coverNotebook(item,n,state){
     else text=short+'…';
     action=btn(image?'查看摘要':'查看配图','illustrate','','mc-doc-tool',image);
   }
-  const heading=`<small>${label}</small><strong>${title}</strong>${text?'<span class="mc-excerpt">'+text+'</span>':''}`;
+  const thumbnail=tabs?`<span class="mc-tab-photo" aria-hidden="true">${scenePhoto([0,3,1][n])}</span>`:'';
+  const heading=`${thumbnail}<small>${label}</small><strong>${title}</strong>${text?'<span class="mc-excerpt">'+text+'</span>':''}`;
   return `<div class="mc-doc${cls}"><div>${index.join('')}</div><div>
     ${coverEdition(heading,'preview','阅读'+title,'mc-go')}${action}</div></div>`;
 }

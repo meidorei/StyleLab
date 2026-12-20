@@ -2,11 +2,11 @@
 // belongs to this category only, unlike the shared visual style selectors.
 const patternTopics={
   motion:{
-    '操作反馈':'spring ripple magnetic confetti like indicator tilt',
-    '入场与转场':'stagger flip reveal shared slide',
-    '形变与轨迹':'morph parallax path bounce easing wave',
-    '文字与数字':'typing counter marquee',
-    '加载与进度':'shimmer progress loader '+Object.keys(loaderUsage).join(' ')
+    '操作反馈':'spring ripple magnetic confetti like indicator tilt sheet-stack spring-chain icon-scene',
+    '入场与转场':'stagger flip reveal shared slide layout-flip tile-wave palette-wipe vector-fold',
+    '形变与轨迹':'morph parallax bounce easing wave route-flight ink-trail shape-shift ring-proof iso-blocks',
+    '文字与数字':'typing counter marquee word-cascade caption-track split-flap line-race',
+    '加载与进度':'shimmer progress loader signal-path liquid-meter '+Object.keys(loaderUsage).join(' ')
   },
   layout:{
     '网格与卡片':'bento masonry cards responsive',
@@ -16,11 +16,11 @@ const patternTopics={
     '数据与进度':'dashboard kanban timeline table'
   },
   ux:{
-    '选择与开关':'filter toggle rating color ink-switch detent odometer pebble notches plans hue-orbit cord bloom-toggle rocker',
-    '输入与编辑':'searchbox validation bulk inline strength chips pin-shake',
-    '流程与导航':'command wizard disclosure tour drawer context leaf-tabs radial-menu step-track',
-    '手势与拖拽':'drag hold swipe compareSlider magnet-grid jelly-pad merge-drops ripple-pad swipe-confirm pull-refresh elastic scrub snap-grid',
-    '状态反馈':'undo confirm empty loadmore tide-progress strike copy-morph plane-send download-ring bell coin domino breath-orb'
+    '选择与开关':'filter toggle rating color ink-switch detent odometer notches plans hue-orbit cord bloom-toggle rocker reaction-dock palette-lab',
+    '输入与编辑':'searchbox validation bulk inline strength chips pin-shake path-editor curve-lab frame-cut sprite-loop spring-lab',
+    '流程与导航':'command wizard disclosure tour drawer context leaf-tabs radial-menu vector-player scrub-story compare-tween connector',
+    '手势与拖拽':'drag hold swipe compareSlider magnet-grid jelly-pad merge-drops ripple-pad swipe-confirm pull-refresh elastic scrub snap-grid snap-board orbit-view layers-3d drag-fling follow',
+    '状态反馈':'undo confirm empty loadmore strike copy-morph plane-send download-ring bell coin domino breath-orb notice-stack function-trace'
   }
 };
 const topicById=new Map();

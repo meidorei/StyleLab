@@ -1,6 +1,6 @@
 const measures=['访问量','订单数','回访率'];
 const periods=['7 天','14 天','30 天'];
-const splitReports=new Set(['darktech','command-ui','ant','geist','hud','midnight','polaris']);
+const splitReports=new Set(['darktech','pro-dark','ant','geist','hud','midnight','polaris']);
 const toMetric=(i,n)=>i===2?n.toFixed(1)+'%':numeric(Math.round(n));
 function series(period,metric){
   return Array.from({length:[7,14,30][period]},(_,j)=>{
@@ -13,6 +13,17 @@ function metricSparkline(data){
   const vals=data,min=Math.min(...vals),max=Math.max(...vals);
   const points=vals.map((v,i)=>[2+i*116/(vals.length-1),27-24*(v-min)/Math.max(1,max-min)]);
   return sv('120 30','<path d="M'+points.join(' L')+'" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/>','pd-spark');
+}
+function metricPreview(id,data){
+  if(id==='polaris'||id==='command-ui'){
+    const step=120/data.length,peak=Math.max(...data);
+    const columns=data.map((v,i)=>{
+      const height=27*v/peak;
+      return `<rect x="${i*step+.8}" y="${29-height}" width="${step-1.6}" height="${height}" fill="currentColor" opacity="${v===peak?1:.45}" rx="${id==='polaris'?1.5:0}"/>`;
+    }).join('');
+    return sv('120 30',columns,'pd-spark');
+  }
+  return ['geist','salesforce','stripe-fin','ant','darktech','hud','linear-eng','finance-terminal','pro-dark'].includes(id)?metricSparkline(data):'';
 }
 function metricMini(item,vals,n){
   const bars=barPreview(item,n),id=item.id;
@@ -155,7 +166,7 @@ product('report',{
     return headbar('经营概览','ChartNoAxesCombined',tabs('period',periods,period,'日期范围'),'06.'+padNumber(31-data.length)+' – 06.30')+
       `<div class="pd-totals">${measures.map((m,i)=>{
         const data=values[i],total=data.reduce((a,b)=>a+b,0)/(i===2?data.length:1);
-        const trend=['polaris','geist','salesforce','stripe-fin','ant','darktech','hud','linear-eng','finance-terminal','command-ui'].includes(item.id)?metricSparkline(data):'';
+        const trend=metricPreview(item.id,data);
         return control('metric',i,`<small>${m}${i===2?'均值':''}</small><strong>${toMetric(i,total)}</strong>${trend}`,'','显示'+m+' '+toMetric(i,total),i===metric);
       }).join('')}</div>
       <div class="pd-box pd-trend${pale?' is-pale':''}">

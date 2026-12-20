@@ -6,6 +6,7 @@ const assert=require('node:assert/strict');
  const p=await prep(b,w,910);
  const err=[];p.on('pageerror',e=>err.push(e.message));p.setDefaultTimeout(2400);
  const loc=sel=>p.locator(sel).first(),click=sel=>loc(sel).click(),text=sel=>loc(sel).innerText(),act=name=>click('[data-task='+name+']');
+ const galleryOrder=await p.locator('#gallery [data-experience]').evaluateAll(els=>els.map(el=>el.dataset.experience));
  await click('[data-open=brutal]');await click('[data-use-theme=brutal]');assert.equal(await loc('.task-product').getAttribute('data-skin'),'brutal')
  await act('add');const note='可编辑示例 <b>不解释为标签</b>';await p.fill('.task-form input',note);await p.press('.task-form input','Enter');
  assert.equal(await text('.task-name'),note);
@@ -40,14 +41,18 @@ const assert=require('node:assert/strict');
       click('[data-value="'+mode+'"]');
       const errors=Array.from(document.querySelectorAll('#lab .task-page, #lab .task-entry, #lab .task-form, #lab .task-index, #lab .task-info, #lab .task-top, #lab .task-heading, #lab .lab-side')).filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>[el.className,el.clientWidth,el.scrollWidth])
       const product=document.querySelector('#lab .task-product');
-      if(product.dataset.mode!==mode || product.dataset.skin!==id || errors.length)out.push([id,mode,errors]);
+      if(product.dataset.mode!==mode || product.dataset.skin!==id || errors.length)out.push([id,mode,product.dataset.skin,product.dataset.mode,errors]);
       count++;
     }
   }
-  return {count,out}
+  click('[data-lab=next]');
+  if(document.querySelector('.task-product').dataset.skin!==ids[0])out.push(['wrap forward']);
+  click('[data-lab=prev]');
+  if(document.querySelector('.task-product').dataset.skin!==ids.at(-1))out.push(['wrap back']);
+  return {count,out,ids}
  })
  console.log('Lab tests',w,r.count,'unexpected',JSON.stringify(r.out.slice(0,8)),r.out.length,'errors',err)
  await p.evaluate(()=>scrollTo(0,0));await snap(p,'lab-final-'+w,{fullPage:true,timeout:12000});
- assert.equal(r.count,expected.categories.visual*4);assert.deepEqual(r.out,[]);assert.deepEqual(err,[]);await p.close()
+ assert.equal(r.count,expected.categories.visual*4);assert.deepEqual(r.ids,galleryOrder);assert.deepEqual(r.out,[]);assert.deepEqual(err,[]);await p.close()
  }
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

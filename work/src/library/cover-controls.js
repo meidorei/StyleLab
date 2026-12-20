@@ -18,7 +18,7 @@ function coverLight(id,n,room){
     return `<div class="mc-dimmer-panel" ${style}>
       <div class="mc-bright">${tint('')}${brightness}${preset}</div>
       <span class="lamp-dimmer" aria-hidden="true" style="--turn:${level*2.8}deg"><i></i><b></b></span>
-      ${coverRange('light',roomNames[n]+'灯光亮度',100,level)}</div>`;
+      ${coverRange('light',roomNames[n]+'灯光亮度',100,level,level+'%')}</div>`;
   }
   const settings=lightScenes[id];
   const shortcut=settings?.map(([label,value,tone],i)=>
@@ -112,9 +112,9 @@ function coverMetrics(item,n,s,vals){
       const delta=vals[day]/vals[day-1]-1;
       const diff=Math.abs(vals[day]-vals[day-1]);
       const amount=s.units?(n===2?diff.toFixed(1)+' 点':numeric(diff)):(Math.abs(delta)*100).toFixed(1)+'%';
-      const bar=`<i style="--length:${100*vals[day]/Math.max(...vals)}%"></i>`;
+      const bar=coverQuote(id,vals,day);
       return btn(`<span>${reportDate(vals.length,day)}</span>${bar}<b>${toMetric(n,vals[day])}</b>
-        <span>${ic(delta>0?'ArrowUp':'ArrowDown')}${amount}</span>`,
+        <span data-direction="${delta>0?'up':'down'}">${ic(delta>0?'ArrowUp':'ArrowDown')}${amount}</span>`,
         'day-'+day,'查看'+chartCaption(day,n,vals),'',s.day===day);
     }).join('');
     return `<div class="mc-quotes">${rows}</div>`;
@@ -138,8 +138,8 @@ function coverMetrics(item,n,s,vals){
     }).join('')}</div>`;
   }
   const bars=s.bars??barPreview(item,n);
-  const graph=tools?plotLine(vals,index,bars,s.mean):metricMini(item,vals,n);
-  return `<div class="mc-chart${s.grid?' show-grid':''}">${tools}<div class="mc-plot">${graph}${coverRange('day','选择日期查看'+measures[n],vals.length-1,index)}</div></div>`;
+  const graph=coverPlot(item,vals,index,bars,s.mean);
+  return `<div class="mc-chart${s.grid?' show-grid':''}">${tools}<div class="mc-plot">${graph}${coverRange('day','选择日期查看'+measures[n],vals.length-1,index,chartCaption(index,n,vals))}</div></div>`;
 }
 function coverMetricTitle(id,n,s){
   const tool=(text,action,label,on)=>btn(text,action,label,'mc-order',on);
@@ -155,7 +155,8 @@ function coverMetricTitle(id,n,s){
     case 'salesforce':return tool(s.day!=null?'区间汇总':'最新一天','latest','查看最新一天和区间汇总');
   }
   const bars=s.bars??barPreview(byId.get(id),n);
-  return btn(ic(bars?'ChartColumn':'ChartSpline')+(bars?'柱状图':'折线图'),'chart','切换为'+(bars?'折线图':'柱状图'),'mc-order');
+  const line=id==='geist'?'棒棒糖图':id==='darktech'?'阶梯图':'折线图';
+  return btn(ic(bars?'ChartColumn':'ChartSpline')+(bars?'柱状图':line),'chart','切换为'+(bars?line:'柱状图'),'mc-order');
 }
 
 function changeMetricDay(id,s,act,vals){
@@ -197,7 +198,8 @@ function coverTasks(id,shown,state){
   if(id==='atlassian'){
     list=`<div class="mc-lanes">${statusNames.map((label,i)=>{
       const tasks=group(i);
-      return `<div><b>${label}　${tasks.length}</b>${tasks.map(t=>change(t,'<b>'+t.title+'</b>')).join('')}</div>`;
+      const card=t=>change(t,`<b>${t.title}</b><small>#${100+t.id}<em>${t.group}</em></small>`);
+      return `<div><b>${label}　${tasks.length}</b>${tasks.map(card).join('')}</div>`;
     }).join('')}</div>`;
   }else if(id==='fluent2'){
     const task=shown[s.task||0];
@@ -212,9 +214,11 @@ function coverTasks(id,shown,state){
   }else if(id==='feishu'){
     list=`<div class="mc-task-counts">${statusNames.map((v,i)=>'<span>'+v+' '+group(i).length+'</span>').join('')}</div>`+rows;
   }
-  const progress=`<progress value="${done}" max="3" aria-label="本组进度"></progress><output>${done}/3 完成</output>`;
-  return `<div class="mc-tasks${s.list?' mc-rows':''}">${list}<div class="mc-task-foot">
-    ${coverEdition(progress,'prev','上一组任务','mc-go')}${tool}</div></div>`;
+  const arc=id==='linear'?` style="--done:${done/3*100}%;--started:${(done+group(1).length)/3*100}%"`:'';
+  const summary=id==='linear'?`<span>${group(1).length} 进行中</span><span>${done} 已完成</span>`:`${done}/3 完成`;
+  const progress=`<progress value="${done}" max="3" aria-label="本组进度"></progress><output>${summary}</output>`;
+  return `<div class="mc-tasks${s.list?' mc-rows':''}">${list}<div class="mc-task-foot"${arc}>
+    ${coverEdition(progress,'prev',id==='linear'?group(1).length+' 项进行中，'+done+' 项已完成，上一组任务':'上一组任务','mc-go')}${tool}</div></div>`;
 }
 
 function coverRoute(item,n,s){

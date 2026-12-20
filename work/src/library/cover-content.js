@@ -7,7 +7,8 @@ function coverMerch(item,n,state){
   const shots=rail?`<div class="mc-catalog${prices?' mc-price-rail':''}">${shopGoods.map((g,i)=>
     btn(artwork(g[4])+(prices?'<span>¥'+g[3]+'</span>':''),coverPick(item,i),'选择'+g[1]+'，'+g[3]+' 元','',n===i)).join('')}</div>`:'';
   const wrap=id==='candy'&&s.gift?'<span class="mc-ribbon" aria-hidden="true"></span>':'';
-  const image=btn(artwork(photo)+wrap,'zoom','放大查看'+name,'mc-expand');
+  const pair=id==='pdd'&&!state.active?artwork(photo):'';
+  const image=btn(artwork(photo)+pair+wrap,'zoom','放大查看'+name,'mc-expand');
   const title=natural?name:model,detail=natural?model:name;
   const type=`<strong>${title}</strong><small>${detail}<b>¥${price}</b></small>`;
   const total=numeric(price*qty);
@@ -147,7 +148,7 @@ function coverBooks(item,n,state){
   }else if(id==='weread'){
     action=btn(mark==null?'从头读起':ic('Bookmark','filled')+' 续读第 '+(mark+1)+' 章','resume','','mc-read-from');
   }else{
-    action=`<div class="mc-sections">${chapters.map(([label],i)=>btn(padNumber(i+1),'section-'+i,'读'+label,'',i===page)).join('')}</div>`;
+    action=`<div class="mc-sections">${chapters.map(([label],i)=>btn(padNumber(i+1)+(id==='serif'?'<span>'+label+'</span>':''),'section-'+i,'读'+label,'',i===page)).join('')}</div>`;
   }
   return `<div class="mc-book"><div>${face}</div><div>${name}${action}</div></div>`;
 }

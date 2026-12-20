@@ -57,11 +57,11 @@ const galleryActions={
   timeline:'pick',carousel:'next',cards:'dense',table:'sort-0',holygrail:'left',reading:'next',responsive:'range',
   accordion:'pick',immersive:'hide',newspaper:'next',bottom:'pick',
   filter:'tag-0',disclosure:'next',color:'other',compareSlider:'range','ink-switch':'toggle',
-  detent:'range',odometer:'plus','leaf-tabs':'pick','tide-progress':'range',notches:'range',plans:'pick',
+  detent:'range',odometer:'plus','leaf-tabs':'pick',notches:'range',plans:'pick',
   'download-ring':'go',bell:'toggle','magnet-grid':'magnet','jelly-pad':'push','hue-orbit':'push',
   'merge-drops':'range',cord:'pull',coin:'flip','ripple-pad':'push','bloom-toggle':'toggle',
   'pull-refresh':'push',elastic:'push',domino:'0',rocker:'toggle',scrub:'range','snap-grid':'push',
-  'radial-menu':'open','step-track':'next','breath-orb':'breath'
+  'radial-menu':'open','breath-orb':'breath'
 };
 // Limit looping previews, leaving one-shot effects and the detail player alone.
 const previewDuration=8000;
@@ -160,18 +160,20 @@ window.addEventListener('resize',()=>{
  measureCards();
 });
 const readList=key=>{
-  const v=storage.get(key,[]);return Array.isArray(v)?[...new Set(v.filter(id=>byId.has(id)))]:[]
+  const v=storage.get(key,[]);return Array.isArray(v)?[...new Set(v.map(exampleId).filter(id=>byId.has(id)))]:[]
 };
 let saved=readList('saved'),pins=readList('compare').slice(0,3);
 let page='explore',cat='all',display=storage.get('view','grid')==='list'?'list':'grid',sort='category',q='',visible=[],randomOrder=[],dialogItems=[],activeId='',focusOrigin;
 const sortLabels={category:'按类别',featured:'精选排序',alpha:'名称 A–Z',random:'随机排列'};
 const groupOrder=Object.keys(categories).filter(key=>key!=='all');
 const shortCategory={all:'全部',visual:'风格',motion:'动效',layout:'布局',ux:'交互'};
-const highlights='glass minimal brutal spotify japan-edit bento-ui spring bento command apple riso candy neo swiss mesh alipay stripe figma red clay editorial dark ripple split wizard pixel ink skeuo reveal masonry drag'.split(' ');
+const highlights='glass minimal brutal spotify japan-edit bento-ui spring bento command apple riso candy neo swiss mesh alipay stripe figma red clay editorial dark ripple split wizard word-cascade orbit-view pixel ink skeuo reveal masonry drag vector-fold sprite-loop ring-proof path-editor tile-wave snap-board caption-track curve-lab'.split(' ');
 const priority=new Map([...highlights,...samples.map(x=>x.id).filter(id=>!highlights.includes(id))].map((id,i)=>[id,i]));
 const rank=item=>priority.get(item.id);
 const featured=[...samples].sort((a,b)=>rank(a)-rank(b));
-const labStyles=featured.filter(item=>item.design);
+// The default picker and the laboratory arrows follow the gallery's spaced order.
+const pickerOrder=arrangeCovers(featured);
+const labStyles=pickerOrder.filter(item=>item.design);
 const applyIcons=base=>$$('[data-icon]',base).forEach(el=>{el.innerHTML=ic(el.dataset.icon)});
 applyIcons(document);
 let noticeTimer;
@@ -225,8 +227,11 @@ function renderHeader(){
   $('#explorer').hidden=comparing||labPage;$('#comparison').hidden=!comparing;
   $('.intro').classList.toggle('compact',saving||comparing);
   $('.intro').classList.toggle('comparing',comparing);
-  query.placeholder=page==='saved'?'搜索收藏…':(window.innerWidth<1040?'搜索示例…':'搜索风格、动效、布局…');
+  updateSearchHint();
   document.title='StyleLab · '+(page==='lab'?'组合实验室':$('#headline').textContent);
+}
+function updateSearchHint(){
+ query.placeholder=page==='saved'?'搜索收藏…':innerWidth<1040?'搜索示例…':'搜索风格、动效、布局…';
 }
 function iconAction(icon,text,attr,pressed,extra=''){
  return `<button type="button" class="icon-button ${extra}" ${attr} title="${text}" aria-label="${text}" ${pressed==null?'':'aria-pressed="'+pressed+'"'}>${ic(icon)}</button>`
@@ -268,11 +273,19 @@ function togglePin(id){
 function previewSizeLabel(expanded){
  return expanded?ic('Minimize2')+'缩小预览':ic('Maximize2')+'放大预览';
 }
+function timelineLink(item){
+  const {id,zh}=item,cues=skillArticles[id].cues;
+  const ms=cues.at(-1)[0],time=ms/1000+' 秒';
+  const marks=cues.slice(1,-1).map(([at])=>`<i style="left:${100*at/ms}%"></i>`).join('');
+  return `<button class="timing-link" data-open-timing="${id}" aria-label="查看${zh}时序拆解，${time}，${cues.length} 个时刻">${ic('Timer')}时序拆解
+    <span class="timing-mini" aria-hidden="true">${marks}</span><small>${time}</small></button>`;
+}
 function galleryCard(item){
   const {id,zh,en,desc,category,tags}=item;
   const guide=styleNotes.get(id);
   const lead=guide?.lead??desc.replace(/。.*$/,'。');
   const enlarge=guide?`<button class="preview-size" data-preview-size="${id}" aria-expanded="false">${previewSizeLabel(false)}</button>`:'';
+  const timing=category==='motion'?timelineLink(item):'';
   const label=`<span class="card-kind" data-card-type="${category}">${ic(categories[category][1])}${shortCategory[category]}</span>`;
   return `<article class="demo-card" data-card="${id}" aria-label="${catName(category)} · ${zh}">
     <div class="cover">${sample(item,true)}</div>
@@ -281,7 +294,7 @@ function galleryCard(item){
       <div class="list-desc">${desc}<p>${tags.join(' / ')}</p></div></div>
       <div class="card-buttons"><button class="study-open" data-open="${id}" aria-label="查看${zh}用法">${ic('BookOpen')}用法</button>${pin(id)}${fav(id)}</div>
     </div>
-    <div class="card-application">${featuredDemo(item,'visit-button')}${enlarge}<span>${lead}</span></div>
+    <div class="card-application">${featuredDemo(item,'visit-button')}${enlarge}<span>${lead}</span>${timing}</div>
   </article>`;
 }
 // Keep the grouped view in the same order as its detail navigation.
@@ -310,7 +323,10 @@ function matches(item,value){
  if(!value.trim())return true;
  const haystack=item.search+' '+shortCategory[item.category]+(item.design?' '+styleNotes.get(item.id).keywords:'');
  const normalized=haystack.toLowerCase().replace(/[-\s]/g,'');
- return value.trim().toLowerCase().split(/\s+/).every(token=>normalized.includes(token.replace(/[-\s]/g,'')));
+ return value.trim().toLowerCase().split(/\s+/).every(token=>{
+  const ids=fromRepository(token);
+  return ids?ids.has(item.id):normalized.includes(token.replace(/[-\s]/g,''));
+ });
 }
 // Keep the curated order where possible. A second pass from the end spreads
 // the last run of similar covers when there are no more candidates ahead.
@@ -369,8 +385,12 @@ function renderGrid(){
    const kind=shortCategory[cat];
    const count=samples.filter(v=>v.category===cat).length;
    const summary=$('#summary');
-   if(cat==='all')summary.innerHTML='<span>体验 '+samples.length+' 个设计示例，</span><span>在详情页下载独立 Skill。</span>';
+   if(cat==='all')summary.innerHTML='<span>'+samples.length+' 个可操作的设计示例，</span><span>每个都附源码和中文 Skill。</span>';
    else if(cat==='visual')summary.innerHTML='<span>'+count+' 种视觉风格，'+Object.keys(scenes).length+' 个场景。</span><span>解析配色、排版和交互。</span>';
+   else if(cat==='motion'){
+     const withStill=samples.filter(v=>v.category==='motion'&&demos.get(v.id).saveSVG).length;
+     summary.innerHTML='<span>'+count+' 个动效，点击播放或拆解时序。</span><span>其中 '+withStill+' 个可保存 SVG 静帧。</span>';
+   }else if(cat==='ux')summary.innerHTML='<span>'+count+' 个交互示例，</span><span>试着拖动、编辑或撤销。</span>';
    else summary.textContent=count+' 个'+kind+'示例，点击或拖动控件来体验。';
   }
   const message=$('#search-feedback'),clear=$('.search-clear');
@@ -469,6 +489,12 @@ document.addEventListener('click',e=>{
  if(a.collect){toggleSave(a.collect);return}
  if(a.pin){togglePin(a.pin);return}
  if(a.open){openDetail(a.open,target);return}
+ if(a.openTiming){
+  openDetail(a.openTiming,target);
+  const api=activity.get($('.sample',detail));
+  api?.timing?.open();
+  return;
+ }
  if(a.do==='toggle-motion'){
    if(softMotion.matches)document.documentElement.dataset.motion='allow';else delete document.documentElement.dataset.motion;
    updateMotionPreference();
@@ -506,14 +532,24 @@ gotoPage(location.hash.slice(1),false);
 
 // Expanded playground. Each instance, including comparisons, has separate local state.
 function showTags(item){return '<div><div class="meta-title">适用场景</div><div class="tag-line">'+item.tags.map(x=>'<span>'+x+'</span>').join('')+'</div></div>'}
-function tipBlock(item){return `<div class="try-tip"><b>${ic('MousePointerClick')}动手试试</b>${item.tip}</div>`}
+function tipBlock(item,timing=false){
+ const action=`<b>${ic('MousePointerClick')}动手试试</b>${item.tip}`;
+ if(!timing)return `<div class="try-tip">${action}</div>`;
+ return `<div class="try-tip"><div>${action}</div><div class="timing-hint">
+   <b>${ic('Timer')}时序拆解</b>${timingAdvice}
+   <button type="button" data-skill-cue="${item.id}">${ic('BookOpen')}在 Skill 中对照这一段</button>
+  </div></div>`;
+}
 function showPalette(item){
  return `<div class="palette-row"><div class="meta-title">${item.design?'封面配色':'配色参考'}<button data-copy="${item.palette.join(' ')}">${ic('Copy')}复制色板</button></div><div class="color-set">${item.palette.map(c=>`<button type="button" data-copy="${c}" style="background:${c}" aria-label="复制颜色 ${c}"><span>${c}</span></button>`).join('')}</div></div>`;
 }
 function demoTools(item){
  const motion=item.category==='motion';
  const speed=motion?selectField('播放速度','data-speed',['0.25','0.5','1','1.5','2'].map(v=>[v,v+'×']),'1'):'';
- return `<div class="d-meta">${motion?`<label class="extra-control">播放速度${speed}</label><button data-run>${ic('Play')}播放效果</button>`:sceneControls(item.id)||'<span>'+(item.design?'封面交互':item.category==='layout'?'布局实例':'交互实例')+'</span>'}<button data-reset-scene>${ic('RotateCcw')}重置</button></div>`
+ return `<div class="d-meta">${motion?`<label class="extra-control"><span>播放速度</span>${speed}</label><button data-run>${ic('Play')}播放效果</button><button data-timing aria-expanded="false">${ic('Timer')}时序拆解</button>`:sceneControls(item.id)||'<span>'+(item.design?'封面交互':item.category==='layout'?'布局实例':'交互实例')+'</span>'}<button data-reset-scene>${ic('RotateCcw')}重置</button></div>`
+}
+function setupDemoTools(item){
+ if(item.category==='motion')mountMotionPlayer(activity.get($('.sample',detail)),item,skillArticles[item.id].cues,$('.d-meta',detail));
 }
 function designBrief(item){return skillArticles[item.id].markdown}
 async function copyText(value,label,manual){
@@ -541,12 +577,15 @@ function rememberDetail(){
 }
 function openDetail(id,origin,push=true,resume=null){
   const item=byId.get(id);if(!item)return;
-  if(!detail.open){
-    pauseCovers();
-    focusOrigin=origin||null;
+  // A pasted demo address can switch groups while the previous dialog is still open.
+  if(!detail.open||!dialogItems.includes(item)){
     dialogItems=page==='compare'?pins.map(i=>byId.get(i)):visible.slice();
     if(!dialogItems.includes(item))dialogItems=featured.slice();
     if(item.design||(sort==='category'&&page!=='compare'))dialogItems=dialogItems.filter(i=>i.category===item.category);
+  }
+  if(!detail.open){
+    pauseCovers();
+    focusOrigin=origin||null;
     if(push)rememberDetail();
   }else if(push&&!pendingDetailLink)history.replaceState(history.state,'','#demo/'+id);
   activeId=id;
@@ -563,12 +602,18 @@ function openDetail(id,origin,push=true,resume=null){
    ${iconAction(detail.classList.contains('large')?'Minimize2':'Maximize2',detail.classList.contains('large')?'还原窗口':item.design?'放大应用实例':'放大演示','data-do="big"')}
    <button class="icon-button"${item.design?'':' autofocus'} data-do="close" aria-label="关闭${item.design?'风格指南':'示例'}" title="关闭 (Esc)">${ic('X')}</button></div></div>
   `+(item.design?studyPage(item):`<div class="detail-content"><section class="demo-area" aria-label="互动区域"><div class="motion-preference" hidden></div><div class="detail-box">${sample(item,true)}</div>${demoTools(item)}</section>
-  <section class="detail-panel"><div><h2 id="example-title">${item.zh}</h2><span class="english" lang="en">${item.en}</span></div>
-  <p class="explanation">${item.desc}</p>${tipBlock(item)}${showTags(item)}${showPalette(item)}
+  <section class="detail-panel"><div class="detail-heading"><h2 id="example-title">${item.zh}</h2><span class="english" lang="en">${item.en}</span></div>
+  <p class="explanation">${item.desc}</p>${tipBlock(item,item.category==='motion')}${showTags(item)}${showPalette(item)}
   <div class="panel-actions"><div class="action-group">${fav(id,true)}${pin(id,true)}</div>${skillActions(id)}</div></section></div>`);
   updateMotionPreference();
   if(!detail.open)detail.showModal();
-  connectExample($('.sample.live',detail));resetDetailView();
+  const live=$('.sample.live',detail);
+  connectExample(live);
+  if(demos.get(id)?.setVariant){
+   const source=origin?.closest?.('.demo-card')?.querySelector('.sample.live');
+   if(source?.dataset.scene===id&&activity.get(source)?.s.variant===1)demos.get(id).setVariant(activity.get(live),1);
+  }
+  setupDemoTools(item);resetDetailView();
   if(item.design)initStudy(resume,origin);
   document.title=item.zh+' · StyleLab';
 }
@@ -642,7 +687,11 @@ document.addEventListener('click',e=>{
  if('resetScene'in a){
   const host=el.closest('.demo-area,.choice'),box=$('.sample',host);
   activity.get(box)?.reset();box.style.removeProperty('--speed');
-  if(host.classList.contains('demo-area'))$('.d-meta',host).outerHTML=demoTools(byId.get(box.dataset.scene));
+  if(host.classList.contains('demo-area')){
+   const item=byId.get(box.dataset.scene),focused=document.activeElement===el;
+   $('.d-meta',host).outerHTML=demoTools(item);setupDemoTools(item);
+   if(focused)$('[data-reset-scene]',host).focus({preventScroll:true});
+  }
  }
 });
 function renderCompare(){
@@ -699,9 +748,12 @@ function openPicker(index=null,replaceId='',themePicker=false){
 }
 function updatePicker(value){
  const themePicker=picker.dataset.mode==='theme';
- const items=themePicker?featured.filter(item=>item.category==='visual'&&matches(item,value)&&libraryMatch(item,pickerFilters)):waitingId?pins.map(id=>byId.get(id)):featured.filter(item=>!pins.includes(item.id)&&matches(item,value));
+ const items=themePicker?labStyles.filter(item=>matches(item,value)&&libraryMatch(item,pickerFilters)):
+   waitingId?pins.map(id=>byId.get(id)):pickerOrder.filter(item=>!pins.includes(item.id)&&matches(item,value));
  $('.picker-results',picker).innerHTML=items.map(item=>studioPicker(item,themePicker,waitingId)).join('')||'<p>没有找到可添加的示例</p>';
  if(themePicker)$('#picker-title').textContent='选择视觉风格 · '+items.length;
+ // These thumbnails draw their initial picture from the editor model on mount.
+ for(const preview of $$('.mini:has(.tx-bar,.tx-pixel-grid)',picker))connect(preview).destroy();
  $('.picker-results',picker).scrollTop=0;
 }
 picker.addEventListener('input',e=>{if(e.target.type==='search')updatePicker(e.target.value)});
@@ -743,7 +795,12 @@ document.addEventListener('click',e=>{
  }
 });
 function onHash(event){
- const hash=location.hash.slice(1);
+ let hash=location.hash.slice(1);
+ const match=/^(demo|skill)\/([^/]+)$/.exec(hash);
+ if(match&&mergedExamples.has(match[2])){
+  hash=match[1]+'/'+exampleId(match[2]);
+  history.replaceState(history.state,'','#'+hash);
+ }
  if(skillRoute(hash,event?.oldURL))return;
  if(page==='lab'&&labOrigin&&(labOrigin.guide?hash==='demo/'+labOrigin.id:(hash||'explore')===labOrigin.page)){restoreLibrary();return}
  if(hash.startsWith('demo/')&&byId.has(hash.slice(5))){
@@ -758,4 +815,4 @@ window.addEventListener('hashchange',onHash);
 if(/^#(demo|skill)\//.test(location.hash))onHash();
 
 const screenNarrow=matchMedia('(max-width:1040px)');
-screenNarrow.addEventListener('change',()=>{query.placeholder=page==='saved'?'搜索收藏…':screenNarrow.matches?'搜索示例…':'搜索风格、动效、布局…'});
+screenNarrow.addEventListener('change',updateSearchHint);

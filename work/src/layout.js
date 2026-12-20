@@ -64,9 +64,9 @@ const mails=[
 ];
 demo('master',s=>{
  const [name,title,body,color,time]=mails[s.n],seen=s.seen||[0];
- return `<div class="mail-side"><b>${ic('Inbox')}收件箱</b>${mails.map(([person,subject],i)=>{
+ return `<div class="mail-side"><b>${ic('Inbox')}收件箱</b>${mails.map(([person,subject,,tint,sent],i)=>{
   const unread=!seen.includes(i);
-  return btn('<b>'+person+'</b><span>'+subject+'</span>','pick-'+i,person+'，'+subject+(unread?'，未读':''),s.n===i?'picked':unread?'new':'',s.n===i);
+  return btn('<i class="mail-avatar" style="--sender:'+tint+'" aria-hidden="true">'+person[0]+'</i><b>'+person+'</b><span>'+subject+'</span><time>'+sent+'</time>','pick-'+i,person+'，'+subject+(unread?'，未读':''),s.n===i?'picked':unread?'new':'',s.n===i);
  }).join('')}</div>
  <div class="mail-panel${s.detail?' mail-open':''}">${btn(ic('ArrowLeft')+'收件箱','back','返回收件箱','mail-back')}
  <div class="row"><i style="background:${color}">${name[0]}</i><b>${name}</b><time>${time}</time></div>
@@ -116,19 +116,89 @@ demo('dashboard',s=>{
  a.s[kind]=+index;a.redraw();
 }});
 const taskNames=['配色方案','页面动效','组件开发','移动适配','需求整理'];
+function placeTask(a,id,stage){
+ const where=a.s.where??=[0,0,1,1,2];
+ if(stage===where[id]||stage<0||stage>2)return;
+ // Snapshot by task identity so compacting a column and filling a vacancy can share one move.
+ const before=new Map(a.all('.k-board button').map(card=>[card.dataset.act,card.getBoundingClientRect()]));
+ where[id]=stage;a.s.current=id;a.redraw('move-'+id);
+ if(softMotion.matches)return;
+ for(const card of a.all('.k-board button')){
+  const start=before.get(card.dataset.act),end=card.getBoundingClientRect();
+  if(!start||!end.height)continue;
+  const x=start.left-end.left,y=start.top-end.top;
+  if(Math.abs(x)+Math.abs(y)<.5)continue;
+  card.animate([{translate:x+'px '+y+'px'},{translate:'0 0'}],{duration:280,easing:'cubic-bezier(.2,.8,.25,1)'})
+ }
+}
+function previewTask(a,d){
+ if(!d.el){
+  d.el=a.all('.k-board button').find(el=>el.hasPointerCapture(d.id));
+  if(!d.el)return;
+  d.el.getAnimations().forEach(animation=>animation.cancel());
+  d.el.classList.add('lifted')
+ }
+ const box=a.find('.k-board').getBoundingClientRect(),x=d.left+d.px,y=d.top+d.py;
+ const inside=x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom;
+ d.stage=inside?Math.min(2,Math.floor((x-box.left)*3/box.width)):-1;
+ a.all('.k-board>div').forEach((col,i)=>col.classList.toggle('drop-here',d.stage===i));
+ d.el.style.translate=d.px+'px '+d.py+'px'
+}
+function dropTask(a,d,cancel){
+ if(!d.el)return;
+ d.el.classList.remove('lifted');
+ a.all('.k-board>div').forEach(col=>col.classList.remove('drop-here'));
+ if(!cancel&&d.stage>=0)placeTask(a,+d.el.dataset.act.slice(5),d.stage);
+ d.el.style.translate=''
+}
 demo('kanban',s=>{
  const where=s.where||[0,0,1,1,2],stages=['待办','进行中','已完成'];
  const done=where.filter(k=>k===2).length;
- return `<div class="between"><h3>Design sprint</h3><span class="k-status">${ic('CircleCheck')} ${done} / ${where.length}</span></div>
+ return `<div class="between"><h3>Design sprint</h3><span class="k-status" role="status">${ic('CircleCheck')} ${done} / ${where.length}</span></div>
  <div class="k-board">${stages.map((name,k)=>{
    const count=where.filter(i=>i===k).length;
-   const cards=taskNames.map((t,i)=>where[i]!==k?'':btn('<i></i><b>'+t+'</b><span>'+ic(k===2?'CircleCheck':'ArrowRight')+'</span>','move-'+i,t+'，移至'+stages[(k+1)%3],s.current===i?'just-moved fade-on':'')).join('');
+   const cards=taskNames.map((t,i)=>where[i]!==k?'':btn('<i></i><b>'+t+'</b><span>'+ic(k===2?'CircleCheck':'ArrowRight')+'</span>','move-'+i,t+'，移至'+stages[(k+1)%3],s.current===i?'just-moved':'')).join('');
    return `<div><div class="between"><b>${name}</b><small>${count}</small></div>${cards||'<span class="k-vacant">'+ic('CircleDashed')+'暂无任务</span>'}</div>`;
  }).join('')}</div>`
-},{action(a,act){const k=+act.slice(5);a.s.where??=[0,0,1,1,2];a.s.where[k]=(a.s.where[k]+1)%3;a.s.current=k;a.redraw()}});
+},dragStudy({
+ target:'.k-board button',move:previewTask,finish:dropTask,
+ press(a,e,act){
+  const id=+act.slice(5),stage=(a.s.where??[0,0,1,1,2])[id];
+  placeTask(a,id,(stage+1)%3)
+ },
+ on:{
+  click(a,e){
+   // The captured node can disappear on drop before the synthetic click is sent.
+   if(e.detail&&a.s.swallow&&!e.target.closest('button')){e.preventDefault();a.s.swallow=false}
+  },
+  keydown(a,e){
+   const d=a.s.drag;
+   if(d&&e.key==='Escape'){
+    e.stopPropagation();e.preventDefault();a.s.swallow=true;
+    delete a.s.drag;a.root.classList.remove('dragging');dropTask(a,d,true);
+    if(d.el?.hasPointerCapture(d.id))d.el.releasePointerCapture(d.id);
+    return
+   }
+   const card=e.target.closest('.k-board button');
+   if(!card||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+   e.preventDefault();e.stopPropagation();if(d)return;
+   const id=+card.dataset.act.slice(5),stage=(a.s.where??[0,0,1,1,2])[id];
+   placeTask(a,id,stage+(e.key==='ArrowLeft'?-1:1))
+  }
+ }
+}));
+function tripStamp(stop){
+ const art=[
+  '<circle cx="12" cy="11" r="6" fill="#f89c49"/><path d="M0 17 7 11 15 18 20 14 24 18V24H0Z" fill="#3a8172"/><path d="M8 24 14 17 18 16 13 24Z" fill="#f0c398"/>',
+  '<path d="M3 21H21M4 19H20M6 17V10M12 17V10M18 17V10M3 8H21L12 3Z" stroke="#824938" stroke-width="1.7" fill="#ec945e"/>',
+  '<path d="M4 11H17V16Q16 20 11 20T4 16ZM17 12Q24 11 18 17H16" fill="#cc5e3d" stroke="#aa4528"/><path d="M3 21H20M8 8C6 5 10 5 8 3M13 8C11 5 15 4 13 2" stroke="#964724" stroke-width="1.4"/>',
+  '<circle cx="9" cy="13" r="7" fill="#e87341"/><path d="M0 15H24V24H0Z" fill="#356778"/><path d="M4 17H14M9 19H16M5 21H10" stroke="#ffc679"/><path d="M16 16 17 7H20L21 16Z" fill="#fff7e4"/><path d="M16 7 18.5 4 21 7ZM16.5 10H20.5" stroke="#aa3828" stroke-width="1.2"/>'
+ ];
+ return sv('24 24',`<rect width="24" height="24" fill="#f9e4bf"/>${art[stop]}`,'trip-stamp')
+}
 const trips=[['08:00','晨间出发','酒店大堂集合，沿河边散步。'],['10:30','参观展览','在美术馆入口领取导览手册。'],['14:00','午后咖啡','在旧城书店休息，挑一张明信片。'],['17:30','海边日落','步行至灯塔旁，等待日落。']];
-demo('timeline',s=>`<div class="trip-title between"><b>海边一日</b><small>DAY 01</small></div><div class="trip-nodes">${trips.map(([time,name,info],i)=>btn('<time>'+time+'</time><span><b>'+name+'</b>'+(s.n===i?'<small class="fade-on">'+info+'</small>':'')+'</span>','pick-'+i,'',s.n===i?'picked':'',s.n===i)).join('')}</div>`);
-demo('carousel',s=>`<div class="book-row">${[-1,0,1].map(offset=>{const i=(s.n+offset+4)%4;return btn(photo(i,'full')+(offset?'':'<span><small>VOL. 0'+(i+1)+'</small>'+journeys[i]+'</span>'),offset===-1?'prev':'next',offset===0?'当前画册 '+journeys[i]+'，翻到下一本':(offset===-1?'上一本 ':'下一本 ')+journeys[i],'travel-book')}).join('')}</div><div class="page-dot center">${fills(4,i=>btn('','pick-'+i,'第'+(i+1)+'本',i===s.n?'picked':'',i===s.n))}</div>`,{count:4,...dragStudy({
+demo('timeline',s=>`${tripStamp(s.n)}<div class="trip-title between"><b>海边一日</b><small>DAY 01</small></div><div class="trip-nodes">${trips.map(([time,name,info],i)=>btn('<time>'+time+'</time><span><b>'+name+'</b>'+(s.n===i?'<small class="fade-on">'+info+'</small>':'')+'</span>','pick-'+i,'',s.n===i?'picked':'',s.n===i)).join('')}</div>`);
+demo('carousel',s=>`<div class="book-row">${[-1,0,1].map(offset=>{const i=(s.n+offset+4)%4;return btn(photo(i,'full')+(offset?'':'<span><small>VOL. 0'+(i+1)+'</small>'+journeys[i]+'</span>'),offset===-1?'prev':'next',offset===0?'当前画册 '+journeys[i]+'，翻到下一本':(offset===-1?'上一本 ':'下一本 ')+journeys[i],'travel-book volume-'+i)}).join('')}</div><div class="page-dot center">${fills(4,i=>btn('','pick-'+i,'第'+(i+1)+'本',i===s.n?'picked':'',i===s.n))}</div>`,{count:4,...dragStudy({
  target:'.travel-book,.book-row',
  finish(a,d,cancel){
   if(cancel||Math.abs(d.px)<=32)return;
@@ -137,10 +207,20 @@ demo('carousel',s=>`<div class="book-row">${[-1,0,1].map(offset=>{const i=(s.n+o
  press(){return false}
 })});
 const travelAlbums=[['海岸',1,32,'06.24'],['光影',2,18,'05.21'],['茶园',3,46,'04.30'],['雪峰',0,27,'02.16']];
+function albumIllustration(i){
+ const art=[
+  '<path fill="#f5fcfa" d="M0 74 39 22 55 40 67 28 100 64V100H0Z"/><path fill="#506998" d="M0 73 39 22 28 49 43 42 32 63 68 28 59 51 70 44 100 77V100H0Z"/><path fill="#203253" d="M0 63 43 78 83 60 100 74V100H0Z"/>',
+  '<path d="M0 52H100V100H0Z" fill="#168bb7"/><path fill="#fffbe1" d="M29 58 47 22V58ZM51 31 67 58H51Z"/><path d="M26 61H72L64 68H33Z" fill="#bc442c"/><path d="M0 72q18-8 42 2t58 1V100H0Z" fill="#065d7e"/><path d="M3 60h17m28 11h17M12 83h35" stroke="#d0f9fa" stroke-width="3"/>',
+  '<path d="M-5 45 37 15 98 31V110H-5Z" fill="#f6bf65"/><path d="M37 15 105 33V110H37Z" fill="#d1643c"/><path d="M49 108V67a19 22 0 0 1 38 0V108Z" fill="#712f42"/><path d="M49 108V67Q49 45 68 45Q59 56 62 69V108Z" fill="#491930"/><path d="M0 69 38 56V100H0Z" fill="#f7d493"/>',
+  '<path fill="#76955c" d="M0 54 29 28 53 38 76 25 100 53V101H0Z"/><path fill="#295d4d" d="M-1 50Q42 34 106 81V109H-1Z"/><path fill="#9bb959" d="M-1 86Q36 48 103 50V102H-1Z"/><path d="M4 92Q51 55 105 60M14 98Q62 62 105 70M42 96Q72 76 104 81" stroke="#396b3e" stroke-width="5"/><path d="M61 56V32" stroke="#243f31" stroke-width="4"/><circle cx="61" cy="31" r="13" fill="#24472d"/><circle cx="53" cy="34" r="8" fill="#346040"/>'
+ ];
+ return sv('100 100',`<path fill="${['#e5956d','#82d3df','#70aecc','#f8e1a5'][i]}" d="M0 0H100V100H0Z"/>
+  <circle cx="${i===0?65:24}" cy="25" r="13" fill="#ffedbf"/>${art[i]}`,'album-art');
+}
 demo('cards',s=>{
  const [name,,count,date]=travelAlbums[s.n];
  return `<div class="between lab-head"><b>旅行相册</b>${icoBtn(s.dense?'Grid2X2':'Grid3X3','dense',s.dense?'宽松排列':'紧凑排列')}</div>
- <div class="album-list ${s.dense?'dense':''}">${travelAlbums.map(([name,n,count],i)=>btn('<span class="album-cover">'+photo(n,'full')+(s.n===i?ic('CircleCheck'):'')+'</span><b>'+name+'</b>','pick-'+i,name+'，'+count+' 张',s.n===i?'picked':'',s.n===i)).join('')}</div>
+ <div class="album-list ${s.dense?'dense':''}">${travelAlbums.map(([name,n,count],i)=>btn('<span class="album-cover">'+albumIllustration(n)+(s.n===i?ic('CircleCheck'):'')+'</span><b>'+name+'</b>','pick-'+i,name+'，'+count+' 张',s.n===i?'picked':'',s.n===i)).join('')}</div>
  <div class="between album-summary"><span>${ic('Image')}${name} · ${count} 张</span><time>更新于 ${date}</time></div>`;
 },{action(a,act){if(act!=='dense')return false;a.s.dense=!a.s.dense;a.redraw()}} );
 const files=[['Colors.fig',18,'08-21'],['Notes.txt',2,'08-19'],['Photo.jpg',9,'08-24'],['System.pdf',13,'08-16']];
@@ -154,7 +234,7 @@ demo('table',s=>{
  const rows=[...files].sort((a,b)=>(typeof a[s.n]==='string'?a[s.n].localeCompare(b[s.n]):a[s.n]-b[s.n])*(s.desc?-1:1));
  return `<div class="between lab-head"><b class="row">${ic('Folder')} 项目文件</b><small>${rows.length} 项</small></div>
  <div class="file-sheet"><table aria-label="项目文件"><thead><tr class="file-row">${headers}</tr></thead>
- <tbody>${rows.map(([n,size,t])=>'<tr class="file-row"><td>'+ic(n.includes('jpg')?'Image':'FileText')+n+'</td><td>'+size+' MB</td><td>'+t+'</td></tr>').join('')}</tbody></table></div>`
+ <tbody>${rows.map(([n,size,t])=>'<tr class="file-row" data-format="'+n.split('.').pop()+'"><td>'+ic(n.includes('jpg')?'Image':'FileText')+n+'</td><td>'+size+' MB</td><td>'+t+'</td></tr>').join('')}</tbody></table></div>`
 },{action(a,act){const k=+act.slice(5);a.s.desc=k===a.s.n?!a.s.desc:false;a.s.n=k;a.redraw()}});
 const canvasLayers=[['RectangleHorizontal','背景',320,180],['Shapes','图案',120,64],['Type','标题',148,24]];
 const canvasColors=[
@@ -178,7 +258,29 @@ demo('holygrail',s=>{
  else a.s[act]=!a.s[act];
  a.redraw();
 }});
-demo('reading',s=>`<div class="reading-head between"><small>随笔　/　VOL. 08</small>${btn('Aa','next',s.n?'还原正文字号':'放大正文字号','',s.n===1)}</div><h3>慢下来的午后</h3><p>光从窗边移到书页上，壶里的茶正好温了。街角传来一声车铃，树影在纸上轻轻一晃。</p><p>我折好书角，起身给窗边的花浇水。</p>`);
+const readingEssays=[
+ ['慢下来的午后','光从窗边移到书页上，壶里的茶正好温了。街角传来一声车铃，树影在纸上轻轻一晃。','我折好书角，起身给窗边的花浇水。'],
+ ['等雨停的十分钟','屋檐开始滴水时，我们把长凳往里挪了一点。雨点在杯面敲出小圈，又被风轻轻推开。','等最后一圈散开，云后露出了太阳。']
+];
+function readingSketch(){
+ return sv('160 48',`<ellipse cx="79" cy="42" rx="74" ry="4" fill="#c4763b" opacity=".16"/>
+  <g stroke="#74402e" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+   <path d="M8 36 25 14l37 5 19-5 20 19-41 8Z" fill="#bd5939"/>
+   <path d="M13 31 24 10q18-3 31 6 11-7 23-6l15 20q-16-3-36 6-20-9-44-5Z" fill="#fff8df"/>
+   <path d="M55 16l2 20M24 17q16-2 24 2m-28 5q17-2 27 1m16-5q5-4 13-3m-12 8q8-3 17-2"/>
+   <path d="M130 20c22-9 23 12 1 12M105 15q1 21 12 22h10q9-4 9-22Z" fill="#da8758"/>
+   <ellipse cx="120.5" cy="15" rx="15.6" ry="3.8" fill="#64331e"/>
+   <path d="M117 9q-4-4 0-7m8 6q-2-2 0-5"/>
+  </g>`,'read-art');
+}
+demo('reading',s=>{
+ const [title,lead,text]=readingEssays[s.page||0];
+ return `<div class="reading-head between">${btn('随笔　/　VOL. 0'+(8+(s.page||0))+ic('ChevronRight'),'issue','换一篇随笔','read-issue')}${btn('Aa','next',s.n?'还原正文字号':'放大正文字号','',s.n===1)}</div>
+ <h3>${title}</h3><p>${lead}</p><p>${text}</p>${readingSketch()}`
+},{action(a,act){
+ if(act!=='issue')return false;
+ a.s.page=a.s.page?0:1;a.redraw('issue');a.root.scrollTop=0
+}});
 const questions=[['如何收藏设计？','点示例标题右侧的爱心，即可保存在当前浏览器。'],['可以同时对比几个示例？','在风格对比页添加示例，一次最多可并排查看三个。'],['离线还能使用吗？','可以。页面所需的脚本、图标和图片都已内置。']];
 demo('accordion',s=>`<b>常见问题</b>${questions.map(([title,body],i)=>{
  const open=s.n===i,key=s.uid+'-answer-'+i;
@@ -187,7 +289,7 @@ demo('accordion',s=>`<b>常见问题</b>${questions.map(([title,body],i)=>{
  <div role="region" id="${key}" aria-labelledby="${key}-title" ${open?'class="fade-on"':'hidden'}>${body}</div></div>`
 }).join('')}`,{action(a,act){const i=+act.slice(5);a.s.n=a.s.n===i?-1:i;a.redraw()}});
 demo('immersive',s=>`${photo([3,1,0,2][s.n],'full')}${s.hide?'':'<div class="immersive-text"><small>STILL MOMENTS　 / 　0'+(s.n+1)+'</small><b>'+journeys[[3,1,0,2][s.n]]+'</b><span>'+arrowPair()+'</span></div>'}${icoBtn(s.hide?'EyeOff':'Eye','hide',s.hide?'显示文字':'隐藏文字','imm-eye')}`,{count:4,action(a,act){if(act!=='hide')return false;a.s.hide=!a.s.hide;a.redraw()}});
-demo('newspaper',s=>`<div class="news-name between"><b>The City Post</b>${btn(s.n?'切换两栏':'切换三栏','next')}</div><h3>在城市的缝隙中种下花园</h3><p>初春的早晨，一小片花园在旧街转角醒来。早起的邻居端着茶杯，互相分享新收的种子。曾经的水泥空地，如今铺满薄荷、迷迭香和刚开花的百里香。长椅旁还留着一块空地，等着下一位邻居带来一株喜欢的花。</p><div class="news-foot between"><small>街区手记　·　春季刊</small><span>06　/　12</span></div>`);
+demo('newspaper',s=>`<div class="news-name between"><b>The City Post</b>${btn(s.n?'切换两栏':'切换三栏','next')}</div><h3>在城市的缝隙中种下花园${sv('108 32','<g stroke="currentColor" stroke-width="1.4"> <path d="M2 28H106M7 28V9L23 2 38 9V28M12 12h5v7h-5Zm14 0h5v7h-5Zm19 16V3h17V28M49 9h9m-9 5h9m-9 5h9m22 9V13m15 15V8M70 25l4-7 6 4 8-7"/> <path d="M19 28v-6h7v6M67 28q-1-12 7-1M86 28q0-9 6-5" fill="currentColor"/></g> <circle cx="80" cy="11" r="8" fill="#b14835"/><circle cx="95" cy="7" r="6" fill="#b14835"/>','news-mark')}</h3><p>初春的早晨，一小片花园在旧街转角醒来。早起的邻居端着茶杯，互相分享新收的种子。曾经的水泥空地，如今铺满薄荷、迷迭香和刚开花的百里香。长椅旁还留着一块空地，等着下一位邻居带来一株喜欢的花。</p><div class="news-foot between"><small>街区手记　·　春季刊</small><span>06　/　12</span></div>`);
 const cityWeather=[['杭州','Sun','晴',26],['大理','CloudSun','多云',21],['青岛','Wind','有风',20],['成都','CloudRain','小雨',23],['厦门','Sun','晴',29],['南京','Cloud','阴',25]];
 demo('responsive',()=>`<div class="responsive-window" data-cols="3"><div class="resp-dots between"><b>城市天气</b><span>3 列</span></div>
  <div class="resp-tiles">${cityWeather.map(([city,icon,weather,temp])=>`<div data-sky="${icon}">${ic(icon)}<b>${city}</b><small>${weather}</small><strong>${temp}°</strong></div>`).join('')}</div>
