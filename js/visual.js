@@ -5,7 +5,27 @@ const chip=sv('44 33','<g fill="none" stroke="#766D9566" stroke-width="1"><path 
 demo('glass',()=>btn(`<span class="bank-side front"><span class="between bank-word"><span>Aurora</span>${nfc}</span>${chip}<span class="bank-no">•••• &nbsp;•••• &nbsp;•••• &nbsp;<span>4829</span></span><span class="bank-bottom">ALEX MORGAN<span class="twins"></span></span></span><span class="bank-side back"><span class="bank-stripe"></span>
  <span class="bank-sign"><i>Alex Morgan</i>${ic('Feather')}</span>
  <span class="bank-footer"><strong>Aurora</strong><small>VIRTUAL　/　4829</small></span></span>`,'next','翻转卡片','bank-card'),{stable:true,controls:'<label class="glass-control">模糊程度<input aria-label="模糊程度" data-adjust="blur" type="range" min="0" max="8" step=".25" value="3"><output>3%</output></label>'});
-demo('minimal',s=>`<div class="sonic-menu between"><b>${waveMark}Sono</b><span>0${s.n+1} &nbsp; / &nbsp; 03</span></div><div class="headset" style="--tint:${['none','brightness(.45) contrast(1.25)','sepia(.5) hue-rotate(175deg) saturate(.65) brightness(.95)'][s.n]}"></div><div class="sonic-type">${s.detail?`<strong class="fade-on">Air 01.</strong><p>${['Silver','Graphite','Mist blue'][s.n]}</p><div class="swabs">${['#d5d0c5','#47484d','#9daec0'].map((c,i)=>btn('<span class="round" style="background:'+c+'"></span>','pick-'+i,['银色','石墨色','雾蓝色'][i],s.n===i?'picked':'',s.n===i)).join('')}</div>${btn(ic('ArrowLeft')+' Back','detail','返回','back-txt')}`:`<strong>Pure<br>Sound.</strong>${btn('Explore '+ic('ArrowUpRight'),'detail','Explore 查看耳机','explore-ear')}`}</div><div class="sonic-index">${fills(3,i=>'<i class="'+(s.n===i?'picked':'')+'"></i>')}</div>`,{count:3,action(api,act){if(act!=='detail')return false;api.s.detail=!api.s.detail;api.redraw('detail')}});
+demo('minimal',s=>{
+ const colors=['Silver','Graphite','Mist blue'];
+ const tints=['none','brightness(.45) contrast(1.25)','sepia(.5) hue-rotate(175deg) saturate(.65) brightness(.95)'];
+ const finish=['#d5d0c5','#47484d','#9daec0'].map((c,i)=>btn('<span class="round" style="background:'+c+'"></span>',
+  'pick-'+i,['银色','石墨色','雾蓝色'][i],s.n===i?'picked':'',s.n===i)).join('');
+ const detail=s.part||0,parts=['整体','头梁','耳垫'];
+ const view=btn('<span class="headset" style="--tint:'+tints[s.n]+'"></span>'+
+  (s.detail?'<span class="sonic-part">'+parts[detail]+ic(detail===2?'RotateCcw':'Search')+'</span>':''),
+  'inspect',s.detail?'查看耳机'+parts[(detail+1)%3]:'查看耳机细节','sonic-object');
+ return `<div class="sonic-menu between"><b>${waveMark}Sono</b><span>0${s.n+1} &nbsp; / &nbsp; 03</span></div>
+  <div class="sonic-type">${s.detail?
+   `<strong class="fade-on">Air 01.</strong><p>${colors[s.n]}</p><div class="swabs">${finish}</div>${btn(ic('ArrowLeft')+' Back','detail','返回','back-txt')}`:
+   `<strong>Pure<br>Sound.</strong>${btn('Explore '+ic('ArrowUpRight'),'detail','Explore 查看耳机','explore-ear')}`}</div>
+  <div class="sonic-zoom" data-part="${detail}">${view}</div>
+  <div class="sonic-index">${fills(3,i=>'<i class="'+(s.n===i?'picked':'')+'"></i>')}</div>`;
+},{count:3,action(a,act){
+ if(act==='inspect'&&a.s.detail)a.s.part=((a.s.part||0)+1)%3;
+ else if(act==='detail'||act==='inspect'){a.s.detail=!a.s.detail;a.s.part=0}
+ else return false;
+ a.redraw();
+}});
 function burstPath(cx,cy,r1,r2,n,offset=0){return fills(n*2,i=>{let a=Math.PI*i/n+offset,r=i%2?r1:r2;return (i?' L':'M')+(cx+Math.cos(a)*r).toFixed(2)+' '+(cy+Math.sin(a)*r).toFixed(2)})+'Z'}
 function smile(mood){
  const flower=Array.from({length:10},(_,i)=>{
@@ -54,7 +74,20 @@ demo('dark',s=>{
    <div class="between hours">${labels.map(i=>'<span>'+balanceTick(s.n,i)+'</span>').join('')}</div>
  </div>`;
 });
-demo('clay',s=>`<div class="weather-card"><div class="weather-town row">${ic('MapPin')}Tokyo</div><div class="row temp"><span>${s.f?Math.round([24,26,22,23][s.n]*1.8+32):[24,26,22,23][s.n]}°</span>${btn(s.f?'F':'C','temp','切换温度单位')}</div><div class="weather-status">${['Sun showers','Partly cloudy','Light rain','Cloudy'][s.n]}</div><div class="sunny" aria-hidden="true"></div>${segs(['Today','Tue','Wed','Thu'],s.n)}</div>`,{action(api,act){if(act!=='temp')return false;api.s.f=!api.s.f;api.redraw()}});
+demo('clay',s=>{
+ const days=['Today','Tue','Wed','Thu'],weather=['Sun showers','Partly cloudy','Light rain','Cloudy'];
+ const c=[24,26,22,23][s.n];
+ return `<div class="weather-card"><div class="weather-town row">${ic('MapPin')}Tokyo</div>
+  <div class="row temp"><span>${s.f?Math.round(c*1.8+32):c}°</span>${btn(s.f?'F':'C','temp','切换温度单位')}</div>
+  <div class="weather-status">${weather[s.n]}</div><div class="sunny" aria-hidden="true"></div>
+  ${btn('','forecast','下一天的天气，当前为 '+weather[s.n],'weather-sky')}${segs(days,s.n)}</div>`;
+},{action(a,act){
+ if(act==='temp')a.s.f=!a.s.f;
+ else if(act==='forecast')a.s.n=(a.s.n+1)%4;
+ else return false;
+ a.redraw();
+ if(act==='forecast')move(a,'.sunny',[{translate:'0 -2cqw',scale:.75},{translate:'0 1.5cqw',scale:1.06},{translate:'0 0',scale:1}],370);
+}});
 const journeys=['Alpine','Riviera','Oasis','Verdure'];
 demo('editorial',s=>{
  const [title,headline]=fieldNotes[s.n];
@@ -113,12 +146,19 @@ function placeFlow(a,x,y){
  a.root.style.setProperty('--flow-x',a.s.source[0]*100+'%');
  a.root.style.setProperty('--flow-y',a.s.source[1]*100+'%');
 }
-demo('mesh',()=>btn('<b>flow.</b>','next','轻点重新定位渐变，方向键微调色彩中心','flow-field'),{count:3,stable:true,...dragStudy({
- target:'.flow-field',press(a,e){if(e.detail)placeFlow(a,...posOf(e,a.root));return false},
- move(a,d){d.origin??=a.s.source||[0,0];placeFlow(a,d.x,d.y)},
- finish(a,d,cancel){if(cancel)placeFlow(a,...(d.origin||[0,0]))},
+const flowSources=[[.76,.24],[.23,.68],[.72,.72]];
+demo('mesh',()=>btn('<i aria-hidden="true"><span>✦</span></i><b>flow.</b>','next','轻点或拖动光点，方向键微调色彩中心','flow-field'),{count:3,stable:true,...dragStudy({
+ target:'.flow-field',press(a,e){
+  const n=(a.s.n+1)%flowSources.length;
+  placeFlow(a,...(e.detail?posOf(e,a.root):flowSources[n]));
+  a.step(n);
+  a.find('b').textContent=['flow.','tide.','dusk.'][n];
+  move(a,'.flow-field i',{scale:[.45,1.15,1]},400);
+ },
+ move(a,d){d.origin??=a.s.source||flowSources[a.s.n];placeFlow(a,d.x,d.y)},
+ finish(a,d,cancel){if(cancel&&d.origin)placeFlow(a,...d.origin)},
  keys(a,key){
-  const [x,y]=a.s.source||[0,0];
+  const [x,y]=a.s.source||flowSources[a.s.n];
   const dx=key==='Left'?-1:key==='Right'?1:0,dy=key==='Up'?-1:key==='Down'?1:0;
   placeFlow(a,x+dx*.1,y+dy*.1)
  }
@@ -127,7 +167,17 @@ function pixelTown(){
  const tile=(x,y,w,h,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'"/>';
  return sv('100 62.5',`<g shape-rendering="crispEdges"><circle fill="var(--moon)" cx="76" cy="17" r="8"/><path d="M0 33h6v-5h5v-4h6v-4h5v3h6v5h5v4h5v4h7v-4h8v-4h6v-3h6v4h8v4h6v-4h7v-6h6v-3h8v36H0Z" fill="var(--ridge)"/><path d="M0 30h8v5h8v4h11v3h9v3h13v-4h10v-4h10v-4h9v6h10v-5h12v29H0Z" fill="var(--woods)"/>${fills(15,i=>{let x=(i*37)%103,h=10+(i%5)*3,y=49-h;return tile(x,y,2,h,'#1a1a46')+tile(x-2,y+4,6,h-6,'#201943')+tile(x-4,y+8,10,h-10,'#201943')})}${tile(0,47,100,16,'#171839')}${tile(39,31,26,18,'#843e67')}${tile(41,31,23,16,'#d27462')}${tile(43,35,7,12,'#46264a')}${tile(54,34,7,7,'#341946')}${tile(55,35,5,5,'var(--window)')}${tile(58,19,4,8,'#502148')}${fills(6,i=>tile(35+i*2,30-i*2,34-i*4,2,i===0?'#301e42':'#592446'))}${fills(5,i=>tile(42-i,48+i*3,8+i*2,2,'#543260'))}${fills(18,i=>tile((i*67)%92+3,i*11%17+3,1,1,'var(--star)'))}</g>`,'full')
 }
-demo('pixel',()=>pixelTown()+btn('<i></i><i></i><i></i>','cabin','小屋灯火与炊烟','camp-house',false)+'<b>PIXEL CAMP</b>'+btn('','next','点日月切换昼夜','camp-sky'),{stable:true,action(a,act,el){
+const campFire=sv('20 20',`<g shape-rendering="crispEdges">
+ <path d="M1 15H19V19H1Z" fill="#5e3753"/><path d="M2 15H8V17H2ZM12 15H18V17H12Z" fill="#bd6952"/>
+ <g class="camp-flame"><path d="M4 15V10H6V7H8V2H10V5H12V9H14V7H16V15Z" fill="#ff6842"/>
+ <path d="M7 15V12H9V8H11V11H13V15Z" fill="#ffe37d"/><path d="M13 1h2v2h-2ZM3 5h2v2H3Z" fill="#fff4ae"/></g></g>`);
+demo('pixel',()=>pixelTown()+btn(campFire,'fire','营火开关','camp-fire',false)+btn('<i></i><i></i><i></i>','cabin','小屋灯火与炊烟','camp-house',false)+'<b>PIXEL CAMP</b>'+btn('','next','点日月切换昼夜','camp-sky'),{stable:true,action(a,act,el){
+ if(act==='fire'){
+  a.s.fire=!a.s.fire;
+  el.setAttribute('aria-pressed',a.s.fire);
+  if(a.s.fire)move(a,'.camp-flame',{scale:[.3,1.2,1]},360,{easing:'steps(5)'});
+  return;
+ }
  if(act!=='cabin')return false;
  a.s.lit=!a.s.lit;
  el.setAttribute('aria-pressed',a.s.lit);
@@ -191,13 +241,30 @@ demo('bauhaus',()=>`<div class="bau-grid">${fills(6,i=>btn('<i></i>','turn-'+i,'
   block.style.setProperty('--angle',turns*90+'deg');
  }
 }});
+const flightSeats=['12A','15F'];
 demo('flat',s=>{
  const cities=['<b>SHA<small>Shanghai</small></b>','<b>OSA<small>Osaka</small></b>'];
  const times=s.n?['16:10','17:40']:['09:30','13:00'];
- return `<div class="boarding"><div class="between"><b class="row">${ic('Plane')} Airway</b><span>TRIP　0${s.n+1}</span></div>
-  <button class="fly-cities between" data-act="next" aria-label="交换出发地与目的地">${cities[s.n]}<i>${ic('Plane')}</i>${cities[1-s.n]}</button>
+ const seat=(s.seats||flightSeats)[s.n];
+ const seats=[...'ABCDEF'].map(letter=>{
+  const code=seat.slice(0,2)+letter;
+  return btn(ic('Armchair')+letter,'seat-'+letter,'座位 '+code,'',seat===code);
+ }).join('');
+ const route=`<button class="fly-cities between" data-act="next" aria-label="交换出发地与目的地">${cities[s.n]}<i>${ic('Plane')}</i>${cities[1-s.n]}</button>`;
+ return `<div class="boarding"><div class="between"><b class="row">${ic('Plane')} Airway</b>
+   ${btn((s.choosing?'完成':'座位')+' '+seat+ic(s.choosing?'Check':'ChevronDown'),'seats','','fly-seat',!!s.choosing)}</div>
+  ${s.choosing?'<div class="fly-seats">'+seats+'</div>':route}
   <div class="flight-bottom between" aria-label="当地起降时间"><b>${times[0]}</b><i></i><span>2h 30m</span><i></i><b>${times[1]}</b></div></div>`;
-});
+},{action(a,act){
+ if(act==='seats'){
+  a.s.choosing=!a.s.choosing;
+  a.redraw(a.s.choosing?'seat-'+(a.s.seats||flightSeats)[a.s.n].at(-1):'seats');
+ }else if(act.startsWith('seat-')){
+  const seats=a.s.seats??=[...flightSeats];
+  seats[a.s.n]=seats[a.s.n].slice(0,2)+act.at(-1);
+  a.redraw();
+ }else return false;
+}});
 demo('terminal',()=>`<div class="term-top between"><span class="row">${ic('Terminal')} console</span>${btn(ic('Play')+'运行','run')}</div>
  <div class="term-body"><div><i>$</i> preview --local</div>
    <div class="term-log" role="status"><div>✓ Loaded components</div><div>✓ Ready in 0.8s</div></div>
@@ -288,8 +355,22 @@ demo('organic',s=>{
  a.s.brew=!a.s.brew;a.redraw();
  move(a,'.tea-cup,.botanic',{opacity:[0,1],scale:[.84,1]},350);
 }});
-demo('pop',s=>btn(sv('360 216','<path d="'+burstPath(180,108,[68,59,77][s.n],106,[13,9,18][s.n],-.1)+'" transform="translate(-87,1) scale(1.48 1)" stroke="#14111f" stroke-width="4" stroke-linejoin="round" fill="var(--pop-color)"/>','pop-burst')+'<b>'+['WOW!','POP!','YAY!'][s.n]+'</b>','next','换一句漫画拟声词','full pop-cta'),{count:3});
-demo('aurora',()=>'<div class="aur-light"></div>'+btn('<b>Breathe</b><small>A MINDFUL MOMENT</small>','next','开始模拟呼吸节奏','',false),{action(a){
+demo('pop',s=>btn(sv('360 216','<path d="'+burstPath(180,108,[68,59,77][s.n],106,[13,9,18][s.n],-.1)+'" transform="translate(-87,1) scale(1.48 1)" stroke="#14111f" stroke-width="4" stroke-linejoin="round" fill="var(--pop-color)"/>','pop-burst')+'<b>'+['WOW!','POP!','YAY!'][s.n]+'</b>','next','换一句漫画拟声词','full pop-cta'),{count:3,action(a,act,el,e){
+ const [x,y]=e.detail?posOf(e,el):[.5,.5];
+ a.cancel();a.s.n=(a.s.n+1)%3;a.redraw();
+ if(softMotion.matches)return;
+ const hit=a.find('.pop-cta');
+ for(let i=0;i<8;i++){
+  const spark=document.createElement('i'),angle=Math.PI*(i+.15)/4;
+  spark.className='pop-spark';
+  spark.style.left=x*100+'%';spark.style.top=y*100+'%';
+  hit.append(spark);
+  const dx=Math.cos(angle)*22,dy=Math.sin(angle)*22;
+  move(a,spark,{translate:['0 0',dx+'cqw '+dy+'cqw'],scale:[.35,1,.25],opacity:[1,1,0]},450);
+ }
+ a.later(()=>a.all('.pop-spark').forEach(node=>node.remove()),480);
+}});
+demo('aurora',()=>'<div class="aur-sky"><div class="aur-light"></div></div>'+btn('<b>Breathe</b><small>A MINDFUL MOMENT</small>','next','开始模拟呼吸节奏','',false),{action(a){
  a.cancel();a.step(1-a.s.n);a.find('button').setAttribute('aria-pressed',!!a.s.n);a.find('button').setAttribute('aria-label',a.s.n?'暂停节奏':'开始模拟呼吸节奏');
  let n=0;function breath(){a.find('b').textContent=['Inhale','Exhale'][n%2];n++;a.later(breath,3000)}
  if(a.s.n)breath();else a.find('b').textContent='Breathe'
@@ -380,7 +461,12 @@ demo('blueprint',()=>`<div class="blue-top between">${btn('TECH / FIG. 03','guid
   }else return false;
  }
 });
-demo('memphis',s=>`<div class="mem-pattern"><i class="mem-dots"></i><i class="mem-cone"></i><i class="mem-ring"></i><i class="mem-dot"></i>${sv('65 20','<path d="M0 10Q5-2 10 10T20 10T30 10T40 10T50 10T60 10" stroke="currentColor" stroke-width="3"/>','mem-curve')}</div><button class="mem-center" data-act="next" aria-label="重排图案"><b>${['PLAY','FORM','MAKE'][s.n]}</b><small>CREATIVE WORKSHOP</small></button>`,{count:3,after(a){
+demo('memphis',s=>`<div class="mem-pattern"><i class="mem-dots"></i><i class="mem-cone"></i><i class="mem-ring"></i>${btn('','shape','星形装饰','mem-dot',!!s.star)}${sv('65 20','<path d="M0 10Q5-2 10 10T20 10T30 10T40 10T50 10T60 10" stroke="currentColor" stroke-width="3"/>','mem-curve')}</div><button class="mem-center" data-act="next" aria-label="重排图案"><b>${['PLAY','FORM','MAKE'][s.n]}</b><small>CREATIVE WORKSHOP</small></button>`,{count:3,action(a,act,el){
+ if(act!=='shape')return false;
+ a.s.star=!a.s.star;
+ el.setAttribute('aria-pressed',a.s.star);
+ move(a,el,{scale:[.6,1.24,1],rotate:['0deg','90deg']},290);
+},after(a){
  a.all('i,.mem-curve').forEach((el,i)=>move(a,el,{transform:['rotate(-45deg) scale(.4)','none']},360,{delay:i*35,fill:'backwards'}))
 }});
 function placeSticker(a,el,x,y){
@@ -462,13 +548,15 @@ demo('aero',()=>`<div class="aero-land"><div class="aero-hill"></div><div class=
  move(a,el,[{scale:1},{scale:1.28,opacity:0,offset:.23},{scale:0,opacity:0,offset:.24},{scale:1,opacity:1}],530);
 }});
 function paperValley(){
- return sv('100 62.5','<circle cx="55" cy="26" r="14" fill="var(--orb)"/>'+[
+ const stars=fills(17,i=>`<path transform="translate(${6+i*47%89} ${3+i*13%16}) scale(${.4+i%4*.19})" d="M0 -2 .55 -.5 2 0 .55 .5 0 2 -.55 .5 -2 0 -.55 -.5Z"/>`);
+ return sv('100 62.5',`<circle cx="55" cy="26" r="14" fill="var(--orb)"/>
+  <g class="paper-night">${stars}<path class="paper-moon" d="M55 8a14 14 0 1 0 14 14 13 13 0 0 1-14-14Z"/></g>`+[
  'M-4 10Q18 9 40 35C56 49 63 14 104 13V65H-4Z',
  'M-3 17Q15 18 26 31T64 34Q87 22 103 18V65H-3Z',
  'M-2 31Q13 19 36 36T68 42Q86 31 101 32V65H-2Z',
  'M-3 36Q14 30 38 44T85 43Q96 36 103 40V65H-3Z',
  'M-4 42C29 37 36 65 73 52Q94 44 104 46V65H-4Z'
- ].map((d,i)=>'<path fill="var(--p'+i+')" d="'+d+'"/>').join('')+'<path stroke="var(--p4)" stroke-width=".6" d="M30 11q2 -1 4 1 1 -2 4 -2M37 17q1.5 -.5 2.5 1 1-1.5 2.5-1.5"/>','full paper-layers')
+ ].map((d,i)=>'<path fill="var(--p'+i+')" d="'+d+'"/>').join('')+'<path class="paper-birds" stroke="var(--p4)" stroke-width=".6" d="M30 11q2 -1 4 1 1 -2 4 -2M37 17q1.5 -.5 2.5 1 1-1.5 2.5-1.5"/>','full paper-layers')
 }
 // Drag changes the composition without consuming a tap or a keyboard activation.
 function slideArtwork(target,update){
@@ -523,7 +611,6 @@ demos.get('glass').on={
  },
  pointerleave(a){for(const k of ['--light-x','--light-y','--drag-angle'])a.root.style.removeProperty(k)}
 };
-demos.get('minimal').on={click(a,e){if(e.target.closest('.headset')){e.preventDefault();a.s.detail=!a.s.detail;a.redraw()}}};
 function showBalance(a){
  const plot=a.find('.market-chart'),line=a.find('.trend'),slider=a.find('input');
  const t=a.s.n,n=+slider.value,x=n/slider.max*340;

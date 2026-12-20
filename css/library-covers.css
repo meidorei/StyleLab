@@ -259,20 +259,18 @@
 #gallery .mc-wave{position:relative;height:7cqw;margin:1.3cqw 0}
 #gallery .mc-wave:after{content:"";position:absolute;inset:0 0 0 var(--at);background:color-mix(in srgb,var(--sheet) 46%,transparent);border-left:.6cqw solid var(--pen);pointer-events:none}
 #gallery .mc-transport{display:flex;align-items:center;gap:3cqw;width:100%}
-#gallery .mc-transport time,#gallery .mc-film time{font:600 3cqw var(--code);white-space:nowrap}
-#gallery .mc-film{position:absolute;right:5cqw;bottom:5cqw;height:8cqw;text-shadow:0 .3cqw 1cqw #000;font-variant-numeric:tabular-nums}
-#gallery .mc-movie small{font-size:3.1cqw;text-shadow:0 1px 3px black}
+#gallery .mc-transport time{font:600 3cqw var(--code);white-space:nowrap}
 #gallery .mc-music>div:first-child{perspective:300px}
 #gallery .mc-reels{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 19%;pointer-events:none}
 #gallery .mc-reels b{width:8cqw;aspect-ratio:1;border-radius:50%;border:.65cqw solid #d6d0bc;background:radial-gradient(circle,#16150e 0 35%,transparent 36%),repeating-conic-gradient(#d6d0bc 0 30deg,#49463c 30deg 60deg)}
-#gallery .mc-music:has([aria-pressed=true]) .mc-reels b{animation:cover-turn 2.4s linear infinite}
+#gallery .mc-music:has(.mc-hit[aria-pressed=true]) .mc-reels b{animation:cover-turn 2.4s linear infinite}
 #gallery [data-design=cassette] .mc-music .lab-art:after{background:#171412ef}
 #gallery .mc-music>div:first-child .mc-hit{z-index:1}
-#gallery .mc-music:has([aria-pressed=true])>div:first-child i{right:-2cqw}
+#gallery .mc-music:has(.mc-hit[aria-pressed=true])>div:first-child i{right:-2cqw}
 #gallery .mc-music>div:first-child i:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent,#fff4,transparent 23%,transparent 49%,#fff3,transparent 73%)}
 @keyframes cover-turn{to{rotate:1turn}}
-#gallery .mc-music:has([aria-pressed=true])>div:first-child i:after,
-#gallery [data-look=vinyl] .mc-music:has([aria-pressed=true]) .lab-art{animation:cover-turn 4s linear infinite}
+#gallery .mc-music:has(.mc-hit[aria-pressed=true])>div:first-child i:after,
+#gallery [data-look=vinyl] .mc-music:has(.mc-hit[aria-pressed=true]) .lab-art{animation:cover-turn 4s linear infinite}
 #gallery .mc-plot{position:relative;min-height:0;display:flex;align-items:center;flex:1}
 #gallery .mc-plot .pd-graph{height:100%;min-width:0}
 #gallery .mc-plot .mc-dials{position:absolute;inset:0}
@@ -321,10 +319,10 @@
 #gallery .mc-reply-sample[data-kind=peer-2] .lab-art{position:absolute;inset:0;z-index:-1}
 #gallery .mc-reply-sample[data-kind=peer-2] .lab-art:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#09102178,transparent 72%)}
 #gallery .mc-reply-sample[data-kind=peer-2] b{font:650 4.7cqw var(--title-font);text-shadow:0 0 1.5cqw #000;color:white}
-#gallery .mc-reply-sample[data-kind=ai-2] .lab-art{height:100%;flex:1;min-height:5cqw}
+#gallery .mc-reply-sample[data-kind=ai-2] .lab-art{height:100%;flex:1;min-height:0}
 #gallery .mc-reply-sample[data-kind=ai-2][data-alt=true]{flex-direction:column;align-items:stretch;gap:1cqw}
 #gallery .mc-example-action,#gallery .mc-example-msg{display:flex;align-items:center;gap:1cqw;padding:1.3cqw 2.6cqw;font-size:3.2cqw;background:var(--brand-bg);color:var(--on-signal);border-radius:var(--mr)}
-#gallery .mc-example-msg:first-child,#gallery [data-alt=true] .mc-example-action{background:var(--sheet);color:var(--pen);border:1px solid var(--rule)}
+#gallery .mc-example-msg:first-child{background:var(--sheet);color:var(--pen);border:1px solid var(--rule)}
 #gallery .mc-reply-sample[data-kind=ai-1]{flex-direction:column;align-items:flex-start;gap:1.5cqw;padding-inline:3cqw}
 #gallery .mc-reply-sample[data-kind=ai-1][data-alt=false] .mc-example-msg:last-child{align-self:flex-end}
 
@@ -358,17 +356,16 @@
 #gallery .mc-house .lamp-dimmer:has(+input:focus-visible){outline:2px solid var(--accent-ink);outline-offset:.5cqw}
 #gallery .mc-house:has(.lamp-dimmer) .mc-bright strong{font-size:4.6cqw;color:var(--accent-ink)}
 /* The readout is also the light control. Only the hardware variants need a rotary input. */
-#gallery .mc-house>div:last-child:not(:has(.lamp-dimmer)){align-items:center}
-#gallery .mc-house:not(:has(.lamp-dimmer)) .mc-bright{position:relative;width:100%;max-width:32cqw;aspect-ratio:1}
-#gallery .mc-house:not(:has(.lamp-dimmer)) [data-act=brightness]{width:100%;height:100%;padding:0 0 3.2cqw;border-radius:50%}
-#gallery .mc-house:not(:has(.lamp-dimmer)) [data-act=brightness]:before{
+#gallery .mc-house>.mc-round{align-items:center}
+#gallery .mc-round .mc-bright{position:relative;width:100%;max-width:32cqw;aspect-ratio:1}
+#gallery .mc-round [data-act=brightness]{width:100%;height:100%;padding:0 0 3.2cqw;border-radius:50%}
+#gallery .mc-round [data-act=brightness]:before{
  content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
  background:conic-gradient(var(--signal) var(--lit),color-mix(in srgb,currentColor 12%,transparent) 0);
  mask:radial-gradient(closest-side,transparent 86%,#000 87%)
 }
-#gallery .mc-house:not(:has(.lamp-dimmer)) .mc-lamp-color{position:absolute;bottom:2.8cqw;left:calc(50% - 4cqw);z-index:1;width:8cqw;height:8cqw}
-#gallery .mc-house .mc-lamp[data-lit=false]+div [data-act=brightness]:before{background:color-mix(in srgb,currentColor 12%,transparent)}
-#gallery .mc[data-look=pixel] [data-act=brightness]:before{mask:radial-gradient(closest-side,transparent 77%,#000 78%),repeating-conic-gradient(black 0deg 14deg,transparent 14deg 18deg);mask-composite:intersect}
+#gallery .mc-round .mc-lamp-color{position:absolute;bottom:2.8cqw;left:calc(50% - 4cqw);z-index:1;width:8cqw;height:8cqw}
+#gallery .mc-house .mc-lamp[data-lit=false]+.mc-round [data-act=brightness]:before{background:color-mix(in srgb,currentColor 12%,transparent)}
 #gallery .mc-window input:focus-visible{outline:2px solid var(--accent-ink);outline-offset:.4cqw}
 #gallery .mc-window .mc-expand{overflow:hidden}
 #gallery .mc-window [data-act=zoom]{cursor:zoom-in}
@@ -389,11 +386,7 @@
 #gallery .mc-music small{font-size:3.4cqw}
 #gallery .mc-music .mc-wave{margin:3cqw 0 1cqw;height:9cqw}
 #gallery .mc-music .mc-transport{justify-content:space-between;font:500 3cqw var(--code);color:var(--dim)}
-#gallery .mc-music:has([aria-pressed=true]) .lab-art{box-shadow:0 1cqw 5cqw color-mix(in srgb,var(--signal) 35%,transparent)}
-#gallery .mc-window .mc-movie{flex:1;display:flex;align-items:stretch}
-#gallery .mc-window .mc-movie .mc-go{width:100%;height:auto;justify-content:flex-end}
-#gallery .mc-movie strong{font-size:9cqw;text-shadow:0 .3cqw 1.3cqw #0006}
-#gallery .mc[data-mini=cinema] .mc-top .mc-change{background:none;box-shadow:none;color:white;text-shadow:0 1px 1cqw #000}
+#gallery .mc-music:has(.mc-hit[aria-pressed=true]) .lab-art{box-shadow:0 1cqw 5cqw color-mix(in srgb,var(--signal) 35%,transparent)}
 #gallery .mc-window .mc-data .mc-go,#gallery .mc-ledger .mc-go{flex-direction:row;align-items:center;justify-content:space-between;width:100%;gap:3cqw}
 #gallery .mc-data .mc-go span{font-size:3cqw;color:var(--dim)}
 #gallery .mc-ledger .mc-go{padding-bottom:2cqw;border-bottom:1px solid var(--rule)}

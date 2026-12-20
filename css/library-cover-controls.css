@@ -1,0 +1,183 @@
+/* A home screen has room for a single instrument or a small group of switches. */
+#gallery .mc-house .mc-round .mc-bright{max-width:31cqw}
+#gallery .mc-house .mc-round:has(.mc-presets){padding:1.6cqw;gap:1.3cqw}
+#gallery .mc-house .mc-round:has(.mc-presets) .mc-bright{max-width:27cqw}
+#gallery .mc-house .mc-round:has(.mc-presets) strong{font-size:5.7cqw}
+#gallery .mc-house>div.mc-switches{display:flex;align-items:stretch;gap:2cqw;padding:0;background:none;color:var(--pen)}
+#gallery .mc-switches .mc-bright{display:flex;flex-direction:column;align-items:stretch;flex:1;padding:1.6cqw 3cqw .7cqw;background:var(--veil);border-radius:var(--mr);gap:0}
+#gallery .mc-switches [data-act=brightness]{justify-content:flex-start;flex:1}
+#gallery .mc-switches strong{font:700 8cqw/1 var(--figures);font-variant-numeric:tabular-nums}
+#gallery .mc-levels{position:relative;display:flex;height:8.6cqw;align-items:center}
+#gallery .mc-levels:before{content:"";position:absolute;inset-inline:0;height:1.6cqw;background:linear-gradient(90deg,var(--signal) var(--lit),color-mix(in srgb,currentColor 18%,transparent) 0);border-radius:1cqw}
+#gallery .mc-levels:after{content:"";position:absolute;left:clamp(1cqw,var(--lit),100% - 1cqw);width:3.6cqw;aspect-ratio:1;border-radius:50%;translate:-50% 0;pointer-events:none;background:var(--signal);box-shadow:0 0 0 .5cqw var(--sheet)}
+#gallery .mc-levels button{position:relative;height:100%;flex:1;min-width:0}
+#gallery .mc-modes,#gallery .mc-presets{display:flex;gap:1.7cqw;align-items:stretch}
+#gallery .mc-modes{flex-direction:column}
+#gallery .mc-presets{width:100%}
+#gallery .mc-modes button,#gallery .mc-round .mc-presets button{min-height:9.4cqw;flex:1;border-radius:var(--mr);background:var(--wash);font-size:3.35cqw;font-weight:600;white-space:nowrap}
+#gallery .mc-window .mc-presets [aria-pressed=true]{background:var(--signal);color:var(--on-signal)}
+#gallery .mc-fan i{width:7.5cqw;height:4.3cqw;padding:.6cqw;background:var(--dim);border-radius:99px;display:flex}
+#gallery .mc-fan i:after{content:"";height:100%;aspect-ratio:1;border-radius:50%;background:white}
+#gallery .mc-fan[aria-pressed=true] i{justify-content:end;background:var(--on-signal)}
+#gallery .mc-fan[aria-pressed=true] i:after{background:var(--signal)}
+#gallery [data-design=bento-ui] .mc-bright{background:var(--second);color:var(--on-second)}
+#gallery [data-design=bento-ui] .mc-modes{display:grid;grid-template-columns:1fr 1fr}
+#gallery [data-design=bento-ui] .mc-modes button{min-height:15cqw;flex-direction:column;gap:1.1cqw}
+#gallery [data-design=bento-ui] .mc-fan i{display:none}
+#gallery [data-design=bento-ui] .mc-modes .ico{width:6cqw;height:6cqw}
+#gallery [data-design=apple] .mc-switches .mc-bright,#gallery [data-design=apple] .mc-modes button{border-radius:3.5cqw;background:#f2f3f7}
+#gallery [data-design=apple] .mc-fan{padding:0 3cqw}
+#gallery [data-design=apple] .mc-fan i{margin-left:auto}
+#gallery [data-design=apple] .mc-fan[aria-pressed=true]{background:var(--signal)}
+#gallery [data-design=apple] .mc-levels:after{background:white;box-shadow:0 .35cqw 1.3cqw #0005}
+#gallery [data-design=liquid] .mc-round{box-shadow:inset .35cqw .5cqw 1cqw #fff,inset -.4cqw -.6cqw 1.2cqw #608cde55;border-radius:6cqw}
+#gallery :is([data-design=vision],[data-design=wellness]) .mc-presets button{border-radius:6cqw;border:1px solid var(--rule)}
+#gallery :is([data-design=m3],[data-design=wellness]) .mc-lamp{border-radius:22cqw 22cqw var(--mr) var(--mr)}
+#gallery [data-design=m3] .mc-presets button{border-radius:8cqw;background:var(--veil)}
+#gallery [data-design=pixel8] .mc-levels:before{border-radius:0;height:4cqw;mask:linear-gradient(90deg,black 80%,transparent 80%) 0 0/10% 100%}
+#gallery [data-design=pixel8] .mc-levels:after{border-radius:0;clip-path:polygon(0 0,100% 0,50% 75%);top:-1.8cqw}
+#gallery [data-design=pixel8] .mc-switches strong{font-family:var(--code)}
+#gallery :is([data-design=pixel8],[data-design=moments-light]) .mc-modes{flex-direction:row}
+#gallery :is([data-design=pixel8],[data-design=moments-light]) .mc-modes .mc-lamp-color{min-width:15cqw;flex-direction:column}
+#gallery [data-design=pixel8] .mc-modes button{background:var(--signal);color:var(--on-signal);border-radius:0;box-shadow:0 .9cqw var(--pen)}
+#gallery [data-design=pixel8] .mc-modes button:active{translate:0 .9cqw;box-shadow:none}
+#gallery [data-design=solar] .mc-house{gap:3cqw;grid-template-columns:1.1fr 1fr}
+#gallery [data-design=solar] .mc-lamp{border-radius:50%}
+#gallery [data-design=solar] .mc-lamp[data-lit=true]:before{content:"";position:absolute;inset:0;background:linear-gradient(125deg,transparent 25%,#fffc952b 25% 36%,transparent 36% 38%,#fbecc120 38% 46%,transparent 46%)}
+#gallery [data-design=solar] .mc-presets{gap:1cqw}
+#gallery [data-design=solar] .mc-presets button{font-size:3cqw;border-radius:99px}
+#gallery [data-design=skeuo-dark] .mc-dimmer-panel .mc-bright{background:#151311;border-radius:1cqw;box-shadow:inset 0 .6cqw 1.1cqw #000;padding:0 2.4cqw}
+#gallery [data-design=retro-digital] .mc-dimmer-panel .mc-bright{background:#1a2119;color:var(--signal);width:100%;justify-content:center;box-shadow:inset 0 .6cqw 1.1cqw #000}
+#gallery [data-design=industrial] .mc-dimmer-panel .mc-bright{width:100%;background:var(--signal);justify-content:space-evenly}
+#gallery [data-design=industrial] .mc-dimmer-panel .mc-bright strong{color:var(--on-signal)}
+#gallery .mc-dimmer-panel .mc-setting{font-weight:650;font-size:3.35cqw;white-space:nowrap;border-left:1px solid currentColor;padding-inline:1.9cqw 1cqw}
+#gallery [data-design=industrial] .mc-dimmer-panel .mc-setting{color:var(--on-signal)}
+#gallery [data-design=retro-digital] .mc-setting{color:#ffb779}
+
+/* Keep the balance legible on the original card finish. */
+#gallery .mc-wallet .mc-privacy{border-radius:50%;background:#0002}
+#gallery .mc-wallet .mc-privacy .ico{width:4.8cqw;height:4.8cqw;stroke-width:2}
+#gallery .mc-accounts{display:grid;grid-template-columns:1.1fr 1fr;flex:1;min-height:0;gap:3.6cqw;align-items:center}
+#gallery .mc-accounts .mc-wallet{height:33cqw}
+#gallery .mc-window .mc-accounts .mc-wallet .mc-go{justify-content:flex-end;padding:3cqw}
+#gallery .mc-accounts .mc-wallet strong{font-size:6.7cqw}
+#gallery .mc-accounts .mc-wallet small{font-size:2.6cqw}
+#gallery .mc-recent{display:grid;min-width:0;gap:1.1cqw}
+#gallery .mc-recent>b{font-size:3.4cqw;margin-bottom:.7cqw}
+#gallery .mc-recent .mc-bill{gap:1.5cqw;border-top:1px solid var(--rule);justify-content:start;min-height:10.4cqw;font-size:3cqw;white-space:nowrap}
+#gallery .mc-bill b{font:600 3.2cqw var(--figures);margin-left:auto}
+#gallery .mc-recent .mc-bill:hover{background:var(--wash)}
+#gallery .mc-accounts .mc-privacy{height:8.5cqw;width:8.5cqw}
+#gallery [data-design=glass-dark] .mc-accounts{grid-template-columns:1fr;gap:2cqw;align-items:stretch;grid-template-rows:1fr auto}
+#gallery [data-design=glass-dark] .mc-wallet{height:auto}
+#gallery [data-design=glass-dark] .mc-accounts .mc-wallet .mc-go{justify-content:center}
+#gallery [data-design=glass-dark] .mc-recent{grid-template-columns:1fr 1fr;gap:4cqw}
+#gallery [data-design=glass-dark] .mc-recent>b{display:none}
+#gallery [data-design=glass-dark] .mc-bill b{color:var(--second)}
+#gallery .mc-window .mc-history,#gallery .mc-window .mc-share{display:flex;align-items:center;gap:3cqw;height:10cqw;white-space:nowrap;font-size:3.4cqw;font-variant-numeric:tabular-nums}
+#gallery .mc-history span{margin-right:auto}
+#gallery .mc-history .pd-spark{width:34cqw;height:8cqw;color:var(--second)}
+#gallery .mc-share b{margin-left:auto}
+#gallery .mc-share i{flex:1;height:2.8cqw;background:linear-gradient(90deg,var(--signal) var(--share),var(--rule) 0);border-radius:8cqw}
+#gallery .mc-balance{display:flex;gap:2.4cqw}
+#gallery .mc-balance>*{display:flex;align-items:center;justify-content:space-between;flex:1;gap:1cqw;background:var(--veil);color:var(--accent-ink);padding:0 2.8cqw;height:11.5cqw;border-radius:2.2cqw;font-variant-numeric:tabular-nums}
+#gallery .mc-balance b{font-size:3.7cqw;flex:1;text-align:right}
+#gallery [data-design=alipay] .mc-window .mc-wallet .mc-go{flex-direction:column-reverse;gap:1cqw}
+#gallery [data-design=alipay] .mc-wallet small{margin:0}
+
+/* Tabs sit on the same baseline as the chart. Side panels retain the scale marker. */
+#gallery [data-mini=report] .mc-top .mc-change{flex-direction:row;gap:1cqw;align-items:center}
+#gallery .mc-window .mc-order{font-size:3.7cqw;font-weight:650}
+#gallery .mc-window .mc-order:hover{text-decoration:underline}
+#gallery .mc-chart{display:flex;flex-direction:column;gap:1.6cqw;flex:1;min-height:0}
+#gallery .mc-chart .mc-plot{min-width:0}
+#gallery .mc-chart.show-grid .mc-plot{--guide:color-mix(in srgb,var(--pen) 19%,transparent);background:linear-gradient(90deg,var(--guide) 1px,transparent 1px) 0 0/8.3333% 100%,linear-gradient(var(--guide) 1px,transparent 1px) 0 0/100% 25%;box-shadow:inset 0 0 0 1px var(--guide)}
+#gallery .mc-chart:has(.mc-extremes){flex-direction:row;gap:3cqw}
+#gallery .mc-extremes{display:grid;grid-template-rows:repeat(3,1fr);min-width:28cqw}
+#gallery .mc-metrics{display:flex;gap:1.4cqw}
+#gallery .mc-window .mc-metrics button,#gallery .mc-window .mc-extremes button{gap:2.4cqw;padding:0 1.6cqw;flex:1;font-size:3.05cqw;background:var(--wash);min-height:7.4cqw}
+#gallery .mc-window .mc-extremes button{justify-content:space-between;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+#gallery .mc-metrics .pd-spark{width:10cqw;height:4.4cqw}
+#gallery .mc-window :is(.mc-metrics,.mc-extremes) [aria-pressed=true]{background:var(--veil);color:var(--accent-ink);box-shadow:inset 0 -.75cqw var(--signal);font-weight:700}
+#gallery .mc-window .mc-extremes [aria-pressed=true]{box-shadow:inset .7cqw 0 var(--signal)}
+#gallery [data-design=swiss-grid] .mc-metrics{gap:0;border-top:.7cqw solid var(--pen)}
+#gallery [data-design=swiss-grid] .mc-metrics [aria-pressed=true]{background:var(--signal);color:var(--on-signal)}
+#gallery [data-design=darktech] .mc-extremes{order:1}
+#gallery [data-design=carbon] .mc-order,#gallery [data-design=salesforce] .mc-order{background:var(--pen);color:var(--sheet);padding-inline:2cqw}
+#gallery [data-design=salesforce] .mc-order{background:var(--signal);color:var(--on-signal)}
+#gallery .mc-quotes button{grid-template-columns:1fr 1.7fr 1fr 1fr}
+#gallery .mc-quotes i{height:2.1cqw;background:linear-gradient(90deg,var(--signal) var(--length),var(--rule) 0)}
+#gallery [data-design=midnight] .mc-quotes i{mask:linear-gradient(90deg,black 72%,transparent 72%) 0 0/6.25% 100%;height:3.6cqw}
+#gallery [data-design=finance-terminal] .mc-quotes button>span:last-child{color:#9ce69a}
+#gallery [data-design=command-ui] .mc-quotes i{height:.65cqw}
+#gallery [data-design=dense] .mc-quotes button{grid-template-columns:1fr 1fr 1fr 1fr}
+#gallery [data-design=dense] .mc-quotes i{order:2;margin-left:2cqw}
+
+/* A board moves items between phases. A split view changes the selected record. */
+#gallery [data-design=atlassian] .mc-tasks{display:flex;gap:1.6cqw}
+#gallery .mc-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6cqw;flex:1}
+#gallery .mc-lanes>div{background:var(--wash);border-radius:1.6cqw;padding:1.35cqw;display:flex;flex-direction:column;gap:1cqw}
+#gallery .mc-lanes>div>b{background:none;box-shadow:none;padding:0 0 .5cqw;font-size:3cqw;color:var(--accent-ink)}
+#gallery .mc-lanes button{font-size:2.75cqw;text-align:left;justify-content:start}
+#gallery .mc-lanes button b{padding:1cqw .65cqw;width:100%;font-size:inherit;line-height:1.4;white-space:nowrap}
+#gallery .mc-task-split{display:grid;flex:1;grid-template-columns:1.2fr 1fr;gap:3cqw}
+#gallery .mc-task-split>div{display:flex;flex-direction:column;justify-content:space-evenly;align-items:stretch;padding:2.2cqw}
+#gallery .mc-task-split button{justify-content:flex-start;padding:1.7cqw 2cqw;font-size:3.3cqw}
+#gallery .mc-task-split button[aria-pressed=true]{box-shadow:inset .85cqw 0 var(--signal);background:var(--veil);font-weight:650;border-radius:.8cqw}
+#gallery .mc-task-split>div+div{border-radius:2.5cqw;background:var(--sheet);box-shadow:var(--relief);padding:3cqw}
+#gallery .mc-task-split small{margin:0}
+#gallery .mc-task-split>div+div b{font-size:4.25cqw;line-height:1.4;font-weight:650}
+#gallery .mc-task-split [data-phase]{background:var(--signal);color:var(--on-signal);justify-content:space-between;border-radius:1.5cqw}
+#gallery .mc-window .mc-task-foot .mc-go{flex:1;min-width:0}
+#gallery .mc-task-foot button:not(.mc-go){background:var(--signal);color:var(--on-signal);padding:1.4cqw 2cqw;font-weight:600;border-radius:1cqw}
+#gallery [data-design=saas] .mc-tasks.mc-rows{display:flex}
+#gallery [data-design=saas] .mc-rows>[data-phase]{display:flex;align-items:center;padding:1.2cqw 2cqw}
+#gallery [data-design=saas] .mc-rows span{margin-left:auto;padding-inline:2cqw}
+#gallery .mc-task-counts{display:flex;justify-content:space-evenly;font-weight:600;color:var(--accent-ink)}
+#gallery [data-design=feishu] .mc-tasks{gap:1cqw}
+#gallery [data-design=primer] .mc-tasks em{font:500 3cqw var(--code);color:var(--dim)}
+#gallery [data-design=primer] .mc-tasks button[data-phase]:not([data-phase="2"]) .ico{color:#48cf7f}
+
+/* Some maps use a compact rail so the active stop and origin stay in view. */
+#gallery .mc-window:has(.mc-route-options) .mc-map{width:65%;height:82%}
+#gallery .mc-window:has(.mc-route-options) .pd-map{--map-scale:1;transform:none}
+#gallery .mc-route-options{display:grid;gap:1.3cqw;position:absolute;top:4cqw;right:3.5cqw;width:30cqw;background:var(--sheet);padding:1.4cqw;border-radius:var(--mr);box-shadow:0 1cqw 2cqw #0002}
+#gallery .mc-route-options button{min-height:9.2cqw;justify-content:space-between;text-align:left;padding-inline:1.25cqw;border-radius:min(2cqw,var(--mr));font-size:3.2cqw;gap:.6cqw}
+.mc-route-options button b{white-space:nowrap;font-size:2.9cqw;font-variant-numeric:tabular-nums}
+.mc-route-options button[aria-pressed=true]{font-weight:700;background:var(--signal);color:var(--on-signal)}
+#gallery [data-design=meituan] .mc-route-options{width:32cqw;right:2cqw}
+#gallery [data-design=cyber-grid] .mc-route-options button{font-family:var(--code);border:1px solid var(--rule)}
+#gallery .mc-travel .mc-inline>small{font-size:3.05cqw;line-height:1.3}
+#gallery .mc-travel strong{font-size:4.15cqw;white-space:nowrap}
+#gallery .mc-travel{gap:1.5cqw}
+#gallery .mc-streets{position:relative;align-self:flex-start;font-weight:650;font-size:3.15cqw;background:var(--sheet);color:var(--pen);border-radius:var(--mr);padding-inline:2.25cqw;box-shadow:0 .6cqw 2cqw #0002}
+#gallery .mc-streets[aria-pressed=true]{background:var(--signal);color:var(--on-signal)}
+#gallery .mc-window:has([data-act=labels][aria-pressed=true]) .map-labels text{display:block;font-size:18px}
+#gallery [data-design=outrun] .mc-map path[stroke-dasharray]{filter:drop-shadow(0 0 5px var(--signal))}
+#gallery .mc-route-options button:hover{box-shadow:inset 0 0 0 .45cqw var(--accent-ink)}
+
+/* Practice has a short path from the illustration to an answer and the next question. */
+.mc-rounds{display:flex;gap:.75cqw}
+#gallery .mc-rounds button{font:600 3.1cqw var(--code);background:var(--wash);border-radius:1cqw}
+.mc-rounds button[aria-pressed=true],.mc-rounds .solved{box-shadow:inset 0 -.7cqw var(--signal);color:var(--accent-ink)}
+#gallery .mc-rounds .solved{background:var(--signal);color:var(--on-signal)}
+#gallery .mc-window .mc-learn:not(:has(.mc-quote))>svg{order:-1}
+.mc-begin{display:inline-flex;align-items:center;gap:1.2cqw;background:var(--signal);color:var(--on-signal);font-weight:650;font-size:3.65cqw;padding:2cqw 3cqw;margin-top:4cqw;border-radius:var(--mr);box-shadow:var(--press)}
+.mc-learn:has(.mc-quote) .mc-begin{margin-top:1.2cqw;font-size:3cqw;padding:1cqw 2cqw}
+#gallery [data-design=jelly] .mc-begin{border-radius:9cqw}
+#gallery [data-design=duo] .mc-begin{box-shadow:0 1.2cqw color-mix(in srgb,var(--signal),black 24%)}
+#gallery [data-design=duo] .mc-learn:active .mc-begin{translate:0 .8cqw;box-shadow:none}
+#gallery [data-design=neon-arcade] .mc-begin{font-family:var(--code);box-shadow:1cqw 1cqw var(--second)}
+#gallery [data-design=playful] .mc-learn:not(:has(.mc-quote))>svg{rotate:-8deg}
+
+/* The palette and one reversible printing effect share a row. */
+.mc-poster-tools{display:flex;align-items:center;gap:2.5cqw;margin-top:2.4cqw}
+#gallery .mc-poster-tools .mc-specimen{margin:0}
+#gallery .mc-effect{font-size:3.25cqw;padding-inline:1.35cqw;background:var(--wash);border-radius:var(--mr);color:var(--accent-ink)}
+#gallery .mc-effect[aria-pressed=true]{background:var(--signal);color:var(--on-signal)}
+#gallery [data-design=notpretty] .with-effect .mc-print g:has(>[data-transform=turn])>g:first-child{scale:-1 1;transform-origin:center;transform-box:fill-box}
+#gallery [data-design=craft] .with-effect .mc-print g:has(>[data-transform=turn])>g:first-child>:nth-child(odd){translate:-25px -15px}
+#gallery [data-design=craft] .with-effect .mc-print g:has(>[data-transform=turn])>g:first-child>:nth-child(even){translate:25px 15px}
+#gallery [data-design=halftone] .with-effect .mc-print g:has(>[data-transform=turn])>g:first-child{filter:drop-shadow(5px 4px var(--detail))}
+#gallery [data-design=halftone] .with-effect .mc-print:after{content:"";position:absolute;inset:15% 12% 27%;pointer-events:none;background:radial-gradient(var(--figure) 27%,transparent 32%) 0 0/2cqw 2cqw;mix-blend-mode:screen}
+#gallery [data-design=spectrum] .with-effect .mc-print g:has(>[data-transform=turn])>g:first-child :is(rect,path,ellipse,circle,polygon){fill:none;stroke:var(--type-ink);stroke-width:3}

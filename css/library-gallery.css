@@ -53,6 +53,19 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 :is(.cover,.mini) .type-card>.between{height:8.5cqw}
 :is(.cover,.mini) .ease-top{height:8.5cqw}
 :is(.cover,.mini) .in-head{height:10.5cqw}
+/* Detailed covers in the compact mobile list can expand to the width of the row. */
+.preview-size{display:none}
+@media(max-width:580px){
+ #gallery.as-list .preview-size{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding-inline:5px;font-size:13px;font-weight:600;color:var(--primary)}
+ #gallery.as-list .preview-size .ico{width:14px;height:14px}
+ #gallery.as-list .demo-card.large-preview{grid-template-rows:auto auto auto;scroll-margin-top:154px;row-gap:8px}
+ #gallery.as-list .demo-card.large-preview .cover{grid-column:1/-1;grid-row:1;border-radius:13px}
+ #gallery.as-list .demo-card.large-preview .card-info{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) auto;margin:0}
+ #gallery.as-list .demo-card.large-preview .card-title{grid-column:1;grid-row:1}
+ #gallery.as-list .demo-card.large-preview .card-buttons{grid-column:2;grid-row:1;align-self:center}
+ #gallery.as-list .demo-card.large-preview .list-desc{margin:0}
+ #gallery.as-list .demo-card.large-preview .card-application{grid-row:3}
+}
 #gallery .mc{padding:0}
 #gallery .mc:not([data-mini=cinema]) .mc-window{margin:2.5cqw;padding:2.5cqw}
 #gallery .mc:not([data-mini=cinema],
@@ -72,7 +85,7 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 #gallery .mc-wall:has([aria-expanded=true]) [aria-expanded=false]{display:none}
 #gallery .mc-wall [aria-expanded=true]{margin:0}
 @keyframes preview-wave{from{scale:1 .35}to{scale:1 1.2}}
-#gallery .mc-music:has([aria-pressed=true]) .mc-wave i{animation:preview-wave var(--beat,.48s) ease-in-out var(--delay,0s) infinite alternate}
+#gallery .mc-music:has(.mc-hit[aria-pressed=true]) .mc-wave i{animation:preview-wave var(--beat,.48s) ease-in-out var(--delay,0s) infinite alternate}
 #gallery .mc-wave i:nth-child(2n){--delay:-.28s}
 #gallery .mc-wave i:nth-child(3n){--beat:.33s}
 

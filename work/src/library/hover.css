@@ -87,10 +87,6 @@
  #gallery [data-design=cassette] .mc-music:has(.mc-hit:hover) .lab-art{rotate:0deg}
  #gallery .mc-music:has(.mc-hit:hover) .mc-reels b{rotate:60deg}
  #gallery .mc-wide{transition:scale .48s var(--settle)}
- #gallery .mc-window:has(.mc-movie .mc-go:hover) .mc-wide{scale:1.06}
- #gallery .mc-movie .mc-go:hover strong{translate:0 -.9cqw}
- #gallery .mc-film time{transition:translate .23s ease-out}
- #gallery .mc-film:hover time{translate:-1.1cqw 0}
 
  /* Numbers, balances, routes and lighting */
  #gallery .mc-wallet:before{

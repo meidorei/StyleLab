@@ -46,13 +46,13 @@ for(const type of ['pointerdown','click','input','keydown','focusin'])$gallery.a
 // A tap on the artwork can repeat a control, but never opens the detail dialog.
 // Forms, gestures and actions such as copy or delete require their own controls.
 const wholeExampleActions={
-  glass:'next',minimal:'detail',brutal:'next',clay:'temp',editorial:'next',swiss:'next',mesh:'next',
+  glass:'next',minimal:'detail',brutal:'next',clay:'forecast',editorial:'next',swiss:'next',mesh:'next',
   pixel:'next',ink:'next',bauhaus:'next',flat:'next',vapor:'next',mono:'next',aurora:'next',holo:'next',
   cyber:'scan',blueprint:'next',memphis:'next',nordic:'next',aero:'next',paper:'next',y2k:'next'
 };
 const galleryActions={
-  neo:'next',dark:'pick',skeuo:'range',material:'add',terminal:'run',organic:'pick',pop:'next',
-  retro:'restore',hand:'task-1',isometric:'more',riso:'plus',maximal:'pick',luxury:'pick',fluent:'pick',
+  neo:'next',dark:'pick',skeuo:'range',material:'add',terminal:'run',organic:'brew',pop:'next',
+  retro:'restore',hand:'task-1',isometric:'more',riso:'plus',maximal:'pick',luxury:'cap',fluent:'pick',
   bento:'pick',split:'range',masonry:'next',sidebar:'fold',master:'pick',dashboard:'pick',kanban:'move-0',
   timeline:'pick',carousel:'next',cards:'dense',table:'sort-0',holygrail:'left',reading:'next',responsive:'range',
   accordion:'pick',immersive:'hide',newspaper:'next',bottom:'pick',
@@ -265,10 +265,14 @@ function togglePin(id){
   if(page==='compare')renderCompare();
   notify(on?'已加入对比 · '+pins.length+'/3':'已移出对比',on&&page!=='compare'?'compare':'');
 }
+function previewSizeLabel(expanded){
+ return expanded?ic('Minimize2')+'缩小预览':ic('Maximize2')+'放大预览';
+}
 function galleryCard(item){
   const {id,zh,en,desc,category,tags}=item;
   const guide=styleNotes.get(id);
   const lead=guide?.lead??desc.replace(/。.*$/,'。');
+  const enlarge=guide?`<button class="preview-size" data-preview-size="${id}" aria-expanded="false">${previewSizeLabel(false)}</button>`:'';
   const label=`<span class="card-kind" data-card-type="${category}">${ic(categories[category][1])}${shortCategory[category]}</span>`;
   return `<article class="demo-card" data-card="${id}" aria-label="${catName(category)} · ${zh}">
     <div class="cover">${sample(item,true)}</div>
@@ -277,7 +281,7 @@ function galleryCard(item){
       <div class="list-desc">${desc}<p>${tags.join(' / ')}</p></div></div>
       <div class="card-buttons"><button class="study-open" data-open="${id}" aria-label="查看${zh}用法">${ic('BookOpen')}用法</button>${pin(id)}${fav(id)}</div>
     </div>
-    <div class="card-application">${featuredDemo(item,'visit-button')}<span>${lead}</span></div>
+    <div class="card-application">${featuredDemo(item,'visit-button')}${enlarge}<span>${lead}</span></div>
   </article>`;
 }
 // Keep the grouped view in the same order as its detail navigation.
@@ -308,13 +312,38 @@ function matches(item,value){
  const normalized=haystack.toLowerCase().replace(/[-\s]/g,'');
  return value.trim().toLowerCase().split(/\s+/).every(token=>normalized.includes(token.replace(/[-\s]/g,'')));
 }
+// Keep the curated order where possible. A second pass from the end spreads
+// the last run of similar covers when there are no more candidates ahead.
+function spaceCovers(items,key,gap){
+ function pass(queue){
+  const result=[],recent=[];
+  while(queue.length){
+   const index=queue.findIndex(item=>!recent.includes(key(item)));
+   const [item]=queue.splice(Math.max(index,0),1);
+   result.push(item);
+   recent.push(key(item));
+   if(recent.length>gap)recent.shift();
+  }
+  return result;
+ }
+ return pass(pass(items).reverse()).reverse();
+}
+function arrangeCovers(list){
+ const styles=spaceCovers(list.filter(item=>item.design),
+   item=>item.design.original?item.id:item.design.scene,4);
+ const motion=spaceCovers(list.filter(item=>item.category==='motion'),
+   item=>loaderUsage[item.id]?'loader':item.id,1);
+ // Preserve the slots of the other categories in the mixed featured view.
+ let v=0,m=0;
+ return list.map(item=>item.design?styles[v++]:item.category==='motion'?motion[m++]:item);
+}
 function filtered(){
  let pool=page==='saved'?saved.map(id=>byId.get(id)):featured;
  let list=pool.filter(x=>(cat==='all'||cat===x.category)&&matches(x,q)&&libraryMatch(x,libraryFilter));
  if(sort==='alpha')list.sort((a,b)=>a.en.localeCompare(b.en,'en'));
  if(sort==='category')list.sort((a,b)=>groupOrder.indexOf(a.category)-groupOrder.indexOf(b.category));
  if(sort==='random')list.sort((a,b)=>randomOrder.indexOf(a.id)-randomOrder.indexOf(b.id));
- return list;
+ return page==='explore'&&(sort==='category'||sort==='featured')?arrangeCovers(list):list;
 }
 function renderFilters(){
   if(!$('.filters').children.length)$('.filters').innerHTML=Object.entries(categories).map(([key,[label,icon]])=>`<button data-cat="${key}" aria-label="${label}">${ic(icon)}<span class="long-cat">${label}</span><span class="short-cat">${shortCategory[key]}</span></button>`).join('');
@@ -419,6 +448,15 @@ document.addEventListener('click',e=>{
     heading.focus({preventScroll:true});
     heading.closest('.gallery-group').scrollIntoView({block:'start',behavior:'instant'});
   }
+  return;
+ }
+ if(a.previewSize){
+  // Keep the same live sample, including its controls and any unfinished interaction.
+  const card=target.closest('.demo-card'),expanded=card.classList.toggle('large-preview');
+  target.setAttribute('aria-expanded',expanded);
+  target.innerHTML=previewSizeLabel(expanded);
+  $('.cover',card).classList.add('engaged');
+  card.scrollIntoView({block:'nearest',behavior:'instant'});
   return;
  }
  if(a.cat){
