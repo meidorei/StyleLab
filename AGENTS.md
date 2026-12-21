@@ -4,7 +4,7 @@
 
 [StyleLab](https://meidorei.github.io/StyleLab/) 是面向设计师和前端开发者的中文交互式界面设计图鉴，帮助用户探索、对比和复用界面设计。
 
-- **图鉴**　收录 171 种视觉风格、54 个动效、18 种页面布局和 71 个交互示例。可按类别筛选、直接操作卡片，或选取最多 3 个示例进行对比。
+- **图鉴**　收录 103 种视觉风格、54 个动效、18 种页面布局和 71 个交互示例。可按类别筛选、直接操作卡片，或选取最多 3 个示例进行对比。
 - **风格指南与组合实验室**　指南讲解配色、排版和交互细节。实验室支持在同一场景中切换风格并保留交互状态。
 - **设计复用**　每个示例都配有中文 Skill。阅读器支持复制制作步骤、直接下载带源码的 ZIP 和复制安装提示词。
 
@@ -34,7 +34,7 @@
 | [annotations.js](work/src/library/annotations.js)、[study.js](work/src/library/study.js)、[study.css](work/src/library/study.css) | 风格指南的标注、实例定位、设计参数与片段复制 |
 | [work/src/skills/](work/src/skills/)、[work/skills.cjs](work/skills.cjs) | 四类 Skill 源稿、共享技术说明、阅读器及构建逻辑 |
 | [theme.cjs](work/theme.cjs)、[theme-page.cjs](work/theme-page.cjs)、[patterns.cjs](work/patterns.cjs) | 生成视觉主题、独立整页和动效、布局、交互的可运行示例 |
-| [outputs/](outputs/) | 两份可下载的 Skill 合集，分别包含 171 份视觉主题和 143 份动效、布局与交互实现 |
+| [skills/](skills/) | 每个条目的 Markdown 原文和可单独下载的 Skill ZIP |
 | [studio/shell.js](work/src/studio/shell.js)、[shell.css](work/src/studio/shell.css) | 组合实验室的地址、风格切换、选项布局与焦点管理 |
 | [work/src/studio/](work/src/studio/)、[lab.js](work/src/lab.js)、[lab.css](work/src/lab.css) | 指南与实验室共用的场景及状态。项目任务由 `lab.js` 和 `lab.css` 单独实现 |
 | [motion.js](work/src/motion.js)、[layout.js](work/src/layout.js)、[ux.js](work/src/ux.js) | 基础动效、布局与交互示例，样式在同名 CSS 文件中 |
@@ -68,6 +68,40 @@ node work/build.cjs
 
 去掉重复说明，弱化次要信息，保留能体现风格、交代情境或帮助理解操作与反馈的文字和细节。删减后重新调整比例、视觉重心和留白，确保构图完整，操作区域与画面一致。
 
+### 视觉风格卡片设计
+
+**首页和收藏里的风格卡片是可互动的封面。** 静止时是一张有鲜明个性的设计作品，操作时能进一步感受到这种风格的魅力。围绕最有辨识度的主体和细节独立构图，无需把整页缩进卡片或演示全部功能。
+
+**风格指南的「应用实例」负责完整展示页面。** 点卡片标题或「用法」进入指南。在实例中展示信息层级、排版、组件及其不同状态，让人能走完场景的主要操作流程。封面与实例要传达同一种风格，构图、信息量和操作方式可以不同。精简封面时，保留实例中完成任务所需的内容和控件。
+
+#### 应用实例的设计标准
+
+从封面进入实例时，应能立即认出同一个对象，并接着操作。先确定封面最有辨识度的造型、版式、材质与动作，再围绕它安排完整任务。封面已经有明确题材时，默认场景应跟随题材。实验室里仍可把不同风格放在同一场景下比较。
+
+- **保留主体**　把封面与实例截在一起，遮住风格名和标志。新拟态的圆形唱片、同色浮雕圆键和凹槽必须能在实例首屏找到。登机牌应接到选座和行程，文件夹应接到文件浏览。
+- **操作有延续**　把封面上的主动作做成实例中的真实控件。金属旋钮要能拖动，指针、音量和电平同时变化。切换对象或调节后打开实例，尽量承接已有选择。
+- **按主次补全任务**　首屏让主体和主要操作占据视线中心。展开细节后才用到的工具按需出现。至少能走完一次选择、操作、查看结果和修改。保留键盘、触屏与减少动效支持。
+- **同类并排验收**　比较同一用途的实例，先看轮廓、信息顺序和手势，再看颜色。样式名互换后依然成立的，继续调整。宽屏和窄屏都按真实尺寸检查，重点看主体大小、边缘、光影、字距和操作反馈。
+- **保持交付一致**　核对指南、实验室默认场景和离线包的初始画面与操作。标注要指向真实的设计细节，Skill 的示例图、参数和复现说明随实例更新。
+
+#### 封面验收
+
+新增或重做风格卡片时，在桌面和手机上按首页实际尺寸验收。先看静帧，再亲手操作。
+
+- **静帧完整**　单独截出画面，主体、陪衬和留白应构成完整的作品。第一眼就能看到最有表现力的部分，无需等到悬停或点开后才出现。
+- **风格一眼可辨**　遮住卡片标题和说明，看造型、配色、材质或排版能否传达风格。品牌卡片要对照产品的实际界面，遮住品牌名和标志后仍能认出产品。若只剩通用界面，先重做，仍难辨认的就不以该品牌收录。
+- **主体明确**　信息可以密集，视线要有落点。「极繁主义」用大标题统领贴纸，「复古金融终端」突出主读数，把下方的日期、走势和涨跌幅逐列对齐。
+- **细节精致**　打磨轮廓、边缘、光影、材质和字距。试着遮住一处文字或装饰，若不影响风格辨识、画面平衡和操作理解，就可以删掉。「瑞士风格」的大字和「工程蓝图」的尺寸线本身就能体现风格，精简时要留住。
+- **交互自然**　让操作直接作用于主体，用即时反馈突出风格。轻点「孔版印刷」的海报，能看到油墨错位。多种操作也可以围绕同一主体展开。「软糖黏土」的灯罩按下时压扁，松手后回弹，还能横拖调光、轻点拉珠换色。
+- **构图各有个性**　把相同题材的卡片并排看，检查风格是否影响了构图和操作方式，避免只换配色和圆角。同样是调光，「德式功能主义」突出旋钮和刻度，「软糖黏土」让蘑菇灯占据画面中心，「八位掌机」用像素灯罩、分段电平和方形按键。
+
+#### 风格去重
+
+**不能只凭封面相似就合并或删除风格。** 先打开各自的「应用实例」，再到组合实验室固定同一场景，切换风格，对照相同内容和操作状态下的排版、造型、材质与反馈。即使封面选用了不同图片或题材，也要看风格本身有何区别。
+
+- 实例各有鲜明特点，封面却像同一个模板时，保留两种风格，提取实例中最有辨识度的差异重做封面。
+- 实例也高度雷同，差异仅限于换色、改圆角等细节，且没有独立的设计方法值得展示时，才考虑[合并或移除](#扩展示例)。
+
 ### 动效卡片设计
 
 **静止时是一张构图完整的设计作品，动起来能直观看懂一个效果。** 新增或重做动效时，先把卡片和「弹簧回弹」「触点涟漪」「字形揭幕」并排看。统一主体的清晰度、画面的信息密度和细节完成度。配色、材质与表现手法可以各有个性，拟物开关、平面海报和抽象几何都可以成立。
@@ -82,7 +116,7 @@ node work/build.cjs
 
 首页和收藏里的卡片要让人从静帧看出特点，直接点按或拖动画面里的元素就能试用。保留操作本身必需的控制柄、滑杆和选项，避免在画面上重复添加播放、切换版本或跳转按钮。点标题或「用法」打开详情。网格和列表遵循同一规则。
 
-- **视觉风格卡片**　画面和文案优先突出最有辨识度的配色、造型、材质或排版。每张卡片都要保留可直接操作的轻量互动，让用户通过即时反馈感受风格。例如「软糖黏土」的灯罩按下时压扁，松手后回弹，还能横拖调光、轻点拉珠换色。避免罗列功能或把完整页面缩进卡片。具体用途和完整操作流程放在风格指南的「应用实例」中展示。
+- **视觉风格卡片**　每张封面都要保留直接作用于主体的轻量互动，按[视觉风格卡片设计](#视觉风格卡片设计)验收。例如「多邻国练习」的封面点按即可点亮下一关，进入「应用实例」后再选答案、看解析、继续下一题。
 - **作用范围**　[app.js](work/src/app.js) 的 `connectExample` 负责画面空白处的默认动作。原生控件和 `[data-act]` 优先响应，避免一次点按触发两次。图鉴专用的逻辑和样式以 `#gallery` 为界。对比页也使用 `.cover`，选择器内的 `.mini` 是静态缩略图。
 - **动效详情**　首页、收藏和详情通过 [app.js](work/src/app.js) 的 `cardPreview` 共用 `.motion-card`。放大后保持同一构图、静帧和直接操作，重置恢复卡片初始画面。把调速、播放和重置留在画面外。加载动效直接展示主体，详情里不另做任务面板或结果页。
 - **双版本动效**　`kinetic` 用 `.kx-play` 承载整个画面。点按播放，之后每次点按都从头播放另一版。用可访问名称说明下一次动作。详情沿用卡片选中的版本，点「播放效果」重播当前版本。首页、收藏与详情都不生成 `.kx-mode`。时长、曲线与关键帧写入 Skill 的「动效参数」。
@@ -94,13 +128,13 @@ node work/build.cjs
 
 - 采用 camelCase 函数名、kebab-case CSS 类名。沿用附近缩进，共享工具通常两空格，紧凑的示例处理函数通常一空格。当前没有统一的格式化或 lint 配置。
 - 保持中文界面、图标按钮的可访问名称、可见焦点和减少动态效果支持。条目 ID 要稳定、唯一，收藏、对比、`#demo/<id>`、`#skill/<id>` 和实验室地址都依赖它。
-- **合并示例**时，在 [aliases.js](work/src/library/aliases.js) 的 `mergedExamples` 处维护旧 ID、保留 ID 和旧搜索词。旧链接、收藏和对比都指向保留项。用 [merged-examples-test.cjs](work/merged-examples-test.cjs) 核对去重、回退导航和停用文件。
+- **合并示例**时，在 [aliases.js](work/src/library/aliases.js) 的 `mergedExamples` 处维护旧 ID、保留 ID 和旧搜索词。旧链接、收藏和对比都指向保留项。实验室旧地址应保留原场景和操作选项。用 [merged-examples-test.cjs](work/merged-examples-test.cjs) 核对去重、回退导航和停用文件。
 - **修改图鉴**时，类别顺序见 [foundations.js](work/src/foundations.js) 的 `categories`，分组与详情顺序见 [app.js](work/src/app.js) 的 `filtered`、`galleryMarkup` 和 `openDetail`。按类别浏览时，组间跳转应保留封面状态，详情前后切换限于当前组。
 - **维护筛选**时，检查 [gallery.js](work/src/library/gallery.js) 的 `patternTopics`。「全部」和「视觉风格」共用浏览范围、风格类别和默认场景。动效、布局、交互各有 5 个主题，每个条目只归入本类的一个主题。[loaders.js](work/src/interactions/loaders.js) 中的 `loaderUsage` 会自动把加载器归入「加载与进度」。切入或离开这三类时重置筛选，点击空结果页的「清除搜索和筛选」时保留当前类别。
 - **调整响应式布局**时，对比页选满 3 项后，在 671–900px 宽度下检查前两项和后两项的切换，在 670px 及以下检查「说明与 Skill」和「回到预览」。实验室的 `placeLabOptions` 在 900px 及以下将 `#lab-options` 移到预览后方，跨断点调整宽度时应保留场景和键盘焦点。
 - **新增视觉风格**时，参考 [products.js](work/src/library/products.js) 等风格表，按 `stylesFor` 的格式填写 `id|中文名|英文名|默认场景|材质|五个色值|设计说明`。五色依次为背景、表面、文字、主色、辅助色，以空格分隔，使用不带 `#` 的六位十六进制值。场景与类别见 [registry.js](work/src/library/registry.js)。
 - 以 `spotify` 为例，它属于 `brand` 类别，默认场景为 `sound`，材质为 `stage`。[materials.js](work/src/library/materials.js) 把材质写入 `data-look`，并把五色转换成 `--ground`、`--sheet`、`--pen`、`--signal`、`--second`。调整造型时查看 [materials.css](work/src/library/materials.css) 和 [studio/variants.css](work/src/studio/variants.css)。
-- [classics.js](work/src/library/classics.js) 将原有 36 个视觉条目接入实验室，保留原来的小型演示。其余 135 个风格由 `stylesFor` 创建条目，[covers.js](work/src/library/covers.js) 按场景注册封面，无需在 `catalog.js` 重复添加。可在 [aliases.js](work/src/library/aliases.js) 中补充搜索别名。新增风格表文件时，同时登记到 [parts.cjs](work/parts.cjs) 的 `js` 和 [skills.cjs](work/skills.cjs) 的 `sources`，以便 Skill 读取色板。
+- [classics.js](work/src/library/classics.js) 将原有 36 个视觉条目接入实验室，保留原来的小型演示。其余 67 个风格由 `stylesFor` 创建条目，[covers.js](work/src/library/covers.js) 注册封面，可在 [cover-art.js](work/src/library/cover-art.js) 中给风格单独设计主体和操作，无需在 `catalog.js` 重复添加。可在 [aliases.js](work/src/library/aliases.js) 中补充搜索别名。新增风格表文件时，同时登记到 [parts.cjs](work/parts.cjs) 的 `js` 和 [skills.cjs](work/skills.cjs) 的 `sources`，以便 Skill 读取色板。
 - **编写风格指南**时，在 [annotations.js](work/src/library/annotations.js) 的默认场景下添加一行 `id|主旨|标注一|标注二|标注三|易错点与对策|另一场景键 用法`。场景键与用法之间留一个空格，第二场景须已注册且不同于默认场景。三条标注按 `annotate` 中的标签与选择器顺序填写。改动场景 DOM 后，在宽屏、窄屏和操作后检查标记能否定位到可见元素。
 - **新增场景**时，在 `registry.js` 登记名称、图标、提示和标签，参考 [studio/shared.js](work/src/studio/shared.js) 用 `product(key, definition)` 注册实现。指南和实验室共享场景状态，`mount` 创建的定时器、动画或监听器由它返回的清理函数释放。同步更新 [presets.js](work/src/library/presets.js) 和 `covers.js` 中的封面与初始状态。用作指南默认场景时，在 `study.js` 的 `typeSamples` 和 `typeDetails` 中补齐排版取样选择器和固定示例文字。
 - **调整场景背景**时，检查 [studio/backdrops.css](work/src/studio/backdrops.css) 与 `materials.css`、`lab.css` 中的 `--backdrop-*` 变量。启用独立背景层的场景按容器宽度确定图案尺寸，展开明细时图案应保持位置和比例。`theme.cjs` 和 `theme-page.cjs` 也会读取这份样式。
@@ -120,7 +154,7 @@ node work/build.cjs
    - **动效时序**　在 [timing.txt](work/src/skills/patterns/timing.txt) 写 3 至 5 个关键时刻，从 0 毫秒递增到演示结束。每个时刻填 `毫秒数 标签 说明`，双版本在同一字段后用 ` ~ ` 追加第二组标签和说明。每个标签最多 4 个字。对照实际播放检查生成的「动效参数」。
 5. [reader.js](work/src/skills/reader.js) 使用生成的 `js/skills/content.js` 离线显示正文。「复制提示词」应与 Markdown 原文一致。「下载 Skill」中的「直接下载」指向当前站点或本机的 `skills/<slug>.zip`。「复制安装提示词」始终使用 GitHub Pages 的公开 ZIP 地址，避免把本机路径发给其他设备。两种复制操作都支持失败后手动复制。
 6. 独立 ZIP 在 `stylelab-<slug>/` 下保存 `SKILL.md`、`agents/openai.yaml`、按主题拆分的 `references/*.md` 和可运行的 `assets/example.html`。视觉风格包另含整页实例 `assets/page.html`。修改源稿后重新构建，避免手改这些产物。
-7. 独立包有改动时，先同步到根目录并运行 `node work/skills-test.cjs .`。按改动范围运行 `node work/skills.cjs --pack-visual` 或 `node work/skills.cjs --pack-implementation`，更新对应的合集。动效、布局与交互合集可用 `node work/patterns-test.cjs --bundle --pixels` 逐文件核对并直接解压测试，追加 `--details` 输出逐项通过的检查。
+7. Skill 只按单个条目提供下载。独立包有改动时，核对暂存目录后同步到根目录，运行 `node work/skills-test.cjs .` 验证正文、ZIP 和下载链接。
 
 ## 测试选择
 
@@ -131,14 +165,14 @@ node work/build.cjs
 | 交互、详情、收藏、对比、搜索 | `node work/smoke.cjs` | 暂存目录 |
 | 点封面留在图鉴、标题和「用法」打开详情、键盘和触屏分组导航、网格与列表、收藏排序 | `node work/gallery-test.cjs` | 暂存目录 |
 | 主题筛选与重置、对比页分栏与跳转、实验室窄屏操作及调整宽度后的焦点和场景 | `node work/responsive-test.cjs` | 暂存目录 |
-| 全部 314 个示例的详情、控件名称、键盘、减少动效、异常存储及链接 | `node work/final-audit.cjs` | 暂存目录 |
+| 全部 246 个示例的详情、控件名称、键盘、减少动效、异常存储及链接 | `node work/final-audit.cjs` | 暂存目录 |
 | 全部 Skill 的原文、ZIP、引用，阅读器的直接下载、两种提示词复制、历史导航和手动复制回退 | `node work/skills-test.cjs` | 默认暂存目录，追加 `.` 检查根目录。每次都验证本机文件和本地模拟的 `/StyleLab/` 站点 |
 | 视觉主题的组件、对比度和整页还原 | `node work/theme-test.cjs --contrast`、`node work/theme-page-test.cjs --pixels` | 暂存目录的独立 ZIP，可追加风格 ID |
 | 动效、布局和交互的独立示例、画布调节、重置与动画时序 | `node work/patterns-test.cjs --pixels` | 暂存目录的独立 ZIP，可追加条目 ID。在 320px、640px 与图鉴比对，另用 [pattern-checks.cjs](work/pattern-checks.cjs) 逐项检查预期结果 |
-| 171 份风格指南、513 处标注、参数复制、交易凭证、窄屏标记定位、正文滚动范围及从实验室返回时的阅读位置 | `node work/study-test.cjs` | 暂存目录 |
+| 103 份风格指南、309 处标注、参数复制、交易凭证、窄屏标记定位、正文滚动范围及从实验室返回时的阅读位置 | `node work/study-test.cjs` | 暂存目录 |
 | 视觉卡片操作、动效封面自动暂停、布局和交互专项 | `node work/visual-test.cjs`、`node work/motion-test.cjs`、`node work/layout-test.cjs`、`node work/ux-test.cjs` | 暂存目录 |
 | 手势、控件、加载动效、触屏横拖调进度与竖滑滚动 | `node work/moments-test.cjs`、`node work/touch.cjs` | 暂存目录 |
-| 16 个场景的交互流程、任务布局 | `node work/studio-test.cjs`、`node work/lab-test.cjs` | 暂存目录 |
+| 55 个场景的交互流程、风格专属工具、任务布局 | `node work/studio-test.cjs`、`node work/exhibits-test.cjs`、`node work/lab-test.cjs` | 暂存目录 |
 | 宽窄屏下展开与收起钱包交易、项目任务时的背景稳定性，以及 1.5 倍像素比下的玻璃拟态指南 | `node work/backdrops-test.cjs` | 暂存目录，使用 Sharp 比对背景边缘像素 |
 | 从指南连续操作场景，覆盖改签、撤销、书签、评论、海报导出、会话跳转等 | `node work/interaction-review-test.cjs` | 暂存目录 |
 | 下拉菜单的原生与兼容路径、快捷键和草稿保留 | `node work/selects-test.cjs` | 桌面用暂存目录，触屏用根目录预览 |
@@ -151,10 +185,10 @@ node work/build.cjs
 | 默认场景中渐变、图片和叠层上的文字对比度 | `node work/contrast-test.cjs`，操作后用 `node work/contrast-test.cjs --active` | 暂存目录 |
 | 资源加载、基本交互和像素一致性 | `node work/package-test.cjs`、`node work/equivalence.cjs` | 根目录预览与暂存目录 |
 
-- **区分测试范围**　`studio-matrix.cjs` 在 1440 和 390 像素下渲染全部 2,736 种组合，在 320 和 940 像素下补查默认场景。`states-test.cjs` 默认在 1000、672、345 和 280 像素的实例宽度下操作默认场景，加 `--all-scenes` 后在 900 和 341 像素下操作全部组合。`contrast-test.cjs` 保留排版并暂时隐藏字形，在文字范围内取样实际背景。
-- **核对数量**　[expected.cjs](work/expected.cjs) 独立记录各类别、风格分类、经典风格、条目、场景和图片的数量。Skill 构建也会核对类别和条目总数。增删内容或切换默认场景后，检查 `covers-test.cjs` 和 `cover-interactions-test.cjs` 中的 135 个封面和 518 个状态，以及 `studio-test.cjs`、`selects-test.cjs` 中的筛选项。
+- **区分测试范围**　`studio-matrix.cjs` 在 1440 和 390 像素下渲染全部 5,665 种组合，在 320 和 940 像素下补查默认场景。`states-test.cjs` 默认在 1000、672、345 和 280 像素的实例宽度下操作默认场景，加 `--all-scenes` 后在 900 和 341 像素下操作全部组合。`contrast-test.cjs` 保留排版并暂时隐藏字形，在文字范围内取样实际背景。
+- **核对数量**　[expected.cjs](work/expected.cjs) 独立记录各类别、风格分类、经典风格、条目、场景和图片的数量。Skill 构建也会核对类别和条目总数。增删内容或切换默认场景后，检查 `covers-test.cjs` 和 `cover-interactions-test.cjs` 中的 67 个封面和 253 个状态，以及 `studio-test.cjs`、`selects-test.cjs` 中的筛选项。
 
-## 压缩包验收
+## 整站离线包验收（仅按需）
 
 根目录站点可以直接离线使用。仅在明确需要单独分发整站时临时打包，仓库不保留整站 ZIP。打包前先确认暂存目录与根目录一致，运行 `node work/skills-test.cjs .` 检查预览中的独立文件。以下 PowerShell 命令会覆盖同名 ZIP 和验收目录内的同名文件。先检查验收目录有无旧文件，避免旧副本掩盖缺失项。
 

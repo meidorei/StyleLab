@@ -34,7 +34,7 @@ async function checkTopics(p){
 
 async function checkColumns(p){
  await p.click('nav [data-route=compare]');
- await p.evaluate(()=>setPins(['spotify','insta','revolut']));
+ await p.evaluate(()=>setPins(['spotify','millennium','stripe']));
  for(const width of [1366,1100,901,768,671]){
   await p.setViewportSize({width,height:900});
   const boxes=await p.locator('.choice .cover').evaluateAll(rows=>rows.map(el=>el.getBoundingClientRect()));

@@ -45,14 +45,14 @@ function taskCategories(t){
 function taskPalette(t){
  const item=currentStyle(),button=labState.compareButton;
  const partner={
-  glass:'glass-dark','glass-dark':'glass',material:'pro-dark',m3:'dark',linear:'saas',saas:'linear',
-  ant:'finance-terminal',feishu:'linear-eng',ding:'vscode',notion:'pro-dark',primer:'atlassian',
-  atlassian:'primer',fluent2:'vscode',vscode:'fluent2',luxury:'paper-warm',vintage:'filmnoir',
-  filmnoir:'vintage',contrast:'mono',terminal:'solar',retro:'retro-digital','retro-digital':'retro',
-  'moments-light':'moments',moments:'moments-light',cyber:'blueprint',pixel8:'neon-arcade',pixel:'vapor'
+  glass:'vision',vision:'glass',material:'dark',m3:'dark',linear:'atlassian',
+  feishu:'linear-eng',notion:'dark',primer:'atlassian',
+  atlassian:'primer',vscode:'primer',luxury:'notepaper',vintage:'filmnoir',
+  filmnoir:'vintage',contrast:'mono',terminal:'solar',retro:'webcore',
+  cyber:'blueprint',pixel8:'neon-arcade',pixel:'vapor'
  }[item.id];
  const dark=luminance(item.design.colors[1])<.18;
- const compare=byId.get(partner|| (dark?'minimal':'pro-dark'));
+ const compare=byId.get(partner|| (dark?'minimal':'dark'));
  const pair=which=>{
   const [,surface,text,accent]=which.design.colors;
   const bg=button?accent:surface,ink=button?overColor(accent):text;
@@ -85,7 +85,7 @@ function taskTemplate(t,kind){
  const tag='<small class="task-tag">'+t.group+'</small>';
  const status='<span class="task-state"><i></i>'+statusNames[t.status]+'</span>';
  const state='data-progress="'+t.status+'" data-item="'+t.id+'"';
- const label=`<span class="task-subject" data-number="${100+t.id}"><span class="task-name">${title}</span>
+ const label=`<span class="task-subject" data-number="${100+t.id}" data-issue="DES-${38+t.id}"><span class="task-name">${title}</span>
     <small class="task-memo">${taskMemo(t)}</small></span>`;
  if(kind==='split')return '<button class="task-entry" '+state+' data-task="select" data-id="'+t.id+'" aria-pressed="'+(t.id===labState.selected)+'">'+ic(done?'CircleCheck':'Circle')+label+ic('ChevronRight')+'</button>';
  if(kind==='info')return `<section class="task-info" ${state}><h4>${title}</h4>${taskDetails(t,kind)}
@@ -96,7 +96,7 @@ function taskTemplate(t,kind){
    <div class="task-opt">${next}${del}</div>${expanded&&kind!=='grid'?taskDetails(t,kind):''}</div>
    ${expanded&&kind==='grid'?`<section class="task-panel"><h4>${title}</h4>${taskDetails(t,kind)}</section>`:''}`;
 }
-const taskLayouts={atlassian:'board',saas:'grid',fluent2:'split'};
+const taskLayouts={atlassian:'board'};
 let studyLayout='';
 function taskLayout(){
  return studyItem?.design.scene==='tasks'?studyLayout||taskLayouts[studyItem.id]||'list':labState.mode;
@@ -119,17 +119,19 @@ function taskEntries(items,s,mode){
 function taskPreview(){
  const s=labState,items=s.tasks.filter(t=>s.view==='all'||(s.view==='open'?t.status!==2:phaseViews[t.status]===s.view));
  const complete=s.tasks.filter(t=>t.status===2).length,mode=taskLayout(),style=currentStyle().id;
- const phases=['feishu','saas','ding','ant','salesforce'].includes(style)||['todo','doing'].includes(s.view)?`<div class="task-phases" role="group" aria-label="按任务阶段查看">${statusNames.map((v,i)=>{
+ const phases=style==='feishu'||['todo','doing'].includes(s.view)?`<div class="task-phases" role="group" aria-label="按任务阶段查看">${statusNames.map((v,i)=>{
   const n=s.tasks.filter(t=>t.status===i).length;
   return `<button data-task="view-stage" data-id="${i}" data-progress="${i}" aria-pressed="${s.view===phaseViews[i]}" style="--portion:${100*n/Math.max(1,s.tasks.length)}%">
     <span class="task-state"><i></i>${v}</span><b>${n}</b></button>`
  }).join('')}</div>`:'';
- const progress=`<span class="task-progress" role="status"><i style="--done:${complete/Math.max(1,s.tasks.length)*100}%" aria-hidden="true"></i>已完成 ${complete} / ${s.tasks.length}</span>`;
+ const project=({material:'今日任务',atlassian:'设计看板',primer:'议题列表',linear:'本轮任务'})[style]||'产品设计计划';
+ const tracker=style==='primer'?(s.tasks.length-complete)+' Open　'+complete+' Closed':style==='linear'?'Cycle 7　·　'+complete+' / '+s.tasks.length:'已完成 '+complete+' / '+s.tasks.length;
+ const progress=`<span class="task-progress" role="status"><i style="--done:${complete/Math.max(1,s.tasks.length)*100}%" aria-hidden="true"></i>${tracker}</span>`;
  const picker=studyItem?`<div class="task-layouts" role="group" aria-label="切换任务布局">${layoutModes.map(([key,label,icon])=>`<button type="button" data-task="layout" data-id="${key}" title="${label}" aria-label="${label}布局" aria-pressed="${mode===key}">${ic(icon)}</button>`).join('')}</div>`:'';
  return `<div class="task-product${currentStyle().design.original?'':' skin extended-task'}" ${currentStyle().design.original?'':paintStyle(currentStyle())} data-skin="${currentStyle().id}" data-mode="${mode}" data-fx="${s.motion}">
    <div class="task-page">
     <div class="task-top"><div>${ic('Layers')}<strong>项目工作台</strong></div>${style==='retro'?'':progress}</div>
-    <div class="task-heading"><h3>产品设计计划</h3><button class="primary-task" data-task="add" aria-expanded="${!!s.add}">${ic(s.add?'Pencil':'Plus')}${s.add?'正在新建':'新建任务'}</button></div>
+    <div class="task-heading"><h3>${project}</h3><button class="primary-task" data-task="add" aria-expanded="${!!s.add}">${ic(s.add?'Pencil':'Plus')}${s.add?'正在新建':'新建任务'}</button></div>
     ${phases}
     <div class="task-toolbar"><div class="task-filters">${[['all','全部'],['open','未完成'],['done','已完成']].map(([key,label])=>`<button data-task="filter" data-kind="${key}" aria-pressed="${s.view===key}">${label}</button>`).join('')}</div>${picker}</div>
     ${s.add?`<form class="task-form">${ic('ListPlus')}<input type="text" aria-label="新任务名称" maxlength="36" placeholder="输入任务名称" value="${esc(s.draft||'')}" required autocomplete="off">${taskButton('cancel-add','取消新建','X',0,'task-delete')}<button class="primary-task" type="submit" ${(s.draft||'').trim()?'':'disabled'}>添加</button>

@@ -39,7 +39,7 @@ async function checkBuild(filePath=path.join(__dirname,'..','index.html')){
  // paint the same sprite at different scales and reuse them in lab thumbnails.
  await check('gallery-return',async p=>{await p.click('nav [data-route=explore]')});
  await check('mobile',async p=>{await p.setViewportSize({width:390,height:844})});
- for(const [id,scene] of [['spotify','sound'],['japan-edit','journal'],['taobao','shop'],['red','feed']]){
+ for(const [id,scene] of [['spotify','sound'],['japan-edit','journal'],['grey','shop'],['red','feed']]){
   await check(scene,async p=>{
    await p.goto(p.url().split('#')[0]+'#lab/'+id+'/'+scene);
    await p.waitForSelector('.lab-window [data-product="'+scene+'"]');

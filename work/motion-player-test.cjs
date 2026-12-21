@@ -43,6 +43,19 @@ function checkPlayback({id,times}){
    if(expected!=null)ensure(Math.abs(m.m41/parseFloat(style.width)/1.53-expected)<.005,'spring travel '+ms)
    if(ms===331)ensure(Math.abs(m.a-1.04)<.002,'spring stretch')
   }
+  if(id==='parallax'&&(ms===times[1]||ms===times[2])){
+   const direction=ms===times[1]?1:-1
+   const layers=root.querySelectorAll('.depth-print')
+   for(const [i,peak] of [3,8,15].entries()){
+    const x=parseFloat(getComputedStyle(layers[i]).translate)
+    ensure(Math.abs(x/root.clientWidth*100-direction*peak)<.1,'layer '+i+' peak at '+ms)
+   }
+  }
+  if(id==='wave'&&!ms){
+   const bars=root.querySelectorAll('.wave-level i')
+   ensure(bars.length===9,'level count')
+   bars.forEach((bar,i)=>ensure(bar.getAnimations()[0].effect.getTiming().duration===(i%2?810:960),'period at index '+i))
+  }
   if(id==='counter'&&ms===400)ensure(get('strong').textContent==='7,220','numeric interpolation')
   if(id==='progress'&&ms===390)ensure(get('b').textContent==='83%','arc readout')
   if(id==='typing')ensure(get('.console-line span').textContent==='Design in motion.'.slice(0,Math.floor(ms/90)+1),'typed prefix')
@@ -106,6 +119,20 @@ function checkPlayback({id,times}){
   window.requestAnimationFrame=cb=>{next=cb;return 0}
   api.later=(run,time)=>events.push({run,time:elapsed+time})
   api.cancel=()=>{events=[]}
+  if(id==='typing'){
+   const original=lines[1]
+   try{
+    lines[1]='👩‍🚀e\u0301'
+    reset();elapsed=0;start(0)
+    const ordered=events.slice().sort((a,b)=>a.time-b.time)
+    ensure(ordered.length===3&&ordered[2].time===180,'two graphemes and one completion')
+    ordered[0].run()
+    ensure(api.find('.console-line span').textContent==='👩‍🚀','complete emoji')
+    ordered[1].run()
+    ensure(api.find('.console-line span').textContent===lines[1],'combining mark')
+    ordered[2].run()
+   }finally{lines[1]=original}
+  }
   const forward=times.map(ms=>sample(ms))
   ensure(forward[0]!==forward[1],'no visible change from start')
   for(let i=times.length-1;i>=0;i--)ensure(forward[i]===sample(times[i]),'replay differs at '+times[i])

@@ -100,12 +100,13 @@ product('wallet',{
     const card=s.back?
       `<span class="pd-between">本月结余 ${ic('ChartNoAxesCombined')}</span><strong>${amount(net)}</strong>
        <span class="pd-between pd-ledger-basis"><span>月初余额<b>${amount(opening)}</b></span>${ic('ArrowRight')}<span>当前余额<b>${amount(total)}</b></span>${turn}</span>`:
-      `<span class="pd-between">可用余额<span class="pd-card-chip" aria-hidden="true"></span></span><strong>${amount(total)}</strong><span class="pd-between"><span>••••　••••　${suffix}</span>${turn}</span>`;
+      `<span class="pd-between">${item.id==='glass'?'Aurora · 可用余额':'可用余额'}<span class="pd-card-chip" aria-hidden="true"></span></span><strong>${amount(total)}</strong><span class="pd-between"><span>••••　••••　${suffix}</span>${turn}</span>`;
     return headbar('Pocket','Wallet',glyphKey('hide','',s.hide?'EyeOff':'Eye',s.hide?'显示金额':'隐藏金额',s.hide),'六月账本')+
     `<div class="pd-ledger">
       <div class="pd-stack pd-account">
         ${tabs('account',walletAccounts,s.account,'切换账户')}
         ${control('flip','',cardEngraving(item)+card,'pd-wallet',s.back?'本月结余 '+amount(net)+'，月初余额 '+amount(opening)+'，翻回余额面':name+'账户 '+suffix+'，可用余额 '+amount(total)+'，翻转查看本月结余',s.back)}
+        ${item.id==='bloom-glass'?`<div class="balance-ribbon">${[income,income-net].map((n,i)=>control('filter',s.filter===i+1?0:i+1,'<span>'+(i?'支出':'收入')+'</span><i style="--length:'+n/Math.max(1,income,income-net)*100+'%"></i><b>'+amount(n)+'</b>','',s.filter===i+1?'查看全部交易':'只看'+(i?'支出':'收入'),s.filter===i+1)).join('')}</div>`:''}
         <div class="pd-flow"><div><small>${ic('ArrowDownLeft')} 本月收入</small><b>${amount(income)}</b></div><div><small>${ic('ArrowUpRight')} 本月支出</small><b>${amount(income-net)}</b></div></div>
         ${balanceHistory(account,s,amount)}
       </div>

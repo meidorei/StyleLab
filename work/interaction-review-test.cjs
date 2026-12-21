@@ -68,7 +68,7 @@ async function review(browser,width,height){
  await act('outgoing',1);await pressed('account',1);await pressed('filter',2);
  assert.match(await find('.pd-ledger-list').innerText(),/民宿订金/);
 
- await open('stripe-fin');
+ await open('midnight');
  await act('rows');await click(stage.locator('[data-op=peak]').first());
  assert.ok(await find('.pd-rows').evaluate(e=>e.scrollHeight<=e.clientHeight+1));
  await act('period',2);await act('rows');
@@ -126,7 +126,7 @@ async function review(browser,width,height){
  await act('trip');assert.equal(await stage.locator('.pd-route-steps li').count(),3);
  await act('restart');assert.equal(await stage.locator('.pd-arrived').count(),0);
 
- await open('industrial');
+ await open('apple');
  await act('room',2);await act('auto');await pressed('auto');await pressed('power');
  await act('room',0);await act('room',2);await pressed('auto');
  await act('power');assert.equal(await button('auto').getAttribute('aria-pressed'),'false');
@@ -202,7 +202,7 @@ async function review(browser,width,height){
  assert.match(await copied(),/10:30 入场 · A 厅 · 3 人 · 合计 ¥204/);
  assert.match(await copied(),/10:55 构图桌/);
 
- await open('weread');
+ await open('china');
  await act('book',1);await act('mark');await act('goto',2);await act('back');
  await act('filter',1);await act('book',1);await pressed('goto',0);
  await act('back');await act('filter',0);await act('resume');await pressed('goto',2);
@@ -223,7 +223,7 @@ async function review(browser,width,height){
  await act('book',1);await pressed('passage',1);await act('goto',2);await act('finish');
  assert.equal(await find('.pd-finish blockquote').textContent(),'“'+passage+'”');
 
- await open('botanical');
+ await open('risograph');
  await act('read');await act('save');
  const quote=await find('.pd-story blockquote').textContent();
  await act('photo');assert.ok(await find('.pd-contact').isVisible());
@@ -352,7 +352,7 @@ async function review(browser,width,height){
  assert.match(await find('.pd-results').innerText(),/答对 4 \/ 4 题/);
  assert.equal(await stage.locator('details.pd-review.is-right').count(),4);
 
- await open('feishu');
+ await open('linear');
  const task=(name,id)=>click(find('[data-task="'+name+'"]'+(id==null?'':'[data-id="'+id+'"]')));
  await task('layout','list');
  await task('inspect',3);
@@ -395,7 +395,7 @@ async function review(browser,width,height){
  assert.equal(await added.locator('.task-state').innerText(),'进行中');
  console.log(width,'Drafts, SVG transforms, practice and task recovery passed');
 
- await open('netease');
+ await open('cassette');
  await act('track',0);await act('repeat');await pressed('repeat');
  await act('parts');await act('cue',2);await pressed('cue',2);
  assert.equal(await button('cue',2).locator('time').textContent(),'00:16');
@@ -412,7 +412,7 @@ async function review(browser,width,height){
  await act('play');await act('skip',1);await pressed('track',2);
  assert.doesNotMatch(await find('.pd-listen').innerText(),/开场的低音/);
 
- await open('bili');
+ await open('twitch');
  await field('position').press('Home');
  await field('caption').fill('雨后的光');await field('caption').press('Enter');
  await field('position').press('End');await act('replay',0);
@@ -517,18 +517,21 @@ async function review(browser,width,height){
  assert.ok(await button('editComment',1).evaluate(el=>el===document.activeElement));
  assert.equal(await find('.post-reply.is-mine p').textContent(),'靠窗的茶几\n下午的光刚刚好。');
 
- await open('pinterest');
- for(let n=0;n<6;n++)await act('mark',n);
+ await open('red');
+ await act('filter',0);
+ const order=await stage.locator('.post-wall [data-op=post]').evaluateAll(nodes=>nodes.map(el=>+el.dataset.key));
+ assert.equal(order.length,6);
+ for(const n of order)if(await button('mark',n).getAttribute('aria-pressed')!=='true')await act('mark',n);
  await act('filter',2);
  for(let n=5;n>=0;n--){
-  await act('mark',n);
-  const active=n?button('post',n-1):button('filter',2);
+  await act('mark',order[n]);
+  const active=n?button('post',order[n-1]):button('filter',2);
   assert.ok(await active.evaluate(el=>el===document.activeElement));
   assert.ok(await visibleInGuide(active));
  }
  assert.ok(await find('.post-discover').isVisible());
 
- await open('vzero');
+ await open('claude');
  await act('seed',0);await act('seed',1);
  await click(find('.chat-history summary'));
  assert.ok(await find('.chat-history .chat-palette.is-named').isVisible());
@@ -544,7 +547,7 @@ async function review(browser,width,height){
  await click(latest.locator('[data-op=types]'));
  const css=await copied();assert.match(css,/\.style-caption/);assert.doesNotMatch(css,/字体怎么选/);
  assert.equal((css.match(/font-weight:/g)||[]).length,3);
- await open('weui');
+ await open('soft-glow');
  await act('room',0);await act('headline',20);
  assert.equal(await find('.chat-headline strong').evaluate(el=>getComputedStyle(el).fontSize),'20px');
  await click(find('.chat-palette button'));
@@ -558,7 +561,7 @@ async function review(browser,width,height){
  const labAct=(op,key)=>click(p.locator('#lab .pd-app [data-op="'+op+'"]'+(key==null?'':'[data-key="'+key+'"]')).first());
  const backToMessage=async()=>{
   await click(p.locator('#lab [data-lab=conversation]'));await stage.waitFor();
-  assert.equal(p.url(),url+'#demo/weui');
+  assert.equal(p.url(),url+'#demo/soft-glow');
  };
  await act('share','tickets');
  await labAct('time',2);await labAct('reserve');await backToMessage();

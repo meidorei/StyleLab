@@ -61,7 +61,7 @@ async function pressButton(page,id,width){
  const after=await state()
  assert.deepEqual(after,before,id+' restore on cancelled press')
  assert.notEqual(during.depth,before.depth,id+' edge or shadow feedback')
- if(width!==1440||id==='kyoto'){
+ if(width!==1440){
   assert.equal(during.x,before.x,id+' stable x')
   assert.equal(during.y,before.y,id+' stable y')
  }else if(id==='brutal'){

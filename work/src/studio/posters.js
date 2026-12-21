@@ -13,17 +13,13 @@ function posterPalette(item){
     [sheet,ink,a,ink],['#fff2de','#202668','#2142b5',b],
     [ink,sheet,'#ff7764','#ffe9b2'],['#ffd6cb','#17265a','#d12d29','#314ab6']
   ];
-  if(item.id==='vzero')return [
-    [sheet,ink,'#b5b5b5','#646464'],[a,ground,'#4b4b4b','#a6a6a6'],
-    ['#c8c8c8',ground,'#656565','#fafafa'],[ground,a,'#c3c3c3','#666666']
-  ];
   if(item.id==='acid')return [
     [sheet,ink,a,b],[ground,a,b,'#e6e6e0'],[ink,ground,b,'#7e9c0c'],['#32224a',ink,'#bbFF13','#d3a3fa']
   ];
   // A neutral primary and text can be almost identical. Give these stocks
   // distinct light and dark impressions instead of dropping a printed layer.
-  if(['minimal','mono','geist','twitter','filmnoir','uber'].includes(item.id)){
-    const cool=['geist','twitter','uber'].includes(item.id);
+  if(['minimal','mono','twitter','filmnoir','uber'].includes(item.id)){
+    const cool=['twitter','uber'].includes(item.id);
     const mid=cool?'#708399':item.id==='mono'?'#808080':'#958c7d';
     const stone=item.id==='filmnoir'?'#766142':cool?'#ccd8e2':item.id==='mono'?'#dddddd':'#cac4b5';
     return [[sheet,ink,a,b],[a,overColor(a),mid,b],[ink,sheet,b,stone],[mid,overColor(mid),sheet,a]];
@@ -108,8 +104,8 @@ function posterSeries(item,n,[paper,ink,figure,trim]){
     if(n===2)art=disc(64,figure,-18,2)+radial(7,i=>`<path d="M-118 -16C-76 -153 96 -108 133 8S-99 97 -118 -16Z" stroke="${i%2?trim:ink}" stroke-width="3" fill="none"/>`);
     if(n===3)art=radial(12,i=>`<path d="M0 0Q-56 -83 -12 -143Q38 -101 0 0Z" fill="${i%2?figure:trim}" stroke="${paper}" stroke-width="1.3"/>
       <path d="M0 0Q-17 -60 -12 -121" ${stroke}/>`)+disc(22,ink);
-    const seal=item.id==='botanical'?`<path d="M52 133V78M52 109Q22 106 26 81Q47 83 52 109M52 125Q77 120 80 94Q59 97 52 125" fill="${figure}" stroke="${ink}" stroke-width="2"/>`:sun?`<rect x="33" y="70" width="26" height="37" fill="${figure}"/><path stroke="${paper}" stroke-width="2.6" d="M39 77H53V101H39ZM46 77V102M39 85H53M39 92H53"/>`:'';
-    return [sun?'四时  /  SEASONS':item.id==='botanical'?'HERBARIUM':'FIELD NOTES',art,seal];
+    const seal=sun?`<rect x="33" y="70" width="26" height="37" fill="${figure}"/><path stroke="${paper}" stroke-width="2.6" d="M39 77H53V101H39ZM46 77V102M39 85H53M39 92H53"/>`:'';
+    return [sun?'四时  /  SEASONS':'FIELD NOTES',art,seal];
   }
   if(['lux','deco','noir','archive','press','article','print','notebook'].includes(look)){
     const classic=['lux','deco','noir'].includes(look);
@@ -234,6 +230,29 @@ function posterLettering(s,item,title,font){
   const italic=id==='acid'&&!s.type?' transform="translate(0 431) skewX(-12) translate(0 -431)"':'';
   return `font-family="${font}" font-weight="${weight}" x="${anchor==='middle'?200:display?24:23}" y="${baseline.toFixed(2)}" text-anchor="${anchor}" font-size="${size.toFixed(2)}" letter-spacing="${spacing}" textLength="${length.toFixed(2)}" lengthAdjust="spacingAndGlyphs"${italic}`;
 }
+function posterStickers(s,paper,ink,figure,trim){
+  const places=[
+    [[68,123,-13],[312,286,12],[82,327,9]],
+    [[323,124,16],[89,233,-18],[276,321,-7]],
+    [[301,317,20],[127,110,-8],[295,142,12]]
+  ][s.stickers||0];
+  const layer=(i,content)=>{
+    const [x,y,angle]=places[i];
+    return `<g transform="translate(${x} ${y}) rotate(${angle})" stroke="${ink}" stroke-width="3">${content}</g>`;
+  };
+  const burst=fills(24,i=>{
+    const a=Math.PI*i/12,r=i%2?36:53;
+    return (i?'L':'M')+Math.round(r*Math.cos(a))+' '+Math.round(r*Math.sin(a));
+  });
+  return layer(0,`<path d="${burst}Z" fill="${trim}"/><g fill="${ink}"><circle cx="-10" cy="-5" r="3"/><circle cx="10" cy="-5" r="3"/></g><path d="M-14 9Q0 24 14 9" stroke-width="5" fill="none"/>`)+
+    layer(1,`<rect x="-61" y="-26" width="128" height="62" fill="${ink}"/><rect x="-65" y="-31" width="128" height="62" fill="${paper}"/><text y="14" text-anchor="middle" stroke="none" font-size="41" font-weight="900">YES!</text><path d="M-48 21H46" stroke-width="4"/>`)+
+    layer(2,`<ellipse rx="53" ry="28" fill="${figure}"/><path d="M-27 0H26M11 -13L26 0 11 13" fill="none" stroke="${paper}" stroke-width="8"/>`);
+}
+function constructionMarks(){
+  return `<g stroke="#3172c4" stroke-width="1.3" stroke-dasharray="5 4" fill="none" pointer-events="none">
+    <path d="M200 54V383M28 219H372M42 61L358 377M42 377L358 61"/>
+    <circle cx="200" cy="219" r="132"/><rect x="68" y="87" width="264" height="264"/></g>`;
+}
 function posterSVG(s,item,editing=false){
   const id=item.id;
   const [paper,ink,figure,trim]=posterPalette(item)[s.palette];
@@ -299,7 +318,16 @@ function posterSVG(s,item,editing=false){
   }else if(id==='spectrum'){
     name='COLOR STUDIES';
     images[1]=fills(6,i=>`<g transform="translate(${i*30-75} ${90-i*36})"><rect x="-69" y="-30" width="138" height="60" rx="30" fill="${[paper,figure,trim,ink,figure,ink][i]}" stroke="${ink}" stroke-width="2"/><circle cx="39" r="30" fill="${[ink,trim,paper,figure,paper,trim][i]}"/></g>`);
-  }else if(!['figma','bauhaus'].includes(id)){
+  }else if(id==='figma'){
+    name='VECTOR STUDIES';
+    const paths=['M50 50C-1 3 82-21 65 24Q61 36 50 50','M50 50V0A50 50 0 0 1 100 50Z',
+     'M50 50V0Q100 0 50 50','M50 50Q0 0 50 0A25 25 0 0 1 50 50'];
+    const colors=s.palette?[figure,trim,ink,trim,figure,trim,ink,trim]:
+     ['#ff6041','#ff9e35','#ffce57','#34cb83','#09b0ec','#1676f3','#9748fc','#f34aa2'];
+    const count=s.shape===1?4:8;
+    images[s.shape]='<g transform="translate(-150 -150) scale(3)">'+
+      fills(count,i=>`<path transform="rotate(${i*360/count} 50 50)" d="${paths[s.shape]}" fill="${colors[i*8/count]}" fill-opacity=".94"/>`)+'</g>';
+  }else if(id!=='bauhaus'){
     const series=posterSeries(item,s.shape,[paper,ink,figure,trim]);
     [name,images[s.shape],background]=series;
   }
@@ -324,6 +352,8 @@ function posterSVG(s,item,editing=false){
       ${s.visible?`<g transform="translate(200 219) scale(${s.scale/100})">
         <g transform="rotate(${s.turn}) scale(${fit})">${images[s.shape]}</g>
         ${editing?'<circle data-transform="turn" r="149" fill="transparent"/>':''}${handles}</g>`:''}
+      ${id==='maximal'&&!s.bare?posterStickers(s,paper,ink,figure,trim):''}
+      ${editing&&id==='bauhaus'&&s.grid?constructionMarks():''}
       <text ${lettering}>${esc(title)}</text>
     </g></svg>`;
 }

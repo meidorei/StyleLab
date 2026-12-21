@@ -1,0 +1,18 @@
+.sc .mc.ex-cover,#gallery .sc .mc.ex-cover,.sc .ex-cover .mc-window,#gallery .sc .ex-cover .mc-window{position:absolute;inset:0;margin:0;padding:0;border:0;box-shadow:none;border-radius:0;background:transparent}
+.sc .ex-cover .mc-window button.ex-picture,#gallery .sc .ex-cover .mc-window button.ex-picture{position:absolute;inset:0;display:block;width:100%;height:100%;background:none;color:inherit;border-radius:0;box-shadow:none;padding:0;margin:0;border:0;transform:none;outline-offset:-1.1cqw}
+.sc .ex-cover .ex-art{height:100%}
+.sc .ex-cover .ex-link{position:absolute;right:3cqw;bottom:3cqw;width:11cqw;height:11cqw;background:#fff;color:#181823;border-radius:50%;font-size:5cqw}
+#gallery .sc .ex-cover input[type=range]{position:absolute;top:14%;left:9%;width:82%;height:72%;margin:0;cursor:ew-resize;opacity:0;touch-action:pan-y}
+.ex-cover .mc-window:has(input:focus-visible){outline:3px solid #2c60db;outline-offset:-4px}
+.sc .ex-cover .ex-pin-key{position:absolute;left:42%;top:0;width:15%;height:24%;padding:0;background:none;border-radius:100%}
+
+.sc .ex-cover .ex-mode{position:absolute;bottom:4%;left:18%;width:21%;height:16%;border-radius:6cqw}
+.sc .ex-cover .ex-mode-1{left:39.5%}
+.sc .ex-cover .ex-mode-2{left:61%}
+.sc [data-mini=payment] .ex-mode{top:0;left:24%}
+.sc [data-mini=payment] .ex-mode-1{left:54%}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .ex-cover :is(.ex-sugar,.ex-stripe i){transition:scale .24s,translate .32s}
+  .ex-cover .ex-picture:hover .ex-sugar{scale:1.04}
+  .ex-cover .ex-picture:hover .ex-stripe i{translate:0 -3cqw}
+}

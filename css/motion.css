@@ -24,15 +24,11 @@
 .d-ripple[data-step="1"] .water-btn{background:#135c4a}
 .saved-map{pointer-events:none}
 .sc .water-btn{box-shadow:0 3cqw 6cqw #05604c3b,inset 0 .45cqw .3cqw #fff3,inset 0 -.55cqw .22cqw #034d3e4d}
-.d-magnetic{background:radial-gradient(circle,#454756 .27cqw,transparent .33cqw) 0 0/4.2cqw 4.2cqw,#121316}
+.d-magnetic{background:#121316}
 .sc .mag-field{position:absolute;inset:0}
-.mag-field:before,.mag-field:after{content:"";position:absolute;width:45cqw;height:45cqw;border:.28cqw solid #eeffe533;border-radius:50%}
-.mag-field:after{width:59cqw;height:59cqw;opacity:.45}
-.sc .mag-unit{position:absolute;z-index:1;width:32cqw;height:32cqw;border-radius:50%;background:#daff60;display:grid;place-content:center;justify-items:center;gap:0;transition:transform calc(.24 * var(--t)) ease-out;font-size:3.4cqw}
-.mag-unit .ico{width:12cqw;height:12cqw}
+.sc .mag-unit{position:absolute;width:36cqw;height:36cqw;border-radius:50%;background:#daff60;display:grid;place-content:center;justify-items:center;transition:transform calc(.24 * var(--t)) ease-out;font-size:3.7cqw;box-shadow:inset 0 .55cqw .4cqw #fffffff0,inset 0 -.75cqw .4cqw #1525001f}
+.mag-unit .ico{width:13cqw;height:13cqw}
 .d-magnetic[data-step="1"] .mag-unit{background:#b2f4fe}
-.mag-field:before{background:conic-gradient(from -1deg,#daff60 2deg,transparent 2deg 90deg,#f7ffe581 90deg 92deg,transparent 92deg 180deg,#f7ffe581 180deg 182deg,transparent 182deg 270deg,#f7ffe581 270deg 272deg,transparent 272deg);mask:radial-gradient(closest-side,transparent 91%,black 93%)}
-.sc .mag-unit{box-shadow:0 0 5cqw #cbff3621,inset 0 .55cqw .4cqw #fffffff0,inset 0 -.75cqw .4cqw #1525001f}
 .d-stagger{display:grid;align-items:center;background:linear-gradient(130deg,#f1f3fa,#e8ebf6);padding:0 10cqw}
 .sc.d-stagger .motion-play{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;background:none;box-shadow:none;border-radius:0;z-index:2;outline-offset:-1.5cqw}
 .d-stagger .motion-play .ico{display:none}
@@ -227,12 +223,9 @@
 .ring-values i{width:2.4cqw;height:2.4cqw;border-radius:50%;background:var(--goal);box-shadow:0 0 1.9cqw color-mix(in srgb,var(--goal) 33%,transparent)}
 .ring-values em{margin-left:auto;color:var(--goal);font:650 4.1cqw var(--figures)}
 @media(hover:hover){.ring-values button:hover{background:#cddaea14}}
-.d-bounce{background:linear-gradient(150deg,#fff7df,#ffe0a3)}
-.rubber-ball{position:absolute;width:26cqw;height:26cqw;bottom:12cqw;transform-origin:50% 100%;border-radius:50%;overflow:hidden;background:linear-gradient(65deg,transparent 48.5%,#702916 49% 51%,transparent 51.5%),linear-gradient(-25deg,transparent 48.5%,#702916 49% 51%,transparent 51.5%),radial-gradient(circle at 30% 24%,#ffbe69,#ff692d 42%,#d93b17 71%,#ff8b3f);box-shadow:inset 1cqw 1cqw 1.5cqw #ffe79e55,inset -1cqw -1.2cqw 1.8cqw #83200f45}
-.ball-shadow{position:absolute;width:26cqw;height:3.3cqw;bottom:10cqw;border-radius:50%;background:#a438208c;filter:blur(1cqw)}
-.bounce-board .bounce-court{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.rubber-ball:before,.rubber-ball:after{content:"";position:absolute;inset:-4%;border-radius:50%;border:.64cqw solid #702916;transform:rotate(-25deg) translateX(-72%)}
-.rubber-ball:after{transform:rotate(-25deg) translateX(72%)}
+.d-bounce{background:#fff1df}
+.rubber-ball{position:absolute;width:22cqw;height:22cqw;bottom:14cqw;transform-origin:50% 100%;border-radius:50%;background:radial-gradient(circle at 32% 25%,#ff9686,#ff443e 30%,#ee2130 56%,#c11226 77%,#fc483b);box-shadow:inset .3cqw .45cqw 1cqw #ffded54d,inset 0 -.6cqw 1.1cqw #95151a33}
+.ball-shadow{position:absolute;width:22cqw;height:2.6cqw;bottom:12.6cqw;border-radius:50%;background:#9d2f2059;filter:blur(.95cqw)}
 .d-slide{background:#004c8b}
 .slide-track{position:absolute;inset:0;overflow:hidden}
 /* Leave a strip of sky above the tree in the lower-right photograph. */

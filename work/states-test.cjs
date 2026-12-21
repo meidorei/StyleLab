@@ -271,7 +271,19 @@ function exercise({width,sceneOverride}){
     if(labState.tasks[1].note!==long)fault('restore note');
     if(!document.activeElement.matches('[data-task=select][data-id="2"]'))fault('restore focus');
     task('add');task('group',2);check('new task','.task-groups [aria-pressed=true]');break;
-   default:throw Error('Untested scene '+scene);
+   default:{
+    const model=exhibits.get(scene);
+    if(!model)throw Error('Untested scene '+scene);
+    const start=session(scene).i;
+    for(let i=0;i<model.count;i++){
+     action('cycle');check('edition '+i,'.ex-picture');
+     if(session(scene).i!==(start+i+1)%model.count)fault('edition selection');
+    }
+    const tool=$('.ex-tools [data-op]:not([aria-pressed=true])',target);
+    if(!tool)fault('missing main action');else{tool.click();check('operate','.ex-tools')}
+    for(const range of $$('input[type=range]',target)){field(range.dataset.field,range.max);check('range max','.ex-picture')}
+    break;
+   }
   }
  }
  stopProduct();

@@ -146,7 +146,6 @@
 .d-clock-hands .ml-object:before{content:"";position:absolute;inset:1cqw;border-radius:50%;background:repeating-conic-gradient(currentColor -1.4deg 1.4deg,transparent 1.4deg 30deg);mask:radial-gradient(closest-side,transparent 84%,#000 85%)}
 .d-clock-hands .ml-object:after{content:"";width:2.6cqw;height:2.6cqw;border-radius:50%;background:#2d2b24;z-index:1;box-shadow:inset 0 0 0 .65cqw #de522c}
 @media(prefers-reduced-motion:reduce){:root:not([data-motion=allow]) .d-clock-hands:not(.explicit) i:first-child{rotate:123deg}}
-.d-square-lap .ml-stage{--ml-scene:linear-gradient(0deg,#bfdfff13 .25cqw,transparent .26cqw) center/6.75cqw 6.75cqw,linear-gradient(90deg,#bfdfff13 .25cqw,transparent .26cqw) center/6.75cqw 6.75cqw,radial-gradient(circle,#304967,transparent 83%)}
 .d-square-lap .ml-object{box-shadow:inset 0 0 1.4cqw #9cb6dd46,0 0 1.4cqw #bde6ff33}
 .d-square-lap .ml-object:before{content:"";position:absolute;width:2.2cqw;height:2.2cqw;left:-1.6cqw;top:-1.6cqw;border-radius:.35cqw;background:#e3f0ff;box-shadow:27cqw 0 #e3f0ff,27cqw 27cqw #e3f0ff,0 27cqw #e3f0ff}
 .d-square-lap i{box-shadow:0 0 3cqw #ffa554a8,inset 0 .4cqw #ffdd98}
@@ -155,8 +154,7 @@
 .d-pendulum .ml-object:after{content:"";position:absolute;top:27cqw;width:46cqw;height:2.2cqw;background:linear-gradient(#bb8762,#593f2e 60%);border-radius:.5cqw;box-shadow:0 1.3cqw 1.6cqw #45322344}
 .d-pendulum i:before{background:radial-gradient(circle at 32% 24%,#fffbda,#ffffff60 10%,transparent 44%,#291b0e5c 84%),currentColor;box-shadow:0 .65cqw 1cqw #3c271924}
 .d-nested-squares i{box-shadow:0 .5cqw 1.5cqw #142822,inset 0 0 2.5cqw #61c1a126}
-.d-pixel-snake .ml-stage{--ml-scene:repeating-linear-gradient(transparent 0 .65cqw,#080c2133 .65cqw .9cqw),radial-gradient(ellipse,#38424f,#15161d 74%)}
-.d-pixel-snake .ml-object:before{content:"";position:absolute;inset:-3.9cqw;border:.5cqw solid #8ff4ef55;box-shadow:0 0 0 1.1cqw #141f35,0 0 0 1.45cqw #7d87bf57;background:#181e2d}
+.d-pixel-snake .ml-object:before{content:"";position:absolute;inset:-3.9cqw;border:.5cqw solid #8ff4ef55;box-shadow:0 0 0 1.1cqw var(--ml-bg),0 0 0 1.45cqw #7d87bf57}
 .d-pixel-snake i{background:linear-gradient(145deg,#befffa,currentColor 45%,#86cee3);box-shadow:0 0 1.4cqw #8ff4ef36,inset -.7cqw -.7cqw 0 #26718061}
 .d-flip-tile .ml-stage{--ml-scene:linear-gradient(140deg,#fffdd6,transparent 70%),repeating-linear-gradient(45deg,#264f2b09 0 1px,transparent 1px 3.5cqw)}
 .d-flip-tile .ml-object:before{content:"";position:absolute;inset:-1.5cqw;border-radius:3.1cqw;background:#53663921;box-shadow:inset 0 .4cqw .8cqw #30453726,0 .28cqw #fff8}

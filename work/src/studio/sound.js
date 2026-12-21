@@ -67,6 +67,8 @@ function runTrack(s,root,isAudio){
 }
 function syncHead(timeline,seconds){
   timeline.value=seconds;
+  const disc=timeline.closest('.pd-music')?.querySelector('.audio-disc');
+  if(disc)disc.style.setProperty('--at',seconds/timeline.max*360+'deg');
   timeline.parentElement.style.setProperty('--progress',seconds/timeline.max*100+'%');
   if(timeline.getAttribute('aria-valuetext')!==mmss(seconds))timeline.setAttribute('aria-valuetext',mmss(seconds));
 }
@@ -137,11 +139,11 @@ function trackAction(s,op,k){
   }
   if(op==='track')setTrack(s,+k);
 }
-function playList(s,isAudio){
-  const list=isAudio?songs:shorts,order=s.filter?s.liked:list.map((_,i)=>i);
+function playList(s,isAudio,tracks=songs){
+  const list=isAudio?tracks:shorts,order=s.filter?s.liked:list.map((_,i)=>i);
   const duration=i=>isAudio?soundLen(i):18;
   const picks=list.map(([name,,images,pic],i)=>s.liked.includes(i)?'':control('collect',i,
-    `${artwork(isAudio?pic:images[0])}<span><b>${name}</b><small><span>${isAudio?songs[i][1]:shorts[i][1]} · </span>${mmss(duration(i))}</small></span>${ic('Plus')}`,'','收藏'+name)).join('');
+    `${artwork(isAudio?pic:images[0])}<span><b>${name}</b><small><span>${isAudio?tracks[i][1]:shorts[i][1]} · </span>${mmss(duration(i))}</small></span>${ic('Plus')}`,'','收藏'+name)).join('');
   if(!order.length){
     return `<div class="pd-uncollected">
       <div>${ic(isAudio?'Heart':'Bookmark')}${isAudio?'从曲库挑选第一首喜欢的歌':'从这里加入第一部短片'}</div>
@@ -225,26 +227,62 @@ function saveTimedNote(s,key,data){
   const text=data.get('msg').trim();if(!text)return false;
   s.remarks[s.i].push({text,at:s.at});s.drafts[s.i]='';return 'field:caption';
 }
+// A collection keeps the same four recordings and playback state across designs.
+function recordLibrary(id){
+  const names={
+    neo:['Blue hour','High tide','Golden sun','Evergreen'],
+    vapor:['Sunset','Midnight','Mirage','Afterglow'],
+    y2k:['Nova','Haze','Aura','Flash']
+  }[id];
+  if(!names)return songs;
+  return songs.map(([,artist,kind,pic,notes],i)=>[names[i],id==='neo'?'Studio Echo':id==='y2k'?'Star Mix':artist,kind,id==='neo'?i:pic,notes]);
+}
+function recordDeck(item,s,track){
+  const {id}=item,[name,,,pic]=track;
+  if(id==='neo'||id==='oled')return artwork(pic,'pd-art',true);
+  if(id==='skeuo')return `<div class="audio-dial" aria-hidden="true" style="--level:${s.volume}">
+    <span></span><b></b></div><div class="audio-led"><small>VOLUME</small><output>${s.volume}</output>
+    <div aria-hidden="true">${fills(16,i=>'<i class="'+(i<Math.round(s.volume*.16)?'lit':'')+'"></i>')}</div></div>`;
+  if(id==='y2k')return `<div class="audio-disc" aria-hidden="true" style="--at:${s.at/soundLen(s.i)*360}deg"><span>✦</span></div>`;
+  if(id==='vapor')return `<div class="audio-sky" data-sky="${s.i}" style="--horizon:${s.horizon||0}%">
+    <i></i><span></span><b>${name}</b><small>W A V E　/　FM 0${s.i+1}</small>
+    ${fieldRange('horizon','移动落日和网格消失点',s.horizon||0,-32,32)}</div>`;
+  return albumCover(item,s.i)+(id==='spotify'?'':'<i></i>')+
+    (id==='cassette'?'<span class="pd-reels" aria-hidden="true"><i></i><i></i></span>':'');
+}
+function audioPage(s,item){
+  const {id}=item,tracks=recordLibrary(id),track=tracks[s.i],[name,artist,kind]=track;
+  const label=({neo:'Studio Echo',skeuo:'立体声控制台',vapor:'Wave FM',y2k:'Star Mix',oled:'正在播放',spotify:'正在播放',cassette:'磁带手记'})[id]||'Side B';
+  const header=headbar(label,'AudioLines',tabs('filter',['曲库','喜欢 · '+s.liked.length],s.filter,'曲目范围'));
+  const deck=`<div class="pd-deck ${s.run?'is-live':''}">${recordDeck(item,s,track)}</div>`;
+  const title=`<div class="track-credit"><h2>${name}</h2><p>${artist}</p></div>`;
+  const buttons=`<div class="pd-actions">${control('parts','',ic('AudioLines')+(id==='neo'?'':'分段听'),'pd-parts-switch',s.parts?'收起分段试听':'打开分段试听',s.parts)}${glyphKey('favorite','','Heart',s.liked.includes(s.i)?'取消喜欢':'喜欢这首歌',s.liked.includes(s.i))}</div>`;
+  const seek=playhead(s,soundLen(s.i),['oled','spotify','vapor','cassette'].includes(id)?track[4]:null);
+  const controls=`<div class="pd-transport">${glyphKey('skip',-1,'SkipBack','上一首')}${control('play','',ic(s.run?'Pause':'Play','filled'),'pd-play',s.run?'暂停':'播放音乐',s.run)}${glyphKey('skip',1,'SkipForward','下一首')}</div>`;
+  const compact=id==='neo'||id==='oled';
+  const top=compact?`<div class="track-header">${deck}${title}${buttons}</div>`:
+    `<div class="pd-between"><small class="pd-eyebrow">${kind}</small>${buttons}</div>${title}`;
+  return header+`<div class="pd-music" data-track="${s.i}">${compact?'':deck}
+    <div class="pd-player">${top}${seek}${controls}${volumeControl(s)}${s.parts?passages(s):''}</div></div>
+    ${playList(s,true,tracks)}${id==='cassette'?listenNotes(s):''}`;
+}
+function soundInput(s,field,value,root){
+  if(field==='horizon'){
+    s.horizon=+value;
+    $('.audio-sky',root).style.setProperty('--horizon',value+'%');
+    return;
+  }
+  seekProduct(s,field,value,root);
+  if(field==='volume'&&$('.audio-dial',root)){
+    $('.audio-dial',root).style.setProperty('--level',value);
+    $('.audio-led output',root).textContent=value;
+    $$('.audio-led i',root).forEach((dot,i)=>dot.classList.toggle('lit',i<Math.round(s.volume*.16)));
+  }
+}
 product('sound',{
   create:()=>({i:0,at:0,volume:42,previousVolume:42,run:false,repeat:false,parts:false,liked:[],filter:0,
     drafts:songs.map(()=>''),remarks:songNotes.map((text,i)=>[{text,at:soundLen(i)*(i===3?.75:.5)}])}),
-  render(s,item){
-    const [name,artist,kind]=songs[s.i],liked=s.liked.includes(s.i);
-    return headbar('Side B','AudioLines',tabs('filter',['曲库','喜欢 · '+s.liked.length],s.filter,'曲目范围'),'原创试听')+
-    `<div class="pd-music" data-track="${s.i}">
-      <div class="pd-deck ${s.run?'is-live':''}">${albumCover(item,s.i)}<i></i>
-        ${item.id==='cassette'?'<span class="pd-reels" aria-hidden="true"><i></i><i></i></span>':''}</div>
-      <div class="pd-player">
-        <div class="pd-between"><small class="pd-eyebrow">${kind}</small><div class="pd-actions">${control('parts','',ic('AudioLines')+'分段听','pd-parts-switch',s.parts?'收起分段试听':'打开分段试听',s.parts)}${glyphKey('favorite','','Heart',liked?'取消喜欢':'喜欢这首歌',liked)}</div></div>
-        <h2>${name}</h2><p>${artist}　·　卧室录音集</p>
-        ${playhead(s,soundLen(s.i),['cyber','vapor','deep-bloom','acid','oled'].includes(item.id)?songs[s.i][4]:null)}
-        <div class="pd-transport">${glyphKey('skip',-1,'SkipBack','上一首')}${control('play','',ic(s.run?'Pause':'Play','filled'),'pd-play',s.run?'暂停':'播放音乐')}${glyphKey('skip',1,'SkipForward','下一首')}</div>
-        ${volumeControl(s)}
-        ${s.parts?passages(s):''}
-      </div>
-    </div>
-    ${playList(s,true)}${item.id==='netease'?listenNotes(s):''}`;
-  },
+  render:audioPage,
   act(s,op,k){
     if(op==='repeat')s.repeat=!s.repeat;
     else if(op==='parts')s.parts=!s.parts;
@@ -252,8 +290,11 @@ product('sound',{
     else if(op==='listen'){s.at=+k;s.run=true;return 'play/'}
     else return trackAction(s,op,k);
   },
-  submit:saveTimedNote,input:seekProduct,
+  submit:saveTimedNote,input:soundInput,
   mount(s,root){
+    const dial=$('.audio-dial',root),disc=$('.audio-disc',root);
+    if(dial)bindRotary(dial,$('[data-field=volume]',root));
+    if(disc)bindRotary(disc,$('[data-field=position]',root),180);
     const notes=$('.pd-listen .pd-local-log',root);
     if(notes)notes.scrollTop=notes.scrollHeight;
     return runTrack(s,root,true);
@@ -294,31 +335,29 @@ function bulletFor(s){
 }
 function screenMessages(item,s){
   const text=bulletFor(s);
-  if(item.id==='bili')return '<span class="pd-bullet" aria-live="polite">'+esc(text)+'</span>';
-  if(item.id==='tiktok')return '<span class="pd-reel-tip">'+ic('ChevronsUpDown')+' 上下滑动切换</span>';
+  if(item.id==='twitch'&&s.remarks[s.i].length)return '<span class="pd-bullet" aria-live="polite">'+esc(text)+'</span>';
   return '';
 }
 function filmDiscussion(item,list,draft){
-  const bullet=item.id==='bili',channel=item.id==='twitch';
-  const unit=bullet?'弹幕':'留言';
+  const channel=item.id==='twitch';
   const history=list.map(({text,at})=>`<div class="pd-film-line">
     ${control('replay',at,ic('Play','filled')+mmss(at),'','回看 '+mmss(at)+' 的画面')}<span><small>${channel?'我 · ':''}镜头 ${padNumber(1+frameAt(at))}</small><p>${esc(text)}</p></span></div>`).join('');
   return `<div class="pd-discussion">
     ${channel?'<b>'+ic('MessagesSquare')+' 放映室聊天</b>':''}
-    ${!bullet||list.length?'<div class="pd-local-log" role="log">'+(history||'<small>写下感想，点时间就能回到这一幕。</small>')+'</div>':''}
-    <form class="pd-row" data-form="comment"><input class="pd-flex" name="msg" data-field="caption" value="${esc(draft)}" aria-label="画面${unit}" placeholder="写下此刻的${unit}" maxlength="28" required><button class="pd-plain">${ic('Send')}${bullet?'发弹幕':'留言'}</button></form>
+    <div class="pd-local-log" role="log">${channel?'<div class="pd-viewers"><p><b>mori</b>　这束光绝了</p><p><b>Yuna</b>　刚刚好！</p></div>':''}${history}</div>
+    <form class="pd-row" data-form="comment"><input class="pd-flex" name="msg" data-field="caption" value="${esc(draft)}" aria-label="画面留言" placeholder="写下此刻的留言" maxlength="28" required><button class="pd-plain">${ic('Send')}留言</button></form>
    </div>`
 }
 function mountFilm(s,root,item){
   const stop=runTrack(s,root,false);
   const log=$('.pd-local-log',root);
   if(log)log.scrollTop=log.scrollHeight;
-  if(item.id!=='tiktok')return stop;
+  if(item.id!=='filmnoir')return stop;
   const screen=$('.pd-viewfinder',root),listeners=new AbortController();
   const on=(name,fn)=>screen.addEventListener(name,fn,{signal:listeners.signal});
   let first;
   on('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0||e.target.closest('button'))return;
+    if(!e.isPrimary||e.button!==0||e.pointerType==='touch'||e.target.closest('button'))return;
     first={x:e.clientX,y:e.clientY,id:e.pointerId};
     screen.setPointerCapture(e.pointerId);
   });
@@ -336,22 +375,23 @@ product('cinema',{
   create:()=>({i:0,at:0,run:false,sub:true,positions:shorts.map(()=>0),chapters:null,liked:[],filter:0,remarks:shorts.map(()=>[]),drafts:shorts.map(()=>'')}),
   render(s,item){
     const [title,genre,pics,subtitles]=shorts[s.i],n=frameAt(s.at);
-    const expanded=s.chapters??['filmnoir','poly','noir-neon','steam'].includes(item.id);
+    const expanded=s.chapters??item.id==='filmnoir';
     const frames=control('frames','',`<b class="pd-scene-num">${padNumber(n+1)} / 06</b>${ic(expanded?'ChevronUp':'ChevronDown')}`,'pd-index-switch',expanded?'收起镜头列表':'展开镜头列表',expanded);
-    const live=['bili','twitch','tiktok','youtube'].includes(item.id);
+    const live=item.id==='twitch';
     const discussion=live?filmDiscussion(item,s.remarks[s.i],s.drafts[s.i]):'';
+    const filmMark=live?'<span class="cinema-live">LIVE</span>':item.id==='filmnoir'?'<span class="noir-reel">REEL　'+padNumber(s.i+1)+'</span>':'';
     return headbar('浮光放映室','Film',tabs('filter',['短片','我的片单'],s.filter,'短片筛选'))+
     `<div class="pd-cinema" data-track="${s.i}">
       <div class="pd-stack">
        <div class="pd-viewfinder ${s.run?'is-live':''}" data-frame="${n}">
         <div class="pd-film-art">${artwork(pics[n],'',true)}</div>
-        <strong>${title}</strong><span class="pd-subtitle">${s.sub?subtitles[n]:''}</span>
+        ${filmMark}<strong>${title}</strong><span class="pd-subtitle">${s.sub?subtitles[n]:''}</span>
         ${control('play','',ic(s.run?'Pause':'Play','filled'),'pd-watch',s.run?'暂停':'播放无声短片')}
         ${screenMessages(item,s)}
        </div>
        ${playhead(s,18)}
        ${expanded?`<div class="pd-chapters" role="group" aria-label="选择镜头">${pics.map((pic,i)=>control('chapter',i,artwork(pic)+'<span>'+mmss(i*3)+'</span>','',mmss(i*3)+' '+subtitles[i],n===i)).join('')}</div>`:''}
-       <div class="pd-between"><div class="pd-scene-copy"><small>${genre} · 无声影集</small>${frames}</div><div class="pd-actions">${item.id==='tiktok'?glyphKey('skip',-1,'SkipBack','上一部'):''}${glyphKey('sub','','Captions','字幕',s.sub)}${glyphKey('favorite','','Bookmark',s.liked.includes(s.i)?'从我的片单移除':'加入我的片单',s.liked.includes(s.i))}${glyphKey('skip',1,'SkipForward','下一部')}</div></div>
+       <div class="pd-between"><div class="pd-scene-copy"><small>${genre} · 无声影集</small>${frames}</div><div class="pd-actions">${item.id==='filmnoir'?glyphKey('skip',-1,'SkipBack','上一部'):''}${glyphKey('sub','','Captions','字幕',s.sub)}${glyphKey('favorite','','Bookmark',s.liked.includes(s.i)?'从我的片单移除':'加入我的片单',s.liked.includes(s.i))}${glyphKey('skip',1,'SkipForward','下一部')}</div></div>
        ${item.id==='twitch'?'':discussion}
       </div>
       <div class="pd-film-side">${item.id==='twitch'?discussion:''}${playList(s,false)}</div>

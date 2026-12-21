@@ -72,9 +72,6 @@
 .skin[data-design=alipay] .pd-ledger .pd-tabs button{border-radius:99px}
 .skin[data-design=alipay] .pd-records [aria-pressed=true]{background:#e0edff;color:#07489d;border-color:#cfe1fb}
 .skin[data-design=stripe] .pd-ledger .pd-tabs button[aria-pressed=true]{background:#edeaff;color:#4235b1;border-color:#d9d3ff}
-.skin[data-design=revolut] .pd-ledger .pd-tabs{border-radius:99px;border-color:transparent;background:#252534}
-.skin[data-design=revolut] .pd-ledger .pd-tabs button{border-radius:99px}
-.skin[data-design=revolut] .pd-ledger .pd-tabs button[aria-pressed=true]{background:var(--pen);color:var(--ground)}
 @container product (max-width:640px){
  .pd-tabs button{min-height:36px}
  .pd-bar .pd-tabs button{padding-inline:9px}

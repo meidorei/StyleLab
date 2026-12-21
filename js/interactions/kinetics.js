@@ -251,12 +251,11 @@ kinetic('tile-wave',1800,.56,['中心','左上角'],(t,m)=>{
 });
 const kInkLine=kBezierLine([[79,232],[210,8],[289,40],[156,187],[10,351],[371,108],[256,168],[166,220],[188,304],[253,253],[320,200],[302,160],[321,194],[353,250],[379,98],[421,144],[452,179],[340,316],[408,270],[469,229],[547,127],[559,158]].map(([x,y])=>[x,y+26]));
 kinetic('ink-trail',2200,.72,['留墨','追光'],(t,m)=>{
- const p=kPhase(t,0,.89),tail=m?kPhase(t,.28,1):0,[x,y,angle]=kInkLine.at(p);
- return kRect(0,0,640,400,'#142d25')+kDotField('#39604b',25,1.3)+
-  kPath('M50 140H590M50 282H590','none','#a4c69c',1.3,'stroke-dasharray="6 10" opacity=".6"')+
+ const p=kPhase(t,0,.89),tail=m?kPhase(t,.28,1):0,[x,y]=kInkLine.at(p);
+ return kRect(0,0,640,400,'#142d25')+
   kPath(kInkLine.path,'none','#34584c',8)+
   kPath(kInkLine.path,'none','#d4fd94',10,'pathLength="1" stroke-dasharray="'+(p-tail)+' 2" stroke-dashoffset="'+(-tail)+'"')+
-  kGroup('translate('+x+' '+y+') rotate('+angle+')',kCircle(0,0,14,'#f8f3dc')+kPath('M-6 -5L9 0 -6 5Z','#142d25'));
+  kCircle(x,y,14,'#f8f3dc');
 },{trace:(x,y,t)=>.89*kInkLine.nearest(x,y,kPhase(t,0,.89))});
 kinetic('shape-shift',1600,.34,['星芒','方圆'],(t,m)=>{
  const f=kAt(t,.03,.94);
@@ -436,7 +435,7 @@ kinetic('signal-path',2400,.49,['并行','接力'],(t,m)=>{
  const y=[95,197,299],colors=['#b9a8ff','#ff9b83','#92e5bf'],start=m?[.09,.29,.49]:[.09,.09,.09],end=m?[.29,.49,.79]:[.45,.79,.61];
  const p=kPhase(t,0,.09),q=kPhase(t,.79,1);
  const line=(d,f,color='#faf3e4')=>kPath(d,'none','#414254',6)+kPath(d,'none',color,5,'pathLength="1" stroke-dasharray="'+f+' 1"');
- return kRect(0,0,640,400,'#17182b')+kDotField('#3b3d59',24,1.3)+
+ return kRect(0,0,640,400,'#17182b')+
   line('M86 197H145',p)+line('M497 197H564',q)+
   y.map((v,i)=>{
    const f=kPhase(t,start[i],end[i]),color=colors[i];
@@ -450,8 +449,7 @@ kinetic('signal-path',2400,.49,['并行','接力'],(t,m)=>{
 });
 kinetic('icon-scene',1800,.42,['投递','退回'],(t,m)=>{
  const p=kAt(t,0,.28),q=kAt(t,.25,.58),f=kAt(t,.56,.96),blue='#2c50c6';
- return kShade('bg','#edf1ff','#c7d6ff')+kRect(0,0,640,400,'url(#__bg)')+
-  kCircle(320,196,163,'#d1dfff')+kCircle(320,196,185,'none','stroke="#f8fbff" stroke-width="2" stroke-dasharray="3 15"')+
+ return kRect(0,0,640,400,'#e2ebff')+
   kGroup('translate(0 '+(22-14*q)+')',kRect(187,136,266,161,blue,21)+
   kPath('M191 146L320 '+(217-167*p)+' 449 146Z','#466ad6')+
   kClip('letter',kRect(210,53,220,235,'white'),kGroup('translate(0 '+(56-105*q)+')',kRect(215,130,210,126,'#fff',14)+
@@ -494,6 +492,5 @@ kinetic('iso-blocks',2400,.76,['分层','螺旋'],(t,m)=>{
   cubes.push({depth:i+j+z,index,piece:kBlock(x,y,49,48,colors)});
  }
  cubes.sort((a,b)=>a.depth-b.depth||a.index-b.index);
- return kRect(0,0,640,400,'#f2e7d5')+kDotField('#cebeac',25)+
-  kPath('M160 238L320 158 490 243 330 323Z','#d5c4ae')+cubes.map(c=>c.piece).join('');
+ return kRect(0,0,640,400,'#f2e7d5')+cubes.map(c=>c.piece).join('');
 });

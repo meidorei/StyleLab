@@ -40,8 +40,15 @@ const assert=require('node:assert/strict');
       const lamp=$('.mc-lamp',win);
       if(lamp){
        const room=roomPreset(previewIndex(byId.get(id),n));
-       const light=Number(getComputedStyle($('.lamp-model span',lamp),'::after').opacity);
-       if(lamp.dataset.lit!==String(room.power)||(light>0)!==room.power||+lamp.style.getPropertyValue('--power')!==(room.power?room.level/100:0))issues.push([id,n,'wrong light']);
+       const power=room.power?room.level/100:0;
+       if(lamp.dataset.lit!==String(room.power)||+lamp.style.getPropertyValue('--power')!==power)issues.push([id,n,'wrong light']);
+       if(id==='skeuo-dark'){
+        const angle=parseFloat(getComputedStyle($('.meter-needle',lamp)).rotate);
+        if(!Number.isFinite(angle)||Math.abs(angle-(power*106-53))>.01)issues.push([id,n,'wrong needle',angle]);
+       }else{
+        const light=Number(getComputedStyle($('.lamp-model span',lamp),'::after').opacity);
+        if((light>0)!==room.power)issues.push([id,n,'wrong lamp glow']);
+       }
       }
       for(const sub of $$('button,strong,small',win)){
        const r=sub.getBoundingClientRect();if(!r.width)continue;
@@ -51,7 +58,7 @@ const assert=require('node:assert/strict');
     }
     return {styles:entries.length,count,issues:issues.slice(0,25)}
    });
-   console.log(width,report);assert.equal(report.styles,135);assert.equal(report.count,518);assert.deepEqual(report.issues,[]);
+   console.log(width,report);assert.equal(report.styles,67);assert.equal(report.count,253);assert.deepEqual(report.issues,[]);
   }
   await p.click('[data-cat=visual]');
   const cover=id=>p.locator('#gallery [data-card="'+id+'"]');
@@ -62,19 +69,20 @@ const assert=require('node:assert/strict');
    await card.locator('.card-name button').click();
    await p.click('#detail [data-jump=cover]');
    assert.equal(await frame.locator('.sc').getAttribute('data-step'),step);
-   await frame.locator('.mc-go').click();
+   await frame.locator('[data-act=visit]').first().click();
   }
   async function returnFromGuide(){
    await p.click('[data-lab=back]');
    await p.waitForSelector('#detail[open]');
    await p.keyboard.press('Escape');
   }
-  await cover('taobao').locator('.mc-change').click();
-  const itemName=await cover('taobao').locator('.mc-goods strong').textContent();
-  await cover('taobao').locator('.mc-go').click();
-  assert.notEqual(await cover('taobao').locator('.mc-goods strong').textContent(),itemName);
-  await cover('taobao').locator('.visit-button').click();
-  assert.equal(await p.textContent('.shop-feature h2'),itemName);
+  await cover('grey').locator('.mc-change').click();
+  const initialModel=await cover('grey').locator('.ex-serial').textContent();
+  await cover('grey').locator('.mc-go').click();
+  const itemName=await cover('grey').locator('.ex-serial').textContent();
+  assert.notEqual(itemName,initialModel);
+  await cover('grey').locator('.visit-button').click();
+  assert.equal(await p.textContent('.ex-title'),itemName.split('　')[0]);
   await p.click('[data-lab=back]');await cover('japan-edit').locator('.mc-change').click();
   const headline=await cover('japan-edit').locator('.mc-spread strong').textContent();
   await cover('japan-edit').locator('.mc-go').click();
@@ -100,7 +108,7 @@ const assert=require('node:assert/strict');
   assert.equal(await p.textContent('.pd-player h2'),song);
   await p.waitForFunction(()=>Number(document.querySelector('[data-field=position]').value)>.1);
   await p.click('[data-op=play]');
-  await returnFromGuide();await cover('tiktok').locator('.visit-button').click();
+  await returnFromGuide();await cover('filmnoir').locator('.visit-button').click();
   const screen=p.locator('.pd-viewfinder');
   const first=await screen.locator('strong').textContent();
   await screen.evaluate(el=>el.scrollIntoView({block:'center'}));
@@ -109,7 +117,7 @@ const assert=require('node:assert/strict');
   assert.notEqual(await screen.locator('strong').textContent(),first);
   await p.click('[data-op=skip][data-key="-1"]');
   assert.equal(await screen.locator('strong').textContent(),first);
-  await p.click('[data-lab=back]');await cover('bili').locator('.visit-button').click();
+  await p.click('[data-lab=back]');await cover('twitch').locator('.visit-button').click();
   await p.fill('[data-field=caption]','下一站，山海');await p.press('[data-field=caption]','Enter');
   assert.equal(await screen.locator('.pd-bullet').textContent(),'下一站，山海');
   console.log('Linked selections, direct playback, reel and comments passed');
@@ -118,11 +126,11 @@ const assert=require('node:assert/strict');
    for(const [id,selector,match] of [
     ['editorial','.edit-link','#lab .pd-story h3'],
     ['red','.mc-tile:last-child','#lab .post-focus h3'],
-    ['pinterest','.mc-tile:nth-child(2)','#lab .post-focus h3'],
+    ['red','.mc-tile:first-child','#lab .post-focus h3'],
     ['vscode','.mc-go','#lab .doc-title'],
     ['atlassian','[data-preview-task]:nth-child(2)','#lab .task-detail'],
-    ['saas','[data-preview-task]:nth-child(3)','#lab .task-detail'],
-    ['fluent2','[data-preview-task]:first-child','#lab .task-detail']
+    ['primer','[data-preview-task]:nth-child(3)','#lab .task-detail'],
+    ['linear','[data-preview-task]:first-child','#lab .task-detail']
    ]){
     await p.goto(pathToFileURL(path.join(__dirname,'source-bundle','StyleLab','index.html')).href);
     await cover(id).locator('.study-open').click();

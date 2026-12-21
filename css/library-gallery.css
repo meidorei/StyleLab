@@ -74,14 +74,14 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 #gallery .mc:is([data-look=swiss],[data-look=leaf],[data-look=wash]) .mc-window{background:transparent}
 #gallery .mc:is([data-look=engine],[data-look=hud],[data-look=terminal],[data-look=archive],[data-look=script],[data-look=mesh],[data-look=aura]) .mc-window{background:color-mix(in srgb,var(--sheet) 50%,transparent)}
 #gallery .mc[data-look=industrial] .mc-window{margin-top:2.5cqw;padding-top:2.5cqw}
-#gallery .mc:is([data-design=slack],[data-design=discord],[data-design=alipay],[data-design=trust]) .mc-top{margin:-5cqw -5cqw 0;padding:2.5cqw 5cqw}
+#gallery .mc:is([data-design=slack],[data-design=discord],[data-design=alipay]) .mc-top{margin:-5cqw -5cqw 0;padding:2.5cqw 5cqw}
 #gallery .mc-bot{margin-block:auto}
 #gallery .mc-tasks{flex:1;justify-content:space-between}
 #gallery .mc-canvas>svg{max-height:42cqw}
 #gallery .mc:not([data-design=cassette]) .mc-music .lab-art{width:37cqw;height:37cqw}
 #gallery .mc-quote{font-size:3.5cqw;line-height:1.5;text-wrap:pretty}
-#gallery .mc-wall:has([aria-expanded=true]){grid-template-columns:1fr}
-#gallery .mc-wall:has([aria-expanded=true]) [aria-expanded=false]{display:none}
+#gallery .mc:not([data-design=red]) .mc-wall:has([aria-expanded=true]){grid-template-columns:1fr}
+#gallery .mc:not([data-design=red]) .mc-wall:has([aria-expanded=true]) [aria-expanded=false]{display:none}
 #gallery .mc-wall [aria-expanded=true]{margin:0}
 @keyframes preview-wave{from{scale:1 .35}to{scale:1 1.2}}
 #gallery .mc-music:has(.mc-hit[aria-pressed=true]) .mc-wave i{animation:preview-wave var(--beat,.48s) ease-in-out var(--delay,0s) infinite alternate}

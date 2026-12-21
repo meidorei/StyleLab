@@ -10,11 +10,17 @@
 | --- | --- | --- |
 | 改卡片、搜索、收藏或对比 | [app.js](../work/src/app.js) 的 `galleryCard`、`connectExample`、`filtered` 和 `renderCompare` | [筛选主题](../work/src/library/gallery.js)、[搜索别名与旧 ID](../work/src/library/aliases.js) |
 | 改动效、布局或交互 | 用条目 ID 查 [catalog.js](../work/src/catalog.js)，再看 [motion.js](../work/src/motion.js)、[layout.js](../work/src/layout.js)、[ux.js](../work/src/ux.js) 或 [interactions/](../work/src/interactions/) | [缩略预览](../work/src/skills/thumbnails.txt)、[实现规范](../work/src/skills/patterns/)、[独立示例生成器](../work/patterns.cjs) |
-| 改视觉风格、指南或实验室 | [风格和场景注册](../work/src/library/registry.js)、[封面](../work/src/library/covers.js)、[场景状态](../work/src/studio/shared.js) | 经典风格的[原有演示](../work/src/visual.js)、[指南标注](../work/src/library/annotations.js)、[视觉参考图](../work/src/skills/previews/) |
-| 改 Skill 正文或阅读器 | [源稿和阅读器](../work/src/skills/)、[生成逻辑](../work/skills.cjs) | 离线正文 `js/skills/content.js`、单份 Markdown 和 ZIP、对应合集 |
+| 改视觉风格、指南或实验室 | [风格和场景注册](../work/src/library/registry.js)、[封面](../work/src/library/covers.js)、[场景状态](../work/src/studio/shared.js) | [视觉风格卡片设计](../AGENTS.md#视觉风格卡片设计)、经典风格的[原有演示](../work/src/visual.js)、[指南标注](../work/src/library/annotations.js)、[视觉参考图](../work/src/skills/previews/) |
+| 改 Skill 正文或阅读器 | [源稿和阅读器](../work/src/skills/)、[生成逻辑](../work/skills.cjs) | 离线正文 `js/skills/content.js`、每个条目的 Markdown 和独立 ZIP |
 | 只改项目说明或截图 | [README](../README.md)、[开发约定](../AGENTS.md) 和 [docs/](./) | 核对链接、截图和实际操作即可，跳过构建和打包 |
 
 路由、示例实现、收藏和 Skill 共用条目 ID。例如 `#demo/shape-shift` 打开详情，`#skill/shape-shift` 打开阅读器。检查首页操作时回到「探索图鉴」搜索「轮廓变形」。合并或新增条目时，按[扩展示例](../AGENTS.md#扩展示例)维护旧地址、筛选和[数量断言](../work/expected.cjs)。
+
+## 分开验收风格封面和应用实例
+
+以「多邻国练习」为例，在首页点按关卡，确认进度变化清楚，操作后仍留在图鉴。再点标题或「用法」打开「应用实例」，从答题走到结果页。按[视觉风格卡片设计](../AGENTS.md#视觉风格卡片设计)检查两处的造型、配色和反馈是否一致，允许封面和完整页面采用不同构图。
+
+遇到相似封面时，先按[风格去重](../AGENTS.md#风格去重)对照实例。只改封面时，把改动限制在卡片的渲染和交互范围内，复查指南与实验室里的完整流程。
 
 ## 以轮廓变形为例
 
@@ -62,7 +68,7 @@ node work/motion-player-test.cjs
 node work/patterns-test.cjs --pixels shape-shift ink-trail
 ```
 
-[构建脚本](../work/build.cjs)会写入并核对暂存站点。此时根目录和 `outputs/` 仍是原来的版本。要手动查看新页面，打开 `work/source-bundle/StyleLab/index.html`。如果新增的 JS 或 CSS 没有加载，检查 [parts.cjs](../work/parts.cjs) 的文件清单和加载顺序。
+[构建脚本](../work/build.cjs)会写入并核对暂存站点。此时根目录仍是原来的版本。要手动查看新页面，打开 `work/source-bundle/StyleLab/index.html`。如果新增的 JS 或 CSS 没有加载，检查 [parts.cjs](../work/parts.cjs) 的文件清单和加载顺序。
 
 ### 2. 比较并同步差异
 
@@ -79,15 +85,10 @@ foreach ($item in 'index.html', '.nojekyll', 'css', 'js', 'media', 'skills') {
 
 同步后重跑上面的比较，再运行 `node work/package-test.cjs` 检查离线加载与基本操作。改了界面可用 `node work/equivalence.cjs` 对照两边的桌面和手机截图。
 
-### 3. 有独立包变化时更新合集
+### 3. 验证单个条目的 Skill 下载
 
-[patterns.cjs](../work/patterns.cjs) 会从示例源码提取共用函数和样式。即使只打算改首页，也要查看 `skills/` 的实际差异。先执行 `node work/skills-test.cjs .` 验证根目录，再按变化的类别更新合集。
+[patterns.cjs](../work/patterns.cjs) 会从示例源码提取共用函数和样式。即使只打算改首页，也要查看 `skills/` 的实际差异。同步后运行 `node work/skills-test.cjs .`，核对根目录中每份 Skill 的正文、独立 ZIP 和下载链接。
 
-| 变化范围 | 更新命令 | 产物 |
-| --- | --- | --- |
-| 视觉风格 | `node work/skills.cjs --pack-visual` | [视觉风格合集](../outputs/StyleLab-visual-skills.zip) |
-| 动效、布局或交互 | `node work/skills.cjs --pack-implementation` | [动效、布局与交互合集](../outputs/StyleLab-implementation-skills.zip) |
-
-后者可用 `node work/patterns-test.cjs --bundle --pixels shape-shift ink-trail` 对照单份 ZIP 验收，省略 ID 可测全部。遇到 `preview differs from staging` 时，先比较报错条目的根目录 ZIP 和暂存 ZIP。
+动效、布局和交互的离线示例可用 `node work/patterns-test.cjs --pixels shape-shift ink-trail` 解压暂存目录中的独立 ZIP，与图鉴对照。省略 ID 可测全部，追加 `--details` 可查看逐项检查结果。
 
 交接前用 `git status --short` 和 `git diff --check` 核对范围。说明改了哪些入口、同步了哪些产物、跑过哪些测试和还未验证的情况。`work/qa/` 与 `work/source-bundle/` 只在本机使用。

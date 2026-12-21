@@ -207,7 +207,7 @@ function inkMount(s){
  });
  return sv('100 62.5',`<defs><linearGradient id="${id}" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#273f3b"/><stop offset=".58" stop-color="#b7bfaf" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100" height="63" fill="${paper}"/><circle cx="${x}" cy="${y}" r="5.8" fill="${sun}"/>${layers}${boat}${rain}${snow}<path d="M40 16q2-2 4 0 2-2 4-1 M48 12q1.5-1.5 3 0 1.5-1.5 3-.6" stroke="#263b38" stroke-width=".46"/>`,'full');
 }
-demo('ink',s=>inkMount(s)+`<div class="ink-letters"><b>${inkScrolls[s.n][0]}</b><span>远山集　卷${inkScrolls[s.n][1]}</span></div>${btn('换景','next','切换山水画卷')}`,{count:inkScrolls.length,after(a){move(a,'svg',{opacity:[.36,1]},550)}});
+demo('ink',s=>inkMount(s)+`<div class="ink-letters"><b>${inkScrolls[s.n][0]}</b><span>远山集　卷${inkScrolls[s.n][1]}</span></div>${btn('','next','切换山水画卷')}`,{count:inkScrolls.length,after(a){move(a,'svg',{opacity:[.36,1]},550)}});
 function speakerLevel(api,level){
  const n=Math.round(Math.max(0,Math.min(100,level)));
  const range=api.find('.volume-deck input');

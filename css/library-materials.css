@@ -35,7 +35,7 @@
 .skin:is([data-look=swiss],[data-look=mono],[data-look=carbon],[data-look=clean],[data-look=bauhaus],[data-look=line],[data-look=industrial],[data-look=contrast],[data-look=editor]){--radius:2px;--relief:none}
 .skin:is([data-look=swiss],[data-look=bauhaus],[data-look=loud],[data-look=bold],[data-look=acid]){--rule:var(--pen);--weight:930;--spacing:-.07em}
 .skin:is([data-look=press],[data-look=swiss],[data-look=seal],[data-look=japan],[data-look=carbon],[data-look=bauhaus],[data-look=contrast]){--radius:0px}
-.skin:is([data-look=terminal],[data-look=blue],[data-look=tape],[data-look=block],[data-look=engine],[data-look=neon],[data-look=industrial],[data-look=hud],[data-look=pixel],[data-design=minimal-mono],[data-design=vscode]){--copy-font:var(--code);--title-font:var(--code);--radius:3px;--tracking:.035em}
+.skin:is([data-look=terminal],[data-look=blue],[data-look=tape],[data-look=block],[data-look=engine],[data-look=neon],[data-look=industrial],[data-look=hud],[data-look=pixel],[data-design=vscode]){--copy-font:var(--code);--title-font:var(--code);--radius:3px;--tracking:.035em}
 .skin:is([data-look=glass],[data-look=liquid],[data-look=vision],[data-look=frost],[data-look=mica],[data-look=arc],[data-look=aero]){--finish:var(--ground) var(--media-aurora) center/cover;--layer:color-mix(in srgb,var(--sheet) 78%,transparent);--rule:#ffffffbc;--radius:19px;--relief:inset 0 1px 1px #fff9,0 15px 38px #181b5c1a}
 .skin[data-look=vision]{--finish:linear-gradient(105deg,#162d56bc,#1e083a8a),var(--media-aurora) center/cover;--rule:#ffffff57;--relief:inset 0 1px 1px #fffa,0 20px 42px #0002}
 .skin[data-design=vision]{--finish:linear-gradient(25deg,#0c1759a8,#23264037),var(--media-habitat) left top/205% auto}
@@ -115,12 +115,12 @@
 .skin:is([data-look=bold],[data-look=flat],[data-look=toy],[data-look=pop],[data-look=bauhaus],[data-look=bento],[data-look=cut],[data-look=iso],[data-look=loud],[data-look=round],[data-look=clean]){--title-font:var(--geometric)}
 .skin:is([data-look=swiss],[data-look=carbon],[data-look=industrial],[data-look=stage],[data-look=night],[data-look=assistant],[data-look=sale],[data-look=article],[data-look=editor],[data-look=enterprise],[data-look=service],[data-look=channel],[data-look=weui],[data-look=forum]){--copy-font:var(--compact)}
 .skin:is([data-look=warm],[data-look=leaf],[data-look=notebook],[data-look=solar],[data-look=mesh]){--copy-font:var(--humanist)}
-.skin:is([data-look=press],[data-look=archive],[data-look=japan],[data-look=wash],[data-look=seal],[data-look=script],[data-look=noir],[data-look=lux],[data-design=serif],[data-design=notepaper]){--reading:var(--classic)}
-.skin:is([data-look=neon],[data-look=terminal],[data-look=blue],[data-look=tape],[data-look=rack],[data-look=engine],[data-look=hud],[data-look=pixel],[data-look=industrial],[data-look=block],[data-design=vscode],[data-design=minimal-mono]){--figures:var(--code)}
-.skin:is([data-design=spotify],[data-design=netflix],[data-design=brutal],[data-design=swiss-edit],[data-design=carbon],[data-design=swiss-grid]){--title-font:Inter,"Helvetica Neue",Arial,"Noto Sans SC","Microsoft YaHei",sans-serif}
+.skin:is([data-look=press],[data-look=archive],[data-look=japan],[data-look=wash],[data-look=seal],[data-look=script],[data-look=noir],[data-look=lux],[data-design=notepaper]){--reading:var(--classic)}
+.skin:is([data-look=neon],[data-look=terminal],[data-look=blue],[data-look=tape],[data-look=rack],[data-look=engine],[data-look=hud],[data-look=pixel],[data-look=industrial],[data-look=block],[data-design=vscode]){--figures:var(--code)}
+.skin:is([data-design=spotify],[data-design=netflix],[data-design=brutal],[data-design=swiss-edit],[data-design=swiss-grid]){--title-font:Inter,"Helvetica Neue",Arial,"Noto Sans SC","Microsoft YaHei",sans-serif}
 .skin:is([data-design=airbnb],[data-design=apple],[data-design=vision],[data-design=liquid],[data-design=figma],[data-design=claude],[data-design=spotify],[data-design=notion],[data-design=stripe]){--copy-font:var(--sans)}
-.skin:is([data-design=muji],[data-design=kyoto],[data-design=japan-edit]){--tracking:.04em}
-.skin:is([data-design=weread],[data-design=china],[data-design=douban],[data-design=ink],[data-design=wabi],[data-design=editorial]){--reading:var(--classic)}
+.skin:is([data-design=muji],[data-design=japan-edit]){--tracking:.04em}
+.skin:is([data-design=china],[data-design=douban],[data-design=ink],[data-design=editorial]){--reading:var(--classic)}
 .skin:is([data-design=minimal],[data-design=spotify],[data-design=linear],[data-design=notion]){--spacing:-.045em}
 .skin:is([data-look=assistant],[data-look=glass],[data-look=aura],[data-look=vision],[data-look=mica],[data-look=arc],[data-look=native],[data-look=liquid]){--weight:710;--spacing:-.028em}
 .skin:is([data-look=blue],[data-look=neon],[data-look=engine],[data-look=terminal],[data-look=industrial],[data-look=hud]){--weight:720;--spacing:-.016em}
@@ -128,7 +128,6 @@
 .skin[data-design=claude]{--weight:570;--title-font:var(--classic)}
 .skin[data-design=hand]{--reading:"Kaiti SC","STKaiti","KaiTi",var(--classic)}
 .skin[data-design=notion]{--title-font:var(--sans);--weight:755}
-.skin[data-design=retro-digital]{--figures:Consolas,"Courier New",monospace}
 .skin:is([data-design=airbnb],[data-design=duo],[data-design=candy],[data-design=jelly],[data-design=playful]){--title-font:"Avenir Next Rounded","Trebuchet MS",var(--sans)}
 
 /* A selected tab and a selected content row have different visual weight. */

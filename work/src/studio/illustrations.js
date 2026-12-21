@@ -5,6 +5,17 @@ function exhibitionArt(id,n){
   const wheel=(count,body,cx=160,cy=120)=>fills(count,i=>`<g transform="translate(${cx} ${cy}) rotate(${i*360/count})">${body}</g>`);
   const art=content=>sv('320 240',content,'print-art');
   const reflection=body=>body+`<g transform="translate(320 0) scale(-1 1)">${body}</g>`;
+  if(id==='swiss'&&!n)return art(`<g transform="translate(0 79)">
+    ${disk(40,40,39,'#e53f21')}<path d="M83 79A77 77 0 0 1 160 2V79Z" fill="#141414"/>
+    <path d="M164 2H241A77 77 0 0 1 164 79Z" fill="#e53f21"/>${disk(282,40,37,'#141414')}
+    <ellipse cx="293" cy="40" rx="22" ry="34" fill="#f4f1e8"/></g>`);
+  if(id==='brutal'&&!n){
+    const rays=fills(24,i=>{const r=i%2?83:109;return (Math.cos(i*Math.PI/12)*r).toFixed(1)+','+(Math.sin(i*Math.PI/12)*r).toFixed(1)+' '});
+    return art(`<g transform="translate(186 115) rotate(-14)" stroke="#171421" stroke-width="6" stroke-linejoin="round">
+     <polygon points="${rays}" transform="translate(2 9)" fill="#171421"/><polygon points="${rays}" fill="#fe91bd"/>
+     <circle r="66" fill="#fffbee"/><ellipse rx="6" ry="16" cx="-24" cy="-20" fill="#171421"/><ellipse rx="6" ry="16" cx="24" cy="-20" fill="#171421"/>
+     <path d="M-38 8Q-10 60 38 10M-44 14l13-11M31 4l14 14" stroke-linecap="round"/></g><path fill="#171421" d="M45 8Q46 44 79 45Q44 46 43 78Q40 46 8 44Q40 44 45 8Z"/>`)
+  }
   if(id==='swiss'||id==='uber'){
     const geometry=[
       'M12 228V12H228A216 216 0 0 1 12 228 M174 228A134 134 0 0 1 308 94V228Z',
@@ -13,7 +24,7 @@ function exhibitionArt(id,n){
     ];
     return art(`<path fill="${ink}" d="${geometry[n]}"/>`+(!n?disk(258,53,39,ink):''));
   }
-  if(id==='brutal'||id==='pdd'){
+  if(id==='brutal'){
     const burst=fills(24,i=>{
       const r=i%2?57:100,a=i*Math.PI/12;
       return (112+Math.sin(a)*r).toFixed(1)+','+(118-Math.cos(a)*r).toFixed(1)+' ';
@@ -171,27 +182,17 @@ function exhibitionArt(id,n){
   }));
 }
 
-function quizArt(id,n=0,mood=''){
+function quizArt(id,n=0,mood='',cover=false){
   const [a,b,c,p]=['var(--signal)','var(--second)','var(--pen)','var(--sheet)'];
   const art=body=>{
     const badge=mood==='win'?`<path d="m-13 0 8 8 17-18" />`:`<path d="M-9-6c1-12 21-11 18 0Q8-3 3 0Q0 2 0 5M0 13v1"/>`;
     const mark=`<g transform="translate(195 165) rotate(9)"><circle r="27" fill="${p}" stroke="${c}" stroke-width="3"/>
       <g fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${badge}</g></g>`;
-    return sv('240 220',body+(mood?mark:''),'lesson-art');
+    return sv('240 220',body+(mood&&!cover?mark:''),'lesson-art');
   };
   const glint=(x,y,size,fill)=>`<path transform="translate(${x} ${y}) scale(${size})" d="M0 -25Q2 -2 24 0Q2 3 0 25Q-3 2 -24 0Q-2 -2 0 -25" fill="${fill}"/>`;
   const twinkle=glint(200,39,.84,a)+glint(26,157,.62,c)+glint(49,55,.54,b);
   const look=byId.get(id)?.design?.treatment;
-  if(id==='moments-light'||id==='moments'){
-    const patterns=[
-      diskLayers()+`<path d="M56 123H145M56 141H116" stroke="${c}" stroke-width="8"/><path d="M55 163H105V183H55Z" fill="${a}"/>`,
-      fills(4,i=>`<rect x="${28+i*47}" y="${150-i*30}" width="34" height="${40+i*30}" fill="${c}"/>`),
-      `<circle r="80" cx="90" cy="110" fill="${c}"/><circle r="80" cx="151" cy="110" fill="${c}" opacity=".35"/>`,
-      `<path d="M66 99H128A51 51 0 0 1 128 201H94M112 37L49 99L112 161" stroke="${c}" stroke-width="24"/>`
-    ];
-    function diskLayers(){return fills(5,i=>`<rect x="${76-i*11}" y="${22+i*13}" rx="8" width="137" height="137" fill="${i===4?p:c}" stroke="${i===4?c:p}" stroke-width="4"/>`)}
-    return art(patterns[n%4]);
-  }
   if(id==='pixel'||id==='pixel8'||id==='neon-arcade'){
     const stars=fills(4,i=>`<path transform="translate(${[22,191,179,40][i]} ${[45,155,26,176][i]})" fill="${i%2?b:a}" d="M8 0H16V8H24V16H16V24H8V16H0V8H8Z"/>`);
     return art(stars+`<g transform="translate(30 12) scale(10)" stroke="${c}" stroke-width=".8" stroke-linejoin="miter">
@@ -205,9 +206,9 @@ function quizArt(id,n=0,mood=''){
     <path fill="${a}" d="M27 159Q44 90 103 97L150 127L162 200H68Z"/>
     <path fill="${b}" d="M69 33Q106 5 128 48L137 69L126 72V88Q114 93 106 86L99 111L70 96L83 72Z"/>
     <path fill="${c}" d="M71 84Q36 69 56 51Q34 34 64 23Q80 0 103 19Q138 9 126 44L90 44V59Q70 43 83 71Z"/>
-    <path fill="${c}" d="M117 173L144 90L221 109L196 192Z"/><path stroke="${p}" stroke-width="6" d="M153 114L199 125M149 128L182 136"/>
+    <g class="lesson-sheet"><path fill="${cover&&n%2?a:c}" d="M117 173L144 90L221 109L196 192Z"/><path stroke="${p}" stroke-width="6" d="${cover&&n%2?'M150 129l12 16 33-20':'M153 114L199 125M149 128L182 136'}"/></g>
     <path fill="${b}" d="M38 145L112 164Q143 135 151 152L141 178Q136 184 119 184L46 182Z"/>${glint(193,48,1.25,b)}`);
-  if(id==='ai-native'||id==='mesh')return art(`<g transform="rotate(${n*15-25} 120 110)">${fills(14,i=>`<ellipse cx="${74+i*7}" cy="110" rx="50" ry="86" fill="${i>5?a:b}" fill-opacity=".18" stroke="${p}" stroke-width="1.25" transform="rotate(${i*7} ${74+i*7} 110)"/>`)}</g>${glint(143,84,1.3,p)}${glint(110,123,.6,p)}`);
+  if(id==='mesh')return art(`<g transform="rotate(${n*15-25} 120 110)">${fills(14,i=>`<ellipse cx="${74+i*7}" cy="110" rx="50" ry="86" fill="${i>5?a:b}" fill-opacity=".18" stroke="${p}" stroke-width="1.25" transform="rotate(${i*7} ${74+i*7} 110)"/>`)}</g>${glint(143,84,1.3,p)}${glint(110,123,.6,p)}`);
   if(id==='jelly'||id==='candy'){
     const heart='M120 204C-67 85 73 -23 120 62C174 -23 298 85 120 204Z';
     return art(twinkle+`<path d="${heart}" fill="${c}" opacity=".2" transform="translate(1 9)"/>
@@ -321,7 +322,7 @@ function authorBadge(index){
 
 // The card number and the balance always sit outside the engraving.
 function cardEngraving({id,design:{treatment:finish}}){
-  if(['glass','glass-dark','bloom-glass','stripe','stripe-fin','alipay','revolut'].includes(id))return '';
+  if(['glass','bloom-glass','stripe','alipay'].includes(id))return '';
   const art=body=>sv('180 180',body,'card-engraving');
   const ink=(d,opacity=1)=>`<path d="${d}" fill="currentColor" opacity="${opacity}"/>`;
   const stroke=(d,width=1)=>`<path d="${d}" stroke="currentColor" stroke-width="${width}"/>`;

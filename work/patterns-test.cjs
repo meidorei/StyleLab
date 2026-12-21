@@ -7,6 +7,7 @@ const checkEffect=require('./pattern-checks.cjs')
 const {checkPlayback,checkReduction,moments}=require('./motion-player-test.cjs')
 const JSZip=require(path.join(modules,'jszip'))
 const argv=process.argv.slice(2),ids=argv.filter(arg=>!arg.startsWith('--'))
+for(const arg of argv)if(arg.startsWith('--'))assert.ok(['--pixels','--details'].includes(arg),'Unknown option '+arg)
 const pixels=argv.includes('--pixels')
 const sharp=pixels?require(path.join(modules,'sharp')):null
 const qa=path.join(__dirname,'qa','implementation-examples')
@@ -18,25 +19,10 @@ assert.equal(files.length,expected.total-expected.categories.visual)
 for(const id of ids)assert.ok(files.some(item=>item.id===id),'Unknown example '+id)
 const selected=files.filter(item=>!ids.length||ids.includes(item.id))
 
-async function loadBundle(){
- const file=path.join(__dirname,'..','outputs','StyleLab-implementation-skills.zip')
- const zip=await JSZip.loadAsync(fs.readFileSync(file),{checkCRC32:true})
- const names=new Set()
- for(const entry of Object.values(zip.files)){
-  assert.ok(!entry.dir&&entry.unsafeOriginalName===entry.name,entry.name)
-  names.add(entry.name.split('/')[0])
- }
- assert.deepEqual(names,new Set(files.map(({id})=>'stylelab-'+slug(id))),'implementation bundle folders')
- return zip
-}
-async function extract({id},bundle){
+async function extract({id}){
  const name='stylelab-'+slug(id)
  const zip=await JSZip.loadAsync(fs.readFileSync(path.join(path.dirname(fileURLToPath(url)),'skills',slug(id)+'.zip')),{checkCRC32:true})
  const dir=path.join(qa,name)
- if(bundle){
-  const members=Object.keys(bundle.files).filter(key=>key.startsWith(name+'/'))
-  assert.deepEqual(members.sort(),Object.keys(zip.files).sort(),id+' bundle file list')
- }
  const present=new Set()
  for(const entry of Object.values(zip.files)){
   assert.ok(entry.name.startsWith(name+'/')&&entry.unsafeOriginalName===entry.name,entry.name)
@@ -44,8 +30,7 @@ async function extract({id},bundle){
   assert.match(relative,/^(SKILL\.md|agents\/openai\.yaml|references\/[a-z-]+\.md|assets\/(example\.html|effect\.css|effect\.js|[a-z]+\.webp))$/)
   const target=path.join(dir,relative)
   fs.mkdirSync(path.dirname(target),{recursive:true})
-  const bytes=await (bundle?bundle.file(entry.name):entry).async('nodebuffer')
-  if(bundle)assert.ok(bytes.equals(await entry.async('nodebuffer')),entry.name+' differs from individual ZIP')
+  const bytes=await entry.async('nodebuffer')
   fs.writeFileSync(target,bytes)
   present.add(target)
  }
@@ -314,7 +299,6 @@ async function boundaries(p,id){
 }
 async function run(){
  // Use the same grayscale font rasterization on both pages, independent of composited ancestors.
- const bundle=argv.includes('--bundle')?await loadBundle():null
  const browser=await launch(pixels?['--disable-gpu','--disable-partial-raster','--disable-lcd-text']:[])
  const problems=[],requests=new Set(),errors=[]
  let current=''
@@ -340,7 +324,7 @@ async function run(){
    const {id,category}=item
    current=id
    try{
-    const start=await extract(item,bundle)
+    const start=await extract(item)
     requests.clear()
     await Promise.all([local.goto(start),site.goto(url)])
     await narrowPage(local,item)
@@ -501,7 +485,6 @@ async function run(){
    if((i+1)%25===0)console.log('checked',i+1)
   }
   if(problems.length||errors.length)throw Error((problems.length+errors.length)+' failed')
-  if(bundle)console.log('Verified extracted implementation bundle against individual ZIPs')
   console.log(selected.length,'standalone examples passed independent checks at 400 and matched gallery at 320 and 640, actions, reset and motion timings',pixels?'including pixels':'')
  }finally{await browser.close()}
 }

@@ -45,6 +45,30 @@ async function inspect({id,scene,width,source,active,sample}){
    report:['period:2','metric:1','rows'],wallet:['flip','money'],guide:['trip','leg:1'],
    home:['power','fan'],quiz:['answer:0'],tasks:['layout:list','inspect:3'],
    chat:find('.bot')?['seed:3']:['room:1','museum']
+  }[scene]||{
+   balance:['cycle','hold','start'],
+   boarding:['seat:5','confirm','cycle','cycle'],
+   foil:['cycle','gate:1','cycle'],
+   tea:['cycle','cup:1','brew','brew'],
+   perfume:['cycle','layer:2','save'],
+   layers:['cycle','material:1','separate'],
+   valley:['cycle','save','cycle','load'],
+   blend:['cycle','record','cycle','load'],
+   bang:['add','cycle','shade:1','add'],
+   workshop:['cycle','time:1','book'],
+   register:['index:1','index:0','proof'],
+   sensor:['scan','cycle','scan'],
+   scrolls:['seal','cycle','index:0'],
+   folders:['folder:0','pin:0','back','cycle'],
+   desktop:['cycle','stamp','save','cycle'],
+   checklist:['tick:1','cycle','cycle','cycle'],
+   console:['run','cycle','run','verbose'],
+   sky:['cycle','save','cycle','load'],
+   weather:['cycle','plan'],breath:['index:1','run','run'],aperture:['cycle','reference'],
+   radio:['cycle','store'],optics:['cycle','zoom:2'],fold:['cycle','paper:2'],zine:['clip','shelf'],focus:['index:1','start','start'],
+   garden:['index:1','pump'],parts:['mark','index:2'],sweets:['pack','index:2','pack'],alloy:['coat','hold'],press:['index:2','proof'],
+   circuit:['fork:1','cycle'],neon:['pink','rain:2','save'],botany:['info','press'],album:['cycle','cover'],twilight:['cycle','save'],
+   issue:['mark','cycle'],invoice:['index:1','billing:1','pay'],payment:['index:1','price:1','confirm']
   }[scene]
   const initial=stage().innerHTML
   for(const action of chosen){

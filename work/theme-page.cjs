@@ -49,7 +49,7 @@ const scenes={
  books:['print','travel habitat',part(print,'const readerBooks','const exhibitions')],
  tickets:['print','',prints,part(print,'const exhibitions')],
  shop:['shop','goods headphones',part(art,'function parcelMark','function journalSeal'),source('studio/shop')],
- sound:['sound','records',portraits,part(media,'const songs','const shorts')],
+ sound:['sound','travel records',part(base,'function bindRotary'),portraits,part(media,'const songs','const shorts')],
  cinema:['sound','travel records goods habitat headphones',part(media,'const songs','const passageNames'),part(media,'function saveTimedNote',"product('sound'"),part(media,'const shorts')],
  feed:['feed','travel habitat',portraits,part(posts,'const feedNames','const chatRooms')],
  chat:['feed','travel',chat()],
@@ -59,9 +59,30 @@ const scenes={
  wallet:['wallet','',part(art,'function cardEngraving','function parcelMark'),source('studio/wallet')],
  guide:['play','',part(play,'const guides','const lighting')],
  home:['play','',part(base,'function bindRotary'),part(play,'const lighting','const rounds')],
- quiz:['play','travel records',part(source('visual'),'function smile','const blackStar'),part(art,'function quizArt','const portraits'),part(play,'const rounds')],
+ quiz:['play','travel records',part(source('visual'),'function pixelTown',"demo('pixel'"),part(source('visual'),'function smile','const blackStar'),part(art,'function quizArt','const portraits'),part(play,'const rounds')],
  tasks:['lab','',tasks.replace("const labHost=$('#lab');\nfor(const host of [labHost,$('#detail')])", "for(const host of [productHost()])")
   .replace("$('.lab-window',productHost())","productHost()").replace('if(studyItem)syncAnnotations();','')]
+}
+// Keep only the selected interactive illustration and its product model in the ZIP.
+const [exhibitTools,...editions]=source('studio/objects').split(/^\/\/ Exhibit: /m)
+const drawing=source('visual')
+const subjectArt={
+ balance:part(drawing,'const trendPaths=',"demo('dark'"),
+ tea:part(drawing,'function herbBranch',"demo('organic'"),
+ valley:part(drawing,'function paperForest','// Drag changes'),
+ layers:part(drawing,'function slab','// The artwork advances'),
+ bang:part(drawing,'function burstPath','function smile'),
+ scrolls:part(drawing,'const inkScrolls=',"demo('ink'"),
+ folders:part(drawing,'const folderSets=',"demo('fluent'")
+}
+const [subjectTools,...subjects]=source('studio/subjects').split(/^\/\/ Exhibit: /m)
+for(const section of subjects){
+ const key=section.split('\n',1)[0]
+ scenes[key]=['subjects','',exhibitTools,subjectTools,subjectArt[key]||'',section.slice(section.indexOf('\n')+1)]
+}
+for(const section of editions){
+ const [key,images='']=section.split('\n',1)[0].split('|')
+ scenes[key]=['objects',images,exhibitTools,section.slice(section.indexOf('\n')+1)]
 }
 const site=part(css('site'),':root{','.skip:focus').replace('scrollbar-gutter:stable','scrollbar-gutter:auto')
 const reduce=part(css('scenes'),'@media(prefers-reduced-motion:reduce)')
@@ -71,7 +92,7 @@ const backdrops=css('studio/backdrops').replace(/\/\*[\s\S]*?\*\//g,'')
 const styles=new Map()
 for(const [scene,[section]] of Object.entries(scenes)){
  const sheets=section==='lab'?[layouts,css('library/materials'),part(css('studio/shell'),'.extended-task{','@media(max-height:815px)')]:
-  ['library/materials','studio/shared','studio/controls','studio/'+section,...(scene==='home'?['studio/equipment']:[]),'studio/variants','studio/editions'].map(css)
+  ['library/materials','studio/shared','studio/controls',...(section==='subjects'?['studio/objects']:[]),'studio/'+section,...(scene==='home'?['studio/equipment']:[]),'studio/variants','studio/editions'].map(css)
  const avatar=scene==='sound'?part(css('studio/feed'),'.pd-avatar{','\n'):''
  styles.set(scene,[site,avatar,...sheets,panel,reduce].join('\n').replace(/\/\*[\s\S]*?\*\//g,''))
 }

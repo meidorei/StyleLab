@@ -134,32 +134,3 @@ async function addSkills(files,referenceOnly=false){
  return referenceOnly?1:2*Object.keys(articles).length+1
 }
 module.exports={documents,addSkills}
-
-// Optional distribution of the checked individual skills, without a second layer of ZIP files.
-async function packSkills(visual){
- const bundle=new JSZip()
- const categories=visual?['visual']:['motion','layout','ux']
- let count=0
- for(const [id] of categories.flatMap(rows)){
-  const slug=slugFor(id),filename='skills/'+slug+'.zip'
-  const original=fs.readFileSync(path.join(__dirname,'..',filename))
-  assert.ok(original.equals(fs.readFileSync(path.join(__dirname,'source-bundle/StyleLab',filename))),id+' preview differs from staging')
-  const skill=await JSZip.loadAsync(original,{checkCRC32:true})
-  for(const entry of Object.values(skill.files)){
-   assert.ok(entry.name.startsWith('stylelab-'+slug+'/')&&entry.unsafeOriginalName===entry.name&&!entry.name.includes('..'),entry.name)
-   assert.ok(!bundle.file(entry.name),entry.name)
-   bundle.file(entry.name,await entry.async('nodebuffer'),{date:entry.date,createFolders:false})
-  }
-  assert.ok(bundle.file('stylelab-'+slug+'/SKILL.md'),id)
-  count++
- }
- assert.equal(count,categories.reduce((n,category)=>n+expected.categories[category],0))
- const bytes=await bundle.generateAsync({type:'nodebuffer',compression:'DEFLATE'})
- const result=path.join(__dirname,'../outputs/StyleLab-'+(visual?'visual':'implementation')+'-skills.zip')
- fs.writeFileSync(result,bytes)
- assert.ok(fs.readFileSync(result).equals(bytes))
- console.log(result,count,'skills,',Object.keys(bundle.files).length,'files')
-}
-if(require.main===module&&['--pack-visual','--pack-implementation'].includes(process.argv[2])){
- packSkills(process.argv[2]==='--pack-visual').catch(error=>{console.error(error);process.exitCode=1})
-}

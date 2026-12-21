@@ -44,24 +44,24 @@ function controlsFor({id,look},v){
  const inGroup=ids=>ids.split(' ').includes(id)
  const active=(fill,label,edge,depth)=>Object.assign(v,{'active-fill':fill,'active-label':label,'active-edge':edge,'active-depth':depth})
  const mild=(depth='none',edge='transparent')=>active('var(--veil)','var(--pen)',edge,depth)
- if(inGroup('fluent acrylic carbon stripe discord steam dense trust saas vscode fluent2 linear pro-dark spectrum')){
+ if(inGroup('fluent acrylic stripe discord steam vscode linear spectrum')){
   mild('inset 3px 0 var(--signal)')
- }else if(inGroup('clay skeuo skeuo-dark analog cassette retro-digital')){
+ }else if(inGroup('clay skeuo skeuo-dark analog cassette')){
   mild('inset 2px 3px 6px #0003,inset -2px -2px 4px #ffffff45','var(--signal)')
  }else if(inGroup('material m3 organic memphis candy')){
   active('var(--second)','var(--on-second)','transparent','none')
  }else if(inGroup('paper craft arc safari')){
   active('var(--sheet)','var(--pen)','var(--rule)','var(--press)')
- }else if(inGroup('apple notion figma weui ant duo feishu raycast ai-native telegram polaris atlassian primer')){
+ }else if(inGroup('apple notion figma weui duo feishu raycast telegram atlassian primer')){
   mild()
- }else if(inGroup('uber playful earth pdd jd perplexity twitch')){
+ }else if(inGroup('uber playful twitch')){
   mild('none','var(--signal)')
  }else if(inGroup('tiktok grey aero')){
   mild('inset 0 -2px '+(id==='tiktok'?'var(--pen)':'var(--second)'))
- }else if(look==='swiss'||look==='press'||inGroup('soft-glow minimal dark mono nordic mesh aurora wellness japan-edit edit-min wabi mica metal muji minwarm minimal-mono romance sunset kyoto filmnoir spotify netflix geist airbnb douban youtube bili zhihu red twitter pinterest linkedin weread taobao xianyu claude vzero salesforce revolut')){
+ }else if(look==='swiss'||look==='press'||inGroup('soft-glow minimal dark mono nordic mesh aurora wellness japan-edit metal muji romance sunset filmnoir spotify netflix airbnb douban youtube bili zhihu red twitter pinterest claude')){
   mild('inset 0 -2px var(--signal)')
  }
- if(inGroup('neo clay jelly skeuo skeuo-dark analog cassette retro-digital steam dark pro-dark glass-dark deepsea')){
+ if(inGroup('neo clay jelly skeuo skeuo-dark analog cassette steam dark')){
   v['field-depth']=look==='soft'?'inset 3px 3px 6px #b0bbd4,inset -3px -3px 6px #fff':'inset 0 2px 6px #0002'
  }
  if(look==='retro')v['field-depth']='inset 2px 2px #444,inset -2px -2px #fff'
@@ -146,6 +146,45 @@ function resolve(vars,key){
 }
 // Describe the visual roles, without leaking product names or specimen text into the prompt.
 const typeNames={
+ balance:['余额','对照操作','曲线'],
+ boarding:['座位号','座位图','航线'],
+ foil:['票号','核验记录','镭射面'],
+ tea:['茶名','冲泡步骤','鲜叶'],
+ perfume:['香型名','试香单','瓶身'],
+ layers:['层数','材质','立体组件'],
+ valley:['光景名','灯箱控制','纸层'],
+ blend:['渐变名','光点坐标','色域'],
+ bang:['台词','分镜条','爆炸框'],
+ workshop:['课程名','场次','图案'],
+ register:['色版','套准台','印样'],
+ sensor:['目标编号','扫描记录','扫描窗'],
+ scrolls:['卷名','藏印','画心'],
+ folders:['当前位置','文件区','导航栏'],
+ desktop:['窗口栏','编辑菜单','桌面图标'],
+ checklist:['页名','清单','手绘便签'],
+ console:['任务名','日志','命令行'],
+ sky:['主题名','桌面工具','草坡'],
+ weather:['气温','出行计划','云层'],
+ breath:['练习名','节奏选择','极光环'],
+ aperture:['光圈值','对照工具','光圈叶片'],
+ radio:['电台名','记忆键','调谐刻度'],
+ optics:['放大倍率','折射对照','透镜边缘'],
+ fold:['折法','纸样','叠纸花瓣'],
+ zine:['文章名','剪报夹','错版刊头'],
+ focus:['当前节奏','主操作','计时盘'],
+ garden:['发电功率','能源分配','日照弧线'],
+ parts:['部件编号','材料对照','部件特写'],
+ sweets:['口味名','装盒进度','糖衣'],
+ alloy:['造型名','布光','金属曲面'],
+ press:['套印偏差','分色控制','花瓣边线'],
+ circuit:['传输进度','分支开关','电路节点'],
+ neon:['夜景名称','灯组','湿地反射'],
+ botany:['花名','标本册','拱形花框'],
+ album:['照片标题','封面钉','镀铬相框'],
+ twilight:['观测时间','取样记录','天际色带'],
+ issue:['文章标题','篇目索引','刊头'],
+ invoice:['方案名称','结账摘要','流光斜面'],
+ payment:['业务状态','模拟凭证','收付款码'],
  wallet:['核心数值','条目名','附注'],report:['摘要数值','当前读数','数据列'],home:['主读数','控件名','状态'],
  shop:['对象名','说明','价格'],journal:['展示标题','正文','图注'],books:['封面标题','目录项','辅助信息'],
  tickets:['主标题','介绍','选择项'],sound:['主标题','署名','时间标记'],cinema:['主标题','图上说明','时间标记'],

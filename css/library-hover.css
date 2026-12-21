@@ -3,7 +3,7 @@
  #gallery :is(.mc-wave,.mc-plot) input{cursor:crosshair}
  #gallery :is(.mc-geometry button,.mc-travel .mc-inline,.blue-top button,.riso-offset,.sw-head button,.v-type button:last-child):hover,
  #gallery .mc-change:hover:not(:has(strong)){text-decoration:underline;text-underline-offset:.25em}
- #gallery :is(.mc-qty button,.mc-doc button,.mc-question button,.md-list button,.md-plus):enabled:hover{background-color:var(--veil,#e9e1fa)}
+ #gallery :is(.mc-qty button,.mc-doc button,.md-list button,.md-plus):enabled:hover{background-color:var(--veil,#e9e1fa)}
  #gallery .mc-window :is(.mc-book,.mc-spread,.mc-post,.mc-doc,.mc-document) .mc-inline:hover strong{
   text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.12em;text-decoration-color:var(--accent-ink)
  }
@@ -16,7 +16,7 @@
  /* Print, bookbinding and photography */
  #gallery .mc{--settle:cubic-bezier(.23,.76,.25,1)}
  #gallery .mc:is([data-look=pixel],[data-look=terminal],[data-look=tape]){--settle:steps(3,end)}
- #gallery .mc-window :is(.mc-inline strong,.mc-inline .mc-quote,.mc-inline span,.mc-inline b,.mc-doc .ico,.mc-inline em,.mc-reply-sample>*,.mc-tasks .ico){
+ #gallery .mc-window :is(.mc-inline strong,.mc-inline .mc-quote,.mc-inline span,.mc-inline b,.mc-doc .ico,.mc-inline em,.mc-reply-sample>*,.mc-task-list .ico){
   transition:translate .23s var(--settle),scale .23s var(--settle),rotate .23s var(--settle)
  }
  #gallery :is(.mc-spread,.mc-book,.mc-doc,.mc-document,.mc-post,.mc-music,.mc-reply,.mc-ledger) .mc-inline:hover :is(strong,.mc-quote,b,span){translate:1.15cqw 0}
@@ -121,7 +121,7 @@
  #gallery .lamp-dimmer:hover:not(:active) i,#gallery .big-knob:hover:not(:active) i{animation:dial-nudge .45s ease-in-out}
 
  /* Messages, tasks and quiz illustrations */
- #gallery .mc-bot>.ico,#gallery .mc-learn>svg,#gallery .mc-learn .face,#gallery .mc-question button b{
+ #gallery .mc-bot>.ico,#gallery .mc-figure>svg{
   transition:scale .26s,rotate .32s cubic-bezier(.24,1.55,.42,1)
  }
  #gallery .mc-bot:has(.mc-go:hover)>.ico{rotate:20deg;scale:1.16}
@@ -131,11 +131,14 @@
  #gallery .mc-reply-sample:hover>:not(.lab-art){scale:1.06}
  #gallery .mc-reply-sample .lab-art:before{transition:scale .32s var(--settle)}
  #gallery .mc-reply-sample:hover .lab-art:before{scale:1.08}
- #gallery .mc-learn:hover>svg,#gallery .mc-learn:hover .face{rotate:-7deg;scale:1.055}
- #gallery .mc-learn:hover strong{translate:1.2cqw 0}
+ #gallery .mc-figure:hover>svg{rotate:-5deg;scale:1.045}
+ #gallery .mc-product .mc-go:hover .lab-art,#gallery button.mc-product:hover .lab-art{scale:1.045}
+ #gallery .mc-vector:hover i{background:#b7e2ff}
+#gallery .mc-board .mc-go:hover{scale:1.055}
+ #gallery .mc-feature .mc-go:hover .lab-art{scale:1.035}
+ #gallery .mc-feature .mc-go .lab-art,#gallery .mc-product .lab-art{transition:scale .28s,rotate .3s,translate .3s,filter .3s}
  #gallery .mc-question button:hover b{scale:1.12}
- #gallery .mc-tasks button:hover .ico{scale:1.2;rotate:10deg}
- #gallery .mc-task-foot button:hover progress{scale:1 1.4}
+ #gallery .mc-task-list button:hover .ico{scale:1.2;rotate:10deg}
 }
 @keyframes poster-turn{45%{rotate:12deg}}
 @keyframes poster-resize{45%{scale:.84}}
@@ -239,8 +242,8 @@
  #gallery :is(.aero-bubble,.drop-button):hover{scale:1.1;filter:brightness(1.09)}
  #gallery .d-paper:not(.dragging) button:hover .paper-layers circle{transform:translateX(3px)}
  #gallery .d-paper:not(.dragging) .paper-layers circle{transition:fill .6s,translate .32s,transform .42s}
- #gallery .d-paper:not(.dragging) button:hover .paper-layers path:nth-of-type(5){transform:translateY(-1.6px)}
- #gallery .d-paper:not(.dragging) .paper-layers path:nth-of-type(5){transition:fill .6s,translate .32s,transform .42s}
+ #gallery .d-paper:not(.dragging) button:hover .paper-layers>:is(path:nth-of-type(5),.paper-grove){transform:translateY(-1.6px)}
+ #gallery .d-paper:not(.dragging) .paper-layers>:is(path:nth-of-type(5),.paper-grove){transition:fill .6s,translate .32s,transform .42s}
  #gallery .flu-folders button:hover .ico{scale:1.09}
  #gallery .d-y2k:not(.dragging) .y-disc:hover{--peek:25deg}
  #gallery .d-y2k:not(.dragging) .y-disc:before,#gallery .d-y2k:not(.dragging) .y-disc span{rotate:calc(var(--spin,0deg) + var(--track-angle,0deg) + var(--peek,0deg))}

@@ -67,7 +67,7 @@
 .skin[data-look=acid] :is(h2,.pd-name){font-style:italic}
 .skin[data-look=acid] .pd-primary,.skin[data-look=hud] .pd-primary{clip-path:polygon(11px 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%,0 11px)}
 .skin[data-look=noir] .pd-name,.skin[data-look=deco] .pd-name{font-family:var(--classic);text-transform:uppercase;letter-spacing:.16em}
-.skin[data-look=terminal] .pd-app,.skin[data-design=dense] .pd-app{--pgap:14px;--pad:20px}
+.skin[data-look=terminal] .pd-app{--pgap:14px;--pad:20px}
 @container product (max-width:640px){
  .pd-frame{min-height:480px;padding:13px}
  .pd-app{--pad:16px;--pgap:16px}

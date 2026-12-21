@@ -8,7 +8,7 @@ const paragraphs=text=>text.split(/\n+/).filter(line=>line.trim());
 function docLink(s,i,isCode,browser,design){
   const entry=s.docs[i],file=noteName(entry,i),current=i===s.index;
   const hint=i<noteSeeds.length?entry[1]:(paragraphs(entry[2])[0]||'新草稿');
-  const symbol=isCode?'FileCode':browser?'Globe':current?'BookOpen':'FileText';
+  const symbol=design==='arc'&&s.pinned.includes(i)?'Pin':isCode?'FileCode':browser?'Globe':current?'BookOpen':'FileText';
   const marker=design==='cassette'?`<b class="doc-catalog" aria-hidden="true">${String(i+1).padStart(2,'0')}</b>`:ic(symbol);
   return control('doc',i,`${marker}<span>${esc(file)}</span>
     ${isCode||browser?'':'<em>'+esc(hint||'无标题')+'</em>'}`,'','打开'+file,current);
@@ -36,10 +36,12 @@ function readableNote(doc,numbered){
 // soft wraps, empty lines and resizes. Only the gutter is painted.
 function numberEditor(input,gutter){
   const measure=()=>{
+    // In code view the text and gutter inherit one type scale, including during a resize.
+    if(input.closest('.is-code'))return;
     const style=getComputedStyle(input);
     for(const prop of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','tabSize','wordSpacing','textTransform','padding'])
       gutter.style[prop]=style[prop];
-    gutter.style.width=input.clientWidth+'px';
+    gutter.style.width='100%';
   };
   const scroll=()=>{gutter.style.transform='translateY('+-input.scrollTop+'px)'};
   const fill=()=>{
@@ -124,27 +126,35 @@ function noteCopy(doc,f){
   return text.join('\n\n');
 }
 product('notes',{
-  create:()=>({docs:noteSeeds.map(arr=>arr.slice()),index:0,preview:false,format:noteSeeds.map((_,i)=>noteFormat(i))}),
+  create:()=>({pinned:[],zoomText:false,source:false,docs:noteSeeds.map(arr=>arr.slice()),index:0,preview:false,format:noteSeeds.map((_,i)=>noteFormat(i))}),
   render(s,item){
-    const doc=s.docs[s.index],isCode=['vscode','terminal','webcore','minimal-mono','midnight','primer'].includes(item.id);
+    const doc=s.docs[s.index],isCode=['vscode','terminal','webcore','midnight','primer'].includes(item.id);
     const title=noteName(doc,s.index),format=s.format[s.index],{bold=false,numbered=false}=format;
     const tools=s.preview?'':glyphKey('image','','Image','插入照片',format.photo)+glyphKey('checklist','','ListChecks','插入清单',format.checklist);
-    const browser=['safari','arc'].includes(item.id);
+    const browser=['safari','arc'].includes(item.id),pin=s.pinned.includes(s.index);
+    const order=s.docs.map((_,i)=>i);
+    if(item.id==='arc')order.sort((a,b)=>Number(s.pinned.includes(b))-Number(s.pinned.includes(a)));
+    const fileTool=item.id==='arc'?control('pinTab','',ic('Pin')+(pin?'取消固定':'固定标签'),'pd-plain','',pin):
+      item.id==='safari'?control('enlarge','',s.zoomText?'恢复字号':'放大字号','pd-plain','',s.zoomText):
+      ['vscode','brutal-mono','webcore'].includes(item.id)?control('source','',ic('Code')+(s.source?'返回文档':'查看源码'),'pd-plain','',s.source):'';
+    const top=item.id==='safari'?'<div class="doc-url"><i></i><span>fieldnotes.local / '+padNumber(s.index+1)+'</span></div>':'';
+    const raw=s.source&&!browser&&fileTool?'<pre class="doc-markdown">'+esc('# '+noteCopy(doc,format))+'</pre>':'';
     return headbar(isCode?'Workspace':browser?'阅读空间':'手记',isCode?'SquareTerminal':browser?'Globe':'BookOpen',
       glyphKey('new','','FilePlus2','新建文档')+glyphKey('copy','','Copy','复制全文')+
       control('preview','',ic(s.preview?'Pencil':'Eye')+(s.preview?'编辑':'预览'),'pd-plain'))+
-    `<div class="pd-docs ${isCode?'is-code':''} ${browser?'is-web':''}">
-      <div class="doc-tree" role="group" aria-label="${browser?'我的标签页':'文档'}"><small>${browser?'我的标签页':'文档'} · ${s.docs.length}</small>${s.docs.map((_,i)=>docLink(s,i,isCode,browser,item.id)).join('')}</div>
+    top+`<div class="pd-docs ${isCode?'is-code':''} ${browser?'is-web':''} ${item.id==='safari'&&s.zoomText?'large-reader':''}">
+      <div class="doc-tree" role="group" aria-label="${browser?'我的标签页':'文档'}"><small>${browser?'我的标签页':'文档'} · ${s.docs.length}</small>${order.map(i=>docLink(s,i,isCode,browser,item.id)).join('')}</div>
       <section class="doc-pad ${s.preview?'is-preview':''} ${bold?'heavy-text':''} ${numbered?'line-numbers':''}">
         ${item.id==='vscode'?'<div class="doc-tab">'+ic('FileCode')+'<span>'+esc(title)+'.md</span></div>':''}
         <div class="pd-between"><small class="doc-path"><i>${browser?'本地手记':isCode?'notes':'个人空间'} / </i><span>${esc(title)}${isCode?'.md':''}</span></small>
           <div class="pd-row doc-tools">${tools}${glyphKey('bold','','Bold','正文加粗',bold)}${glyphKey('number','','ListOrdered','段落序号',numbered)}</div>
         </div>
-        ${s.preview?readableNote(doc,numbered):
+        ${fileTool?'<div class="doc-context">'+fileTool+'</div>':''}
+        ${raw|| (s.preview?readableNote(doc,numbered):
         `<input class="doc-title" data-field="title" aria-label="文档标题" maxlength="48" placeholder="无标题" value="${esc(doc[1])}">
          <div class="doc-editor">${numbered?'<div class="doc-readable doc-numbering" aria-hidden="true"></div>':''}
            <textarea class="doc-content" data-field="body" aria-label="文档正文" maxlength="3800" placeholder="从这里开始写…" spellcheck="false">${esc(doc[2]).replace(/^\n/,'\n\n')}</textarea>
-         </div><div class="doc-prompt"${doc[2].trim()?' hidden':''}>${doc[2].trim()?'':noteStart()}</div>`}
+         </div><div class="doc-prompt"${doc[2].trim()?' hidden':''}>${doc[2].trim()?'':noteStart()}</div>`)}
         ${format.photo?noteFigure(format,s.preview):''}
         ${format.checklist?noteList(format,s.preview):''}
         <div class="pd-between doc-length"><small>${ic(s.preview?'Eye':isCode?'Code':'PenLine')}${s.preview?'预览':'编辑'} · 仅本次打开有效</small><small><b>${paragraphs(doc[2]).length}</b> 段　<span>${noteLength(doc[2])}</span> 字</small></div>
@@ -153,6 +163,10 @@ product('notes',{
   },
   act(s,op,k){
     const f=s.format[s.index];
+    if(op==='pinTab')toggleIn(s.pinned,s.index);
+    if(op==='enlarge')s.zoomText=!s.zoomText;
+    if(op==='source')s.source=!s.source;
+    if(['doc','new','preview','write'].includes(op))s.source=false;
     if(op==='doc')s.index=+k;
     if(op==='image'){f.photo=!f.photo;f.chooser=f.photo;return f.photo?'pictures/':'image/'}
     if(op==='pictures')f.chooser=!f.chooser;
@@ -284,6 +298,19 @@ function savePoster(s,item){
   link.download='StyleLab-'+item.id+'-poster.svg';link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),3000);
 }
+function posterExtras(s,item){
+  const {id}=item;
+  if(id==='bauhaus')return '<div class="poster-snap">'+
+    control('grid','',ic('Grid2X2')+' 构造线','', '切换构造线',!!s.grid)+
+    control('quarter','',ic('RotateCw')+' 90°','','顺时针旋转 90 度')+'</div>';
+  if(id==='maximal')return '<div class="poster-stickers">'+control('arrange','',ic('Shuffle')+' 重排贴纸')+
+    control('decals','',ic('Layers')+(s.bare?' 加贴纸':' 隐藏贴纸'),'','',!s.bare)+'</div>';
+  if(id==='spectrum'){
+    const swatches=posterPalette(item).map((_,i)=>control('swatch',i,posterSVG({...s,palette:i},item),'','应用配色方案 '+(i+1),s.palette===i));
+    return '<div class="poster-variants" role="group" aria-label="配色打样">'+swatches.join('')+'</div>';
+  }
+  return '';
+}
 product('canvas',{
   create:()=>({title:'FORMA',turn:0,scale:96,shape:0,palette:0,type:0,visible:true,proof:false}),
   render(s,item){
@@ -292,8 +319,9 @@ product('canvas',{
     const info=s.visible?`<small>${item.id==='figma'?'拖动边角缩放，拖动图形旋转':'拖动图形旋转，滑杆可微调'}</small>`:
       control('restore','',`<span>${ic('EyeOff')}${posterChoices[s.shape]}已隐藏</span><b>显示图形 ${ic('Eye')}</b>`,'poster-show');
     const board=`<div class="pd-board"><div class="poster-paper">${posterSVG(s,item,!s.proof)}</div>
+      ${s.proof?'':posterExtras(s,item)}
       ${s.proof?control(s.proof==='sample'?'adjust':'edit','',ic('PenTool')+' 返回编辑','pd-plain poster-return'):info}</div>`;
-    const header=headbar('Forma','PenTool',tools,s.proof?'成品预览':'');
+    const header=headbar(({bauhaus:'构成实验',spectrum:'配色打样',maximal:'贴纸拼贴',figma:'图层属性'})[item.id]||'Forma','PenTool',tools,s.proof?'成品预览':'');
     if(s.proof)return header+`<div class="poster-proof">${board}</div>`;
     return header+`<div class="pd-editor">${board}
       <div class="pd-stack pd-inspector">
@@ -313,8 +341,12 @@ product('canvas',{
     if(op==='shape'){s.shape=+k;s.visible=true}
     if(op==='visible')s.visible=!s.visible;
     if(op==='restore'){s.visible=true;return 'visible/'}
-    if(op==='color')s.palette=+k;
-    if(op==='clear')Object.assign(s,products.get('canvas').create());
+    if(op==='color'||op==='swatch')s.palette=+k;
+    if(op==='arrange'){s.bare=false;s.stickers=((s.stickers||0)+1)%3}
+    if(op==='decals')s.bare=!s.bare;
+    if(op==='grid')s.grid=!s.grid;
+    if(op==='quarter')s.turn=s.turn>90?s.turn-270:s.turn+90;
+    if(op==='clear')Object.assign(s,initialProduct('canvas'),{bare:false,stickers:0,grid:false});
     if(op==='export'){savePoster(s,item);return false}
   },
   mount(s,root){
@@ -370,5 +402,6 @@ product('canvas',{
     }
     $('.poster-paper',root).innerHTML=posterSVG(s,item,true);
     $('.poster-mini',root).innerHTML=posterSVG(s,item);
+    $$('.poster-variants button',root).forEach((node,i)=>node.innerHTML=posterSVG({...s,palette:i},item));
   }
 });

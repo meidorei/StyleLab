@@ -129,10 +129,11 @@ motion('typing',()=>`<div class="type-card"><div class="between"><span class="ty
  const line=a.find('.console-line span'),control=a.find('button');
  const stop=()=>{a.s.busy=false;line.textContent=lines[a.s.n];control.innerHTML=ic('Play');control.setAttribute('aria-label','开始打字')};
  a.cancel();if(a.s.busy)return stop();
- a.step((a.s.n+1)%lines.length);if(softMotion.matches)return stop();
+ a.step((a.s.n+1)%lines.length);if(softMotion.matches||!Intl.Segmenter)return stop();
+ const chars=Array.from(new Intl.Segmenter('zh',{granularity:'grapheme'}).segment(lines[a.s.n]),part=>part.segment);
  a.s.busy=true;control.innerHTML=ic('SkipForward');control.setAttribute('aria-label','立即显示');line.textContent='';
- Array.from(lines[a.s.n]).forEach((c,i)=>a.later(()=>line.textContent+=c,i*90*speed(a)));
- a.later(stop,lines[a.s.n].length*90*speed(a))
+ chars.forEach((c,i)=>a.later(()=>line.textContent+=c,i*90*speed(a)));
+ a.later(stop,chars.length*90*speed(a))
 });
 function interpolate(a,from,to,el,format,ms=800){
  a.cancel();
@@ -291,13 +292,10 @@ motion('progress',()=>{
  const label=a.all('.ring-values em')[index];
  interpolate(a,from,target,number,x=>label.textContent=x+'%',780);
 });
-motion('bounce',()=>btn(sv('320 200',`<path fill="#ffb06f" d="M0 155H320V200H0z"/>
-    <path fill="#ffcb8d" d="M0 155H320L265 200H55Z"/>
-    <path d="M0 155H320M102 155L41 200M218 155L279 200M0 188H320M160 156V200" stroke="#fff6cf" stroke-width="2"/>
-    <ellipse cx="160" cy="162" rx="83" ry="17" stroke="#fff6cf" stroke-width="2"/>`,'bounce-court')+'<span class="ball-shadow"></span><span class="rubber-ball"></span>','play','让篮球弹跳','full bounce-board'),a=>{
+motion('bounce',()=>btn('<span class="ball-shadow"></span><span class="rubber-ball"></span>','play','让红色小球弹跳','full bounce-board'),a=>{
  const el=a.find('.rubber-ball');
  a.step(1-a.s.n);
- el.getAnimations().forEach(m=>m.cancel());
+ a.find('.bounce-board').getAnimations({subtree:true}).forEach(m=>m.cancel());
  let frames=[],shadow=[];
  const heights=[23,12,5,2],times=[0,.31,.64,.86,1];
  for(let i=0;i<4;i++){

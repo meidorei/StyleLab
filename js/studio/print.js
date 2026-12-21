@@ -82,25 +82,23 @@ function journalLinks(s,item){
       control('feature',i,scenePhoto(image)+'<b>'+place+'</b><small>'+title+'</small>','',title+'，阅读全文',s.i===i)).join('');
     return `<section class="journal-pins"><h3>本期影集</h3><div>${tiles}</div></section>`;
   }
-  if(item.id==='perplexity'&&s.reading){
-    return `<section class="journal-related"><h3>继续读本期手记</h3>${fills(3,n=>{
-      const i=(s.i+n+1)%fieldNotes.length,[,title,place]=fieldNotes[i];
-      return control('feature',i,'<small>'+padNumber(i+1)+'</small><b>'+title+'</b><span>'+place+'</span>'+ic('ArrowRight'),'','阅读全文，'+title);
-    })}</section>`;
-  }
   return '';
 }
 product('journal',{
-  create:()=>({i:0,reading:false,saved:[],shelf:false,photo:false,photoAt:0,lens:0,opened:[]}),
+  create:()=>({i:0,reading:false,photoMood:0,press:0,dedications:{},saved:[],shelf:false,photo:false,photoAt:0,lens:0,opened:[]}),
   render(s,item){
     const [en,title,place,time,image,intro,body]=fieldNotes[s.i],booked=s.saved.includes(s.i);
     const header=headbar('Fieldnotes.','Compass',control('shelf','',s.shelf?ic('ArrowLeft')+' 返回杂志':ic('Bookmark')+' 收藏 · '+s.saved.length,'pd-plain',s.shelf?'返回杂志':'查看收藏的文章'),item.id==='minimal'&&!s.shelf&&!s.photo?'':'旅行手记 · 第 06 期');
     if(s.shelf)return header+savedArticles(s);
     if(s.photo)return header+journalPhoto(s);
-    return header+`<div class="pd-journal ${s.reading?'is-reading':''}">
+    const subject=item.id==='mono'?'Mono form.':en;
+    const edition=item.id==='mono'?tabs('contrast',['柔调','原片','高反差'],s.photoMood,'照片反差','journal-tones'):
+      item.id==='risograph'?tabs('proof',['叠印','蓝版','红版'],s.press,'印刷校样','journal-tones'):
+      item.id==='romance'?`<label class="letter-hello">致 <input data-field="reader" aria-label="明信片收件人" maxlength="28" placeholder="远方的朋友" value="${esc(s.dedications[s.i]||'')}"></label>`:'';
+    return header+`<div class="pd-journal ${s.reading?'is-reading':''}" data-print="${s.press}" data-light="${s.photoMood}">
       <div class="pd-story">
         <div class="pd-eyebrow">Nº ${padNumber(s.i+1)}　/　${place} · ${time}</div>
-        <h2>${en}</h2><h3>${title}</h3>
+        <h2>${subject}</h2><h3>${title}</h3>${edition}
         <p>${intro}</p>${s.reading?'<p>'+journalDetails[s.i]+'</p><p>'+body+'</p>':''}
         ${s.reading?'<blockquote>'+journalSeal(s.i)+'<span>“'+journalQuotes[s.i]+'”</span></blockquote>':''}
         <div class="pd-row">${control('read','',s.reading?ic('ArrowLeft')+' 收起正文':'继续阅读 '+ic('ArrowUpRight'),s.reading?'pd-plain':'pd-primary')}
@@ -120,7 +118,10 @@ product('journal',{
       ${journalTurn(s,1)}
     </div>`;
   },
+  input(s,field,v){if(field==='reader')s.dedications[s.i]=v},
   act(s,op,k){
+    if(op==='contrast')s.photoMood=+k;
+    if(op==='proof')s.press=+k;
     if(op==='shelf'){s.shelf=!s.shelf;s.photo=false}
     if(op==='photo'){s.photo=!s.photo;s.photoAt=s.i;s.lens=0}
     if(op==='frame'){s.photoAt=+k;s.lens=0}
@@ -187,7 +188,7 @@ const bookBindings={
   type:'press mono clean article line'
 };
 function bookBinding(item){
-  if(['paper','ink','academic','china','weread','contrast','serif','nordic','earth','vintage','paper-warm','japan-edit','craft','artdeco','steam'].includes(item.id))return 'special';
+  if(['paper','ink','academic','china','contrast','nordic','vintage','japan-edit','craft','artdeco','steam'].includes(item.id))return 'special';
   return Object.keys(bookBindings).find(key=>bookBindings[key].split(' ').includes(item.design.treatment))||'modern';
 }
 function bookCover(s,n,binding){
@@ -221,12 +222,18 @@ function bookShelf(s,binding){
   const count=s.filter?s.marks.filter(notes=>notes.length).length:readerBooks.length;
   const total=s.marks.reduce((sum,notes)=>sum+notes.length,0);
   const status=s.filter?'已标记 '+count+' 本'+(total>count?' · '+total+' 处':''):s.finished.length?'读完 '+s.finished.length+' / '+count+' 本':count+' 本';
-  const header=headbar('拾页','BookOpen',tabs('filter',['全部','有书签'],s.filter,'书架筛选'))+
+  const library=currentStyle().id;
+  const header=headbar(({academic:'夜读室',china:'拾页 · 藏书',contrast:'拾页'})[library]||'拾页','BookOpen',tabs('filter',['全部','有书签'],s.filter,'书架筛选'))+
     `<div class="pd-between pd-books-heading"><h2>${s.filter?'我的书签':'我的书架'}</h2><small>${status}</small></div>`;
   if(!count)return header+`<div class="pd-first-book">
     <p>${ic('Bookmark')} 阅读时点亮书签，摘录喜欢的段落。</p>
     <div class="pd-shelf has-bookmarks">${bookEntry(s,n,binding)}</div></div>`;
   const volumes=`<div class="pd-shelf${s.filter?' has-bookmarks':''}">${readerBooks.map((book,i)=>s.filter?s.marks[i].map(mark=>bookEntry(s,i,binding,mark)).join(''):bookEntry(s,i,binding)).join('')}</div>`;
+  if(!s.filter&&!last&&library==='china'){
+    const index=3;
+    return header+'<div class="seal-pick">'+bookEntry(s,index,binding)+'<div><small>首卷　/　庭院</small><h3>'+bookChapters[index][0][0]+'</h3><p>'+chapterExcerpt(bookChapters[index][0])+'</p>'+control('book',index,'展开此卷 '+ic('ArrowRight'),'pd-plain')+'</div></div>'+
+      '<div class="pd-shelf more-volumes">'+readerBooks.slice(0,3).map((_,i)=>bookEntry(s,i,binding)).join('')+'</div>';
+  }
   if(s.filter||!last)return header+volumes;
   const heading=bookChapters[n][s.at[n]][0];
   const label=s.finished.includes(n)&&s.at[n]===bookChapters[n].length-1?'重读终章':'继续阅读';
@@ -347,14 +354,14 @@ const exhibitBlurbs=[
   '穿过三组声场。脚步改变音高，墙面的光谱跟着声音一起起伏。',
   '从一张未裁开的印张到装订成册的书，沿长廊看一遍折页、套印与装帧。'
 ];
-function showPoster(n,id){
+function showPoster(n,id,proof=''){
   const art=exhibitionArt(id,n);
   const [paper,,,ink]=byId.get(id).design.colors;
   const a=luminance(ink)+.05,b=luminance(paper)+.05;
   const dot=Math.max(a,b)/Math.min(a,b)>=3?'var(--signal)':'var(--on-ground)';
   return `<div class="pd-poster art-${n} custom-print"><div class="pd-between"><span>STUDIO　/　0${n+1}</span><span>${exhibitions[n][0]}</span></div>
-    <div class="pd-print-shape">${art}</div>
-    ${id==='china'?`<strong class="exhibit-scroll">${exhibitions[n][3]}</strong>`:`<strong>${exhibitions[n][2]}<em style="--dot:${dot}">.</em></strong>`}</div>`;
+    <div class="pd-print-shape">${art}</div>${proof}
+    ${!n&&id==='swiss'?'<strong class="forum-type">Helvetica.</strong>':!n&&id==='brutal'?'<strong>Bold Moves.</strong>':id==='china'?`<strong class="exhibit-scroll">${exhibitions[n][3]}</strong>`:`<strong>${exhibitions[n][2]}<em style="--dot:${dot}">.</em></strong>`}</div>`;
 }
 const exhibitionWalks=[
   [[0,'几何原型','从同一枚圆形的六种裁切看起。'],[10,'海报长墙','退后三步，找出改变画面重心的留白。'],[25,'构图桌','移动透明色片，给海报排一次版。']],
@@ -434,8 +441,10 @@ product('tickets',{
   render(s,item){
     const [date,day,,title,,hall,price]=exhibitions[s.show],plan=s.plans[s.show];
     const issued=plan.ticket&&!plan.editing;
+    const deco=item.id==='artdeco',paper=item.id==='vintage';
+    const proof=issued&&(deco||paper)?control('validate','',plan.checked?(deco?'已入场':'票根已撕'):(deco?'盖入场章':'撕下票根'),'entry-proof',plan.checked?'还原模拟票':'模拟检票',!!plan.checked):'';
     return headbar('PAPER HALL','Ticket',exhibitionTabs(s))+
-    `<div class="pd-tickets">${showPoster(s.show,item.id)}
+    `<div class="pd-tickets">${showPoster(s.show,item.id,proof)}
      <div class="pd-stack">
       <span class="pd-eyebrow">${day} · ${date}　/　${hall}</span><h2>${title}</h2>
       <p class="pd-exhibit-blurb">${exhibitBlurbs[s.show]}</p>
@@ -444,6 +453,8 @@ product('tickets',{
   },
   act(s,op,k,item){
     const plan=s.plans[s.show];
+    if(op==='validate')plan.checked=!plan.checked;
+    if(op==='reserve')plan.checked=false;
     if(op==='show'){s.show=+k;s.reverse=false}
     if(op==='time')plan.time=+k;
     if(op==='count')plan.count=+k;

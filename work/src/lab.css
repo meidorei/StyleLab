@@ -216,7 +216,6 @@
 [data-skin=cyber]{--bg:#050d15;--pane:#071723;--text:#2bfbef;--sub:#a4d1d4;--card:#0b2334;--accent:#24f3db;--txt:#081720;--outline:#2bbbbe;--corner:0px;--item:0px;--lift:3px 3px 0 #ff3483;--tt:Consolas,"Microsoft YaHei",sans-serif}
 [data-skin=cyber] h3{text-shadow:2px 1px #fd3388}
 
-
 [data-skin=riso]{--bg:radial-gradient(#f55b46 .8px,transparent 1px) 0 0/4px 4px,#f5e3c6;--pane:#f8ead4;--card:#fce8cd;--text:#282359;--sub:#49446d;--accent:#3c4791;--outline:#f15344;--corner:3px;--item:1px;--out:6px 6px #3c4791;--lift:2px 2px #ef5342}
 [data-skin=riso] h3{text-shadow:2px 1px #ef7463}
 [data-skin=blueprint]{--bg:#0c3894;--pane:#183f85db;--card:#174a99;--text:#fff;--sub:#c3dbff;--accent:#fff;--txt:#113575;--outline:#9bc7ff;--corner:0px;--item:1px;--tt:Consolas,"Microsoft YaHei",sans-serif}
@@ -319,7 +318,6 @@
  .lab-chips .ico{display:none}
 }
 
-
 .lab-choice,.choice-button{position:relative;cursor:pointer}
 .lab-choice>button,.choice-button>button{text-align:left}
 .lab-choice>button:after,.choice-button>button:after{content:"";position:absolute;inset:0;z-index:1;border-radius:12px}
@@ -330,7 +328,6 @@
   .lab-choice>button{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
   
 }
-
 
 /* Touch navigation and compact screens */
 @media(max-width:760px){
@@ -405,18 +402,9 @@
 [data-skin=feishu] .task-entry .task-tag{color:#244ea7;background:#e2ecff}
 [data-skin=feishu] .task-entry:nth-child(3n+1) .task-tag{color:#1d6548;background:#d6f3e6}
 [data-skin=feishu] .task-entry:nth-child(3n+2) .task-tag{color:#603b9c;background:#efe6fa}
-[data-skin=ding] .task-top{border-bottom:1px solid var(--outline);padding-bottom:14px}
-[data-skin=ding] .task-phases>button{background:var(--veil);border-left:3px solid var(--signal)}
-[data-skin=ding] .task-filters button[aria-pressed=true]{font-weight:700}
-[data-skin=saas] .task-phases>button{background:var(--sheet);border:1px solid var(--outline);box-shadow:0 3px 9px #14164909}
-[data-skin=saas] .task-heading{margin-top:17px}
-[data-skin=saas][data-mode=grid] .task-entry{box-shadow:0 4px 12px #3344660c}
 [data-skin=atlassian][data-mode=board] .task-lane{background:var(--wash);padding:10px;border-radius:6px}
 [data-skin=atlassian][data-mode=board] .task-entry{background:var(--sheet);box-shadow:0 1px 3px #17345524}
 [data-skin=atlassian] .task-lane h4{padding-inline:5px}
-[data-skin=fluent2] .task-page{box-shadow:0 12px 34px #1b548025}
-[data-skin=fluent2] .task-items .task-entry{border-radius:7px}
-[data-skin=fluent2] .task-index .task-entry[aria-pressed=true]{box-shadow:inset 3px 0 var(--signal);background:var(--veil)}
 @container (max-width:660px){
  .task-phases>button{flex-direction:column;padding:6px 2px}
  .task-phases{gap:5px}
@@ -527,8 +515,6 @@
 [data-skin=material] .task-page .task-stages button{border-radius:999px}
 :is([data-skin=linear],[data-skin=primer]) .task-items .task-code{font-family:var(--code)}
 [data-skin=linear] .task-detail textarea{background:var(--ground)}
-[data-skin=fluent2] .task-info{background:linear-gradient(135deg,#fcfeff,#f4f9ff);border-color:#d4e3f6;box-shadow:0 3px 9px #103c760b}
-[data-skin=fluent2] .task-page .task-entry[aria-pressed=true]{background:linear-gradient(110deg,#e0edff,#f4f9ff);box-shadow:inset 4px 0 var(--signal)}
 @container task-info (max-width:245px){
  .task-detail .task-stages button{font-size:12px;gap:2px;padding:5px 3px;flex-direction:column}
  .task-detail p{font-size:13px}
@@ -612,14 +598,11 @@
 }
 
 /* Each task list keeps its own material when opening a row or changing its phase. */
-:is([data-skin=fluent],[data-skin=mica]) .task-entry .task-done{border-radius:4px}
-:is([data-skin=fluent],[data-skin=mica]) .task-detail textarea{border-color:#abbacc;border-bottom:2px solid #657488;background:#ffffffc9}
-:is([data-skin=fluent],[data-skin=mica]) .task-detail textarea:focus{border-bottom-color:var(--accent);outline:0;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 20%,transparent);background:white}
+[data-skin=fluent] .task-entry .task-done{border-radius:4px}
+[data-skin=fluent] .task-detail textarea{border-color:#abbacc;border-bottom:2px solid #657488;background:#ffffffc9}
+[data-skin=fluent] .task-detail textarea:focus{border-bottom-color:var(--accent);outline:0;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 20%,transparent);background:white}
 [data-skin=fluent] .task-entry{border-left:1px solid #fff;--row-line:#8fafe1;--row-tint:linear-gradient(120deg,#fafdffed,#dcecffc4);--row-lift:inset 3px 0 var(--accent),0 3px 10px #202d640e}
 [data-skin=fluent] .task-entry[data-progress="2"] .task-done{box-shadow:0 2px 4px #12469838}
-[data-skin=mica] .task-page{background:#eaf0facf}
-[data-skin=mica] .task-items .task-entry{background:#fcfdff;border-color:#d6dfed;box-shadow:0 1px 2px #1929480b;--row-tint:#edf4ff;--row-line:#bacce7}
-[data-skin=mica] .task-page .task-filters button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #15254b26,inset 0 -2px var(--accent)}
 
 [data-skin=retro] .task-page{--recess:inset 1px 1px #444,inset -1px -1px white;--row-tint:#dfdfdf;--row-line:#111;--row-lift:var(--recess);--row-key:#000067}
 [data-skin=retro] .task-statusbar{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px;color:var(--text);font-size:12px;line-height:1.6}
@@ -660,34 +643,15 @@
 [data-skin=duo] .task-page .task-filters button[aria-pressed=true]{background:#daf5af;color:#254719}
 
 /* Continuous work lists use rules between rows, with the editor inside the selected row. */
-:is([data-skin=carbon],[data-skin=ant],[data-skin=dense],[data-skin=linear-eng],[data-skin=vscode],[data-skin=slack],[data-skin=salesforce])[data-mode=list] .task-items{gap:0}
-:is([data-skin=carbon],[data-skin=ant],[data-skin=dense],[data-skin=linear-eng],[data-skin=vscode],[data-skin=slack],[data-skin=salesforce])[data-mode=list] .task-items .task-entry{border-radius:0;border-width:0 0 1px;box-shadow:none}
-:is([data-skin=carbon],[data-skin=ant],[data-skin=dense],[data-skin=linear-eng],[data-skin=vscode],[data-skin=slack],[data-skin=salesforce])[data-mode=list] .task-items .task-entry[data-open=true]{box-shadow:var(--row-lift)}
-:is([data-skin=carbon],[data-skin=slack],[data-skin=salesforce]) .task-page .task-top{background:var(--bar);padding:11px clamp(10px,1.7cqw,17px);border-radius:min(8px,var(--item));color:#fff}
-:is([data-skin=carbon],[data-skin=slack],[data-skin=salesforce]) .task-page .task-top :is(div,.ico){color:inherit}
-:is([data-skin=carbon],[data-skin=slack],[data-skin=salesforce]) .task-progress i{background:linear-gradient(90deg,white 0 var(--done),#ffffff40 var(--done))}
-[data-skin=carbon] .task-page{--bar:#171717;--row-tint:#eaeaea;--row-key:#161616;--row-line:#8d8d8d;--row-lift:inset 3px 0 #222}
-[data-skin=carbon] .task-items{--accent:#171717;--txt:white}
-[data-skin=carbon] .task-page .task-filters button[aria-pressed=true]{background:#e6e6e6;box-shadow:inset 0 -3px var(--accent)}
-[data-skin=carbon] .task-entry[data-progress="2"] .task-state i{background:#111}
-[data-skin=carbon] .task-items .task-name{font-weight:500}
-[data-skin=carbon] .task-detail textarea{border:0;border-bottom:1px solid #525252;background:white}
-[data-skin=carbon] .task-opt button{border-left:1px solid #e3e3e3}
-[data-skin=ant] .task-phases{gap:0;border:1px solid var(--outline);border-radius:7px;overflow:hidden}
-[data-skin=ant] .task-page .task-phases>button{border-radius:0;background:#f8fafc}
-[data-skin=ant] .task-page .task-phases>button+button{box-shadow:inset 1px 0 var(--outline)}
-[data-skin=ant] .task-filters button[aria-pressed=true]{box-shadow:inset 0 -2px var(--accent);border-radius:0}
-[data-skin=ant] .task-entry{--row-tint:#f2f8ff;--row-line:#bddcff}
-[data-skin=ant] .task-opt .task-step{color:#125abc}
-[data-skin=ant] .task-state i{box-shadow:0 0 0 3px var(--veil)}
-[data-skin=salesforce] .task-page{--bar:linear-gradient(100deg,#0a4389,#055db8)}
-[data-skin=salesforce] .task-entry .task-state,[data-skin=slack] .task-entry .task-state{width:6.3em;border-radius:6px;padding:3px;justify-content:center;min-width:0;background:#ecedf1;color:#404451}
-:is([data-skin=slack],[data-skin=salesforce]) .task-entry[data-progress="1"] .task-state{background:#e4efff;color:#17427f}
-:is([data-skin=slack],[data-skin=salesforce]) .task-entry[data-progress="2"] .task-state{background:#dcf6e7;color:#075131}
-[data-skin=salesforce] .task-page .task-entry .task-state{border-radius:24px}
-[data-skin=salesforce] .task-page .task-filters button[aria-pressed=true]{background:var(--accent);color:white}
-[data-skin=salesforce] .task-top{box-shadow:0 2px 0 #2cb9e1}
-[data-skin=salesforce] .task-groups button[aria-pressed=true]{border:1px solid var(--accent)}
+:is([data-skin=linear-eng],[data-skin=vscode],[data-skin=slack])[data-mode=list] .task-items{gap:0}
+:is([data-skin=linear-eng],[data-skin=vscode],[data-skin=slack])[data-mode=list] .task-items .task-entry{border-radius:0;border-width:0 0 1px;box-shadow:none}
+:is([data-skin=linear-eng],[data-skin=vscode],[data-skin=slack])[data-mode=list] .task-items .task-entry[data-open=true]{box-shadow:var(--row-lift)}
+[data-skin=slack] .task-page .task-top{background:var(--bar);padding:11px clamp(10px,1.7cqw,17px);border-radius:min(8px,var(--item));color:#fff}
+[data-skin=slack] .task-page .task-top :is(div,.ico){color:inherit}
+[data-skin=slack] .task-progress i{background:linear-gradient(90deg,white 0 var(--done),#ffffff40 var(--done))}
+[data-skin=slack] .task-entry .task-state{width:6.3em;border-radius:6px;padding:3px;justify-content:center;min-width:0;background:#ecedf1;color:#404451}
+[data-skin=slack] .task-entry[data-progress="1"] .task-state{background:#e4efff;color:#17427f}
+[data-skin=slack] .task-entry[data-progress="2"] .task-state{background:#dcf6e7;color:#075131}
 [data-skin=slack] .task-page{--bar:#451347;--row-tint:#fcf8fd;--row-line:#e1c8e0;--row-lift:inset 3px 0 #632565}
 [data-skin=slack] .task-entry[data-progress="1"] .task-state{background:#f5e8f7;color:#5c235b}
 [data-skin=slack] .task-page .task-stages button[aria-pressed=true]{background:#e8d5ea;box-shadow:inset 0 0 0 1px var(--accent);color:var(--text)}
@@ -695,15 +659,6 @@
 [data-skin=slack] .task-page .task-filters button{color:#fff}
 [data-skin=slack] .task-page .task-filters button[aria-pressed=true]{background:#fff;color:#441744}
 [data-skin=slack] .task-page .task-detail textarea{background:white}
-[data-skin=dense] .task-page{--row-lift:inset 3px 0 var(--accent);--row-tint:#f3f7fc}
-[data-skin=dense] .task-top{border-bottom:1px solid var(--outline);padding-bottom:8px}
-[data-skin=dense] .task-heading{margin:12px 0 8px}
-[data-skin=dense] .task-page .task-heading h3{font-size:clamp(18px,2.5cqw,23px)}
-[data-skin=dense] .task-toolbar{margin-bottom:8px}
-[data-skin=dense] .task-memo{display:none}
-[data-skin=dense][data-mode=list] .task-entry{min-height:42px;padding-block:7px}
-[data-skin=dense] .task-opt{gap:1px}
-[data-skin=dense] .task-page .task-tag{background:#ecf1f8;border-radius:2px}
 [data-skin=linear-eng] .task-page{--row-tint:#1d1f26;--row-line:#393b4b;--row-lift:inset 2px 0 #80808b;--row-key:#f1f2ff}
 [data-skin=linear-eng] .task-page .task-entry:not([data-progress="1"]){--accent:#c8c8d0}
 [data-skin=linear-eng] .task-page .task-entry[data-progress="1"]{--row-lift:inset 2px 0 var(--accent)}
@@ -735,21 +690,12 @@
 [data-skin=notion] .task-entry .task-state{border-radius:12px;background:#eeeae4;padding-inline:8px}
 [data-skin=notion] .task-entry[data-progress="1"] .task-state{background:#dfedf5}
 [data-skin=notion] .task-entry[data-progress="2"] .task-state{background:#e1f1e7}
-[data-skin=linkedin] .task-page{--row-tint:#f5faff;--row-line:#a9cbe5;--row-lift:inset 3px 0 #1364ac}
-[data-skin=linkedin] .task-entry .task-tag{background:transparent;border-inline-start:1px solid #ccc6bc;border-radius:0;padding-block:0}
-[data-skin=linkedin] .task-page .task-filters button{border:1px solid #858585;border-radius:22px}
-[data-skin=linkedin] .task-page .task-filters button[aria-pressed=true]{background:#07624f;color:white;border-color:transparent}
-[data-skin=linkedin] .task-page .task-filters{gap:5px}
-[data-skin=linkedin] .task-entry .task-opt button{border-radius:50%;color:#40454a}
-[data-skin=linkedin] .task-entry .task-opt .task-step{background:#e4f1fe;color:#074683}
 @container (min-width:541px){
- :is([data-skin=linkedin],[data-skin=notion])[data-mode=list] .task-page .task-entry .task-inspect{flex:0 1 auto}
- :is([data-skin=linkedin],[data-skin=notion])[data-mode=list] .task-subject{flex:auto}
- [data-skin=linkedin] .task-entry>.task-state{margin-inline-start:auto}
+ [data-skin=notion][data-mode=list] .task-page .task-entry .task-inspect{flex:0 1 auto}
+ [data-skin=notion][data-mode=list] .task-subject{flex:auto}
  [data-skin=notion] .task-entry .task-opt{margin-inline-start:6px}
 }
 @container (max-width:540px){
- [data-skin=linkedin] .task-page .task-entry .task-tag{padding-inline:0;border:0;font-weight:650}
  [data-skin=notion] .task-entry>.task-state{width:fit-content;padding-block:1px}
 }
 [data-skin=reddit] .task-page{--row-tint:#f7f9fa;--row-line:#c3cfd6;--row-lift:none;--row-key:#18272f}
@@ -760,16 +706,6 @@
 [data-skin=reddit] .task-detail textarea{border-radius:15px;background:white}
 [data-skin=reddit] .task-detail label>span{color:var(--row-key);font-weight:700}
 [data-skin=reddit] .task-detail .task-stages button{border-radius:22px}
-[data-skin=industrial] .task-page{--row-tint:#262624;--row-line:#686861;--row-key:#fffcf4;--row-lift:inset 3px 0 var(--accent)}
-[data-skin=industrial] .task-top{border-bottom:2px solid #767677;padding-bottom:14px}
-[data-skin=industrial] .task-progress i{background:repeating-linear-gradient(115deg,transparent 0 7px,#303030 7px 10px),linear-gradient(90deg,#ffbe05 0 var(--done),#5c5c58 var(--done));height:12px;border-radius:0}
-[data-skin=industrial] .task-state i{border-radius:1px;background:#f5f5eb}
-[data-skin=industrial] .task-entry[data-progress="1"] .task-state i{background:#ffbf05;box-shadow:0 0 0 2px #ffbf052b}
-[data-skin=industrial] .task-entry[data-progress="1"] .task-state{color:#ffce39}
-[data-skin=industrial] .task-page .task-entry[data-progress="2"] .task-done{background:#e4e4e3}
-[data-skin=industrial] .task-entry .task-state,[data-skin=industrial] .task-progress{font:600 13px var(--code)}
-[data-skin=industrial] .task-detail textarea{background:#191918;box-shadow:inset 1px 2px 3px #1119}
-[data-skin=industrial] .task-detail textarea:focus-visible{outline-color:var(--accent)}
 [data-skin=contrast] .task-page{--row-tint:#000;--row-key:#fff;--row-line:#ff0;--row-lift:inset 4px 0 #ff0;--sub:white;--dim:white}
 [data-skin=contrast] .task-page .task-filters button{border:2px solid white;color:white}
 [data-skin=contrast] .task-page .task-filters button[aria-pressed=true]{color:black;background:white}
@@ -823,11 +759,15 @@
 [data-skin=feishu][data-mode=list] .task-items{gap:0;border-top:2px solid #d4ddef}
 [data-skin=feishu][data-mode=list] .task-items .task-entry{border:0;border-bottom:1px solid #dde4f0;border-radius:0}
 [data-skin=feishu][data-mode=list] .task-items .task-entry:nth-child(even){background:#f7f9fc}
-[data-skin=ding] .task-page .task-top{background:#075ec1;color:#fff;border-radius:8px;border:0;flex-wrap:wrap;padding:10px clamp(10px,2cqw,20px)}
-[data-skin=ding] .task-page .task-top :is(div,.ico){color:#fff}
-[data-skin=ding] .task-progress i{background:linear-gradient(90deg,#fff var(--done),#fff5 var(--done))}
-[data-skin=ding] .task-page .task-phases{gap:0;border-radius:9px;background:#ecf5ff}
-[data-skin=ding] .task-page .task-phases>button{border-radius:0;background:transparent}
-[data-skin=ding] .task-page .task-phases>button+button{border-left-color:#c5daef}
-[data-skin=ding] .task-page .task-phases>button:is(:hover,[aria-pressed=true]){background:#dceaff}
-[data-skin=ding][data-mode=list] .task-items .task-entry{box-shadow:0 3px 6px #19304a0b;border-color:#dde5ef;border-radius:8px}
+[data-skin=material] .task-progress i{width:24px;height:24px}
+[data-skin=material][data-mode=list] .task-entry{border-radius:17px;margin-block:2px;padding-block:13px}
+[data-skin=material] .primary-task[data-task=add]{border-radius:15px;box-shadow:0 3px 8px #59399638;min-height:44px}
+[data-skin=atlassian] .task-lane h4>span{font:700 .93em var(--code);background:var(--pane);padding:2px 6px;border-radius:6px}
+[data-skin=atlassian] .task-aux .task-code{font-family:var(--code);font-size:12px}
+[data-skin=primer] .task-progress{font-family:var(--code);font-weight:600}
+[data-skin=primer] .task-entry:not([data-progress="2"]) .task-done{border:2px solid #57cd79;box-shadow:inset 0 0 0 3px var(--pane);background:#57cd79}
+[data-skin=primer] .task-tag{border:1px solid var(--outline);border-radius:999px}
+[data-skin=linear] .task-progress{font-variant-numeric:tabular-nums}
+@container (min-width:700px){
+ [data-skin=linear][data-mode=list] .task-subject:before{content:attr(data-issue);font:600 12px/1.35 var(--code);color:var(--sub);margin-inline-end:10px}
+}

@@ -81,10 +81,9 @@
 .pd-app .pd-all-days{font-size:.91em;min-height:38px;align-self:center;padding:.55em 1.25em}
 [data-design=finance-terminal] .pd-rows>button[aria-pressed=true]{background:#422f13}
 [data-design=finance-terminal] .pd-dateband b{letter-spacing:0}
-:is([data-design=darktech],[data-design=hud],[data-design=command-ui]) .pd-chart .is-point{filter:drop-shadow(0 0 5px var(--signal))}
-:is([data-design=ant],[data-design=stripe-fin],[data-design=salesforce]) .pd-graph rect{rx:4px}
-:is([data-design=carbon],[data-design=swiss-grid],[data-design=finance-terminal]) .pd-graph rect{rx:0}
-[data-design=dense] .pd-rows>button,[data-look=terminal] .pd-rows>button{min-height:30px;padding-block:5px}
+:is([data-design=darktech],[data-design=hud]) .pd-chart .is-point{filter:drop-shadow(0 0 5px var(--signal))}
+:is([data-design=swiss-grid],[data-design=finance-terminal]) .pd-graph rect{rx:0}
+[data-look=terminal] .pd-rows>button{min-height:30px;padding-block:5px}
 [data-look=hud] .pd-trend{position:relative;background:linear-gradient(to right,var(--signal) 10px,transparent 11px) left top/100% 3px no-repeat,linear-gradient(to left,var(--signal) 10px,transparent 11px) right bottom/100% 3px no-repeat,var(--sheet)}
 [data-design=linear-eng] .pd-graph{filter:drop-shadow(0 0 5px #6767e077)}
 @container product (max-width:690px){
@@ -155,11 +154,11 @@
 }
 
 /* Keep the active metric, day and selected row recognisable across chart types. */
-:is([data-design=mono],[data-design=minimal-mono]) .pd-totals button[aria-pressed=true]{background:var(--pen);color:var(--sheet);box-shadow:none}
-:is([data-design=mono],[data-design=minimal-mono]) .pd-totals button[aria-pressed=true] small{color:inherit}
-:is([data-design=mono],[data-design=minimal-mono]) .pd-totals button[aria-pressed=true] small:after{background:currentColor}
-:is([data-design=mono],[data-design=minimal-mono]) .pd-rows .pd-cell{font-weight:720}
-:is([data-design=mono],[data-design=minimal-mono]) .pd-delta{color:var(--pen)}
+[data-design=mono] .pd-totals button[aria-pressed=true]{background:var(--pen);color:var(--sheet);box-shadow:none}
+[data-design=mono] .pd-totals button[aria-pressed=true] small{color:inherit}
+[data-design=mono] .pd-totals button[aria-pressed=true] small:after{background:currentColor}
+[data-design=mono] .pd-rows .pd-cell{font-weight:720}
+[data-design=mono] .pd-delta{color:var(--pen)}
 [data-design=cyber] .pd-chart .is-point{fill:var(--second);filter:drop-shadow(0 0 4px var(--second))}
 :is([data-design=cyber-grid],[data-design=cyber],[data-design=terminal]) .pd-chart{
  background:repeating-linear-gradient(90deg,transparent 0 calc(8.3333% - 1px),color-mix(in srgb,var(--signal) 10%,transparent) calc(8.3333% - 1px) 8.3333%)
@@ -175,8 +174,16 @@
 [data-design=analog] .pd-trend small{color:#f2e8d6}
 [data-design=analog] .pd-rows{background:#34312d}
 [data-design=linear] .pd-reading b,[data-design=linear] .pd-totals strong{font-family:var(--code);letter-spacing:-.045em}
-[data-design=revolut] .pd-chart .is-point{fill:var(--second);filter:drop-shadow(0 0 5px var(--second))}
-[data-design=revolut] .pd-reading .pd-day{font-size:clamp(17px,3.35cqw,38px)}
 [data-design=swiss-edit] .pd-rows>div{border-block:2px solid}
 [data-design=swiss-edit] .pd-rows .pd-cell{color:var(--tint-ink)}
-:is([data-design=saas],[data-design=jd]) .pd-rows{border:1px solid var(--rule);border-radius:var(--radius)}
+[data-design=finance-terminal] .pd-rows>button>span:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px}
+[data-design=finance-terminal] .pd-rows .pd-spark{min-width:0;width:58%;height:22px;color:currentColor}
+[data-design=finance-terminal] .pd-rows>button{font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rule)}
+[data-design=midnight] .pd-totals button{border-radius:0;border-color:#29533d}
+[data-design=midnight] .pd-reading .pd-day:after{content:'_';color:var(--signal)}
+[data-design=linear-eng] .pd-totals [aria-pressed=true]{background:linear-gradient(115deg,#2d3049,#191a23);border:1px solid #8d94d6}
+[data-design=linear-eng] .pd-trend{background:linear-gradient(#9ca6ff0a 1px,transparent 1px),linear-gradient(90deg,#9ca6ff0a 1px,transparent 1px),var(--sheet);background-size:16px 16px}
+[data-design=dark] .pd-series{filter:drop-shadow(0 4px 5px #37d3ad77)}
+[data-design=swiss-grid] .pd-plot .pd-series{stroke-width:5}
+[data-design=swiss-grid] .pd-app .pd-totals button{border-inline:0}
+@container product (max-width:545px){[data-design=finance-terminal] .pd-rows .pd-spark{display:none}}

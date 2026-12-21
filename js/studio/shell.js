@@ -12,7 +12,8 @@ function labAddress(){
   return '#lab/'+theme+'/'+scene+(opts.size?'?'+opts:'');
 }
 function loadLabAddress(hash){
-  const [path,search]=hash.split('?'),[,id,scene]=path.split('/');
+  const [path,search]=hash.split('?'),[,source,scene]=path.split('/');
+  const id=exampleId(source);
   if(!designs.has(id))return false;
   const params=new URLSearchParams(search);
   const value=(fields,key,fallback)=>fields.some(([k])=>k===params.get(key))?params.get(key):fallback;
@@ -21,6 +22,7 @@ function loadLabAddress(hash){
     locked:params.get('lock')==='1',mode:value(layoutModes,'layout','list'),
     motion:value(motionModes,'motion','spring'),deletion:value(deleteModes,'delete','undo'),pending:null
   });
+  if(source!==id)history.replaceState(history.state,'',labAddress());
   return true;
 }
 function openExperience(id,button,scene=''){

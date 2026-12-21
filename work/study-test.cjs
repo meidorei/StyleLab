@@ -267,7 +267,7 @@ async function checkUsage(p,b){
  assert.equal(await p.inputValue('.pd-inspector [data-field=title]'),'海报 & 字');
  await open('china');await act('book',1);await act('goto',2);await act('back');await act('resume');
  assert.match(await p.innerText('.pd-reader'),/第 3 章/);
- await open('jd');await act('zoom');await act('order',2);await act('add');await act('cart');
+ await open('nordic');await act('zoom');await act('add');await act('add');await act('cart');
  assert.match(await p.innerText('#detail .shop-total'),/918/);
  assert.equal(await p.locator('[data-marked]').count(),0);
  await click('[data-study-return]');
@@ -275,7 +275,7 @@ async function checkUsage(p,b){
  assert.match(await p.innerText('#detail [data-op=cart]'),/2/);
  await click('[data-point="2"]');
  assert.equal(await p.locator('[data-marked]').getAttribute('data-op'),'add');
- await open('pinterest');await act('post',4);
+ await open('red');await act('post',4);
  await p.fill('#detail [data-field=reply]','<em>评论</em>');
  await p.press('#detail [data-field=reply]','Enter');
  assert.match(await p.innerText('.post-comments'),/<em>评论<\/em>/);

@@ -121,6 +121,7 @@ function studyPage(item){
 }
 function coverHint(item){
   const {scene,treatment}=item.design;
+  if(exhibits.has(scene))return '点按画面切换预览，用右下角的箭头在实验室中继续操作。';
   if(scene==='feed'&&treatment==='tiles')return '点选任意照片，查看这张照片的作者、正文和讨论。右上角可以换一组照片。';
   if(scene==='notes')return '点选文件名，观察选中标记和正文如何变化。点击编辑可继续写这篇文档。';
   if(scene==='tasks')return '点选一条任务，查看说明、调整阶段或添加备注。右上角可以换一组任务。';
@@ -136,6 +137,47 @@ function studyPosition(){
     layout:studyLayout,large:detail.classList.contains('large'),
     step:Number($('.study-cover .sc',detail).dataset.step)};
 }
+// Apply a changed miniature once. Opening a guide twice must not overwrite
+// the edits, saved seats or current page the reader left there.
+const appliedCover=new WeakMap();
+function adoptIllustration(scene,mini,state){
+  if(!mini)return;
+  const {uid,live,drag,swallow,...values}=mini;
+  const signature=JSON.stringify(values);
+  if(appliedCover.get(mini)===signature)return;
+  appliedCover.set(mini,signature);
+  const {n}=mini;
+  switch(scene){
+    case 'balance':
+      exhibits.get(scene).select(state,n);
+      if(mini.probe!=null)state.point=mini.probe;
+      break;
+    case 'boarding':
+      state.i=n;
+      mini.seats?.forEach((code,j)=>{
+        const seat='ABCDEF'.indexOf(code.at(-1));
+        if(state.seats[j]!==seat){state.seats[j]=seat;state.confirmed[j]=false}
+      });
+      break;
+    case 'folders':Object.assign(state,{i:n,folder:mini.folder??-1,list:!!mini.list});break;
+    case 'perfume':Object.assign(state,{bottle:n,i:+!!mini.open,layer:0});break;
+    case 'foil':state.gate=0;state.slots[0]=!!n;state.i=n;break;
+    case 'register':state.shift=mini.value??1;state.i=0;break;
+    case 'layers':state.i=(mini.value??3)-1;break;
+    case 'valley':state.i=n;state.pan=Math.round((mini.shift||0)*24/35);break;
+    case 'blend':
+      state.i=n;
+      if(mini.source){state.x=Math.max(11,Math.min(89,Math.round(mini.source[0]*100)));state.y=Math.max(14,Math.min(86,Math.round(mini.source[1]*100)))}
+      break;
+    case 'checklist':
+      if(mini.done)state.marks[0]=mini.done.concat(state.marks[0].filter(k=>k>=3));
+      state.i=0;break;
+    case 'desktop':
+      if(mini.note!=null){state.draft[0]=mini.note;state.i=0}
+      break;
+    case 'tea':case 'scrolls':case 'bang':case 'workshop':case 'sky':exhibits.get(scene).select(state,n);break;
+  }
+}
 function beginStudy(item,origin,resume){
   studyItem=item;
   const {scene,original}=item.design;
@@ -143,8 +185,27 @@ function beginStudy(item,origin,resume){
   if(resume)return;
   const step=original&&item.id!=='editorial'?0:coverStep(origin);
   const state=session(scene);
+  const frame=origin?.closest('.demo-card,.sample'),view=frame?.matches('.sample')?frame:frame?.querySelector('[data-scene]');
+  const card=view?.querySelector('.sc'),mini=activity.get(view)?.s;
+  if(scene==='balance'&&card&&mini)mini.probe=Number(card.querySelector('input').value);
+  if(original&&exhibits.has(scene))return adoptIllustration(scene,mini,state);
   // Reopen the relevant page without discarding an edited poster or an existing ticket.
-  if(scene==='canvas'&&state.edited&&!step)return;
+  if(exhibits.has(scene)&&!step)return;
+  if(scene==='sound'&&['neo','skeuo','vapor','y2k'].includes(item.id)){
+    const index=item.id==='skeuo'?previewIndex(item):mini?.n??previewIndex(item);
+    state.i=index;state.run=false;state.filter=0;
+    state.at=item.id==='neo'?(mini?.progress??32)*soundLen(index)/100:
+      item.id==='y2k'?((mini?.shift||0)%60+60)%60*soundLen(index)/60:0;
+    if(item.id==='skeuo')state.volume=Number(card?.querySelector('input')?.value??64);
+    if(item.id==='vapor')state.horizon=Math.min(32,Math.max(-32,mini?.tune||0));
+    return;
+  }
+  if(scene==='canvas'&&!step){
+    if(!state.edited)Object.assign(state,initialProduct(scene));
+    if(item.id==='figma'&&mini?.local?.size&&!state.edited)state.scale=Math.min(100,Math.max(45,Math.round(mini.local.size*2.4)));
+    return;
+  }
+  if(item.id==='nordic'&&mini?.level!=null)state.light=mini.level;
   if(scene==='quiz'&&state.n>=rounds.length)products.get(scene).act(state,'restart');
   if(scene==='tickets'&&state.theme===item.id&&state.plans[state.show].ticket&&!step)return;
   selectPreview(item,previewIndex(item,step),step);
@@ -154,11 +215,50 @@ function endStudy(keepPlaying=false){
   studyResize.disconnect();
   stopProduct();
   const scene=activeScene();
-  if(!keepPlaying&&['sound','cinema'].includes(scene))session().run=false;
+  if(!keepPlaying&&['sound','cinema'].includes(scene)&&sessions.has(scene))sessions.get(scene).run=false;
   if(scene==='tasks')labState.pending=null;
   studyItem=null;
 }
 const typeSamples={
+  balance:['余额','.ex-title'],
+  boarding:['座位号','.ex-title'],
+  foil:['票号','.ex-title'],
+  tea:['茶名','.ex-title'],
+  perfume:['香型名','.ex-title'],
+  layers:['层数','.ex-title'],
+  valley:['光景名','.ex-title'],
+  blend:['渐变名','.ex-title'],
+  bang:['台词','.ex-title'],
+  workshop:['课程名','.ex-title'],
+  register:['色版','.ex-title'],
+  sensor:['目标编号','.ex-title'],
+  scrolls:['卷名','.ex-title'],
+  folders:['当前位置','.ex-title'],
+  desktop:['窗口栏','.ex-title'],
+  checklist:['页名','.ex-title'],
+  console:['任务名','.ex-title'],
+  sky:['主题名','.ex-title'],
+  weather:['气温','.ex-title'],
+  breath:['练习名','.ex-title'],
+  aperture:['光圈值','.ex-title'],
+  radio:['电台名','.ex-title'],
+  optics:['放大倍率','.ex-title'],
+  fold:['折法','.ex-title'],
+  zine:['文章名','.ex-title'],
+  focus:['当前节奏','.ex-title'],
+  garden:['发电功率','.ex-title'],
+  parts:['部件编号','.ex-title'],
+  sweets:['口味名','.ex-title'],
+  alloy:['造型名','.ex-title'],
+  press:['套印偏差','.ex-title'],
+  circuit:['传输进度','.ex-title'],
+  neon:['夜景名称','.ex-title'],
+  botany:['花名','.ex-title'],
+  album:['照片标题','.ex-title'],
+  twilight:['观测时间','.ex-title'],
+  issue:['文章标题','.ex-title'],
+  invoice:['方案名称','.ex-title'],
+  payment:['业务状态','.ex-title'],
   wallet:['余额','.pd-wallet strong'],report:['指标','.pd-totals strong'],home:['亮度','.pd-level'],
   shop:['商品名','.shop-feature h3,.shop-thumb b,.shop-picks b,.shop-line b'],journal:['篇名','.pd-story h2'],books:['书名','.pd-cover strong'],
   tickets:['展名','.pd-stack h2'],sound:['曲名','.pd-player h2'],cinema:['片名','.pd-viewfinder strong'],
@@ -168,6 +268,45 @@ const typeSamples={
 };
 // The specimen uses fixed copy so a private entry or a hidden balance never leaks into the guide.
 const typeDetails={
+  balance:['$24,860.50','操作','.ex-tools button','固定读数','说明','.ex-note','Total balance　·　24:00'],
+  boarding:['12A','操作','.ex-tools button','12A','说明','.ex-note','上海 → 大阪'],
+  foil:['A–08','操作','.ex-tools button','主场','说明','.ex-note','主场 · 19:30'],
+  tea:['Matcha','操作','.ex-tools button','抹茶','说明','.ex-note','抹茶 · 海苔与奶香'],
+  perfume:['Éclat','操作','.ex-tools button','金色','说明','.ex-note','EAU DE PARFUM'],
+  layers:['03','操作','.ex-tools button','雾紫','说明','.ex-note','Layers · 叠层结构'],
+  valley:['日暮','操作','.ex-tools button','亮灯','说明','.ex-note','五层彩纸 · 透光灯箱'],
+  blend:['flow.','操作','.ex-tools button','记录光点','说明','.ex-note','三色网格 · 移动光点调色'],
+  bang:['WOW!','操作','.ex-tools button','加入分镜','说明','.ex-note','第一格 · 惊叹'],
+  workshop:['PLAY','操作','.ex-tools button','预约席位','说明','.ex-note','形状与节奏 · 周六'],
+  register:['双色叠印','操作','.ex-tools button','存一张印样','说明','.ex-note','靛蓝 × 朱红 · 双色孔版'],
+  sensor:['TARGET_01','操作','.ex-tools button','开始扫描','说明','.ex-note','晶体 · 未扫描'],
+  scrolls:['山居听泉','操作','.ex-tools button','钤印入藏','说明','.ex-note','远山集　卷一'],
+  folders:['媒体','操作','.ex-tools button','打开相机','说明','.ex-note','4 个文件夹'],
+  desktop:['Trip.txt','操作','.ex-tools button','保存','说明','.ex-note','Notepad · 旅行计划'],
+  checklist:['今日小事','操作','.ex-tools button','添加一项','说明','.ex-note','日常 · 三件事'],
+  console:['preview --local','操作','.ex-tools button','运行','说明','.ex-note','LOCAL · 组件预览'],
+  sky:['晴空草坡','操作','.ex-tools button','应用到桌面','说明','.ex-note','晴天 · 蓝色天光'],
+  weather:['24 °C','操作','.ex-tools button','加入出行计划','说明','.ex-note','东京 · 今天　太阳雨　降水概率 48%'],
+  breath:['极光呼吸','操作','.ex-tools button','3 秒','说明','.ex-note','每段 3 秒 · 3 轮'],
+  aperture:['ƒ/2.8','操作','.ex-tools button','2.8','说明','.ex-note','50 mm 定焦 · 光圈机构'],
+  radio:['调频收音机','操作','.ex-tools button','记忆键','说明','.ex-note','调谐刻度'],
+  optics:['折射实验','操作','.ex-tools button','折射对照','说明','.ex-note','透镜边缘'],
+  fold:['纸花折作','操作','.ex-tools button','纸样','说明','.ex-note','叠纸花瓣'],
+  zine:['地下刊物','操作','.ex-tools button','剪报夹','说明','.ex-note','错版刊头'],
+  focus:['专注计时','操作','.ex-tools button','主操作','说明','.ex-note','计时盘'],
+  garden:['日光温室','操作','.ex-tools button','能源分配','说明','.ex-note','日照弧线'],
+  parts:['器物拆解','操作','.ex-tools button','材料对照','说明','.ex-note','部件特写'],
+  sweets:['糖果礼盒','操作','.ex-tools button','装盒进度','说明','.ex-note','糖衣'],
+  alloy:['金属造型','操作','.ex-tools button','布光','说明','.ex-note','金属曲面'],
+  press:['荧光制版','操作','.ex-tools button','分色控制','说明','.ex-note','花瓣边线'],
+  circuit:['信号接线','操作','.ex-tools button','分支开关','说明','.ex-note','电路节点'],
+  neon:['巷口灯牌','操作','.ex-tools button','灯组','说明','.ex-note','湿地反射'],
+  botany:['花历图鉴','操作','.ex-tools button','标本册','说明','.ex-note','拱形花框'],
+  album:['银边相册','操作','.ex-tools button','封面钉','说明','.ex-note','镀铬相框'],
+  twilight:['暮色观测','操作','.ex-tools button','取样记录','说明','.ex-note','天际色带'],
+  issue:['摄影专刊','操作','.ex-tools button','篇目索引','说明','.ex-note','刊头'],
+  invoice:['在线结账','操作','.ex-tools button','结账摘要','说明','.ex-note','流光斜面'],
+  payment:['模拟收付款','操作','.ex-tools button','模拟凭证','说明','.ex-note','收付款码'],
   wallet:['¥8,620','流水名称','.pd-ledger-label b','咖啡与面包','流水日期','.pd-ledger-label small','06.18 · 餐饮'],
   report:['38,250','每日读数','.pd-day','06.18　4,820','表格数字','.pd-rows .pd-cell','2,756'],
   home:['68%','设备名称','.device-switch span','循环扇','工作状态','.device-switch small','送风中'],
@@ -177,7 +316,7 @@ const typeDetails={
   tickets:['形与形之间','展览介绍','.pd-exhibit-blurb','一张纸的旅行。','场次','.pd-admit b,[data-op=time]','16:30'],
   sound:['Cosmos','演奏者','.pd-player>p','向晚 · 卧室录音集','时间码','.pd-time','01:28'],
   cinema:['追光列车','画面字幕','.pd-subtitle','第一束晨光','时间码','.pd-time','00:12'],
-  notes:['山间的微光','正文','.doc-content,.doc-readable p','旅途从清晨五点开始。','文档路径','.doc-path','笔记 / 第一期'],
+  notes:['山间的微光','正文','.doc-content,.doc-readable:not(.doc-numbering) p','旅途从清晨五点开始。','文档路径','.doc-path','笔记 / 第一期'],
   tasks:['产品计划','任务名称','.task-name,.task-info h4','绘制导航与搜索原型','进度','.task-progress','已完成 2 / 5'],
   feed:['窗边一角','动态正文','.post-words p,.post-tile b,.post-pick b','借一扇窗看庭院。','作者信息','.pd-post small,.post-credit,.post-discover small','小禾 · 10 分钟前'],
   chat:['设计手记','消息正文','.chat-line.theirs .chat-paragraph,.chat-line.theirs>span:not(:has(.chat-paragraph)),.chat-scroll .pd-empty p','试试这组暖色。','辅助信息','.chat-window>small','今天 10:30'],

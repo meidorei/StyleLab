@@ -1,6 +1,6 @@
 const measures=['访问量','订单数','回访率'];
 const periods=['7 天','14 天','30 天'];
-const splitReports=new Set(['darktech','pro-dark','ant','geist','hud','midnight','polaris']);
+const splitReports=new Set(['darktech','hud','midnight']);
 const toMetric=(i,n)=>i===2?n.toFixed(1)+'%':numeric(Math.round(n));
 function series(period,metric){
   return Array.from({length:[7,14,30][period]},(_,j)=>{
@@ -15,25 +15,17 @@ function metricSparkline(data){
   return sv('120 30','<path d="M'+points.join(' L')+'" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/>','pd-spark');
 }
 function metricPreview(id,data){
-  if(id==='polaris'||id==='command-ui'){
-    const step=120/data.length,peak=Math.max(...data);
-    const columns=data.map((v,i)=>{
-      const height=27*v/peak;
-      return `<rect x="${i*step+.8}" y="${29-height}" width="${step-1.6}" height="${height}" fill="currentColor" opacity="${v===peak?1:.45}" rx="${id==='polaris'?1.5:0}"/>`;
-    }).join('');
-    return sv('120 30',columns,'pd-spark');
-  }
-  return ['geist','salesforce','stripe-fin','ant','darktech','hud','linear-eng','finance-terminal','pro-dark'].includes(id)?metricSparkline(data):'';
+  return ['darktech','hud','linear-eng','finance-terminal'].includes(id)?metricSparkline(data):'';
 }
 function metricMini(item,vals,n){
-  const bars=barPreview(item,n),id=item.id;
-  if(['dense','midnight','finance-terminal','command-ui'].includes(id)){
+  const bars=barPreview(n),id=item.id;
+  if(['midnight','finance-terminal'].includes(id)){
     return '<div class="mc-quotes">'+vals.slice(-3).map((v,i)=>{
       const change=v/vals[3+i]-1;
       return '<div><span>06.'+(28+i)+'</span><b>'+toMetric(n,v)+'</b><span>'+ic(change>0?'ArrowUp':'ArrowDown')+(Math.abs(change)*100).toFixed(1)+'%</span></div>';
     }).join('')+'</div>';
   }
-  if(['polaris','salesforce','hud','ant'].includes(id)){
+  if(id==='hud'){
     const ratio=Math.round(vals.reduce((a,b)=>a+b)/vals.length/Math.max(...vals)*100);
     return '<div class="mc-dials"><span style="--ratio:'+ratio+'%"><b>'+ratio+'%<em>日均 / 峰值</em></b></span>'+plotLine(vals,vals.length-1,bars)+'</div>';
   }
@@ -48,13 +40,26 @@ const reportDate=(n,i)=>'06.'+padNumber(31-n+i);
 const plotInset=(n,bars)=>bars?Math.min(44,390/n)/2+2:9;
 const plotX=(i,n,pad)=>pad+i/(n-1)*(600-pad*2);
 const dailyMean=data=>data.reduce((sum,value)=>sum+value,0)/data.length;
-function plotLine(list,selected,bars,mean=false){
+function plotLine(list,selected,bars,mean=false,id=''){
   const [min,max]=chartScale(list,bars);
   const w=Math.min(44,390/list.length),pad=plotInset(list.length,bars);
   const pts=list.map((n,i)=>[plotX(i,list.length,pad),152-(n-min)/(max-min)*144]);
   const [x,y]=pts[selected];
   const avg=152-(dailyMean(list)-min)/(max-min)*144;
   const rule=mean?`<path class="pd-mean-line" d="M0 ${avg}H600"/>`:'';
+  if(id==='linear-eng'&&!bars){
+    const r=Math.min(5,146/list.length);
+    const dots=pts.map(([cx,cy],i)=>fills(10,j=>{
+      const y=152-j*16;
+      return `<circle cx="${cx}" cy="${y}" r="${r}" fill="var(--signal)" opacity="${y<cy?.14:i===selected?1:.64}"/>`
+    })).join('');
+    return sv('600 160',dots+rule+`<circle class="is-point" cx="${x}" cy="${y}" r="6" fill="var(--pen)"/>`,'pd-graph');
+  }
+  if(id==='midnight'&&bars){
+    const blocks=pts.map(([cx,cy],i)=>fills(Math.max(1,Math.round((152-cy)/9)),j=>
+      `<path d="M${cx-w/2} ${149-j*9}h${w}" stroke="var(--signal)" stroke-width="6" opacity="${i===selected?1:.49}"/>`)).join('');
+    return sv('600 160',blocks+rule+`<rect class="is-point" x="${x-w/2}" y="${y}" width="${w}" height="3" fill="var(--pen)"/>`,'pd-graph');
+  }
   return sv('600 160',fills(5,i=>`<path d="M0 ${i*36+8}H600" stroke="var(--pen)" opacity=".14" stroke-dasharray="4 4"/>`)+
     (bars?pts.map(([x,y],i)=>`<rect class="${i===selected?'is-point':''}" x="${x-w/2}" y="${y}" width="${w}" height="${152-y}" rx="2" fill="var(--signal)" opacity="${i===selected?1:.34}"/>`).join('')+rule:
     `<path d="M${pts.join(' L')} V152 H${pad}Z" fill="var(--signal)" opacity=".10"/>
@@ -139,23 +144,25 @@ function fitReportWeek(table){
   table.style.setProperty('--head-height',table.firstElementChild.offsetHeight+'px');
 }
 function reportRows(s,item,values){
-  const dense=['dense','midnight','finance-terminal','carbon'].includes(item.id);
+  const dense=['midnight','finance-terminal'].includes(item.id);
   const n=values[0].length,limit=Math.min(n,s.rows+(dense?2:0));
   const order=Array.from({length:n},(_,i)=>s.reverse?n-i-1:i);
   const start=Math.max(0,Math.min(n-limit,order.indexOf(s.anchor??s.idx)-Math.floor(limit/2)));
   return order.slice(start,start+limit).map(j=>{
     const cells=values.map((series,i)=>toMetric(i,series[j]));
+    const trail=values[s.metric].slice(Math.max(0,j-5),j+1);
+    const detail=item.id==='finance-terminal'&&trail.length>1?metricSparkline(trail):'';
     const names=cells.map((value,i)=>measures[i]+value).join('，');
-    return control('row',j,`<span>${reportDate(n,j)}</span>${cells.map((value,i)=>`<span${i===s.metric?' class="pd-cell"':''}>${value}</span>`).join('')}`,
+    return control('row',j,`<span>${reportDate(n,j)}${detail}</span>${cells.map((value,i)=>`<span${i===s.metric?' class="pd-cell"':''}>${value}</span>`).join('')}`,
       '','6 月 '+(31-n+j)+' 日，'+names,s.idx===j);
   }).join('');
 }
-function reportChart(s,data){
+function reportChart(s,data,item){
   const [lo,hi]=chartScale(data,s.bars);
   const axis=[hi,(hi+lo)/2,lo].map(val=>'<span>'+toMetric(s.metric,val)+'</span>').join('');
   const label=chartCaption(s.idx,s.metric,data);
   return `<div class="pd-plot"><div class="pd-axis" aria-hidden="true">${axis}</div>
-    <div class="pd-chart">${plotLine(data,s.idx,s.bars,s.mean)}
+    <div class="pd-chart">${plotLine(data,s.idx,s.bars,s.mean,item.id)}
     ${fieldRange('point','查看每日数据',s.idx,0,data.length-1,1,label)}</div>${dateBand(s,data.length)}</div>`;
 }
 product('report',{
@@ -172,7 +179,7 @@ product('report',{
       <div class="pd-box pd-trend${pale?' is-pale':''}">
         <div class="pd-between"><div class="pd-reading"><small>${measures[metric]} · 按日</small><b class="pd-day" aria-live="polite">${chartCaption(idx,metric,data)}</b>${deltaText(s,data)}</div>
         <div class="pd-row">${glyphKey('graph',0,'ChartSpline','折线图',!s.bars)}${glyphKey('graph',1,'ChartColumn','柱状图',s.bars)}</div></div>
-        ${reportChart(s,data)}
+        ${reportChart(s,data,item)}
         ${reportBounds(s,data)}
       </div>
       <div class="pd-rows${s.rows>3?' is-full':''}">
@@ -221,7 +228,7 @@ product('report',{
   input(s,key,v,root,item){
     s.anchor=null;
     const values=measures.map((_,i)=>series(s.period,i)),data=values[s.metric];s.idx=+v;
-    $('.pd-graph',root).outerHTML=plotLine(data,s.idx,s.bars,s.mean);
+    $('.pd-graph',root).outerHTML=plotLine(data,s.idx,s.bars,s.mean,item.id);
     const caption=chartCaption(s.idx,s.metric,data);
     $('.pd-day',root).textContent=caption;
     $('.pd-delta',root).outerHTML=deltaText(s,data);

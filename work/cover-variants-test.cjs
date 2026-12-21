@@ -8,6 +8,20 @@ async function checkOrdering(p){
   const visuals=order.filter(item=>item.design);
   const motions=order.filter(item=>item.category==='motion');
   const problems=[];
+  const opening=highlights.map(id=>byId.get(id)).filter(item=>item.design);
+  const tail=visuals.filter(item=>!item.design.original&&!opening.includes(item));
+  const topics=new Set(tail.map(item=>item.design.scene));
+  // Common subjects should span the gallery, even if they were registered together.
+  for(const topic of topics){
+   const rows=tail.map((item,i)=>item.design.scene===topic?i:-1).filter(i=>i>=0);
+   if(rows.length>1&&(rows[0]>=tail.length/2||rows.at(-1)<tail.length/2))problems.push(['cluster',topic]);
+  }
+  for(const [a,b] of [['filmnoir','twitch'],['cassette','oled']]){
+   if(previewIndex(byId.get(a))===previewIndex(byId.get(b)))problems.push(['same artwork',a,b]);
+  }
+  const original=samples.filter(x=>x.design?.original&&!highlights.includes(x.id));
+  const start=arrangeCovers([...opening,...original]).map(x=>x.id);
+  if(visuals.slice(0,start.length).some((x,i)=>x.id!==start[i]))problems.push(['opening']);
   for(const list of [visible,order]){
    const seen=list.filter(item=>item.design).map(item=>item.design.original?item.id:item.design.scene);
    seen.forEach((scene,i)=>{
@@ -60,112 +74,179 @@ function checkVariants(){
  expect(text('flat','.fly-seat').includes('15F'),'return seat');
  hit('flat','next');expect(text('flat','.fly-seat').includes('12C'),'outbound seat');
 
- hit('m3','lighting-1','preview','preview');
- expect(text('m3','.mc-bright strong')==='15%','night preset and power restore');
- hit('german','brightness','reset-dial');
- expect(text('german','.mc-bright strong')==='68%','restore room default');
- hit('industrial','boost');
- expect(text('industrial','.mc-bright strong')==='100%','full power');
- hit('industrial','boost');
- expect(text('industrial','.mc-bright strong')==='60%','restore previous power');
- hit('retro-digital','preview','night','night');
- expect(text('retro-digital','.mc-bright strong')==='0%','return to powered off');
- hit('retro-digital','preview');
- expect(text('retro-digital','.mc-bright strong')==='60%','power memory');
- hit('ant','mean');expect(find('ant','.pd-mean-line'),'mean line');
- const plot=find('ant','.pd-graph').outerHTML;
- hit('ant','chart');expect(find('ant','.pd-graph').outerHTML!==plot,'chart type');
- hit('dense','rank');
- const amounts=$$('.mc-quotes b',card('dense')).map(el=>Number(el.textContent.replaceAll(',','')));
- expect(amounts.length===3&&amounts.every((v,i)=>!i||v<=amounts[i-1]),'recent days ranked by value');
- hit('carbon','table');
- expect($$('.mc-quotes button',card('carbon')).length===3,'table view');
- hit('carbon','day-4','table');
- expect(find('carbon','.mc-plot')&&text('carbon','.mc-data span').includes('合计'),'return to chart');
+ hit('m3','pick-1');expect(text('m3','.ex-art').includes('05:00'),'short break');
+ hit('m3','pick-2');expect(text('m3','.ex-art').includes('15:00'),'long break');
+ hit('german','next');expect(text('german','.ex-art').includes('90.3'),'station tuning');
+ hit('german','next','next');expect(text('german','.ex-art').includes('98.7'),'wrap station');
+ hit('solar','next');expect(text('solar','.ex-art').includes('18 W'),'evening solar power');
+ hit('solar','next');expect(text('solar','.ex-art').includes('145 W'),'sunrise solar power');
+ hit('liquid','next');expect(find('liquid','[data-adjust-cover=lens]')&&!find('liquid','.mc-lamp'),'optical experiment');
+
+ hit('skeuo-dark','next','preview');
+ expect(text('skeuo-dark','.mc-bright strong')==='0%','turn off the study lamp');
+ hit('skeuo-dark','preview');
+ expect(text('skeuo-dark','.mc-bright strong')==='60%','power memory');
+ const initialPath=find('cyber-grid','polyline.ex-wire').getAttribute('points');
+ hit('cyber-grid','next');
+ expect(find('cyber-grid','polyline.ex-wire').getAttribute('points').startsWith(initialPath+' '),'route extends along the grid');
+
+ const quotes=$$('.mc-quotes button',card('finance-terminal'));
+ expect(quotes.length===3&&quotes.every(e=>e.querySelector('.pd-spark')),'a trend line for each date');
+ hit('finance-terminal','day-4');
+ expect(text('finance-terminal','.mc-data span').includes('06.28'),'select a recent reading');
+ hit('finance-terminal','day-4');
+ expect(text('finance-terminal','.mc-data span').includes('近 7 天'),'return to period after selecting the same day');
  hit('midnight','earlier');
  expect(text('midnight','.mc-quotes button').includes('06.25'),'previous three days');
  hit('finance-terminal','units');
  expect(!text('finance-terminal','.mc-quotes').includes('%'),'absolute daily changes');
- hit('command-ui','largest-change');
- expect(text('command-ui','.mc-data span').includes('06.29'),'largest change in recent three days');
- hit('linear-eng','previous-day','previous-day');
+ hit('midnight','day-2');
+ expect(text('midnight','.mc-data span').includes('06.26'),'select one of the earlier days');
+ hit('midnight','earlier');
+ expect(text('midnight','.mc-data span').includes('近 7 天'),'reset the selection on changing dates');
+ const dots=find('linear-eng','[data-adjust-cover=day]');
+ dots.value=dots.max-2;
+ dots.dispatchEvent(new Event('input',{bubbles:true}));
  expect(text('linear-eng','.mc-data span').includes('06.28'),'day stepping');
  hit('swiss-grid','grid');
  expect(find('swiss-grid','.mc-chart.show-grid'),'alignment grid');
- hit('salesforce','latest');
- expect(text('salesforce','.mc-data span').includes('06.30'),'latest figures');
- const daily=find('salesforce','[data-adjust-cover=day]');
+ const last=find('linear-eng','[data-adjust-cover=day]');last.value=last.max;
+ last.dispatchEvent(new Event('input',{bubbles:true}));
+ expect(text('linear-eng','.mc-data span').includes('06.30'),'latest figures');
+ const daily=find('linear-eng','[data-adjust-cover=day]');
  expect(daily.getAttribute('aria-valuetext').startsWith('06.30'),'initial reporting date announced');
  daily.value=daily.max-1;
  daily.dispatchEvent(new Event('input',{bubbles:true}));
- expect(text('salesforce','.mc-data span').includes('06.29')&&daily.getAttribute('aria-valuetext').includes('06.29'),'scrub date and label');
- expect(text('salesforce','[data-act=latest]')==='区间汇总','return to summary after scrubbing');
- hit('salesforce','latest');
- expect(text('salesforce','.mc-data span').includes('近 ')&&text('salesforce','[data-act=latest]')==='最新一天','restore period summary');
- for(const [id,chart] of [['geist','棒棒糖图'],['darktech','阶梯图']]){
-  const before=text(id,'[data-act=chart]');
-  hit(id,'chart');
-  const after=text(id,'[data-act=chart]');
-  expect(before!==after&&[before,after].includes(chart)&&[before,after].includes('柱状图'),id+' chart labels');
-  expect(act(id,'chart').getAttribute('aria-label')==='切换为'+before,id+' next graph');
+ expect(text('linear-eng','.mc-data span').includes('06.29')&&daily.getAttribute('aria-valuetext').includes('06.29'),'scrub date and label');
+ expect(act('linear-eng','preview').getAttribute('aria-label')==='回到区间汇总','return to summary after scrubbing');
+ hit('linear-eng','preview');
+ expect(text('linear-eng','.mc-data span').includes('近 ')&&!find('linear-eng','.mc-metrics'),'restore period summary');
+ const originalInk=find('acid','.ex-imprint').getAttribute('transform');
+ hit('acid','next');
+ expect(find('acid','.ex-imprint').getAttribute('transform')!==originalInk&&!act('acid','preview'),'separate print plates');
+
+ for(let done=1;done<=4;done++){
+  expect($$('.mc-level.done',card('duo')).length===done&&$$('.mc-level.current',card('duo')).length===Number(done<4),'one next lesson or a completed path');
+  hit('duo','next');
  }
+ expect($$('.mc-level.done',card('duo')).length===1&&!find('duo','[data-act^=answer-]'),'restart path without an answer sheet');
+ const phases=()=>$$('.mc-cycle [data-phase]',card('linear')).map(node=>node.dataset.phase).join('');
+ expect(phases()==='210','show completed, active and pending issues together');
+ hit('linear','phase-2');
+ expect(phases()==='220','only the chosen issue advances');
+ hit('linear','next','next','next');
+ expect(phases()==='220','keep the issue state across cycles');
+ const foldCount=()=>$$('.ex-paper',card('craft')).length;
+ const fullFlower=foldCount();hit('craft','next');
+ expect(foldCount()<fullFlower,'fold back to one petal');hit('craft','next','next','next');expect(foldCount()===fullFlower,'fully opened');
+
  const issue=find('primer','[data-phase="0"]').dataset.act;
  hit('primer',issue);
- expect(act('primer',issue).dataset.phase==='2','close issue');
+ expect(act('primer',issue).dataset.phase==='2'&&text('primer','.mc-change').includes('1 Closed'),'close issue and update count');
  hit('primer',issue);
  expect(act('primer',issue).dataset.phase==='0','reopen issue');
- hit('ding','finish-tasks');expect(find('ding','progress').value===3,'complete group');
- hit('ding','finish-tasks');expect(find('ding','progress').value===1,'undo group');
- hit('atlassian','phase-3','phase-3','phase-2');
- expect($$('.mc-lanes>div:last-child button',card('atlassian')).length===3&&find('atlassian','progress').value===3,'move all tasks to done');
- hit('fluent2','select-task-1');expect(text('fluent2','.mc-task-split>div+div>b')===act('fluent2','select-task-1').textContent,'task detail');
- hit('stripe','hide');
- const bill=find('stripe','.mc-bill:last-child');
- const entry=bill.querySelector('span').textContent;
- hit('stripe',bill.dataset.act);
- expect(text('stripe','.mc-ledger b').includes(entry)&&!/[0-9]/.test(text('stripe','.mc-ledger strong')),'selected masked bill');
+ hit('atlassian','phase-1','phase-1');
+ expect(text('atlassian','.mc-board .current')==='进行中'&&act('atlassian','phase-1').dataset.phase==='1','move one task to current lane');
+ hit('atlassian','phase-1');expect(text('atlassian','.mc-board .current')==='已完成','last lane');
+ hit('atlassian','phase-2','phase-3','phase-3');
+ const doneLane=find('atlassian','.mc-board>div:last-child');
+ expect(doneLane.querySelectorAll('[data-phase="2"]').length===3&&find('atlassian','.mc-board .current').dataset.total==='3','all three issues in last lane');
+ expect(doneLane.scrollHeight<=doneLane.clientHeight+1,'completed issues fit the lane');
+ hit('atlassian','phase-2','phase-3');
+ expect(act('atlassian','phase-1').dataset.phase==='2'&&$$('[data-phase="0"]',card('atlassian')).length===2,'reopen independently');
+ const cost=text('stripe','.ex-stripe');hit('stripe','next');
+ expect(text('stripe','.ex-stripe')!==cost&&text('stripe','.ex-stripe').includes('36'),'plan price');
+ const barcode=()=>$$('.ex-art rect[height="81"]',card('alipay')).length;
+ expect(barcode()>40,'payment barcode');hit('alipay','next');
+ expect(!barcode()&&text('alipay','.ex-art').includes('当面收款'),'collection view');
+ const header=find('bloom-glass','.mc-wallet strong').getBoundingClientRect();
+ expect(header.right<act('bloom-glass','hide').getBoundingClientRect().left,'privacy fits');
+ hit('bloom-glass','hide','preview','entry');
+ expect(!/[0-9]/.test(text('bloom-glass','.mc-ledger strong')),'mask transaction');
+ hit('filmnoir','frame','frame','frame','frame');
+ expect(parseFloat(find('filmnoir','.mc-cinema').style.getPropertyValue('--played'))>83,'progress follows shot');
 
- hit('netflix','shot-4');expect(text('netflix','time')==='00:12 / 00:18','filmstrip');
- hit('bili','caption');expect(!find('bili','.mc-comment'),'hide comment');
- hit('twitch','cheer');expect(text('twitch','.mc-live').includes('撤回'),'post local comment');
- hit('twitch','cheer');expect(!text('twitch','.mc-live').includes('撤回'),'undo comment');
+ hit('filmnoir','shot-4');expect(text('filmnoir','time')==='00:12 / 00:18','filmstrip');
+ expect(find('twitch','.mc-live')&&$$('.mc-live-chat>span',card('twitch')).length===2,'channel and audience');
+ const sign=find('noir-neon','.ex-tube').getAttribute('color');
+ hit('noir-neon','next');expect(sign!==find('noir-neon','.ex-tube').getAttribute('color'),'wet alley sign');
+
+ hit('twitch','cheer');expect(text('twitch','.mc-shout').includes('好镜头'),'post local comment');
+ hit('twitch','cheer');expect(!find('twitch','.mc-shout'),'undo comment');
  hit('cassette','ahead-five','ahead-five','back-five');
  expect(text('cassette','time')==='00:05','physical tape controls');
- hit('metal','speed');expect(text('metal','.mc-speed').includes('1.5'),'wave speed');
- hit('netease','song-note','note-cue');expect(text('netease','time')==='00:14','music comment cue');
+ const chrome=()=>find('metal','clipPath path').getAttribute('d'),shape=chrome();
+ hit('metal','next');expect(chrome()!==shape,'sculpture contour');
+
  hit('spotify','heart','next');expect(!on('spotify','heart'),'independent music likes');
  hit('spotify','next','next','next');expect(on('spotify','heart'),'restore music like');
 
- hit('taobao','bag','next');expect(!on('taobao','bag'),'independent bag entries');
- hit('jd','prices','pick-1');
- const prices=$$('.mc-price-rail button>span:last-child',card('jd'));
- expect(prices.length===shopGoods.length&&prices.every((el,i)=>el.textContent==='¥'+shopGoods[i][3]&&
-   el.previousElementSibling.getBoundingClientRect().right<=el.getBoundingClientRect().left),'visible prices beside thumbnails');
- hit('wabi','inscribe');expect(text('wabi','.mc-inscription').includes('京都'),'photo inscription');
- hit('pdd','pair');expect(text('pdd','.mc-go').includes('738'),'pair subtotal');
- hit('candy','gift');expect(find('candy','.mc-ribbon'),'gift wrapping');
+ for(const id of ["poly","weui","zhihu","hud","netflix","airbnb","twitter","feishu","tiktok","analog","darktech","aero-glass","slack","steam","acrylic","youtube","halftone","douban","pinterest","raycast","bili","netease","insta","telegram","outrun",'pdd','taobao','jd','xianyu','meituan','ant','geist','polaris','salesforce','ding','weread','linkedin','perplexity','revolut','fluent2','stripe-fin','vzero','astryx','carbon']){
+  expect(!byId.has(id)&&!document.querySelector('[data-card="'+id+'"]'),'retired style '+id);
+ }
+ for(let i=0;i<5;i++){
+  hit('grey','next');
+  expect(text('grey','.ex-serial').includes('GX–0'+((i+1)%5+1)),'model index');
+ }
+ const frame=find('millennium','.ex-pin').style.cssText,photo=find('millennium','.lab-art').style.cssText;
+ hit('millennium','pin');
+ expect(find('millennium','.ex-pin').style.cssText!==frame&&find('millennium','.lab-art').style.cssText===photo,'change pin only');
+
+ hit('apple','level-3','fan');
+ expect(text('apple','.mc-bright strong')==='100%'&&on('apple','level-3'),'vertical dimmer and fan');
+ const candy=find('candy','.ex-sugar path').getAttribute('fill');hit('candy','next');
+ expect(candy!==find('candy','.ex-sugar path').getAttribute('fill')&&!find('candy','.lab-art'),'change syrup');
+ hit('japan-edit','save');expect(find('japan-edit','.mc-imprint')&&!act('japan-edit','zoom'),'stamp the same print');
+ hit('romance','postcard');expect(find('romance','.mc-address')&&!act('romance','zoom'),'flip the same postcard');
+ hit('romance','postcard');expect(!find('romance','.mc-address')&&find('romance','.journal-lens'),'return to the picture');
+ hit('japan-edit','next');expect(!find('japan-edit','.mc-imprint'),'stamps belong to one photo');
+ for(let i=1;i<fieldNotes.length;i++)hit('japan-edit','next');
+ expect(find('japan-edit','.mc-imprint'),'stamp is remembered when returning');
  hit('reddit','upvote','downvote');expect(text('reddit','.mc-votes b')==='125'&&!on('reddit','upvote'),'mutually exclusive votes');
- hit('pinterest','tile-1','save','tile-1','tile-2');expect(!on('pinterest','save'),'save by photo');
- hit('pinterest','tile-2','tile-1');expect(on('pinterest','save'),'restore board selection');
+ expect($$('.mc-tile',card('red')).length===2&&$$('.mc-tile svg',card('red')).length===2,'two credited notes');
+ expect($$('.mc-triptych .lab-art',card('weibo')).length===3,'three photos');
+ expect(act('weibo','heart').getBoundingClientRect().top>=find('weibo','.mc-triptych').getBoundingClientRect().bottom,'reactions under photos');
+ hit('weibo','heart','repost','comments');
+ expect(find('weibo','.mc-replies')&&on('weibo','repost')&&on('weibo','heart'),'all actions');
+ hit('weibo','next');expect(!on('weibo','heart')&&!on('weibo','repost'),'per post');
+ for(let i=1;i<postFeed.length;i++)hit('weibo','next');
+ expect(on('weibo','heart')&&on('weibo','repost'),'restore actions');
+ for(const tile of $$('.mc-tile',card('red')).map(e=>e.dataset.act)){
+  hit('red',tile);
+  const r=find('red','.mc-photo-dots').getBoundingClientRect(),img=act('red',tile).querySelector('.lab-art').getBoundingClientRect();
+  expect(r.bottom<=img.bottom&&r.left>=img.left&&r.right<=img.right&&$$('.mc-tile em',card('red')).every(e=>e.getBoundingClientRect().width),'swatches stay in photo');
+  hit('red',tile);expect(!find('red','.mc-photo-dots'),'return to notes');
+ }
+
  hit('notion','tick-0','next','next','next');
  expect(on('notion','tick-0')&&find('notion','progress').value===1,'restore checklist');
  hit('arc','save');expect(find('arc','.mc-doc button').getAttribute('aria-pressed')==='true','move pinned document to top');
+ const fileStatus=act('vscode','format').getBoundingClientRect();
+ expect(fileStatus.top>=find('vscode','.mc-editor-files').getBoundingClientRect().bottom-1,'status bar under editor panes');
+ expect(!act('soft-glow','preview')&&find('soft-glow','.mc-static-reply'),'static reply');
  hit('vscode','format');expect(!find('vscode','.is-raw'),'Markdown preview');
- hit('claude','preview','variant');expect(text('claude','.mc-draft').includes('还原'),'shortened suggestion');
- hit('vzero','preview','variant');expect(text('vzero','.mc-reply').includes('02'),'version two');
+ hit('claude','preview');
+ expect(text('claude','.mc-welcome strong').includes('主色')&&on('claude','preview'),'inline suggestion');
+ hit('claude','prompt-1');expect(on('claude','preview')&&text('claude','.mc-welcome strong').includes('消息'),'switch to the next inline answer');
+ hit('soft-glow','heart');expect(on('soft-glow','heart'),'like a message');
+ expect(!act('china','resume')&&!act('china','section-0'),'read directly');
+ hit('china','read-book','chapter','bookmark','preview','next','next','next','next','resume');
+ expect(text('china','.mc-chapter>div:last-child small')==='02 / 03'&&on('china','bookmark'),'resume saved chapter');
+ hit('swiss-edit','next');
+ expect(text('swiss-edit','.ex-editorial').includes('Ridge')&&!act('swiss-edit','zoom')&&!act('swiss-edit','grid'),'direct spread');
+ expect(!act('notpretty','effect')&&!find('notpretty','.mc-print'),'no poster tools');
 
- hit('weread','read-book','chapter','bookmark','preview','next','next','next','next','resume');
- expect(text('weread','.mc-chapter>div:last-child small')==='02 / 03'&&on('weread','bookmark'),'resume saved chapter');
- hit('douban','stars-4');expect($$('.mc-stars .filled',card('douban')).length===4,'set rating');
- hit('kyoto','focus-photo','zoom','lens-2');expect(text('kyoto','.mc-full-photo').includes('石头'),'second lens caption');
- hit('swiss-edit','grid');expect(find('swiss-edit','.show-grid'),'show grid');
  hit('artdeco','admit');expect(find('artdeco','.mc-admitted'),'exhibition stamp');
- hit('nouveau','ticket-tool');expect(text('nouveau','.mc-blurb').includes('声场'),'exhibition introduction');
- hit('deepsea','labels');expect(find('deepsea','.map-labels text').getBoundingClientRect().width>0,'street names visible');
- hit('uber','travel-0');expect(text('uber','.mc-travel small').includes('步行 24 分钟'),'walking estimate');
- hit('cyber-grid','leg-1');expect(text('cyber-grid','.mc-travel strong')==='转入春日巷','specific leg');
- hit('neon-arcade','preview','answer-1','preview');
- expect(text('neon-arcade','.mc-top b').includes('100')&&card('neon-arcade').dataset.step==='1','score and advance');
+ hit('nouveau','next');expect(text('nouveau','.ex-art').includes('初夏')&&find('nouveau','.ex-drawing circle'),'flower and note');
+ for(const id of ['uber']){
+
+  hit(id,'leg','leg');
+  const leg=routeLegs[previewIndex(byId.get(id))][1];
+  expect(find(id,'.pd-map>path[stroke-width="8"]').getAttribute('d')===leg[1]&&!find(id,'.mc-route-options'),'highlight second leg');
+ }
+ hit('uber','preview');expect(text('uber','.mc-mode').includes('24 分')&&act('uber','leg').querySelector('path[stroke-dasharray="3 10"]'),'walking estimate');
+ hit('neon-arcade','next');
+ expect(text('neon-arcade','output')==='0100'&&card('neon-arcade').dataset.step==='1','score and advance');
  hit('spectrum','effect');expect(find('spectrum','.mc-canvas.with-effect'),'poster outline');
  expect(location.href===url&&history.length===length&&!detail.open&&page==='explore','unwanted navigation');
  return clicks;
@@ -185,18 +266,24 @@ function checkVariants(){
    console.log(width,await p.evaluate(checkVariants),'local actions passed');
   }
   const control=(id,act)=>p.locator('#gallery [data-card="'+id+'"] [data-act="'+act+'"]');
-  await control('raycast','preview').press('ArrowDown');
-  assert.ok(await control('raycast','prompt-1').evaluate(el=>el===document.activeElement));
+  await p.click('[data-cat=visual]');
+  await control('claude','preview').press('ArrowDown');
+  assert.ok(await control('claude','prompt-1').evaluate(el=>el===document.activeElement));
   await p.keyboard.press('Enter');
-  assert.ok(await control('raycast','variant').isVisible());
+  assert.equal(await control('claude','preview').getAttribute('aria-pressed'),'true');
+  assert.ok(await control('claude','preview').evaluate(el=>el===document.activeElement));
   await control('flat','seats').tap();
   await control('flat','seat-F').tap();
   await control('flat','seats').tap();
   assert.match(await control('flat','seats').innerText(),/12F/);
-  await control('youtube','frame').tap();
-  assert.match(await control('youtube','rewind').textContent(),/00:03/);
-  await control('youtube','pick-3').press('Enter');
-  assert.ok(await control('youtube','frame').evaluate(el=>el===document.activeElement));
+  const film=control('filmnoir','frame'),start=await film.getAttribute('aria-label');
+  await film.tap();
+  assert.notEqual(await film.getAttribute('aria-label'),start);
+  await film.press('ArrowLeft');
+  assert.equal(await film.getAttribute('aria-label'),start);
+  await control('filmnoir','next').press('Enter');
+  assert.ok(await control('filmnoir','next').evaluate(el=>el===document.activeElement));
+  assert.notEqual(await film.getAttribute('aria-label'),start);
   await control('academic','pick-1').press('Enter');
   assert.ok(await control('academic','preview').evaluate(el=>el===document.activeElement));
   await control('vintage','admit').tap();

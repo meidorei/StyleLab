@@ -119,7 +119,7 @@ async function allFiles(p,site){
    assert.doesNotMatch(markdown,/\bvar\(--|\{\{|\]\(assets\//);
    const assets=['assets/example.html','assets/theme.css','assets/preview.webp','assets/mobile.webp',
     'assets/page.html','assets/page.css','assets/page.js'];
-   if(['glass','liquid','glass-dark','vision'].includes(id))assets.push('assets/backdrop.webp');
+   if(['glass','liquid','vision'].includes(id))assets.push('assets/backdrop.webp');
    const links=Array.from(refs.matchAll(/\]\((assets\/[a-z.]+)\)/g),m=>m[1]);
    assert.deepEqual(links.sort(),assets.sort(),id);
    paths.push(...assets);

@@ -205,7 +205,7 @@
 .ink-letters{writing-mode:vertical-rl;position:absolute;right:13%;top:12%;letter-spacing:.13em;background:linear-gradient(90deg,#f5f3ea00,#f5f3eac2);padding:2cqw 1.2cqw}
 .ink-letters b{font:570 7.8cqw/1.2 "STKaiti","KaiTi",var(--serif);letter-spacing:.09em}
 .ink-letters span{font:3.6cqw/1.6 var(--serif);margin-top:4cqw;letter-spacing:.12em}
-.d-ink button{position:absolute;left:7cqw;bottom:6cqw;color:#fff9ec;background:#b23f32;font:600 4cqw var(--serif);border:.6cqw double #ffe6d6;outline:.35cqw solid #b23f32;border-radius:1.2cqw;padding:.45cqw;writing-mode:vertical-rl;letter-spacing:.2em}
+.d-ink button{position:absolute;inset:0;width:100%;height:100%;outline-offset:-1cqw;background:none}
 .d-ink[data-step="3"] .ink-letters{background:linear-gradient(90deg,transparent,#e2e7efed)}
 .d-skeuo{display:grid;place-items:center;background:repeating-linear-gradient(0deg,#fff1 0 .16cqw,transparent .17cqw .55cqw),linear-gradient(145deg,#535457,#191a1c);color:#d7d8da}
 .speaker{display:flex;align-items:center;gap:6cqw;background:linear-gradient(#333539,#26262a);border-radius:6cqw;box-shadow:inset 0 .5cqw .6cqw #ffffff54,0 .7cqw 0 #111,0 2cqw 3cqw #111b;padding:7cqw 5cqw;width:87%}

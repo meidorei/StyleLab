@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const {launch,prep,readArtwork,url,modules,path}=require('./common.cjs');
 const sharp=require(path.join(modules,'sharp'));
 const cases={
- wallet:['glass','glass-dark','liquid','vision','stripe','bloom-glass','metal','bauhaus'],
- tasks:['glass','fluent','liquid','glass-dark','fluent2','mesh','isometric']
+ wallet:['glass','fluent','liquid','vision','stripe','bloom-glass','metal','bauhaus'],
+ tasks:['glass','fluent','liquid','vision','bloom-glass','mesh','isometric']
 };
 
 async function sample(panel){

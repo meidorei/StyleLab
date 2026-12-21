@@ -20,7 +20,7 @@ function mapTrees(style){
     '<circle r="6.5"/><path d="M-1 3H1V10H-1Z"/>';
   return `<g class="map-trees">${[[12,138],[29,144],[45,134],[177,7],[193,15],[120,260],[135,248],[143,272],[373,176],[399,169],[414,180]].map(([x,y])=>`<g transform="translate(${x},${y})">${tree}</g>`).join('')}</g>`;
 }
-function routeMap(n,mode=0,step=-1,style=''){
+function routeMap(n,mode=0,step=-1,style='',dispatch=false){
   const [, , , ,[x,y],d]=guides[n];
   const roads='M-35 0L73 57L136 33L213 44L372 2L552 47M-26 106L84 116L153 80L236 75L332 151L539 106M-20 189L54 159L154 143L252 116L332 151L407 69L551 63M-42 312L88 245L154 212L237 247L344 213L435 236L552 177M-10 283L99 291L221 328L370 278L449 335M13 -55L84 116L54 159L88 245L118 343M128 -40L153 80L154 212L196 372M205 -63L236 75L252 116L228 193L237 247L273 362M362 -90L407 69L443 144L435 236L506 387M332 151L344 213L370 278M513 -22L487 124L529 241';
   const river='M252 -110Q208 18 286 93T301 211Q267 282 345 420';
@@ -34,7 +34,7 @@ function routeMap(n,mode=0,step=-1,style=''){
     <path d="${focus[1]}" stroke="var(--signal)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
     <g transform="translate(${focus[2]},${focus[3]})">
       <circle r="23" fill="var(--signal)" opacity=".25"/><circle r="11" fill="var(--brand-marker,var(--signal))" stroke="var(--sheet)" stroke-width="4"/>
-      <circle r="4" fill="var(--on-signal)"/>
+      ${dispatch?'<g transform="rotate(32)"><rect x="-10" y="-18" width="20" height="36" rx="6" fill="#111" stroke="#fff" stroke-width="2"/><path d="M-7 -9H7L5 -4H-5ZM-6 7H6L7 11H-7Z" fill="white"/></g>':'<circle r="4" fill="var(--on-signal)"/>'}
     </g>`:'';
   return sv('520 320',`<g class="map-blocks" fill="var(--pen)" opacity=".085">
     ${buildings.map(([x,y,w,h])=>`<rect transform="rotate(-12 ${x} ${y})" x="${x-w/2}" y="${y-h/2}" rx="4" width="${w}" height="${h}"/>`).join('')}</g>
@@ -59,7 +59,7 @@ function cityMap(s,item,leg){
     if(s.to===i)return '';
     return `<span class="pd-map-place" style="left:${x/520*100}%;top:${y/320*100}%">${control('pin',i,routeIcon(i),'','选择'+name)}</span>`;
   }).join('');
-  return `<div class="pd-map-plan">${routeMap(s.to,s.mode,leg,item.design.treatment)}${pins}</div>
+  return `<div class="pd-map-plan">${routeMap(s.to,s.mode,leg,item.design.treatment,item.id==='uber')}${pins}</div>
     <span class="pd-north" aria-hidden="true">N${sv('18 21','<path d="M9 1L17 20L9 16L1 20Z" fill="currentColor"/><path d="M9 4L15 18L9 15Z" fill="var(--sheet)"/>')}</span>`;
 }
 // Round the cumulative estimates so the three legs always add up to the trip.
@@ -146,7 +146,7 @@ function updateLight(room){
 const dimmerDesigns=new Set(['neo','skeuo','skeuo-dark','metal','grey','german']);
 // Dedicated fixtures also appear on their own covers. Other scenes borrow the style's material.
 function roomFixture({id,design:{scene,treatment}}){
-  if(scene==='home'||['glass','neo','skeuo','aero','material','organic','pixel','jelly','soft-glow','ding','metal','command-ui','grey','playful','kyoto'].includes(id))return 'pd-lamp';
+  if(scene==='home'||['glass','neo','skeuo','aero','material','organic','pixel','jelly','soft-glow','metal','grey','playful'].includes(id))return 'pd-lamp';
   const finishes={
     dome:'swiss flat bauhaus native mono bold block clean contrast line',
     linen:'wash print leaf sketch seal warm japan archive script cut notebook press',
@@ -170,15 +170,70 @@ function lampBrightness(r,item){
     ${styledRange('level','主灯亮度',r.level,1,100,'%')}
   </div>`;
 }
+// Room state remains shared when the lab switches the instrument around it.
+const lightPrograms={
+  vision:[['观影','Film',12,1],['专注','Aperture',84,2],['会客','Users',68,0]],
+  wellness:[['晨起','Sun',78,3],['阅读','BookOpen',56,0],['晚安','Moon',12,0]]
+};
+function roomPanel(s,item){
+  const {id}=item,r=s.rooms[s.room],programs=lightPrograms[id];
+  const strip=(cls,body)=>'<div class="room-panel '+cls+'">'+body+'</div>';
+  if(id==='bento-ui')return strip('room-tiles',s.rooms.map((room,i)=>{
+    updateLight(room);
+    return control('tile',i,ic(room.power?'Lightbulb':'Moon')+roomNames[i]+'<b>'+(room.power?room.level+'%':'关')+'</b>','',roomNames[i]+'主灯',room.power);
+  }).join(''));
+  if(id==='apple')return strip('room-group','<b>全屋照明</b><span>'+s.rooms.filter(room=>room.power).length+' / 3 盏开启</span>'+
+    control('group',1,'全部打开')+control('group',0,'全部关闭'));
+  if(id==='skeuo-dark')return strip('room-memory',ic('Radio')+'<b>记忆档</b>'+
+    control('storeLight','',ic('Plus')+' 写入')+control('recallLight','',r.saved?lampNames[r.saved.hue]+' · '+r.saved.level+'%':'未写入','','恢复记忆亮度与灯色',null,!r.saved));
+  if(id==='pixel8')return strip('room-steps',control('step',-1,ic('Minus'),'','降低一档亮度')+
+    '<div class="room-gauge" aria-hidden="true"><i style="width:'+Math.ceil(r.level/10)*10+'%"></i></div>'+
+    control('step',1,ic('Plus'),'','提升一档亮度'));
+  if(programs)return strip('room-programs',programs.map(([name,icon,level,hue],i)=>
+    control('program',i,ic(icon)+name+'<small>'+level+'%</small>','','',r.power&&r.level===level&&r.hue===hue)).join(''));
+  return '';
+}
+function lightMeter(){
+  const scale=fills(41,i=>`<path d="M160 41v${i%8===0?15:i%2===0?9:6}" stroke-width="${i%8===0?2.8:1.3}" stroke="${i>32?'#b23517':'#372613'}" transform="rotate(${i*2.65-53} 160 202)"/>`);
+  const labels=fills(6,i=>`<text font-size="15" transform="rotate(${i*21.2-53} 160 202)" x="160" y="34">${i*20}</text>`);
+  return `<div class="lamp-meter" aria-hidden="true"><svg viewBox="0 0 320 200" fill="#312413" font-family="Arial" font-weight="700" text-anchor="middle">
+    ${scale}${labels}<path d="M39 111A151 151 0 0 1 281 111" fill="none" stroke="#392c21" stroke-width="2"/>
+    <path d="M240 74A151 151 0 0 1 281 111" fill="none" stroke="#af3b1d" stroke-width="6"/>
+    <text x="160" y="101" font-size="19" letter-spacing="3">LIGHT</text><text x="160" y="131" font-size="25">%</text>
+    <path class="meter-needle" d="M157 202L159 30H161L163 202Z" fill="#ba2813"/>
+    <path d="M91 200L104 175Q160 152 216 175L229 200Z" fill="#312d28"/>
+    <circle cx="160" cy="193" r="16" fill="#0c0b09" stroke="#afa698" stroke-width="2"/></svg></div>`;
+}
+function fixtureModel(id,r){
+  if(id==='skeuo-dark')return lightMeter();
+  const parts='<i></i><span></span>';
+  if(id!=='jelly')return '<div class="lamp-model">'+parts+'</div>';
+  return control('pressLight','',parts,'lamp-model','轻按灯罩开关灯',r.power)+
+    control('cord','', '<i></i>','lamp-cord','拉动灯绳换灯色，当前'+lampNames[r.hue]);
+}
+function roomAction(s,op,k,item){
+  const r=s.rooms[s.room];
+  if(op==='group')for(const room of s.rooms){room.power=!!+k;room.auto=false}
+  if(op==='tile'){const room=s.rooms[+k];room.power=!room.power;room.auto=false}
+  if(op==='cord'){r.hue=(r.hue+1)%lighting.length;r.power=true}
+  if(op==='step'){r.level=Math.min(100,Math.max(1,(Math.ceil(r.level/10)+Number(k))*10));r.power=true}
+  if(op==='storeLight')r.saved={hue:r.hue,level:r.level};
+  if(op==='recallLight'&&r.saved)Object.assign(r,r.saved,{power:true});
+  if(op==='program'){
+    const [, ,level,hue]=lightPrograms[item.id][+k];
+    Object.assign(r,{level,hue,power:true,auto:false});
+  }
+}
 product('home',{
   create:()=>({room:0,rooms:roomNames.map((_,i)=>roomPreset(i))}),
   render(s,item){
-    const r=s.rooms[s.room];updateLight(r);
-    return headbar('栖居','House',tabs('room',roomNames,s.room,'选择房间'))+
+    s.rooms.forEach(updateLight);
+    const r=s.rooms[s.room];
+    return headbar(({vision:'空间光场',wellness:'昼夜节律',apple:'我的家庭',pixel8:'LEVEL',jelly:'蘑菇夜灯','skeuo-dark':'灯光控制台','bento-ui':'房间总览'})[item.id]||'栖居','House',tabs('room',roomNames,s.room,'选择房间'))+
     `<div class="pd-home" style="--lamp-color:${lighting[r.hue]};--remaining:${remainingLight(r)/30*100}%">
       <div ${lampStage(r,roomFixture(item))}>
         <div class="lamp-status">${ic('Lightbulb')}<b>${roomNames[s.room]} · 主灯</b></div>
-        <div class="lamp-model"><i></i><span></span></div>
+        ${fixtureModel(item.id,r)}
         ${control('power','',ic('Power')+(r.power?'已开启':'已关闭'),'lamp-toggle','主灯电源',r.power)}
       </div>
       <div class="pd-device">${lampBrightness(r,item)}
@@ -186,12 +241,13 @@ product('home',{
         <div class="lamp-colors">${lighting.map((c,i)=>control('hue',i,'<i style="background:'+c+'">'+(i===r.hue?ic('Check'):'')+'</i>','',lampNames[i],i===r.hue)).join('')}</div></div>
       ${[['fan','Wind','循环扇'],['auto','Moon','睡眠定时']].map(([key,glyph,name])=>
         control(key,'','<span class="device-dial">'+ic(glyph)+'</span><span>'+name+'<small>'+(r[key]?(key==='auto'?remainingLight(r)+' 秒后熄灯':'送风中'):key==='auto'?'30 秒熄灯':'已关闭')+'</small></span><i></i>','pd-box device-switch',key==='auto'?name+'，30 秒后熄灯':name,r[key])).join('')}</div>
+      ${roomPanel(s,item)}
     </div>`;
   },
-  act(s,op,k){
-    const r=s.rooms[s.room];
+  act(s,op,k,item){
+    const r=s.rooms[s.room];roomAction(s,op,k,item);
     if(op==='room')s.room=+k;
-    if(op==='power'){r.power=!r.power;r.auto=false}
+    if(op==='power'||op==='pressLight'){r.power=!r.power;r.auto=false}
     if(op==='fan')r.fan=!r.fan;
     if(op==='auto'){
       r.auto=!r.auto;
@@ -202,10 +258,11 @@ product('home',{
   mount(s,root){
     const room=s.rooms[s.room],dial=$('.lamp-dimmer',root);
     if(dial)bindRotary(dial,$('[data-field=level]',root));
-    if(!room.auto)return;
+    if(!s.rooms.some(r=>r.auto))return;
     const timer=setInterval(()=>{
-      updateLight(room);
-      if(!room.auto){updateProduct();return}
+      const expired=s.rooms.some(r=>r.auto&&!remainingLight(r));
+      if(expired){updateProduct();return}
+      if(!room.auto)return;
       const seconds=remainingLight(room);
       $('[data-op=auto] small',root).textContent=seconds+' 秒后熄灯';
       $('[data-op=auto]',root).style.setProperty('--remaining',Math.max(0,room.until-Date.now())/300+'%');
@@ -215,6 +272,15 @@ product('home',{
   input(s,field,v,root){
     const room=s.rooms[s.room];room.level=+v;
     $('.pd-level',root).textContent=v+'%';
+    const gauge=$('.room-gauge i',root);
+    if(gauge)gauge.style.width=Math.ceil(room.level/10)*10+'%';
+    const tile=$('[data-op=tile][data-key="'+s.room+'"] b',root);
+    if(tile&&room.power)tile.textContent=v+'%';
+    const presets=lightPrograms[currentStyle().id];
+    if(presets)$$('.room-programs button',root).forEach((btn,i)=>{
+      const [, ,level,hue]=presets[i];
+      btn.setAttribute('aria-pressed',room.power&&room.level===level&&room.hue===hue);
+    });
     $('.lamp-dimmer',root)?.style.setProperty('--turn',(v-1)/99*280+'deg');
     syncRange($('[data-field=level]',root));
     $('.pd-lamp',root).style.setProperty('--power',room.power?v/100:0);
@@ -266,7 +332,20 @@ function lessonSample(topic,s){
     <span class="lesson-snack">${key?'已恢复':'已删除'}${control('undo','',key?'再删一次':ic('Undo2')+'撤销','',(key?'再次删除':'撤销删除')+'放映清单')}</span>
   </div>`;
 }
-function quizEmblem(item,topic,index,total,mood=''){
+function quizEmblem(item,topic,index,total,mood='',score=0){
+  if(item.id==='neon-arcade'){
+    return '<div class="quiz-emblem">'+quizArt(item.id,topic,mood)+'</div><b class="coin-score">'+String(score*100).padStart(4,'0')+'</b>';
+  }
+  if(item.id==='pixel'){
+    const stage=mood==='win'?index+1:index;
+    return `<div class="camp-progress" data-phase="${stage}" data-lit="${mood==='win'}">
+      ${pixelTown().replace('class="full"','class="camp-view"')}${campFire}<span>PIXEL CAMP</span></div>
+      <b>${padNumber(index+1)} / ${padNumber(total)}</b>`;
+  }
+  if(item.id==='duo'&&!mood){
+    return `<div class="lesson-path" aria-label="第 ${index+1} 关">${fills(total,j=>'<i class="'+(j===index?'current':j<index?'past':'')+'">'+ic(j===index?'Star':j<index?'Check':j===total-1?'Trophy':'Lock')+'</i>')}</div>
+      <div class="quiz-emblem">${quizArt(item.id,topic,mood)}</div><b>${padNumber(index+1)} / ${padNumber(total)}</b>`;
+  }
   return `<div class="quiz-emblem">${quizArt(item.id,topic,mood)}</div><b>${padNumber(index+1)} / ${padNumber(total)}</b>`;
 }
 function quizSummary(s,item,score,question){
@@ -300,7 +379,7 @@ product('quiz',{
       return `<i class="${state}"></i>`;
     }).join('');
     const topic=(s.start+s.n)%rounds.length,correct=ans===row[2];
-    const mark=quizEmblem(item,topic,index,order.length,ans==null?'':correct?'win':'think');
+    const mark=quizEmblem(item,topic,index,order.length,ans==null?'':correct?'win':'think',score);
     const answers=row[1].map((text,i)=>{
       const feedback=ans==null?'':i===row[2]?'correct':i===ans?'incorrect':'';
       return control('answer',i,'<b>'+'ABC'[i]+'</b><span>'+text+'</span>'+(feedback?ic(feedback==='correct'?'Check':'X'):''),

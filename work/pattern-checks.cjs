@@ -55,6 +55,10 @@ async function checkEffect(page,id,perform,checks){
  }
  if(loops[id]){
   const [n,ms,delay,base=0,dir]=loops[id]
+  if(['square-lap','nested-squares','pixel-snake'].includes(id)){
+   const backdrop=await first('.ml-stage').evaluate(el=>getComputedStyle(el,'::before').backgroundImage)
+   expect('轨迹和方阵外的底色没有叠加纹理',backdrop,'none')
+  }
   const arr=await cue()
   // calc(0 * a negative delay) can yield -0ms. Both zeros start on the same tick.
   const actual=arr.map(([t,d,dr])=>[t,d===0?0:d,dr])
@@ -116,7 +120,14 @@ async function checkEffect(page,id,perform,checks){
     case 'route-flight':ok=all('text').length===2&&!!named('南湾')&&!!named('东岛')&&transform(tiles[0]).includes('scale(1.22)')&&Math.round(parseFloat(attr(svg.querySelector('path[pathLength]'),'stroke-dasharray'))*100)===52;break
     case 'caption-track':ok=all('text').length===5&&attr(named('之间'),'x')==='320'&&attr(named('群山'),'fill')==='#192744'&&attr(named('在'),'fill')==='#fffbeb';break
     case 'tile-wave':ok=tiles.length===77&&transform(tiles[38]).includes('scale(0.015')&&transform(tiles[0]).endsWith('scale(1 1)');break
-    case 'ink-trail':ok=Math.abs(parseFloat(attr(svg.querySelector('path[pathLength]'),'stroke-dasharray'))-.5)<1e-6;break
+    case 'ink-trail':{
+     const line=svg.querySelector('path[pathLength]'),tip=svg.lastElementChild
+     const mid=line.getPointAtLength(line.getTotalLength()/2)
+     ok=svg.firstElementChild.matches('rect[fill="#142d25"]')&&all('rect').length===1&&paths.length===2&&
+      Math.abs(parseFloat(attr(line,'stroke-dasharray'))-.5)<1e-6&&tip.matches('circle[r="14"]')&&
+      Math.hypot(+attr(tip,'cx')-mid.x,+attr(tip,'cy')-mid.y)<.5
+     break
+    }
     case 'shape-shift':ok=paths.length===3&&paths.every(p=>attr(p,'d').split('L').length===144)&&all('text').length===0&&Math.abs(parseFloat(transform(tiles[0]).split('rotate(')[1])-45)<1e-6;break
     case 'split-flap':ok=transform(tiles[3].querySelector(':scope > g[transform]')).includes('scale(1 0)')&&transform(tiles[0].querySelector('g[transform]')).includes('scale(1 1)');break
     case 'layout-flip':ok=transform(tiles.at(-1)).startsWith('translate(92 69)')&&Math.abs(tiles.at(-1).getCTM().a/tiles[0].getCTM().a-262/122)<1e-6&&all('text').length===0;break
@@ -130,6 +141,10 @@ async function checkEffect(page,id,perform,checks){
     case 'icon-scene':ok=attr(paths.at(-1),'d').includes('23 -18')&&attr(paths.at(-1),'stroke-dasharray')==='1 1';break
     case 'palette-wipe':ok=!!named('LUNA')&&all('rect').slice(-7).every(r=>+attr(r,'x')===0&&+attr(r,'width')===640);break
     case 'iso-blocks':ok=tiles.length===27&&tiles.some(g=>transform(g)==='translate(320 87)')&&tiles.some(g=>transform(g)==='translate(320 291)');break
+   }
+   if(['signal-path','icon-scene','iso-blocks'].includes(id)){
+    ok=ok&&svg.firstElementChild.matches('rect[width="640"][height="400"][fill^="#"]')&&
+     !svg.querySelector('pattern,linearGradient,radialGradient,svg > circle[r="185"]')
    }
    return {ok,ms:demos.get(id).ms,position:+svg.parentElement.dataset.position}
   },id)
@@ -190,6 +205,7 @@ async function checkEffect(page,id,perform,checks){
   break
  }
  case 'magnetic':{
+  expect('圆钮周围为纯色背景',await scene.evaluate(el=>getComputedStyle(el).backgroundImage),'none')
   const arr=await cue()
   const offsets=await run(()=>document.querySelector('.mag-unit').getAnimations().find(a=>!a.transitionProperty).effect.getKeyframes().map(f=>f.computedOffset))
   expect('激活后的回弹时长与五处轨迹节点',[arr.some(a=>a[0]===950),offsets],[true,[0,.32,.61,.82,1]])
@@ -347,9 +363,12 @@ async function checkEffect(page,id,perform,checks){
   break
  }
  case 'bounce':{
+  expect('纯色底上只保留红球和投影',[await scene.evaluate(el=>getComputedStyle(el).backgroundImage),await count('svg'),await get('[data-act=play]','aria-label')],['none',0,'让红色小球弹跳'])
   const arr=await cue()
   const k=await run(()=>document.querySelector('.rubber-ball').getAnimations()[0].effect.getKeyframes().map(f=>+f.offset.toFixed(3)))
   expect('球与影共用时长，检查触地、峰顶和复原帧',[arr.map(a=>a[0]),k],[[1620,1620],[0,.28,.31,.468,.61,.64,.746,.83,.86,.927,.97,1]])
+  await actions(200,'play')
+  expect('途中重播只剩球与影两条动画',(await timing()).length,2)
   break
  }
  case 'slide':{

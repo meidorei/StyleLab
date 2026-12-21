@@ -9,7 +9,7 @@ function exerciseCovers(){
  function check(frames,step){
   for(const card of frames){
    const id=card.dataset.scene,win=$('.mc-window',card),r=win.getBoundingClientRect();
-   if($('.mc-expand .ico,.mc-change .ico,.mc-print input,.mc-tile .ico',card))issues.push([id,step,'utility overlay']);
+   if($('.mc-expand:not([data-act=heart]) .ico,.mc-change:not(.mc-commands .mc-change) .ico,.mc-print input,.mc-tile .ico',card))issues.push([id,step,'utility overlay']);
    if(/NaN|undefined|\[object Object\]/.test(win.innerHTML))issues.push([id,step,'bad data']);
    for(const el of $$('button,input,strong,small,p,output,code,time',win)){
     const b=el.getBoundingClientRect();
@@ -35,6 +35,19 @@ function exerciseCovers(){
    };
    const expected=(ok,what)=>{if(!ok)issues.push([id,i,what])};
    count++;
+   if(exhibits.has(scene)){
+    const art=$('.ex-art',card);
+    expected(art.dataset.art===scene&&art.getBoundingClientRect().width>200&&+$('.sc',card).dataset.step===i,'working illustration');
+    expected(!$('.mc-lamp,.mc-canvas,.mc-wallet,.mc-music',card),'scene template leaked into artwork');
+    if(scene==='optics'){
+     slide('lens',82);expected(+$('.ex-art clipPath circle',card).getAttribute('cx')>400,'lens position');
+    }
+    if(scene==='album'){
+     const before=$('.ex-pin',card).style.cssText,photo=$('.lab-art',card).style.cssText;
+     click('pin');expected($('.ex-pin',card).style.cssText!==before&&$('.lab-art',card).style.cssText===photo,'independent pin');
+    }
+    continue;
+   }
    switch(scene){
     case 'home':
      if($('.lamp-dimmer',card))slide('light',24);
@@ -48,6 +61,21 @@ function exerciseCovers(){
      break;
     case 'cinema':
      expected(!$('input',card),'unexpected film track');
+     if($('.mc-feature',card)){
+      if(id==='bili'||id==='twitch'){
+       const key=id==='bili'?'caption':'cheer';
+       click(key);
+       expected(id==='bili'?!$('.mc-bullet',card):!!$('.mc-shout',card),'inline reaction');
+       click(key);
+       expected(id==='bili'?!!$('.mc-bullet',card):!$('.mc-shout',card),'undo inline reaction');
+      }else{
+       const frame=()=>$('.mc-wide',card).outerHTML,first=frame();
+       click('frame');expected(frame()!==first,'next shot');
+       press('frame','ArrowLeft');expected(frame()===first,'previous shot');
+       press('frame','End');click('frame');expected(frame()===first,'wrap to first shot');
+      }
+      break;
+     }
      click('rewind');
      expected($('time',card).textContent==='00:15 / 00:18','previous frame wraps');
      press('frame','ArrowLeft');press('frame','ArrowLeft');
@@ -61,17 +89,36 @@ function exerciseCovers(){
      click('preview');click('preview');
      break;
     case 'canvas':
+     if(id==='figma'){
+      for(const key of ['Home','ArrowRight','ArrowDown','-'])press('next',key);
+      const art=$('.mc-vector',card);
+      expected(art.style.width==='38cqw'&&art.style.left==='52%'&&$$('[data-transform=scale]',art).length===4,'vector move and scale');
+      break;
+     }
      for(const key of ['Home','ArrowRight','ArrowRight','ArrowDown'])
       $('.mc-print',card).dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
      expected(!!$('g[transform*="rotate(30)"]',card)&&!!$('g[transform*="scale(0.9)"]',card),'poster transform');
      break;
     case 'report':
+     if(id==='hud'){
+      slide('level',62);expected($('.mc-gauge text',card).textContent==='62%','dial reading');
+      break;
+     }
      click('preview');
      if($('.mc-plot',card))slide('day',4);else click('day-11');
      expected($('.mc-data span',card).textContent.includes($('.mc-plot',card)?'06.21':'06.28'),'selected day');
      break;
     case 'feed':
-     if($('.mc-tile',card))$('.mc-tile',card).click();
+     if($('.mc-social',card)){
+      $('.mc-go',card).click();
+      expected($('.mc-go',card).getAttribute('aria-pressed')==='true','one reaction per post');
+      break;
+     }
+     if(id==='red'){
+      $('.mc-tile',card).click();
+      expected($$('.mc-tile',card).every(b=>b.getBoundingClientRect().width>0)&&$$('.mc-photo-dots i',card).length===5,'inspect in column');
+      break;
+     }
      click('palette');click('tone-3');
      expected($('code',card).textContent===postColors[previewIndex(byId.get(id),i)][3][3],'swatch');
      break;
@@ -79,25 +126,59 @@ function exerciseCovers(){
      click('preview');click('layout');
      expected($('.mc-document',card).dataset.wide==='true','wide article');
      break;
-    case 'journal':case 'shop':
-     click('zoom');break;
+    case 'journal':{
+     const picture=$('.mc-expand',card),act=picture.dataset.act;
+     if(act!=='next')picture.click();
+     expected(act==='zoom'?!!$('.mc-contact',card):!!$('.mc-spread',card),'photo treatment');
+     if(picture.hasAttribute('aria-pressed'))expected($('.mc-expand',card).getAttribute('aria-pressed')==='true',act);
+     break;
+    }
+    case 'shop':
+     if($('.mc-product',card)){
+      const button=$('.mc-go',card);
+      if(button.dataset.act!=='next'){
+       button.click();
+       expected($('.mc-go',card).getAttribute('aria-pressed')==='true','product feedback');
+      }else expected(button.textContent.includes(shopGoods[previewIndex(byId.get(id),i)][0]),'current product');
+     }else click('zoom');
+     break;
     case 'books':
      click('preview');click('chapter');break;
     case 'wallet':
      click('preview');click('entry');break;
     case 'tickets':
+     if(id==='vintage'){
+      click('admit');
+      expected(!!$('.mc-perforated + [aria-pressed=true]',card)&&!$('.mc-qty',card),'detach stub');
+      break;
+     }
      click('preview');click('time');click('more');
      expected($('.mc-go',card).textContent.includes('¥'+2*exhibitions[previewIndex(byId.get(id),i)][6]),'ticket total');
      break;
     case 'guide':
      click('leg');click('leg');
-     expected($('.mc-travel strong',card).textContent===routeSteps[previewIndex(byId.get(id),i)][1],'route step');
+     expected($('.pd-map>path[stroke-width="8"]',card).getAttribute('d')===routeLegs[previewIndex(byId.get(id),i)][1][1],'route step');
      break;
-    case 'quiz':click('preview');break;
-    case 'chat':click('preview');click('variant');break;
+    case 'quiz':
+     expected(!!$('.mc-figure .lesson-art',card)&&!$('[data-act^=answer-]',card)&&+$('.sc',card).dataset.step===i,'one illustration');
+     break;
+    case 'chat':
+     if(id==='soft-glow'){
+      click('heart');
+      expected($('.mc-react',card).getAttribute('aria-pressed')==='true'&&!$('.mc-threads [data-act=preview]',card),'single reaction');
+     }
+     else{
+      click('preview');
+      if(isAssistant(byId.get(id)))expected($('.mc-go',card).getAttribute('aria-pressed')==='true'&&!$('.mc-reply',card),'inline response');
+      else click('variant');
+     }
+     break;
     case 'tasks':
-     for(const el of $$('[data-phase]',card))el.click();
-     expected($('progress',card).value===$$('[data-phase="2"]',card).length,'task count');
+     for(const el of $$('[data-phase]',card)){
+      const {act,phase}=el.dataset;
+      click(act);
+      expected(+$('.mc-window [data-act="'+act+'"]',card).dataset.phase===(id==='primer'?(+phase===2?0:2):(+phase+1)%3),'change '+act);
+     }
      break;
     default:throw Error(scene);
    }
@@ -106,15 +187,21 @@ function exerciseCovers(){
   for(const card of frames){
    const click=act=>$(`[data-act="${act}"]`,card).click();
    switch($('.mc',card).dataset.mini){
-    case 'journal':click('zoom');click('preview');break;
+    case 'journal':
+     if($('.mc-contact',card))click('zoom');
+     click('preview');break;
     case 'shop':
+     if($('.mc-product',card)){
+      if($('.mc-go',card).dataset.act!=='next')$('.mc-go',card).click();
+      break;
+     }
      click('zoom');click('preview');click('more');
      if(!$('.mc-go',card).textContent.includes(numeric(shopGoods[previewIndex(byId.get(card.dataset.scene),i)][3]*2)))issues.push([card.dataset.scene,i,'subtotal']);
      break;
     case 'guide':click('leg');break;
-    case 'quiz':click('answer-1');break;
+    case 'tickets':if($('.mc-perforated',card))click('admit');break;
     case 'books':click('chapter');break;
-    case 'feed':click('close-palette');break;
+    case 'feed':if($('.mc-social',card))$('.mc-go',card).click();else if($('.mc-tile',card))$('.mc-tile',card).click();else click('close-palette');break;
     case 'wallet':
      click('preview');
      if(i===0)click('hide');
@@ -122,7 +209,7 @@ function exerciseCovers(){
      click('preview');
      if(/\d/.test($('.mc-ledger strong',card).textContent+$('.mc-ledger small',card).textContent))issues.push([card.dataset.scene,'hidden amounts']);
      break;
-    case 'report':click('preview');break;
+    case 'report':if(!$('.mc-gauge',card))click('preview');break;
    }
   }
   check(frames,i+' detail');
@@ -144,13 +231,13 @@ async function checkGestures(p){
  await p.setViewportSize({width:1366,height:880});
  await p.click('[data-cat=visual]');
  const url=p.url();
- const print=card('figma').locator('.mc-print');
- const geometry=()=>card('figma').locator('.mc-geometry').textContent();
+ const print=card('spectrum').locator('.mc-print');
+ const geometry=()=>card('spectrum').locator('.mc-geometry').textContent();
  await print.press('Home');
  await print.click();
- await act('figma','size').click();
+ await act('spectrum','size').click();
  assert.match(await geometry(),/^45°\s*\/\s*75%$/);
- await act('figma','size').press('Enter');
+ await act('spectrum','size').press('Enter');
  assert.match(await geometry(),/^45°\s*\/\s*55%$/);
  await print.press('ArrowRight');
  assert.equal(parseFloat(await geometry()),60);
@@ -158,28 +245,42 @@ async function checkGestures(p){
  assert.match(await geometry(),/^0°\s*\/\s*95%$/);
  await print.click();
  assert.equal(parseFloat(await geometry()),45);
- await act('figma','next').click();
- assert.match(await card('figma').locator('.mc-change').innerText(),/阶梯/);
- const corner=print.locator('[data-transform=scale]').first();
- await drag(corner,[.5,.5],[1.5,1.5]);
- assert.ok(parseFloat((await geometry()).split('/')[1])<85);
- assert.equal(parseFloat(await geometry()),12);
- const stock=()=>card('figma').locator('.mc-canvas').evaluate(el=>el.style.getPropertyValue('--stock'));
+ await act('spectrum','next').click();
+ assert.match(await card('spectrum').locator('.mc-change').innerText(),/轨道/);
+ const stock=()=>card('spectrum').locator('.mc-canvas').evaluate(el=>el.style.getPropertyValue('--stock'));
  const beforeInk=await stock(),beforeSize=await geometry();
- await act('figma','ink').click();
+ await act('spectrum','ink').click();
  assert.notEqual(await stock(),beforeInk);
  assert.equal(await geometry(),beforeSize);
- await act('figma','origin').click();
- assert.match(await geometry(),/^12°\s*\/\s*95%$/);
- const photo=act('candy','zoom');
- await act('candy','next').click();
+ await act('spectrum','origin').click();
+ assert.match(await geometry(),/^24°\s*\/\s*95%$/);
+ const vector=card('figma').locator('.mc-vector');
+ const size=()=>vector.evaluate(el=>parseFloat(el.style.width));
+ await drag(vector,[.5,.5],[.75,.6]);
+ assert.ok(await vector.evaluate(el=>parseFloat(el.style.left)>56));
+ assert.equal(await size(),40);
+ await drag(vector.locator('i').first(),[.5,.5],[2,2]);
+ assert.ok(await size()<36&&await size()>24);
+ assert.equal(await card('figma').locator('.sc').getAttribute('data-step'),'0');
+ await vector.press('Home');
+ assert.equal(await size(),40);
+ await vector.press('Enter');
+ assert.equal(await card('figma').locator('.sc').getAttribute('data-step'),'1');
+ const meter=card('liquid').locator('[data-adjust-cover=lens]');
+ await drag(meter,[.25,.5],[.5,.5]);
+ const value=()=>card('liquid').locator('input').inputValue();
+ assert.ok(Math.abs(+await value()-50)<=2);
+ await card('liquid').locator('input').press('End');
+ assert.equal(await value(),'100');
+ const photo=act('muji','zoom');
+ await act('muji','next').click();
  await photo.hover();
  assert.equal(await photo.locator('.lab-art').evaluate(el=>getComputedStyle(el).scale),'none');
- assert.ok(await card('candy').locator('.mc-goods').isVisible());
+ assert.ok(await card('muji').locator('.mc-goods').isVisible());
  await photo.click();
- assert.ok(await card('candy').locator('.mc-full-photo').isVisible());
+ assert.ok(await card('muji').locator('.mc-full-photo').isVisible());
  await photo.click();
- assert.ok(await card('candy').locator('.mc-goods').isVisible());
+ assert.ok(await card('muji').locator('.mc-goods').isVisible());
  const gradient=act('mesh','next');
  const step=id=>card(id).locator('.sc').getAttribute('data-step');
  await drag(gradient,[.2,.55],[.67,.33]);
@@ -210,6 +311,8 @@ async function checkGestures(p){
  const jelly=card('jelly'),shade=act('jelly','preview');
  const light=()=>jelly.locator('.mc-bright strong').innerText();
  const hue=()=>jelly.locator('.mc-lamp').evaluate(el=>el.style.getPropertyValue('--lamp'));
+ // The preceding dial may be several screens away. Let the browser paint this card before reading visible text.
+ await shade.hover();
  assert.equal(await jelly.locator('.mc').getAttribute('data-mini'),'home');
  assert.doesNotMatch(await jelly.innerText(),/设计练习|答题|设计小课/);
  assert.equal(await light(),'68%');
@@ -226,12 +329,12 @@ async function checkGestures(p){
  const tint=await hue();
  for(let i=0;i<3;i++)await act('jelly','next').click();
  assert.equal(await light(),'95%');assert.equal(await hue(),tint);
- const wallet=card('stripe');
+ const wallet=card('bloom-glass');
  await wallet.locator('.mc-wallet strong').click();
  assert.ok(await wallet.locator('.mc-ledger').isVisible());
  assert.equal(await wallet.locator('.sc').getAttribute('data-step'),'0');
- await act('stripe','preview').click();
- await act('stripe','hide').click();
+ await act('bloom-glass','preview').click();
+ await act('bloom-glass','hide').click();
  assert.equal(await wallet.locator('.mc-wallet strong').textContent(),'¥••••');
  const sticker=act('maximal','pick-0');
  await drag(sticker,[.5,.5],[.12,.6]);
@@ -260,18 +363,23 @@ async function checkGestures(p){
  }
  await print.press('Home');
  await tapCard(print);
- await act('figma','size').tap();
+ await act('spectrum','size').tap();
  assert.match(await geometry(),/^45°\s*\/\s*75%$/);
  await swipe(gradient,60,0);
  assert.equal(await step('mesh'),'1');
  await tapCard(photo);
- assert.ok(await card('candy').locator('.mc-full-photo').isVisible());
+ assert.ok(await card('muji').locator('.mc-full-photo').isVisible());
  await photo.tap();
- assert.ok(await card('candy').locator('.mc-goods').isVisible());
- await tapCard(act('netflix','frame'));
- assert.match(await card('netflix').locator('time').textContent(),/^00:03/);
- await act('netflix','rewind').tap();
- assert.match(await card('netflix').locator('time').textContent(),/^00:00/);
+ assert.ok(await card('muji').locator('.mc-goods').isVisible());
+ const sugar=()=>card('candy').locator('.ex-sugar path').first().getAttribute('fill');
+ const beforeCandy=await sugar();await tapCard(act('candy','next'));
+ assert.notEqual(await sugar(),beforeCandy);assert.equal(await step('candy'),'1');
+ const film=card('filmnoir').locator('.mc-cinema');
+ const played=()=>film.evaluate(el=>parseFloat(el.style.getPropertyValue('--played')));
+ await tapCard(act('filmnoir','frame'));
+ assert.equal(Math.round(await played()),33);
+ await act('filmnoir','frame').press('ArrowLeft');
+ assert.equal(Math.round(await played()),17);
  await tapCard(act('apple','brightness'));
  assert.equal(await card('apple').locator('.mc-bright strong').textContent(),'75%');
  await tapCard(card('spotify').locator('.mc-music strong'));
@@ -286,14 +394,17 @@ async function checkGestures(p){
   await target.tap();
  }
  await tapCard(act('red','tile-1'));
- await act('red','palette').tap();
- await act('red','tone-4').tap();
- assert.equal(await card('red').locator('code').textContent(),'#DEC2B3');
- await tapCard(act('duo','preview'));
- await act('duo','answer-0').tap();
- await act('duo','preview').tap();
- await act('duo','answer-1').tap();
- assert.match(await card('duo').locator('.mc-learn').innerText(),/答对了/);
+ const dots=card('red').locator('.mc-photo-dots i');
+ assert.equal(await dots.count(),5);
+ assert.equal(await dots.last().evaluate(e=>e.style.background),'rgb(222, 194, 179)');
+ assert.ok(await card('red').locator('.mc-tile').last().isVisible());
+ const face=()=>card('duo').locator('.lesson-art').innerHTML();
+ const apple=await face();
+ await tapCard(act('duo','next'));
+ assert.notEqual(await face(),apple);
+ await act('duo','next').tap();
+ assert.equal(await face(),apple);
+ assert.equal(await card('duo').locator('[data-act^=answer-]').count(),0);
  await swipe(shade,-60,0);
  const dim=await light();
  assert.ok(Math.abs(parseInt(dim)-61)<=1);
@@ -320,16 +431,17 @@ async function checkMouseFeedback(b){
  p.on('pageerror',e=>errors.push(e.message));
  await p.addStyleTag({content:'#gallery .cover{content-visibility:visible!important}'});
  const checks=[
-  ['candy','.mc-expand','.mc-expand .lab-art','scale'],
+  ['candy','.ex-picture','.ex-sugar','scale'],
   ['mesh','.flow-field','.flow-field','opacity','::before'],
-  ['figma','.mc-print','svg g:has(>[data-transform=turn])>g:first-child','animationName'],
-  ['figma','[data-act=size]','svg g:has(>[data-transform=turn])>g:first-child','animationName'],
+  ['spectrum','.mc-print','svg g:has(>[data-transform=turn])>g:first-child','animationName'],
+  ['spectrum','[data-act=size]','svg g:has(>[data-transform=turn])>g:first-child','animationName'],
   ['spotify','.mc-hit','.mc-music .lab-art','scale'],
-  ['stripe','.mc-wallet .mc-go','.mc-wallet','opacity','::before'],
+  ['stripe','.ex-picture','.ex-stripe i','translate'],
+  ['bloom-glass','.mc-wallet .mc-go','.mc-wallet','opacity','::before'],
   ['luxury','.bottle','.bottle i','translate'],
   ['china','.mc-hit','.mc-book>div:first-child','transform'],
   ['apple','.mc-hit','.lamp-model span','translate'],
-  ['duo','.mc-learn','.mc-learn>svg','rotate'],
+  ['duo','.mc-figure','.mc-figure>svg','rotate'],
   ['jelly','.mc-hit','.lamp-model span','translate'],
   ['isometric','.iso-stack','svg g:last-child','translate'],
   ['pixel','.camp-sky','svg circle','scale']
@@ -375,6 +487,15 @@ async function checkMouseFeedback(b){
  }),'The last row must clear the horizontal remove control');
  const paper=p.locator('#gallery .d-paper');
  await paper.locator('button').click();
+ await settle(paper);
+ assert.ok(await paper.evaluate(el=>{
+  const grove=el.querySelector('.paper-grove');
+  const front=el.querySelector('.paper-layers>path:nth-of-type(5)');
+  const tree=grove.querySelector('path:nth-of-type(5)');
+  return getComputedStyle(grove).transform===getComputedStyle(front).transform&&
+    Math.abs(tree.getCTM().e-(grove.getCTM().e+25*grove.getCTM().a))<.1&&
+    Math.abs(tree.getCTM().f-(grove.getCTM().f+49*grove.getCTM().d))<.1;
+ }),'The fifth tree must retain its own transform on hover');
  for(const [key,count] of [['ArrowRight',7],['ArrowLeft',14]]){
   for(let i=0;i<count;i++)await p.keyboard.press(key);
   await settle(paper);
@@ -406,11 +527,16 @@ async function checkMouseFeedback(b){
   const box=sticker.getBoundingClientRect();
   return sticker.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
  })),'Raising the strip covered the center of another sticker');
- const book=p.locator('#gallery .d-weread');
+ const book=p.locator('#gallery .d-china');
  await book.locator('[data-act=read-book]').click();
  await book.locator('[data-act=chapter]').click();
  await book.locator('.mc-chapter').evaluate(async el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
  assert.equal(await book.locator('.mc-chapter>div:last-child').evaluate(el=>getComputedStyle(el).transform),'none');
+ assert.match(await book.locator('.mc-chapter small').last().textContent(),/02 \/ 03/);
+ await book.locator('[data-act=bookmark]').click();
+ await book.locator('[data-act=preview]').click();
+ await book.locator('[data-act=resume]').click();
+ assert.equal(await book.locator('[data-act=bookmark]').getAttribute('aria-pressed'),'true');
  assert.match(await book.locator('.mc-chapter small').last().textContent(),/02 \/ 03/);
  await p.emulateMedia({reducedMotion:'reduce'});
  const flow=p.locator('#gallery .flow-field');
@@ -433,8 +559,8 @@ async function checkMouseFeedback(b){
    await p.click('[data-cat=visual]');
    const result=await p.evaluate(exerciseCovers);
    console.log(width,result);
-   assert.equal(result.cards,135);
-   assert.equal(result.count,518);
+   assert.equal(result.cards,67);
+   assert.equal(result.count,253);
    assert.deepEqual(result.issues,[]);
    assert.deepEqual(errors,[]);
   }

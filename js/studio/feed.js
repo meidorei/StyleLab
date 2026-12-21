@@ -1,4 +1,4 @@
-const feedNames={weui:'朋友圈',tiktok:'光影片段',discord:'摄影频道',douban:'摄影小组',netease:'云村',telegram:'动态频道',bili:'动态',xianyu:'兴趣圈',webcore:'社区日志',zhihu:'问与答',red:'生活笔记',pinterest:'灵感板',linkedin:'同行',weibo:'新鲜事',twitter:'动态',reddit:'社区话题',insta:'光影',astryx:'创作圈'};
+const feedNames={weui:'朋友圈',tiktok:'光影片段',discord:'摄影频道',douban:'摄影小组',netease:'云村',telegram:'动态频道',bili:'动态',webcore:'社区日志',zhihu:'问与答',red:'生活笔记',pinterest:'灵感板',weibo:'新鲜事',twitter:'动态',reddit:'社区话题',insta:'光影'};
 const postFeed=[
   ['林栖','空间设计师','昨天 18:26','窗外的第二个房间','客厅向下落了一级，坐在沙发上，视线刚好掠过庭院里的苔藓。这个角度留给清晨。',12,126],
   ['陶小满','编辑','今天 08:10','把早晨交给咖啡','同样一杯浓缩，倒进青釉杯里，仿佛连清晨也变得清凉。',13,83],
@@ -82,7 +82,9 @@ function postActions(s,i,id,open=false){
   const title=id==='zhihu'?discussionTitles[i]:postFeed[i][3],count=postFeed[i][6],liked=s.liked.includes(i),saved=s.marks.includes(i);
   const vote=id==='reddit'||id==='zhihu';
   return `<div class="pd-between post-actions"><div class="pd-row">
-    ${control('heart',i,ic(vote?'ArrowUp':'Heart',liked&&!vote?'filled':'')+(id==='zhihu'?'赞同 ':' ')+(count+Number(liked)),'post-heart',(vote?'赞同':'喜欢')+title,liked)}
+    ${control('heart',i,ic(vote?'ArrowUp':'Heart',liked&&!vote?'filled':'')+(id==='zhihu'?'赞同 ':' ')+(count+Number(liked)-Number(id==='reddit'&&s.against.includes(i))),'post-heart',(vote?'赞同':'喜欢')+title,liked)}
+    ${id==='reddit'?glyphKey('down',i,'ArrowDown','反对'+title,s.against.includes(i)):''}
+    ${id==='weibo'?control('repost',i,ic('Repeat2')+(s.shared.includes(i)?'已转发':'转发'),'post-repost','本地模拟转发'+title,s.shared.includes(i)):''}
     ${control(open?'comment':'post',i,ic('MessageCircle')+s.notes[i].length+' 条评论','post-reveal',(open?'写评论':'展开'+title+'的评论')+'，共 '+s.notes[i].length+' 条')}
     </div>${glyphKey('mark',i,'Bookmark',saved?'取消收藏':id==='zhihu'?'收藏这个问题':'保存这条动态',saved)}</div>`;
 }
@@ -115,10 +117,12 @@ function postPhoto(s,i,pic){
 }
 function feedArticle(s,i,id){
   const [,,,title,body,pic]=postFeed[i];
-  const open=s.active===i,short=['twitter','weibo','reddit','linkedin','zhihu'].includes(id);
+  const open=s.active===i,short=['twitter','weibo','reddit','zhihu'].includes(id);
   const subject=id==='zhihu'?discussionHeadings[i]:title;
   const questionFirst=id==='zhihu'&&!open;
-  const image=open?postPhoto(s,i,pic):short&&id!=='weibo'?'':control('post',i,postArtwork(pic),'post-picture',title);
+  const image=open?postPhoto(s,i,pic):id==='weibo'?
+    '<div class="post-contact">'+[i,(i+1)%6,(i+2)%6].map(j=>control('post',j,postArtwork(postFeed[j][5]),'','查看'+postFeed[j][3])).join('')+'</div>':
+    control('post',i,postArtwork(pic),'post-picture',title);
   return `<article class="pd-post ${open?(short?'is-story':'is-photo')+(s.zoom?' enlarged':''):''}">
     ${id==='reddit'?'<div class="post-topic">r / '+postTopics[i]+'</div>':''}
     ${questionFirst?'':postAuthor(s,i)}
@@ -126,7 +130,7 @@ function feedArticle(s,i,id){
     <div class="post-words">
       <h3>${subject}</h3>${questionFirst?postAuthor(s,i):''}<p>${id==='zhihu'?postDetails[i]:body}</p>
       ${open?'<p>'+ (id==='zhihu'?body:postDetails[i])+'</p>':''}
-      ${['twitter','weibo','linkedin','astryx'].includes(id)?'<small class="post-tag">#'+postTopics[i]+'</small>':''}
+      ${['twitter','weibo'].includes(id)?'<small class="post-tag">#'+postTopics[i]+'</small>':''}
     </div>
     ${postActions(s,i,id,open)}
     ${open?postConversation(s,i):''}
@@ -155,9 +159,10 @@ function postTiles(s,list){
   const tiles=list.map(i=>{
     const [author,,,title,,pic]=postFeed[i],saved=s.marks.includes(i);
     const button=glyphKey('mark',i,'Bookmark',(saved?'取消收藏':'收藏')+title,saved);
+    const like=currentStyle().id==='red'?control('heart',i,ic('Heart',s.liked.includes(i)?'filled':'')+' '+(postFeed[i][6]+Number(s.liked.includes(i))),'tile-like','喜欢'+title,s.liked.includes(i)):'';
     const heading=title.replace(/^(.+)(第二个房间|骑车去河边|一片天空)$/,'<span>$1</span><span>$2</span>');
     return `<div>${control('post',i,postArtwork(pic)+'<b>'+heading+'</b>','post-tile')}
-      <div class="pd-between"><small class="post-credit">${authorBadge(i)}${author}</small>${button}</div></div>`;
+      <div class="pd-between"><small class="post-credit">${authorBadge(i)}${author}</small>${like}${button}</div></div>`;
   }).join('');
   const wall=`<div class="post-tiles ${pair?'post-pair':'post-wall'}" data-count="${list.length}">${tiles}</div>`;
   if(!pair)return wall;
@@ -176,7 +181,7 @@ function feedList(s){
   return postFeed.map((v,i)=>(s.start+i)%postFeed.length).filter(i=>!s.filter||(s.filter===1?s.follows:s.marks).includes(i));
 }
 product('feed',{
-  create:()=>({active:-1,start:0,scroll:0,zoom:false,fromPair:false,follows:[0,3],liked:[],filter:0,marks:[],draft:postFeed.map(()=>''),comments:postFeed.map(()=>({edit:null,replying:false,removed:[],scroll:null,reveal:null})),tones:postFeed.map(()=>0),notes:postFeed.map((_,i)=>[[postFeed[(i+2)%postFeed.length][0],postReplies[i]]])}),
+  create:()=>({active:-1,start:0,against:[],shared:[],scroll:0,zoom:false,fromPair:false,follows:[0,3],liked:[],filter:0,marks:[],draft:postFeed.map(()=>''),comments:postFeed.map(()=>({edit:null,replying:false,removed:[],scroll:null,reveal:null})),tones:postFeed.map(()=>0),notes:postFeed.map((_,i)=>[[postFeed[(i+2)%postFeed.length][0],postReplies[i]]])}),
   render(s,item){
     const id=item.id,tiles=item.design.treatment==='tiles',stories=item.design.treatment==='stories';
     const list=feedList(s);
@@ -257,7 +262,15 @@ product('feed',{
       return pair?'matchTone/'+old+'-'+s.tones[old]:'post/'+old;
     }
     if(op==='filter'){s.filter=i;s.scroll=0}
-    if(op==='heart')toggleIn(s.liked,i);
+    if(op==='heart'){
+      s.against=s.against.filter(n=>n!==i);
+      toggleIn(s.liked,i);
+    }
+    if(op==='down'){
+      s.liked=s.liked.filter(n=>n!==i);
+      toggleIn(s.against,i);
+    }
+    if(op==='repost')toggleIn(s.shared,i);
     if(op==='follow'||op==='mark'){
       const saved=op==='mark',filtered=s.active<0&&s.filter===(saved?2:1);
       const before=filtered?feedList(s):null;
@@ -312,8 +325,8 @@ const chatRooms=[
 const chatSeeds=['主色怎么用？','消息怎么排？','还能用在哪？','字体怎么选？'];
 const assistantHeadlines={
   zhihu:'你想了解哪一处设计？',
-  claude:'从哪一处细节开始？',perplexity:'想了解哪种设计做法？',
-  vzero:'下一页，想做什么？',raycast:'查找设计建议','ai-native':'聊聊这个界面'
+  claude:'从哪一处细节开始？',
+  raycast:'查找设计建议'
 };
 const isAssistant=item=>item.design.treatment==='assistant'||['raycast','zhihu'].includes(item.id);
 const isChannel=id=>['slack','discord','feishu','twitch'].includes(id);
@@ -444,7 +457,8 @@ function chatLine(self,msg,item,s,bot,index,style,time,samples,last){
   const stamp=bot?'':`<small class="chat-stamp">${time||'10:'+['18','21','23'][index]}${self&&time&&!channel?ic('Check'):''}</small>`;
   const author=channel?`<b class="chat-speaker">${self?'我':chatRooms[s.room][0]}${stamp}</b>`:'';
   const proof=last&&!self&&!bot?chatProof(s,item):'';
-  return `<div class="chat-line ${self?'mine':'theirs'}">${!bot&&(!self||channel)?authorBadge(self?6:s.room):''}<span>${author}${esc(msg)}${channel?'':stamp}${proof}</span></div>`;
+  const reaction=item.id==='soft-glow'&&!self?glyphKey('reaction',index,'Heart',s.hearts[s.room].includes(index)?'取消喜欢这条消息':'喜欢这条消息',s.hearts[s.room].includes(index)):'';
+  return `<div class="chat-line ${self?'mine':'theirs'}">${!bot&&(!self||channel)?authorBadge(self?6:s.room):''}<span>${author}${esc(msg)}${channel?'':stamp}${proof}</span>${reaction}</div>`;
 }
 function chatHistory(list,item,s,bot){
   const lines=list.map(([self,msg,style,time,samples],i)=>chatLine(self,msg,item,s,bot,i,style,time,samples,i===list.length-1));
@@ -459,22 +473,22 @@ function chatHistory(list,item,s,bot){
   ${lines.join('')}`;
 }
 product('chat',{
-  create:()=>({room:0,threads:[[],[],[]],bot:[],drafts:['','','',''],typeSize:24,overprint:false,museum:false,cleared:[]}),
+  create:()=>({room:0,threads:[[],[],[]],hearts:[[],[],[]],bot:[],drafts:['','','',''],typeSize:24,overprint:false,museum:false,cleared:[]}),
   render(s,item){
     const bot=isAssistant(item),n=bot?3:s.room;
     const user=chatRooms[s.room],channel=isChannel(item.id),list=bot?s.bot:[[0,user[2]],[1,user[3]],[0,user[4]],...s.threads[n]];
-    const rooms=bot?'':roomLinks(s,channel,item.id);
-    const prompt=item.id==='vzero';
+    const rail=item.id==='discord'?'<nav class="community-rail" aria-label="频道快捷方式">'+
+      chatRooms.map((row,i)=>control('shortcut',i,artwork([0,1,3][i]),'',row[1],s.room===i)).join('')+'</nav>':'';
+    const rooms=bot?'':rail+roomLinks(s,channel,item.id);
     const reset=s.cleared[n]?control('recover','',ic('Undo2')+' 撤销重置','pd-plain'):control('clear','',ic('RotateCcw')+' 重置','pd-plain');
     const composer=`<form data-form="chat" class="chat-form">
-      <textarea name="message" rows="${prompt?2:1}" maxlength="180" required autocomplete="off" aria-label="消息" enterkeyhint="send" data-field="message" placeholder="${bot?'询问配色、排版或常见问题':'发给'+(channel?user[1]:user[0])}">${esc(s.drafts[n]).replace(/^\n/,'\n\n')}</textarea>
-      ${prompt?`<small class="chat-meter"><span>Shift + Enter 换行</span><b>${s.drafts[n].length} / 180</b></small>`:''}
+      <textarea name="message" rows="1" maxlength="180" required autocomplete="off" aria-label="消息" enterkeyhint="send" data-field="message" placeholder="${bot?'询问配色、排版或常见问题':'发给'+(channel?user[1]:user[0])}">${esc(s.drafts[n]).replace(/^\n/,'\n\n')}</textarea>
       <button class="pd-primary" aria-label="发送"${s.drafts[n].trim()?'':' disabled'}>${ic(bot?'ArrowUp':'Send')}</button>
     </form>`;
     return `<div class="chat-stage ${bot?'bot':''}">${rooms}
      <div class="chat-window">${headbar(bot?(item.id==='zhihu'?'设计问答':'设计助手'):item.id==='feishu'?user[1]:channel?'# '+user[1]:user[0],bot?'Sparkles':'MessageCircle',reset,bot?'本地问答':channel?user[0]:user[1])}
      <div class="chat-scroll" role="log">${bot&&!list.length?
-       `<div class="pd-empty">${ic('Sparkles')}<h2>${assistantHeadlines[item.id]||'聊聊这个界面'}</h2>
+       `<div class="pd-empty">${item.id==='claude'?sv('48 48',fills(18,i=>'<path transform="rotate('+(i*20+(i%2?3:0))+' 24 24)" d="M22 25L'+(21+i%3)+' '+(1+i%4)+'h'+(3+i%3)+'L26 24Z" fill="currentColor"/>'),'chat-sun'):ic('Sparkles')}<h2>${assistantHeadlines[item.id]||'聊聊这个界面'}</h2>
        <p>${styleNotes.get(item.id).lead}</p>${chatPalette(item)}</div>`:
        chatHistory(list,item,s,bot)}</div>
      ${bot?'<div class="chat-suggestions">'+chatSeeds.map((_,i)=>control('seed',i,seedLabel(item.id,i))).join('')+'</div>':''}
@@ -534,7 +548,8 @@ product('chat',{
     }
     if(op==='meeting'){copyText('周六 16:30 · 青园站南出口集合，步行去海边拍日落。','约定');return false}
     const n=isAssistant(item)?3:s.room;
-    if(op==='room'){s.room=+k;return}
+    if(op==='reaction')toggleIn(s.hearts[s.room],+k);
+    if(op==='room'||op==='shortcut'){s.room=+k;return}
     if(op==='recover'){
       const {messages,draft,choice}=s.cleared[n];
       if(n===3)s.bot=messages;else s.threads[n]=messages;
@@ -566,8 +581,6 @@ product('chat',{
       $('[data-op=recover]',root).outerHTML=control('clear','',ic('RotateCcw')+' 重置','pd-plain');
     }
     $('.chat-form button',root).disabled=!value.trim();
-    const meter=$('.chat-meter b',root);
-    if(meter)meter.textContent=value.length+' / 180';
   },
   submit(s,form,data,item){
     const text=data.get('message').trim();if(!text)return false;

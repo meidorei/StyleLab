@@ -10,26 +10,13 @@
 .mc-dials em{font:500 2.1cqw/1.4 var(--copy-font)}
 .mc-dials .pd-graph{max-width:calc(100% - 24cqw);height:auto}
 .pd-totals .pd-spark{color:var(--accent-ink);width:100%;height:clamp(22px,3.2cqw,48px);margin-top:4px}
-[data-design=ant] .pd-totals button{box-shadow:0 3px 12px #072f7c0d}
-[data-design=geist] .pd-totals{gap:0}
-[data-design=geist] .pd-totals button{border-radius:0}
-[data-design=geist] .pd-totals button+button{margin-left:-1px}
-[data-design=polaris] .pd-bar{background:var(--pen);color:var(--sheet);padding:9px 16px;border-radius:var(--radius)}
-[data-design=polaris] .pd-bar :is(small,.pd-icon:not([aria-pressed=true]),.pd-tabs button){color:inherit}
-[data-design=polaris] .pd-bar :is(.pd-plain,.pd-icon[aria-pressed=true]){color:var(--pen);background:var(--sheet)}
-[data-design=polaris] .pd-bar .pd-icon:hover{background:#fff2;color:var(--sheet)}
-[data-design=polaris] .pd-bar .pd-tabs button[aria-pressed=true]{color:var(--pen);background:var(--sheet)}
-[data-design=polaris] .pd-totals button{border:0;border-radius:10px}
-[data-design=command-ui] .pd-totals button,[data-design=hud] .pd-totals button{
+[data-design=hud] .pd-totals button{
  background:linear-gradient(140deg,var(--veil),transparent 75%);box-shadow:inset 0 1px var(--signal)
 }
-[data-design=command-ui] .pd-rows,[data-design=hud] .pd-rows{border:1px solid var(--rule)}
-[data-design=command-ui] .pd-totals button[aria-pressed=true],[data-design=hud] .pd-totals button[aria-pressed=true]{background:var(--veil)}
+[data-design=hud] .pd-rows{border:1px solid var(--rule)}
+[data-design=hud] .pd-totals button[aria-pressed=true]{background:var(--veil)}
 [data-design=finance-terminal] .pd-totals button,[data-design=midnight] .pd-totals button{padding:12px;box-shadow:none}
-:is([data-design=dense],[data-design=carbon]) .pd-totals{gap:1px}
-:is([data-design=dense],[data-design=carbon]) .pd-totals button{gap:1px;border:none;border-left:4px solid var(--rule);background:var(--wash)}
-:is([data-design=dense],[data-design=carbon]) .pd-totals button[aria-pressed=true]{border-color:var(--signal);box-shadow:none;background:var(--veil)}
-:is([data-design=dense],[data-design=midnight],[data-design=command-ui]) .pd-rows button{font:500 max(13px,.92em) var(--code)}
+[data-design=midnight] .pd-rows button{font:500 max(13px,.92em) var(--code)}
 [data-design=swiss-grid] .pd-totals button{border:0;border-top:2px solid;text-align:left;padding-inline:4px}
 [data-design=swiss-grid] .pd-totals button[aria-pressed=true]{background:var(--signal);color:var(--on-signal)}
 [data-design=swiss-grid] .pd-totals button[aria-pressed=true] small{color:inherit}
@@ -50,21 +37,9 @@
 }
 @container product (max-width:470px){
  [data-design=finance-terminal] .pd-totals button,[data-design=midnight] .pd-totals button{padding:8px 5px}
- [data-design=polaris] .pd-bar{padding:8px}
- [data-design=polaris] .pd-bar .pd-tabs{gap:0}
- [data-design=polaris] .pd-bar .pd-tabs button{padding-inline:5px}
 }
 
 /* Conversation and productivity patterns. */
-[data-design=perplexity] .chat-suggestions{display:grid;gap:0}
-[data-design=perplexity] .chat-suggestions button{border:0;border-top:1px solid var(--rule);justify-content:space-between;border-radius:0;text-align:left}
-[data-design=perplexity] .chat-suggestions button:after{content:"↗";font-size:1.35em;color:var(--signal)}
-[data-design=perplexity] .chat-scroll:has(.pd-empty){min-height:135px}
-[data-design=perplexity] .bot .pd-empty{min-height:120px;padding-top:0}
-[data-design=vzero] .bot .chat-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;min-height:92px;box-shadow:0 0 0 4px var(--wash)}
-[data-design=vzero] .bot .chat-form textarea{grid-column:1/-1;width:100%;min-height:4.2em}
-[data-design=vzero] .bot .chat-suggestions{justify-content:center}
-[data-design=vzero] .bot .pd-empty>.ico{width:34px;height:34px;transform:rotate(18deg)}
 :is([data-design=discord],[data-design=slack]) .chat-line{align-items:center}
 :is([data-design=discord],[data-design=slack]) .chat-line.mine{justify-content:start;gap:10px}
 :is([data-design=discord],[data-design=slack]) .chat-line>span{color:var(--pen);background:none;padding:6px 0}
@@ -83,8 +58,6 @@
 [data-design=raycast] .mc-bot{text-align:left;padding:2.5cqw;background:var(--wash);border-radius:var(--mr)}
 [data-design=raycast] .mc-bot>.ico{float:right}
 [data-design=raycast] .mc-bot .mc-go{justify-content:space-between;width:100%}
-[data-design=perplexity] .mc-bot .mc-go{background:none;color:var(--pen);border-top:1px solid var(--rule);border-radius:0}
-[data-design=vzero] .mc-bot .mc-go{width:100%;justify-content:space-between;text-align:left;min-height:12cqw;background:var(--wash);color:var(--pen);border:1px solid var(--rule)}
 [data-design=claude] .mc-bot>.ico{width:9cqw;height:9cqw}
 :is([data-design=safari],[data-design=arc],[data-design=webcore],[data-design=aero-glass]) .pd-name:before{content:"";width:37px;height:10px;background:radial-gradient(circle at 5px 5px,#fb6558 4px,transparent 5px),radial-gradient(circle at 18px 5px,#ffb939 4px,transparent 5px),radial-gradient(circle at 31px 5px,#30be68 4px,transparent 5px)}
 [data-design=safari] .doc-tree button{flex:none}

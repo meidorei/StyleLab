@@ -10,13 +10,13 @@
 [data-design=vision] .lamp-model span{background:repeating-linear-gradient(90deg,#fff4 0 2px,transparent 3px 7px),#fff4;backdrop-filter:blur(8px)}
 [data-design=liquid] .lamp-model span{transform:rotate(-30deg);border-radius:64% 36% 52% 48%}
 [data-design=liquid] .lamp-model span:after{border-radius:inherit}
-:is([data-design=solar],[data-design=wellness],[data-design=m3],[data-design=kyoto],[data-design=organic]) .lamp-model i{background:linear-gradient(90deg,#705645,#cfb491,#826247);left:36%;width:28%;border-radius:1px;height:40%}
-:is([data-design=solar],[data-design=wellness],[data-design=m3],[data-design=kyoto],[data-design=organic]) .lamp-model i:before{content:"";position:absolute;left:-60%;bottom:0;width:220%;height:18%;border-radius:50%;background:#ad875d}
-:is([data-design=solar],[data-design=wellness],[data-design=m3],[data-design=kyoto],[data-design=organic]) .lamp-model span{
+:is([data-design=solar],[data-design=wellness],[data-design=m3],[data-design=organic]) .lamp-model i{background:linear-gradient(90deg,#705645,#cfb491,#826247);left:36%;width:28%;border-radius:1px;height:40%}
+:is([data-design=solar],[data-design=wellness],[data-design=m3],[data-design=organic]) .lamp-model i:before{content:"";position:absolute;left:-60%;bottom:0;width:220%;height:18%;border-radius:50%;background:#ad875d}
+:is([data-design=solar],[data-design=wellness],[data-design=m3],[data-design=organic]) .lamp-model span{
  height:77%;left:6%;width:88%;background:repeating-linear-gradient(0deg,#57371033 0 1px,transparent 1px 8px),radial-gradient(ellipse at 50% 50%,#fffddd,#89775f);
  border-radius:42% 42% 42% 42%/60% 60% 46% 46%
 }
-:is([data-design=solar],[data-design=wellness],[data-design=m3],[data-design=kyoto],[data-design=organic]) .lamp-model span:after{
+:is([data-design=solar],[data-design=wellness],[data-design=m3],[data-design=organic]) .lamp-model span:after{
  inset:0;width:auto;height:auto;box-shadow:0 0 25px var(--lamp);border-radius:inherit;mix-blend-mode:screen
 }
 [data-design=m3] .lamp-model span{background:linear-gradient(110deg,#7390b2,#aec5a0);clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);border-radius:5%}
@@ -27,23 +27,16 @@
 [data-design=wellness] .pd-device>.lamp-readout{background:#e9eddf;border-color:transparent}
 [data-design=wellness] .pd-device>.device-switch{border-radius:2em;background:#fffaf0}
 [data-design=solar] .pd-lamp:after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(152deg,#0d1c1026 0 19px,transparent 23px 60px)}
-:is([data-design=industrial],[data-design=german],[data-design=retro-digital],[data-design=command-ui],[data-design=ding],.fixture-work) .lamp-model i{
+:is([data-design=german],.fixture-work) .lamp-model i{
  left:6%;width:88%;height:10%;border-radius:25%;background:linear-gradient(#b4b3ae,#363538)
 }
-:is([data-design=industrial],[data-design=german],[data-design=retro-digital],[data-design=command-ui],[data-design=ding],.fixture-work) .lamp-model i:after{content:"";position:absolute;left:22%;width:8%;bottom:96%;height:698%;transform:skew(14deg);background:linear-gradient(90deg,#989795,#dcd9cf,#363538)}
-:is([data-design=industrial],[data-design=german],[data-design=retro-digital],[data-design=command-ui],[data-design=ding],.fixture-work) .lamp-model i:before{content:"";position:absolute;left:9%;bottom:709%;height:111%;width:60%;border-radius:999px;transform:rotate(-8deg);background:linear-gradient(#b4b3ae 15%,#565453,#363538);box-shadow:inset 3px 0 0 2px #52504e}
-:is([data-design=industrial],[data-design=german],[data-design=retro-digital],[data-design=command-ui],[data-design=ding],.fixture-work) .lamp-model span{
+:is([data-design=german],.fixture-work) .lamp-model i:after{content:"";position:absolute;left:22%;width:8%;bottom:96%;height:698%;transform:skew(14deg);background:linear-gradient(90deg,#989795,#dcd9cf,#363538)}
+:is([data-design=german],.fixture-work) .lamp-model i:before{content:"";position:absolute;left:9%;bottom:709%;height:111%;width:60%;border-radius:999px;transform:rotate(-8deg);background:linear-gradient(#b4b3ae 15%,#565453,#363538);box-shadow:inset 3px 0 0 2px #52504e}
+:is([data-design=german],.fixture-work) .lamp-model span{
  width:69%;left:29%;top:3%;height:41%;border-radius:5%;transform:rotate(-25deg);
  background:linear-gradient(120deg,var(--signal),color-mix(in srgb,var(--signal) 60%,#131313));clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)
 }
-[data-design=industrial] .lamp-model span{background:repeating-linear-gradient(118deg,#f7c136 0 8px,#272720 8px 16px)}
-[data-design=industrial] .pd-device .pd-box{border-radius:0}
-[data-design=retro-digital] .pd-level{color:var(--signal);text-shadow:0 0 6px color-mix(in srgb,var(--signal) 32%,transparent);font-family:var(--code)}
 
-:is([data-design=moments],[data-design=moments-light]) .lamp-model i{display:none}
-:is([data-design=moments],[data-design=moments-light]) .lamp-model span{height:94%;border-radius:50%;background:repeating-conic-gradient(white 0deg 1deg,transparent 1.2deg 11.25deg)}
-:is([data-design=moments],[data-design=moments-light]) .lamp-model span:before{content:"";position:absolute;inset:8%;background:#28272e;border-radius:50%;box-shadow:0 0 0 4px #29282e}
-:is([data-design=moments],[data-design=moments-light]) .lamp-model span:after{inset:14%;width:auto;height:auto;box-shadow:inset 0 0 18px #fff6;background:radial-gradient(ellipse at 60% 38%,#f4f7ff,var(--lamp) 62%,#202025)}
 [data-design=aurora] .lamp-model span,[data-design=clay] .lamp-model span{background:radial-gradient(ellipse at 27% 1%,#fffeec,var(--lamp) 44%,#5a3981 96%);height:59%;border-radius:50% 50% 16% 16%/80% 80% 24% 24%}
 [data-design=clay] .lamp-model i,[data-design=aurora] .lamp-model i{background:linear-gradient(95deg,#a787c7,#efecf9,#9079b5)}
 [data-design=clay] .pd-lamp{background:linear-gradient(24deg,#9774cc,#c0abeb)}
@@ -75,10 +68,10 @@
 [data-design=vision] .pd-app{background:color-mix(in srgb,var(--sheet) 62%,transparent)}
 [data-design=vision] .pd-lamp{background:#14142670}
 [data-design=vision] .pd-box{background:#fff1;box-shadow:inset 0 1px 1px #fff7}
-:is([data-design=german],[data-design=industrial],[data-design=solar],[data-design=moments-light]) .mc-house>div:first-child{order:2}
+:is([data-design=german],[data-design=solar]) .mc-house>div:first-child{order:2}
 @container product (min-width:760px){
- :is([data-design=german],[data-design=industrial],[data-design=solar],[data-design=moments-light]) .pd-home{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
- :is([data-design=german],[data-design=industrial],[data-design=solar],[data-design=moments-light]) .pd-lamp{order:2}
+ :is([data-design=german],[data-design=solar]) .pd-home{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ :is([data-design=german],[data-design=solar]) .pd-lamp{order:2}
  [data-design=m3] .pd-lamp{border-radius:45% 45% 9% 9%/35% 35% 9% 9%}
  [data-design=m3] .lamp-status{align-self:center}
  [data-design=wellness] .pd-lamp{border-radius:50% 42% 26% 38%/46% 36% 29% 20%}
@@ -98,18 +91,9 @@
 .lamp-stage[data-lit=false] .lamp-model span{filter:saturate(.43) brightness(.76)}
 :is([data-design=clay],[data-design=aurora],[data-design=jelly],[data-design=soft-glow],[data-design=playful]) .lamp-stage .lamp-model span{box-shadow:inset 1px 4px 7px #fff5,inset 0 -5px 9px #40265d50}
 :is([data-design=clay],[data-design=aurora],[data-design=jelly],[data-design=soft-glow],[data-design=playful]) .lamp-stage .lamp-model span:after{background:radial-gradient(ellipse,white 15%,var(--lamp) 76%);height:18%;bottom:-1%}
-:is([data-design=industrial],[data-design=german],[data-design=retro-digital],[data-design=command-ui],[data-design=ding]) .lamp-stage .lamp-model:after,.fixture-work.lamp-stage .lamp-model:after{inset:28% -53% -23% 43%;clip-path:polygon(0 17%,62% 0,100% 70%,32% 100%);background:linear-gradient(155deg,var(--lamp),transparent 82%)}
-:is([data-design=moments],[data-design=moments-light]) .lamp-stage .lamp-model{width:53%;aspect-ratio:1}
-:is([data-design=moments],[data-design=moments-light]) .lamp-stage .lamp-model span{height:100%;background:repeating-conic-gradient(#ccc 0 1deg,transparent 1.1deg 7.5deg)}
-:is([data-design=moments],[data-design=moments-light]) .lamp-stage .lamp-model span:before{background:radial-gradient(ellipse at 37% 23%,#898992 0%,#46464b 35%,#28272e 66%,#18171b);box-shadow:0 0 0 4px #29282e,inset 1px 2px 3px #fff6,inset -2px -3px 4px #000b}
-:is([data-design=moments],[data-design=moments-light]) .lamp-stage .lamp-model span:after{inset:8%;border-radius:50%;box-shadow:inset 0 0 14px #fff8,0 0 22px var(--lamp)}
-:is([data-design=moments],[data-design=moments-light]) .lamp-stage .lamp-model:before{inset:20%;background:none;border:1px solid #fff3;border-radius:50%;z-index:1}
-:is([data-design=moments],[data-design=moments-light]) .lamp-stage .lamp-model:after{inset:-14%;background:radial-gradient(ellipse,var(--lamp),transparent 66%)}
+[data-design=german] .lamp-stage .lamp-model:after,.fixture-work.lamp-stage .lamp-model:after{inset:28% -53% -23% 43%;clip-path:polygon(0 17%,62% 0,100% 70%,32% 100%);background:linear-gradient(155deg,var(--lamp),transparent 82%)}
 [data-design=pixel8] .lamp-stage .lamp-model span:after{inset:0;height:auto;width:auto;background:repeating-linear-gradient(90deg,transparent 0 18%,#fff5 18% 36%),var(--lamp);border-radius:0}
 [data-design=pixel8] .lamp-stage .lamp-model:after{inset:49% -25% -7%;background:linear-gradient(transparent,var(--lamp));clip-path:polygon(20% 0,80% 0,80% 25%,90% 25%,90% 70%,100% 70%,100% 100%,0 100%,0 70%,10% 70%,10% 25%,20% 25%)}
-@container product (max-width:670px){
- :is([data-design=moments],[data-design=moments-light]) .lamp-stage .lamp-model{max-width:130px}
-}
 
 /* A physical dimmer and a fine adjustment track share one value. */
 .pd-device>.lamp-readout.with-dimmer{
@@ -209,11 +193,6 @@
 [data-design=pixel] .lamp-colors :is(button,i),[data-design=pixel] .device-switch i,[data-design=pixel] .device-switch i:before,[data-design=pixel] .pd-device .pd-range:after{border-radius:0}
 [data-design=pixel] .pd-device .pd-range:before{mask-image:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 10px)}
 
-[data-design=kyoto] .pd-lamp{background:linear-gradient(145deg,#4e5142,#1e2b25)}
-[data-design=kyoto] .lamp-stage .lamp-model span{top:6%;height:68%;border-radius:46% / 38%;background:repeating-linear-gradient(#46321a40 0 1px,transparent 1px 5px),radial-gradient(ellipse at 44% 43%,#fffdf1,#d0b485 65%,#514127 94%)}
-[data-design=kyoto] .lamp-model span:before{content:"";position:absolute;inset:-4% 32% 97%;background:#30271b;border-radius:50%}
-[data-design=kyoto] .pd-device>.pd-box:nth-child(-n+2){background:none;border:0;border-bottom:1px solid var(--fine)}
-[data-design=kyoto] .pd-device .pd-range{--bar:3px}
 [data-design=organic] .pd-lamp{background:linear-gradient(136deg,#405334,#1a3221);border-radius:48% 48% 30% 15% / 28% 28% 19% 12%}
 [data-design=organic] .lamp-status{align-self:center}
 [data-design=organic] .lamp-model span{height:70%;top:7%;border-radius:63% 37% 72% 28%/64% 42% 58% 36%;background:repeating-linear-gradient(32deg,#a4774433 0 1px,transparent 2px 7px),radial-gradient(ellipse at 45% 50%,#fff9dc,#bb9861);rotate:-16deg}
@@ -274,11 +253,6 @@
 [data-design=playful] .pd-device .pd-box:focus-within{box-shadow:inset 0 0 0 2px var(--signal)}
 [data-design=soft-glow] .pd-device .pd-box{background:white;box-shadow:0 6px 20px color-mix(in srgb,var(--lamp-color) 18%,transparent)}
 [data-design=soft-glow] .pd-lamp{box-shadow:inset 0 0 3px #fff8,0 0 26px color-mix(in srgb,var(--lamp) calc(var(--power) * 70%),transparent)}
-[data-design=command-ui] .pd-lamp{background:linear-gradient(90deg,#29476d73 1px,transparent 1px) 0 0/23px 23px,linear-gradient(#29476d73 1px,transparent 1px) 0 0/23px 23px,#081524}
-[data-design=command-ui] .pd-device .pd-range:before{mask:repeating-linear-gradient(90deg,black 0 5px,transparent 5px 7px)}
-[data-design=ding] .pd-device .device-switch{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
-[data-design=ding] .pd-device .device-switch span:not(.device-dial){grid-column:2}
-[data-design=ding] .pd-device .device-switch i{grid-column:3}
 
 /* Alternate scenes retain the silhouettes, finishes and lighting of their styles. */
 .pd-home .pd-lamp[class*="fixture-"]{
@@ -413,3 +387,77 @@
 .pd-lamp.fixture-work[data-lit=false] .lamp-model span{background:linear-gradient(133deg,#fff7,transparent 46%,#fff1 89%),var(--signal);filter:saturate(.52) brightness(1.04)}
 [data-look=nouveau] .pd-home .pd-lamp.fixture-jewel{background:radial-gradient(ellipse at 50% 60%,#575c39,#263328)}
 [class*="fixture-"]:where(.fixture-gallery,.fixture-halo,.fixture-work,.fixture-jewel,.fixture-linen,.fixture-facet) .lamp-status{z-index:1}
+
+/* Each room view offers the controls that fit its physical interface. */
+.room-panel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;grid-column:1/-1}
+.pd-app .room-panel button{min-height:42px;gap:.45em;display:flex;align-items:center;justify-content:center;background:var(--sheet);border:1px solid var(--rule);padding:.65em .95em;color:var(--pen)}
+.pd-app .room-panel button[aria-pressed=true]{background:var(--signal);color:var(--on-signal)}
+.room-group{background:var(--sheet);padding:12px 16px;border-radius:var(--panel-radius)}
+.room-group span{margin-right:auto}
+.pd-app .room-group button{color:var(--signal);font-weight:600;padding-inline:10px;background:var(--wash);border:none}
+.pd-app .room-tiles button,.pd-app .room-programs button{flex:1 1 auto;flex-wrap:wrap}
+.pd-app .room-tiles button{justify-content:flex-start;font-weight:600}
+.room-tiles b{font-size:1.45em;margin-left:auto;font-variant-numeric:tabular-nums}
+.pd-app .room-memory{align-self:end;padding:9px 12px;border:1px solid #fff2;background:#141516;box-shadow:inset 0 3px 6px #08090c;border-radius:7px;color:#ffba57}
+.room-memory b{margin-right:auto}
+.pd-app .room-memory button{background:linear-gradient(#36393b,#24272b);box-shadow:0 2px 1px black,inset 0 1px 1px #ffffff44;border-color:#101216;color:#fbe2c0}
+.pd-app .room-memory button:active{translate:0 2px;box-shadow:inset 0 2px 2px #000}
+.room-steps{padding:6px 8px;border:3px solid var(--pen)}
+.pd-app .room-steps button{background:var(--pen);color:var(--sheet);border-radius:0;box-shadow:3px 3px var(--rule)}
+.room-gauge{flex:1;display:grid;height:26px;background:var(--rule);mask:repeating-linear-gradient(to right,black 0 9%,transparent 9% 10%)}
+.room-gauge i{background:var(--pen)}
+[data-design=jelly] .pd-app .pd-home .lamp-model{padding:0;border:none;background:transparent;border-radius:45%;box-shadow:none;width:58%;max-width:255px}
+[data-design=jelly] .pd-home .lamp-model:active span{scale:1.08 .82;transform-origin:bottom}
+[data-design=jelly] .pd-app .lamp-cord{display:flex;justify-content:center;align-items:end;position:absolute;top:0;right:6%;width:44px;height:33%;padding:0;border:0;background:none;box-shadow:none}
+.lamp-cord:before{content:"";width:4px;background:#bf656e;height:92%;position:absolute;top:0}
+.lamp-cord i{width:24px;height:24px;z-index:1;border-radius:50%;background:radial-gradient(ellipse at 35% 20%,#fff,#fe8292 42%,#b42b56);box-shadow:0 4px 4px #a3616433}
+.pd-app .lamp-cord:active{height:38%}
+[data-design=vision] .pd-app .room-programs{padding:8px;background:#111826b8;box-shadow:inset 0 1px #ffffff50;border-radius:32px;backdrop-filter:blur(10px)}
+[data-design=vision] .room-programs button{border-radius:32px}
+[data-design=wellness] .pd-app .room-programs button{border-radius:40px}
+@media (prefers-reduced-motion:no-preference){
+ [data-design=jelly] .pd-home .lamp-model span{transition:scale .32s cubic-bezier(.18,1.62,.45,1)}
+ .pd-app .lamp-cord{transition:height .16s ease-out}
+}
+@container product (min-width:760px){
+ [data-design=vision] .pd-home{grid-template-columns:minmax(0,1fr) minmax(0,1.26fr);grid-template-rows:auto 1fr}
+ [data-design=vision] .room-programs{grid-column:1/3;grid-row:1;justify-self:center;min-width:60%}
+ [data-design=vision] .pd-home .pd-device{padding:0}
+ [data-design=bento-ui] .room-tiles{grid-row:1}
+ [data-design=bento-ui] .pd-home .room-tiles button{border-radius:var(--panel-radius);padding:16px}
+ [data-design=wellness] .pd-home{grid-template-columns:minmax(0,1fr) minmax(0,1.38fr)}
+ [data-design=wellness] .pd-home .pd-lamp{grid-column:2;grid-row:1 / 3}
+ [data-design=wellness] .room-programs{grid-column:1;grid-row:1}
+ [data-design=wellness] .room-programs button{flex-direction:column;gap:3px;border-radius:99px;padding:12px}
+ [data-design=pixel8] .pd-home{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+ [data-design=pixel8] .pd-home .pd-device{grid-row:1/3;grid-column:2}
+ [data-design=pixel8] .room-steps{grid-column:1}
+ [data-design=skeuo-dark] .pd-home{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+ [data-design=skeuo-dark] .pd-home .pd-device{grid-row:1/3;grid-column:2}
+ [data-design=skeuo-dark] .room-memory{grid-column:1}
+ [data-design=jelly] .pd-home{grid-template-columns:minmax(0,1.38fr) minmax(0,1fr)}
+}
+@container product (max-width:499px){
+ .room-group b{width:100%}
+ .room-group span{width:100%}
+ .room-panel.room-group button{flex:1}
+ .pd-app .room-programs button,.pd-app .room-tiles button{flex-direction:column;padding:7px 3px;gap:4px}
+ .room-tiles b{margin:0;font-size:1.15em}
+}
+
+.lamp-meter{position:relative;width:100%;max-width:384px;isolation:isolate;overflow:hidden;border:4px solid #161616;border-radius:9px;background:radial-gradient(ellipse at 50% 110%,#fff9d7 15%,#ffda8f 70%,#df9746);box-shadow:0 2px 2px #ffffff2e,0 -2px 2px #000,inset 0 6px 16px #592208b0;filter:brightness(calc(.47 + var(--power)*.76))}
+.lamp-meter svg{display:block;width:100%;height:auto}
+.lamp-meter:after{content:"";position:absolute;inset:0;background:linear-gradient(158deg,#fff3 0 30%,transparent 30.5% 38%,#fff1 38.5% 44%,transparent 44.5%);box-shadow:inset 0 2px 8px #261506aa}
+.meter-needle{transform-origin:50% 101%;transform-box:view-box;rotate:calc(var(--power)*106deg - 53deg);filter:drop-shadow(3px 3px 1.8px #3a140744)}
+[data-design=skeuo-dark] .pd-lamp:before{background:radial-gradient(ellipse 70% 43% at center,#e3a45655,transparent)}
+@media (prefers-reduced-motion:no-preference){
+  .meter-needle{transition:rotate .19s cubic-bezier(.3,1.32,.6,1)}
+}
+@container product (max-width:759px){
+ [data-design=apple] .room-group,[data-design=vision] .room-programs,[data-design=bento-ui] .room-tiles{grid-row:1}
+ [data-design=wellness] .room-programs,[data-design=pixel8] .room-steps,[data-design=skeuo-dark] .room-memory{grid-row:2}
+ [data-design=skeuo-dark] .pd-home .pd-lamp{min-height:0}
+ [data-design=skeuo-dark] .pd-home .lamp-meter{max-width:290px}
+ [data-design=apple] .room-group b,[data-design=apple] .room-group span{width:auto}
+ [data-design=apple] .room-group span{margin-right:0}
+}

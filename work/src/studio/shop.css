@@ -11,7 +11,6 @@
 .pd-app .shop-bag-link{padding:6px 0;justify-content:start;color:var(--accent-ink);font-weight:660;font-size:.94em}
 .shop-bag-link .ico:last-child{margin-left:auto}
 .pd-app .shop-hero .pd-icon[data-op=zoom]{top:auto;bottom:14px}
-.shop-order{font-size:.92em}
 .pd-app .shop-hero .pd-icon{position:absolute;top:14px;right:14px;background:var(--sheet);border-radius:50%;box-shadow:var(--press)}
 .pd-app .shop-hero .pd-icon[aria-pressed=true]{color:var(--accent-ink);border:1px solid var(--selection-edge);box-shadow:0 2px 6px #1918291c}
 .pd-app .shop-hero [data-op=heart][aria-pressed=true]{color:var(--negative)}
@@ -103,10 +102,6 @@
  .shop-picks button b{font-size:12px}
  .shop-picks button:only-child{width:60%}
 }
-[data-look=sale] .shop-feature strong{color:var(--signal)}
-[data-look=sale] .shop-feature .pd-eyebrow{color:var(--on-signal);background:var(--brand-bg);padding:5px 10px;align-self:flex-start;border-radius:var(--radius)}
-[data-look=sale] .shop-feature h2{font-size:1.25em}
-[data-look=sale] .shop-feature h3{font-size:2.4em}
 [data-look=leaf] .shop-image{border-radius:46% 46% 12px 12px/40% 40% 12px 12px}
 [data-look=pop] .shop-image,[data-look=toy] .shop-image{border:var(--stroke) solid var(--rule);box-shadow:var(--relief)}
 [data-design=minimal] .shop-feature>.pd-stack{order:-1}
@@ -188,7 +183,7 @@
 .shop-confirm .shop-total span small{display:inline;font-size:max(.91em,12px);letter-spacing:0}
 .shop-purchased small span{white-space:nowrap}
 [data-paper]{--parcel:var(--signal);--parcel-print:var(--on-signal);--ribbon:var(--second);--on-ribbon:var(--on-second);--seal:var(--signal);--seal-edge:var(--on-signal)}
-:is([data-design=netflix],[data-design=twitch],[data-design=oled],[data-design=deep-bloom]) [data-paper="0"]{--ribbon:color-mix(in srgb,var(--second) 40%,var(--ground))}
+:is([data-design=netflix],[data-design=twitch],[data-design=oled]) [data-paper="0"]{--ribbon:color-mix(in srgb,var(--second) 40%,var(--ground))}
 [data-paper="1"]{--parcel:color-mix(in srgb,var(--sheet) 91%,var(--second));--parcel-print:var(--accent-ink);--ribbon:var(--pen)}
 [data-paper="2"]{--parcel:var(--second);--parcel-print:var(--on-second);--ribbon:var(--signal);--on-ribbon:var(--on-signal);--seal:var(--sheet);--seal-edge:var(--pen)}
 .shop-gift{display:flex;align-items:center;justify-content:center;gap:clamp(14px,3.4cqw,52px);padding:clamp(10px,1.4cqw,20px) 0 clamp(13px,2.2cqw,28px);border-bottom:1px solid var(--rule)}
@@ -253,17 +248,14 @@
  .shop-pair button:hover,.shop-edit:hover{outline:2px solid var(--hover-line);outline-offset:3px}
  .shop-bag-link:hover,.shop-undo button:hover{text-decoration:underline;text-underline-offset:4px}
 }
-:is([data-design=holo],[data-design=frost]) :is(.shop-confirm,.shop-summary){background:linear-gradient(133deg,#fff7,#ffffff18),color-mix(in srgb,var(--sheet) 74%,transparent);border-color:#fff;box-shadow:inset 0 1px 4px #fff,0 10px 32px #30207516}
+[data-design=holo] :is(.shop-confirm,.shop-summary){background:linear-gradient(133deg,#fff7,#ffffff18),color-mix(in srgb,var(--sheet) 74%,transparent);border-color:#fff;box-shadow:inset 0 1px 4px #fff,0 10px 32px #30207516}
 [data-design=organic] .shop-spotlight .lab-art{border-radius:50% 49% 4% 38%/39% 32% 4% 50%}
-:is([data-design=organic],[data-design=earth]) .shop-spotlight h2{font-family:var(--classic);letter-spacing:.05em}
+[data-design=organic] .shop-spotlight h2{font-family:var(--classic);letter-spacing:.05em}
 [data-design=candy] :is(.shop-summary,.shop-confirm){border:3px solid var(--sheet);box-shadow:0 5px 0 #faadd3,0 12px 22px #99085714}
 [data-design=pop] :is(.shop-summary,.shop-confirm,.shop-spotlight .lab-art){border:var(--stroke) solid var(--rule);box-shadow:var(--relief)}
 [data-design=pop] .shop-cart-head h3{transform:rotate(-4deg)}
 :is([data-design=grey],[data-design=muji],[data-design=minimal]) .shop-summary{border-radius:0;background:none;border:0;border-block:var(--stroke) solid var(--rule);padding-inline:0}
 [data-design=grey] :is(.shop-confirm,.shop-summary){font-family:var(--code)}
-:is([data-design=jd],[data-design=pdd],[data-design=taobao]) :is(.shop-spotlight strong,.shop-total b,.shop-amount b){color:var(--accent-ink)}
-:is([data-design=jd],[data-design=pdd],[data-design=taobao]) .shop-summary{background:var(--veil)}
-[data-design=xianyu] .shop-summary{border-color:#e4bf0c}
 @container product (max-width:910px){
  .shop-pair .ico{display:none}
  .shop-bag .shop-line{gap:11px}
@@ -344,26 +336,9 @@
 [data-design=y2k] .shop-hero{background:linear-gradient(115deg,#b7cbd8,#fed1f7 12%,#8dbad8 31%,#fbffff 52%,#cfa9fb 78%,#fffcbb);border-radius:var(--radius);box-shadow:0 6px 13px #7f60bc2e}
 [data-design=y2k] .shop-image{inset:4px}
 [data-design=y2k] .shop-feature>.pd-stack{padding:clamp(12px,2.25cqw,30px);border-radius:var(--radius);background:#fff2fc}
-[data-design=edit-min] .shop-buy .pd-primary{border-radius:0}
-[data-design=edit-min] .shop-details{border-block-end:none}
-[data-design=edit-min] .shop-material dl{padding-inline:0;background:none;border-bottom:1px solid var(--rule)}
-[data-design=wabi] .shop-feature>.pd-stack{gap:1.2em}
-[data-design=wabi] .shop-feature p{line-height:2.05;letter-spacing:.018em}
-[data-design=wabi] .shop-image{border-radius:0}
-[data-design=wabi] .shop-hero{background:var(--ground);outline:1px solid var(--fine);outline-offset:4px}
-[data-design=wabi] .shop-material dl{background:var(--ground)}
-[data-design=botanical] .shop-details{border:3px double var(--fine);padding-inline:1em}
-[data-design=botanical] .shop-material dl{background:none;border-top:1px solid var(--fine);border-radius:0;padding-inline:0}
-[data-design=botanical] .shop-material dl dt{letter-spacing:.1em}
-[data-design=meituan] .shop-order{padding:8px 12px;background:#fff7d6;border-radius:9px;font-weight:600;font-variant-numeric:tabular-nums}
-[data-design=meituan] .shop-summary{background:white;border:1px solid #f3d887}
-[data-design=polaris] .shop-summary{border:1px solid var(--fine);box-shadow:0 2px 3px #1221180c;background:var(--sheet)}
-[data-design=polaris] .shop-material dl{background:var(--ground)}
 @container product (min-width:786px){
  [data-design=luxury] .shop-feature{padding:2.2cqw;gap:6cqw}
  [data-design=airbnb] .shop-feature{grid-template-columns:minmax(0,1.27fr) minmax(0,1fr)}
- [data-design=edit-min] .shop-feature .pd-stack{padding-right:0}
- [data-design=edit-min] .shop-feature h2{align-self:end}
 }
 @container product (max-width:460px){
  .pd-app .shop-listing>.pd-icon{width:31px;height:31px;min-height:31px;top:5px;right:5px}
@@ -399,3 +374,18 @@
  .shop-purchased .shop-line>b{font-size:13px}
  .shop-confirm .shop-total b{font-size:20px}
 }
+/* The full catalog includes the illustrated lamp as well as the five photos. */
+.shop-rail{grid-template-columns:repeat(6,minmax(0,1fr))}
+.shop-image .studio-luna,.studio-luna{background:linear-gradient(115deg,#f5f1e9,#dad5c8)}
+.studio-luna:before{display:none}
+.studio-luna>i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46cqmin;aspect-ratio:32/42;filter:brightness(calc(.78 + var(--level)*.27))}
+.studio-luna>i>*{position:absolute}
+.studio-luna>i span{inset:auto 8% 0;height:12%;border-radius:50%;background:linear-gradient(160deg,#d2d7be,#6f795a);box-shadow:0 1cqmin 0 #545d47,1cqmin 3cqmin 4cqmin #191d1940}
+.studio-luna>i b{inset:20% 39% 5%;background:linear-gradient(90deg,#5b6748,#b2bda3 20%,#cbd0b1 35%,#535b45);border-radius:1cqmin}
+.studio-luna>i em{inset:0 0 auto;height:44%;border-radius:30cqmin 30cqmin 1cqmin 1cqmin;background:radial-gradient(ellipse 75% 120% at 30% 25%,#d5d9c9,#8f9a7c 52%,#4d583e 98%);box-shadow:0 1cqmin 1cqmin rgb(255 242 172 / var(--level)),0 10cqmin 11cqmin calc(5cqmin * var(--level)) rgb(255 185 59 / var(--level))}
+.luna-trial{display:grid;grid-template-columns:auto minmax(0,1fr) 3em;gap:15px;align-items:center;font-size:14px}
+.luna-trial input{width:100%;min-height:34px}.luna-trial output{text-align:right;font-variant-numeric:tabular-nums}
+[data-design=nordic] .shop-feature h2{font-family:Arial,sans-serif;letter-spacing:-.075em;font-size:clamp(38px,7cqw,84px);font-weight:500}
+[data-design=minimal] .shop-feature h2{font-size:clamp(44px,7cqw,96px);line-height:.95;letter-spacing:-.075em}
+[data-design=muji] .shop-feature h3{font-weight:400;letter-spacing:.08em}
+@container product (max-width:700px){.shop-rail{grid-template-columns:repeat(3,minmax(0,1fr))}}

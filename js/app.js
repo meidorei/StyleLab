@@ -172,7 +172,7 @@ function connectExample(view){
  if(!motion&&!action)return;
  view.style.cursor='pointer';
  view.addEventListener('click',e=>{
-  if(e.defaultPrevented||!e.target.isConnected||e.target.closest('button,input,textarea,select,label,a,[data-act],[tabindex],.price-probe'))return;
+  if(e.defaultPrevented||!e.target.isConnected||e.target.closest('button,input,textarea,select,label,a,[data-act],[data-static-reply],[tabindex],.price-probe'))return;
   if(motion){playMotion(api);return}
   if(action==='range'){
    const input=api.find('input[type=range]');
@@ -225,9 +225,24 @@ const sortLabels={category:'按类别',featured:'精选排序',alpha:'名称 A�
 const groupOrder=Object.keys(categories).filter(key=>key!=='all');
 const shortCategory={all:'全部',visual:'风格',motion:'动效',layout:'布局',ux:'交互'};
 const highlights='glass minimal brutal spotify japan-edit bento-ui spring bento command apple riso candy neo swiss mesh alipay stripe figma red clay editorial dark ripple split wizard word-cascade orbit-view pixel ink skeuo reveal masonry drag vector-fold sprite-loop ring-proof path-editor tile-wave snap-board caption-track curve-lab'.split(' ');
-const priority=new Map([...highlights,...samples.map(x=>x.id).filter(id=>!highlights.includes(id))].map((id,i)=>[id,i]));
-const rank=item=>priority.get(item.id);
-const featured=[...samples].sort((a,b)=>rank(a)-rank(b));
+// Spread each scene across the remaining visual slots. Keep the opening
+// selection, classic illustrations and non-visual examples in place.
+function featuredOrder(){
+ const rest=samples.filter(item=>!highlights.includes(item.id));
+ const movable=item=>item.design&&!item.design.original;
+ const groups=new Map();
+ for(const item of rest.filter(movable)){
+  const {scene}=item.design;
+  if(!groups.has(scene))groups.set(scene,[]);
+  groups.get(scene).push(item);
+ }
+ const order=[...groups.values()].flatMap(group=>
+  group.map((item,i)=>({item,position:(i+.5)/group.length})));
+ order.sort((a,b)=>a.position-b.position);
+ let next=0;
+ return [...highlights.map(id=>byId.get(id)),...rest.map(item=>movable(item)?order[next++].item:item)];
+}
+const featured=featuredOrder();
 // The default picker and the laboratory arrows follow the gallery's spaced order.
 const pickerOrder=arrangeCovers(featured);
 const labStyles=pickerOrder.filter(item=>item.design);
