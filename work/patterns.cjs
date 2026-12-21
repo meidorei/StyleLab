@@ -36,7 +36,8 @@ for(const line of read('skills/patterns/boundaries.txt').trim().split('\n')){
  assert.ok(id&&!boundaries.has(id)&&check&&check===check.trim()&&!rest.length,id+' boundary check')
  boundaries.set(id,check)
 }
-assert.equal(new Set(boundaries.values()).size,expected.categories.layout+expected.categories.ux,'unique boundary checks')
+assert.equal(boundaries.size,count,'boundary checks')
+assert.equal(new Set(boundaries.values()).size,count,'unique boundary checks')
 const between=(text,start,end)=>{
  const i=text.indexOf(start),j=end?text.indexOf(end,i+1):text.length
  assert.ok(i>=0&&j>i,'Missing section '+start+' … '+end)
@@ -151,7 +152,7 @@ function guidance(id,records,tips,title,scope,units){
  const cues=timings.get(id)
  let parameters=''
  assert.equal(!!cues,categories[registry.get(id).file]==='motion',id+' timing')
- assert.equal(boundaries.has(id),!cues,id+' boundary check')
+ assert.ok(boundaries.has(id),id+' boundary check')
  if(cues){
   // Read the displayed mode names from the registration so the controls and the copied text agree.
   const match=registry.get(id).code.match(/^kinetic\('[\w-]+',(\d+),[\d.]+,\['([^']+)','([^']+)'\]/)
@@ -168,7 +169,7 @@ function guidance(id,records,tips,title,scope,units){
  let method=structure
  if(loop){
   const [ground,ink,accent]=palette.split(' ')
-  const scale={'floating-type':68,pendulum:58}[id]||76
+  const scale={'floating-type':68,pendulum:58,'signal-return':62,'tide-ring':61}[id]||76
   method+='背景 #'+ground+'，主形 #'+ink+'，点色 #'+accent+'。'
   core.push('## 播放与结果',
    '单看动效时在画布中央按原尺寸绘制。复现任务卡时，左侧区域为 41×43.6，图形缩至 '+scale+'% 并上移 3.5，右侧放状态、任务名和结果入口。',
@@ -180,11 +181,16 @@ function guidance(id,records,tips,title,scope,units){
   scope=coords+scope.slice(units.length)
  }
  if(file===kinetics){
-  core.push('## 保存与复用','下载包中的 assets/example.html 支持切换版本。点画面右下角的版本名会从头播放新版本。点「保存 SVG」可保存当前可见的 640×400 矢量画面。迁移时先替换文字和数据，再按动效参数核对。')
+  if(registry.get(id).code.includes('kAt('))scope+='分段平滑插值时，将该段已用时间除以段长并限制在 0 到 1，记为 u，取 u²×(3−2u)。线性段直接用 u。'
+  core.push('## 保存与复用','离线示例右下角的版本名可切换版本并重播。「保存 SVG」导出当前可见的 640×400 矢量画面。移植时按业务选择版本，只有需要导出或对照时才保留这些控件。')
  }
  core.push('## 画布与适配',scope,'## 迁移示例',example)
- const refs=[{key:'integration',heading:'接入项目时的取舍',when:'更换业务数据或控件结构时查',tips}]
- return {method,behavior:behavior+parameters,core,check,refs,trigger,trial,boundary:boundaries.get(id)}
+ // Keep the motion recipe in the entry point even when references are not opened.
+ const project=cues?['## 接入已有项目',tips[0],
+  '沿用目标控件、配色和数据。下文的构图与尺寸供对照，按实际容器换算位移，保留运动方向与相对节奏。由业务状态决定结果，动画只负责呈现。'+
+  (loop?'请求开始时启动循环，成功、失败或取消时停止。重试后忽略旧请求的回调。':'沿用原操作入口，重复触发时按下文规则接续或重播，避免重复提交。')]:[]
+ const refs=[{key:'integration',heading:'接入项目时的取舍',when:'更换业务数据或控件结构时查',tips:cues?tips.slice(1):tips}]
+ return {method,behavior:behavior+parameters,project,core,check,refs,trigger,trial,boundary:boundaries.get(id)}
 }
 function implementation(id){
  const {file,code}=registry.get(id)

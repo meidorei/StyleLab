@@ -1,0 +1,22 @@
+:root { --accent:#10634b; --pale:#ebf6ef; --paper:#f1f6f3; --width:990px; --gap:16px }
+.brand i { border-radius:50% 6px }
+.summary { display:grid; grid-template-columns:minmax(0,44%) 1fr; align-items:center; gap:18px }
+#metrics { display:grid; gap:7px }
+#metrics button { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:9px 12px; font-size:14px }
+#metrics i { display:inline-block; width:9px; height:9px; border-radius:100%; margin-right:6px }
+#reading { font-size:18px; font-weight:650 }
+#entry { border-top:1px solid var(--line); padding-top:14px }
+#calendar { gap:10px }
+#days,#weekdays { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px }
+#days button { border:1px solid transparent; padding:2px; font-weight:500; min-height:36px; background:var(--paper) }
+#days button[aria-pressed=true] { background:#156747; color:white; border-color:transparent }
+#days button:last-child { outline:2px solid #10634b; outline-offset:1px }
+#weekdays { font-size:13px; color:var(--muted); text-align:center }
+#streak b { display:inline-grid; place-items:center; background:#ffdb86; color:#784009; border-radius:50%; width:44px; height:44px; margin-right:10px }
+#leaders { margin:0; padding:0; list-style:none; display:grid; gap:15px }
+#leaders li { display:grid; gap:5px }
+#leaders span { background:var(--paper); height:7px; border-radius:5px; overflow:hidden }
+#leaders i { display:block; height:100%; background:var(--color) }
+#cup { display:grid; place-items:center; width:84px; height:88px; background:linear-gradient(to top,#a8dcee var(--level),white var(--level)); border:2px solid #235c7b; border-radius:6px 6px 20px 20px; color:#123851 }
+#liters { font-size:24px }
+@media(max-width:480px){ .summary { grid-template-columns:1fr; gap:12px } #rings { width:172px; margin:auto } #days { gap:4px } }

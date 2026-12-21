@@ -72,7 +72,14 @@ async function allFiles(p,site){
   const base='skills/'+slug;
   assert.equal(markdown,read(base+'.md'),id);
   assert.doesNotMatch(markdown,/个人钱包|余额卡面|流水名称|点击卡片翻|展览预约|放大照片，查看|实例宽度|交互示例|任务工作台|场景配色|应用到.+时，|undefined|TODO|file:\/\//);
-  const [title,intent,,first,method,second,behavior]=markdown.split('\n\n');
+  const [title,intent,,...chapters]=markdown.split('\n\n');
+  const start=category==='motion'?chapters.indexOf('## 画面与起点'):0;
+  if(category==='motion'){
+   assert.equal(chapters[0],'## 接入已有项目',id+' motion integration');
+   assert.ok(start>1&&chapters.slice(1,start).every(s=>s&&body.includes(s)),id+' project guidance');
+   assert.equal(chapters[start+2],'## 动效参数',id+' motion parameters');
+  }
+  const [first,method,second,behavior]=chapters.slice(start);
   assert.ok(['下载','安装',title.slice(2),name+'.zip',name+'/SKILL.md'].every(s=>prompt.includes(s)),id+' installation prompt');
   assert.deepEqual(prompt.match(/(?:https?|file):\/\/\S+/gi),[gallery+base+'.zip'],id+' public ZIP');
   assert.ok([first,second].every(s=>s.startsWith('## ')));
@@ -138,7 +145,8 @@ async function allFiles(p,site){
    }
   }else{
    assert.ok(paths.includes('references/integration.md'),id);
-   assert.ok(core.includes(category==='motion'?'## 动效参数':'## 迁移后复测'),id+' applied checks');
+   const boundary=core.split('## 迁移后复测\n\n')[1];
+   assert.ok(boundary&&body.includes(boundary),id+' applied checks');
    assert.ok(trial&&!trials.has(trial)&&trial===markdown.split('\n\n')[2],id+' trial');
    trials.add(trial);
    assert.ok(core.indexOf(behavior)<core.indexOf('## 画布与适配'),id+' implementation first');
@@ -151,6 +159,11 @@ async function allFiles(p,site){
    if(category==='motion'){
     assert.doesNotMatch(html+js+css,/时序拆解|data-timing|data-cue|timing-stage|timing-panel|captureMotion|motionCues|const cues=/,id+' portable controls');
     assert.ok(!html.includes(encoded)&&!html.includes('复现检查')&&html.includes('试一试')&&html.includes('data-speed'),id+' demo only');
+    if(core.includes('## 播放与结果')){
+     const rule='.ml-figure .ml-object{scale:';
+     const scale=parseFloat(css.split('.d-'+id+' '+rule)[1]||css.split(rule)[1]);
+     assert.ok(Number.isFinite(scale)&&core.includes('图形缩至 '+Math.round(scale*100)+'%'),id+' task scale');
+    }
     const parameters=markdown.split('## 动效参数\n\n')[1].split('\n\n## ')[0];
     assert.ok(core.includes('## 动效参数\n\n'+parameters)&&parameters.startsWith(behavior+'\n\n- 0 ms'),id+' complete motion parameters in package');
     const expectedPoints=points.get(id),lines=parameters.split('\n\n')[1].split('\n');

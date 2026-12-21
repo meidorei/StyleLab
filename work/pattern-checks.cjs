@@ -105,7 +105,14 @@ async function checkEffect(page,id,perform,checks){
    const paths=all('path'),circles=all('circle'),tiles=all('svg > g')
    let ok=false
    switch(id){
-    case 'word-cascade':ok=+attr(named('字'),'y')===186&&+attr(named('有'),'x')===168&&+attr(named('奏'),'y')>186;break
+    case 'word-cascade':{
+     const letters=all('text')
+     ok=letters.map(el=>el.textContent).join('')==='字有节奏动在瞬间'&&
+      letters.every((el,i)=>+attr(el,'x')===125+i%4*130&&attr(el,'text-anchor')==='middle')&&
+      +attr(named('字'),'y')===177&&+attr(named('奏'),'y')>177&&
+      all('svg > rect').length===1&&paths.length===0
+     break
+    }
     case 'route-flight':ok=all('text').length===2&&!!named('南湾')&&!!named('东岛')&&transform(tiles[0]).includes('scale(1.22)')&&Math.round(parseFloat(attr(svg.querySelector('path[pathLength]'),'stroke-dasharray'))*100)===52;break
     case 'caption-track':ok=all('text').length===5&&attr(named('之间'),'x')==='320'&&attr(named('群山'),'fill')==='#192744'&&attr(named('在'),'fill')==='#fffbeb';break
     case 'tile-wave':ok=tiles.length===77&&transform(tiles[38]).includes('scale(0.015')&&transform(tiles[0]).endsWith('scale(1 1)');break

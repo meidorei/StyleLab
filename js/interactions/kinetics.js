@@ -132,18 +132,13 @@ function kinetic(id,ms,poster,modes,draw,{levelAt,trace}={}){
  });
  demo(id,view,{mount,play,picture,ms,modes,setVariant,...gestures});
 }
-kinetic('word-cascade',1600,.89,['从左侧','从中间'],(t,m)=>{
- const ink='#161c2e',red='#e75230',blue='#2e50b0';
- const text='字有节奏';
- const print=(line,y,ndx)=>kClip('row'+ndx,kRect(0,y-102,640,116,'white'),Array.from(line).map((ch,i)=>{
+kinetic('word-cascade',1600,1,['从左侧','从中间'],(t,m)=>{
+ const print=(line,y,ndx)=>kClip('row'+ndx,kRect(0,y-106,640,124,'white'),Array.from(line).map((ch,i)=>{
   const order=m?Math.abs(1.5-i)-.5:i;
   const f=kAt(t,.12*order+.18*ndx,.12*order+.18*ndx+.43);
-  return kText(ch,42+i*126,y+121*(1-f),114,i===3?red:ink,900,'start','letter-spacing="-3"');
+  return kText(ch,125+i*130,y+130*(1-f),116,i===3?'#e75230':'#161c2e',900,'middle');
  }).join(''));
- return kRect(0,0,640,400,'#f5efdc')+kPath('M43 77H596 M43 317H596','none',ink,2)+
-  kText('TYPE IN MOTION',44,56,20,ink,700,'start','letter-spacing="3"')+
-  kGroup('translate(566 42) rotate('+360*t+')',fills(8,i=>kPath('M0 -11V-25','none',blue,7,'transform="rotate('+i*45+')"')))+
-  print(text,186,0)+print('动在瞬间',297,1)+kText('01  /  04',45,361,20,blue)+kRect(166,350,180*t,6,blue);
+ return kRect(0,0,640,400,'#f5efdc')+print('字有节奏',177,0)+print('动在瞬间',305,1);
 });
 function kFlightMap(){
  const shore='M-320 534 Q20 425 38 367T119 322Q166 324 182 261T270 222Q306 241 330 209T377 172Q419 188 446 147T523 146Q560 153 586 94T733 86L1090 -250H-320Z';

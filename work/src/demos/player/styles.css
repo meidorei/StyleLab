@@ -1,0 +1,17 @@
+:root { --accent:#593b95; --pale:#f3eefc; --paper:#f5f3f8; --width:1000px }
+.brand i { border-radius:50%; border:7px solid var(--accent); background:none }
+.photo { background-image:url(../../media/records.webp); aspect-ratio:1; border-radius:9px }
+#now { display:grid; grid-template-columns:45% 1fr; align-items:center; gap:clamp(14px,3vw,28px) }
+#title { margin:6px 0; font-size:clamp(21px,3vw,32px) }
+#tone { color:var(--muted) }
+#caption { font-size:18px; font-weight:600; text-align:center; padding:13px; color:#382c51; background:var(--pale); border-radius:9px }
+#tracks,#cues { display:grid; gap:7px }
+#tracks button,#cues button { display:flex; align-items:center; text-align:left; gap:14px; background:var(--paper); border-color:transparent }
+#tracks button[aria-pressed=true],#cues button[aria-pressed=true] { border-color:var(--accent); background:var(--pale) }
+#tracks .photo { width:48px; flex:none }
+#tracks small { display:block; font-weight:400 }
+#cues time,#time { font:13px Consolas,monospace }
+#play { min-width:88px }
+#speed { padding:7px; font-size:14px }
+#speakers { display:flex; flex-wrap:wrap; gap:8px }
+@media(max-width:420px){ #time { width:100% } #cues button { padding:8px } #cues time { min-width:45px } }

@@ -1,0 +1,39 @@
+:root { --accent:#85341c; --pale:#fcf2e8; --paper:#faf9f5; --ink:#252623; --width:1080px }
+.bar { background:transparent }
+.brand i { border-radius:50%; border:5px solid var(--ink); background:none }
+.poster { display:grid; grid-template-columns:42% 58%; background:#e3e9df; overflow:hidden; position:relative }
+.intro { padding:clamp(24px,5vw,60px); position:relative; z-index:1 }
+#volume { font:600 13px/1.4 Georgia,serif; letter-spacing:.12em }
+#exhibit { font:600 clamp(40px,5.8vw,76px)/1.2 Georgia,"SimSun",serif; margin:18px 0 }
+#enter { margin-top:26px; border-radius:50%; width:82px; height:82px; text-align:center; background:#252623; color:white }
+#collage { position:relative; min-height:250px; align-self:stretch }
+#collage .photo { position:absolute; width:54%; border:6px solid #fff }
+#collage .photo:first-child { top:6%; left:0; transform:rotate(-8deg) }
+#collage .photo:nth-child(2) { top:15%; right:4%; transform:rotate(8deg) }
+#collage .photo:last-child { bottom:7%; left:18%; width:58%; transform:rotate(-2deg) }
+.photo { background-image:url(../../media/travel.webp) }
+.city .photo { background-image:url(../../media/habitat.webp) }
+.city .poster { background:#f4e6d9 }
+.line { margin:30px 0 16px }
+#frames { display:grid; grid-template-columns:repeat(4,1fr); gap:16px }
+#frames button { text-align:left; display:grid; gap:8px; align-content:start }
+#frames button:hover strong { text-decoration:underline }
+#credits { padding-top:22px; border-top:1px solid #ccc; margin-top:32px }
+ul { display:flex; flex-wrap:wrap; gap:10px 28px; padding:0; list-style:none; color:#4d5654 }
+dialog .between { padding:12px 18px }
+#card { width:100%; aspect-ratio:1.5; display:grid; place-items:center; background:var(--paper); font-size:16px }
+#card .photo { width:100% }
+#card:focus-visible { outline-offset:-4px }
+#card span:not(.photo) { padding:24px; max-width:29em; font-weight:400 }
+#card b { display:block; font-size:21px; margin-bottom:10px }
+@media(max-width:760px){
+  .poster { grid-template-columns:1fr }
+  .intro { padding:24px 20px 10px }
+  #exhibit { font-size:38px; margin:10px 0 }
+  #summary { max-width:67% }
+  #enter { width:64px; height:64px; position:absolute; right:16px; top:45px; margin:0 }
+  #collage { min-height:0; aspect-ratio:1.75; margin:10px 7% 6% }
+  #collage .photo { border-width:3px }
+  #frames { grid-template-columns:1fr 1fr; gap:14px }
+  .line { margin-top:18px }
+}

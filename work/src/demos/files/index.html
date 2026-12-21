@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>素材处理 · 样本库</title>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="../tools.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap"><b class="brand"><i aria-hidden="true"></i>样本库</b><span>陈列计划　/　离线工作区</span></div></header>
+  <main class="wrap">
+    <div class="lead"><h1>静物图册</h1><p>选取照片，制作一份线上商店的商品预览。</p></div>
+    <section id="assets" aria-label="选择素材"></section>
+    <div class="split">
+      <section id="work" class="panel stack">
+        <div class="between"><h2>处理素材</h2><span id="selection" class="muted"></span></div>
+        <div id="actions">
+          <button data-job="inspect">检查图片</button><button data-job="tags">合并标签</button>
+          <button data-job="layout">拼合画册</button><button data-job="palette">提取配色</button>
+          <button data-job="pixels">像素预览</button><button data-job="stats">生成报表</button>
+          <button data-job="export">导出清单</button>
+        </div>
+        <p class="muted">基于样本元数据模拟处理。重新选择或切换操作将取消当前任务。</p>
+        <div class="actions"><p id="status" role="status"></p><button id="cancel" hidden>取消</button><button id="retry" hidden>重试</button></div>
+        <div id="output"></div>
+      </section>
+      <section id="publish" class="panel stack">
+        <h2>交付前检查</h2>
+        <p class="muted">并行核对所选商品的资料。全部通过后可保存交付记录。</p>
+        <div id="checks"></div>
+        <p role="status" id="report">还未检查</p>
+        <div class="actions"><button id="run" class="primary">开始检查</button><button id="abort" hidden>取消检查</button><button id="record" disabled>保存记录</button></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

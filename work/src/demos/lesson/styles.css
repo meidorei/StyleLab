@@ -1,0 +1,7 @@
+:root { --accent:#344e96; --paper:#f1f4f9; --gap:18px }
+.brand i { border-radius:0 50% 50% }
+section svg { width:100%; border-radius:9px; background:#f6f8fb }
+.panel { align-content:space-between }
+output { color:var(--accent); font-weight:600 }
+.group button { padding-inline:10px }
+@media(max-width:820px){ .grid { grid-template-columns:minmax(0,1fr) } }

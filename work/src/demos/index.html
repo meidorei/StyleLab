@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>无动效 Demo 库 · StyleLab</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="directory.css">
+  <script defer src="cases.js"></script>
+  <script defer src="directory.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="wrap">
+      <b class="brand"><svg width="27" height="27" viewBox="0 0 28 28" fill="#503cbe" aria-hidden="true">
+        <path d="M1 8 14 1l13 7-13 7zM1 14l4-2 9 5 9-5 4 2-13 7zM1 20l4-2 9 5 9-5 4 2-13 7z"/>
+      </svg>StyleLab</b>
+      <button id="help">使用说明</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="between intro">
+      <div><h1>无动效 Demo 库</h1><p id="subtitle"></p></div>
+      <label id="finder"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 6 6"/></svg><input id="find" type="search" placeholder="搜索项目、动效或 ID" aria-label="搜索项目、动效或 ID"></label>
+    </div>
+    <div class="shelf">
+      <aside>
+        <nav id="nav" aria-label="业务项目"></nav>
+        <label class="project-choice">业务项目<select id="project"></select></label>
+        <label class="mode">实现时提供的材料
+          <select id="material">
+            <option value="skill">完整 Skill 包</option>
+            <option value="text">复制出的正文</option>
+            <option value="none">只给效果名</option>
+          </select>
+        </label>
+      </aside>
+      <div id="results"></div>
+    </div>
+  </main>
+  <dialog id="guide" aria-labelledby="helpTitle">
+    <div class="stack">
+      <div class="between"><h2 id="helpTitle">试用一个动效</h2><button data-close>关闭</button></div>
+      <p><b>1　先看原版</b><br>点条目名定位到业务区域。展开「操作与验收」走一遍原流程。页面保留实际控件与业务状态，切换时没有预置动效。</p>
+      <p><b>2　单独交付项目</b><br>解压所选项目的源码 ZIP，只将这个文件夹交给新的实现会话。按选定方式另附 Skill 包或完整正文，再发送「复制任务」得到的内容。不要把本目录或验收说明一起交给实现者。</p>
+      <p><b>3　独立检查</b><br>另开会话，提供原版、改动版与参考材料，发送「复制验收」的内容。在操作时核对业务结果，在动画中检查轨迹和中断，停稳后再核对显示、布局与原有读数接口。先记录首次结果，再返工。</p>
+      <p><b>重试与对照</b><br>每轮从新解压的副本开始。设置页会在当前浏览器记住已保存的选择，其余页面刷新回到初始状态。涉及请求的页面支持在地址末尾加 <code>?fail=once</code> 模拟首次失败。素材处理等等待操作可以加 <code>?delay=5000</code> 延长至 5 秒。参数放在 # 之前。</p>
+      <p class="muted">所有数据都在本地。音频由浏览器合成，外部服务、连接、投递和预约均为模拟。图像来自 StyleLab 的本地素材。检查动效需要另行接入所选效果。</p>
+      <details><summary>在 StyleLab 仓库中复测改动版</summary><div>
+        <p>保留项目的业务标记和控件后，可用仓库已有的 Playwright 与 Edge 复测。以下示例在仓库根目录运行，把 settings 换成源码包的文件名（去掉 .zip），末尾换成包含 index.html 的副本目录。</p>
+        <code>node work/demos-test.cjs --candidate settings ".\work\qa\motion-demos\settings"</code>
+        <p>此命令只检查业务流程与页面布局。若控件结构已替换，先核实测试定位是否仍然适用。动效本身按条目的「复制验收」另测。</p>
+      </div></details>
+      <p id="buildNote" hidden>当前打开的是开发源码。若需独立压缩包，在仓库根目录执行 <code>node work/demos-build.cjs</code>，再打开 <code>work/qa/motion-demos/index.html</code>。</p>
+    </div>
+  </dialog>
+  <dialog id="manual" aria-labelledby="manualTitle"><div class="stack">
+    <div class="between"><h2 id="manualTitle">请手动复制</h2><button data-close>关闭</button></div>
+    <textarea aria-label="提示词" rows="11" readonly></textarea>
+  </div></dialog>
+  <p role="status" id="notice"></p>
+</body>
+</html>

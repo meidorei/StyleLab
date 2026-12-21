@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>周末行程 · 拾途旅行</title>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="../tools.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap"><b class="brand"><i aria-hidden="true"></i>拾途旅行</b><span>行程单　/　离线预览</span></div></header>
+  <main class="wrap">
+    <section class="between lead" id="days"><h1>周末行程</h1><div class="group"><button>周六</button><button>周日</button></div></section>
+    <div class="split">
+      <div class="stack">
+        <section class="panel" id="destination">
+          <div id="banner" class="photo"></div>
+          <div class="between"><h2 id="route"></h2><button id="reverse">调换起终点</button></div>
+        </section>
+        <section class="panel stack" id="planner">
+          <div class="between"><h2>步行路线</h2><button class="primary" id="plan">规划路线</button></div>
+          <div class="actions"><p id="planState" role="status"></p><button hidden id="cancelPlan">取消</button><button hidden id="retryPlan">重试</button></div>
+          <div id="map">
+            <svg viewBox="0 0 450 194" aria-label="步行路线示意图" role="img">
+              <rect width="450" height="194" fill="#e4eee5"/>
+              <path fill="#c0dfef" d="M0 183Q118 143 208 157T450 71V194H0Z"/>
+              <path d="M87 0L112 151M11 68L400 22M279 0L302 145M180 0L193 151M0 145L244 80L450 68" fill="none" stroke="white" stroke-width="6"/>
+              <polyline id="path" fill="none" stroke="#245e7f" stroke-width="4" stroke-linejoin="round"/>
+              <g id="stops"></g>
+            </svg>
+          </div>
+          <div class="between"><button id="expand" aria-expanded="false">展开地图</button><button id="advance">到达下一站</button></div>
+        </section>
+      </div>
+      <aside class="stack">
+        <section class="panel stack" id="schedule">
+          <div class="between"><h2>集合时间</h2><button id="sync">同步日程</button></div>
+          <div class="between"><time id="departure">09:59</time><div class="actions"><button id="earlier" aria-label="提前一分钟">−</button><button id="later" aria-label="推迟一分钟">＋</button></div></div>
+          <div class="actions"><p id="syncState" role="status">尚未同步</p><button id="cancelSync" hidden>取消</button><button id="retrySync" hidden>重试</button></div>
+        </section>
+        <section class="panel stack" id="wallet">
+          <div class="between"><h2>我的票夹</h2><button id="all" aria-expanded="false">全部票券</button></div>
+          <div id="passes"></div>
+          <div class="between"><button id="reserve" class="primary">预约讲解</button><button id="release" hidden>取消预约</button></div>
+          <div class="actions"><p id="seat" role="status"></p><button hidden id="retrySeat">重试</button></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

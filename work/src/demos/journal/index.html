@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>城市手记 · 街坊周刊</title>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="../tools.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap"><b class="brand"><i aria-hidden="true"></i>街坊周刊</b><span>社区编辑部　/　本地版</span></div></header>
+  <main class="wrap">
+    <div class="lead between"><h1>城市手记</h1><button id="refresh">换一批推荐</button></div>
+    <div class="split">
+      <section class="stack" id="feed">
+        <form class="panel stack" id="search">
+          <div class="row"><input type="search" id="query" maxlength="60" aria-label="搜索手记"><button class="primary">搜索</button></div>
+          <div class="between"><button type="button" id="tip" class="plain">换个提示</button><button type="button" id="clear">查看全部</button></div>
+        </form>
+        <div class="actions"><p role="status" id="count"></p><button id="cancel" hidden>取消</button><button id="retry" hidden>重试</button></div>
+        <div id="stories" class="stack"></div>
+        <button id="more">载入更多手记</button>
+      </section>
+      <aside class="panel stack" id="ask">
+        <h2>问问编辑</h2>
+        <p class="muted">在本期手记中找线索，使用本地示例回复。</p>
+        <div id="chat" aria-label="问答记录"></div>
+        <form class="stack" id="question">
+          <label for="message">想了解哪篇手记？</label>
+          <textarea id="message" rows="2" required maxlength="120">有咖啡店推荐吗？</textarea>
+          <div class="actions"><button class="primary">提问</button><button type="button" id="stop" hidden>取消回复</button><button type="button" id="again" hidden>重试</button></div>
+        </form>
+        <p role="status" id="reply">等待提问</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+:root { --accent:#175774; --paper:#f2f6f7; --pale:#eaf6fa; --gap:16px }
+.brand i { border-radius:90% 0; transform:rotate(-15deg) }
+#destination { overflow:hidden; padding:0 }
+#destination .between { padding:16px 20px }
+#banner { background-image:url(../../media/travel.webp); aspect-ratio:1.5; margin:-9% auto; overflow:hidden }
+#destination .between { position:relative; background:white }
+#departure { font-size:clamp(32px,4vw,48px); line-height:1.2; font-weight:650 }
+#map { overflow:hidden; border-radius:10px }
+#map:not(.full) { background:#e4eee5 }
+#map:not(.full) svg { height:125px }
+#map svg { width:100% }
+#passes { display:grid; gap:8px }
+.pass { color:white; background:#144d68; border-radius:12px; padding:18px; display:grid; gap:5px }
+.pass:nth-child(2) { background:#2a6451 }
+.pass:nth-child(3) { background:#75422f }
+.pass b { font-size:20px }
+.pass span { font-size:13px }
+#passes:not(.open) .pass:not(:first-child) { display:none }
+#earlier,#later { font-size:20px; min-width:44px }
+#seat { min-height:24px }
+@media(max-width:760px){ #map:not(.full) svg { height:88px } #destination .between { padding:12px } }

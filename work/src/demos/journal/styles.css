@@ -1,0 +1,24 @@
+:root { --paper:#f6f5f1; --accent:#993621; --width:990px; --gap:16px }
+.brand i { border-radius:50% 50% 0 0 }
+#search { gap:8px; padding:16px }
+#query { flex:1 }
+#tip { color:var(--accent) }
+#search .between button { min-height:32px; font-size:13px; border:none }
+#ask { position:sticky; top:20px }
+#chat:empty { display:none }
+#chat p { background:var(--paper); padding:12px; border-radius:10px; margin-bottom:8px }
+#chat b { color:var(--accent) }
+#stories { gap:12px }
+article.panel { padding:15px; display:grid; grid-template-columns:34% 1fr; gap:18px; align-items:center }
+.photo { background-image:url(../../media/habitat.webp); border-radius:9px }
+article h2 { margin-block:5px; font-size:17px }
+article .like { padding:3px 10px; border-radius:28px; min-height:36px; white-space:nowrap; font-size:13px }
+article p { font-size:14px }
+article [role=status] { font-size:13px }
+article [role=status]:empty { display:none }
+#feed:has(#count[aria-busy=true]) #stories { color:var(--muted) }
+@media(max-width:760px) {
+  #ask { position:static }
+  article.panel { grid-template-columns:1fr; gap:12px }
+  article .like { min-height:42px }
+}

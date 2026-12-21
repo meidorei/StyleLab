@@ -1,0 +1,12 @@
+:root { --accent:#923825; --pale:#fbefe8; --paper:#f3f1ec; --gap:15px; --width:980px }
+.brand i { border-radius:4px; border:3px double white }
+.workbench { display:grid; place-items:center; padding:clamp(18px,4vw,48px); background:#dbdbd4; border-radius:12px; align-self:stretch }
+#print { width:min(100%,380px); box-shadow:0 6px 22px #37341e24; cursor:crosshair }
+section h2,aside label { font-size:15px; font-weight:600 }
+section h2 { margin-bottom:10px }
+#owner { width:100%; margin-top:-7px }
+#sample { display:grid; place-items:center; width:32px; flex-shrink:0 }
+#tool .row { flex-wrap:wrap }
+#tool .group button { padding-inline:9px }
+#signed { padding-block:8px }
+@media(max-width:760px){ #print { width:min(90%,320px) } }

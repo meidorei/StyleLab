@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>制作藏书票 · 松墨印务</title>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="../tools.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap"><b class="brand"><i aria-hidden="true"></i>松墨印务</b><span>个人印品　/　藏书票</span></div></header>
+  <main class="wrap">
+    <div class="lead between"><h1>制作藏书票</h1><button class="primary" id="export">保存 SVG</button></div>
+    <div class="split">
+      <section class="workbench" id="artboard">
+        <svg id="print" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 460" aria-label="藏书票正面" role="img">
+          <rect width="360" height="460" fill="#fff9ea"/>
+          <rect x="19" y="19" width="322" height="422" stroke="#22332f" stroke-width="2" fill="none"/>
+          <text x="180" y="61" text-anchor="middle" font-family="Georgia" font-size="17" letter-spacing="4" fill="#22332f">EX LIBRIS</text>
+          <g id="emblem" transform="translate(180 191)"></g>
+          <g fill="none" stroke="#fff9ea" stroke-width="5" stroke-linejoin="round">
+            <path d="M136 164 Q159 156 180 170 Q201 156 224 164 V219 Q201 211 180 225 Q159 211 136 219Z M180 170V225"/>
+          </g>
+          <text id="ownerText" x="180" y="352" text-anchor="middle" font-family="SimSun,serif" font-size="25" fill="#22332f"></text>
+          <path id="signature" d="M105 405 C133 359 136 423 151 386 S120 400 157 401 S183 370 194 382 Q197 389 180 403 C198 402 210 378 212 392 S233 383 256 390" fill="none" stroke="#22332f" stroke-width="3" stroke-linecap="round"/>
+          <g id="marks"></g>
+        </svg>
+      </section>
+      <aside class="panel stack">
+        <label for="owner">题签文字</label><input id="owner" maxlength="10" value="山间小室藏书">
+        <section id="outline"><h2>主图轮廓</h2><div class="group"><button>花章</button><button>圆章</button><button>方章</button></div></section>
+        <section id="ink"><h2>印色</h2><div class="group"><button>朱砂</button><button>松绿</button><button>靛蓝</button></div></section>
+        <label id="signed" class="row"><input id="sign" type="checkbox" checked>印上手写落款</label>
+        <section id="tool">
+          <h2>加盖小印</h2>
+          <div class="row"><span id="sample" aria-hidden="true"></span><div class="group"><button>方印</button><button>水滴</button><button>圆点</button></div></div>
+        </section>
+        <p class="muted">轻点票面盖印，或在右下角加一枚小印。最多保留 12 枚。</p>
+        <div class="actions"><button id="stamp">加盖一枚</button><button id="undo" disabled>撤回上一枚</button></div>
+        <p role="status" id="note">尚未盖印</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

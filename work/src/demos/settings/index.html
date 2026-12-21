@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>通知偏好 · 折页工作室</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="workspace">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+        <path d="M2 5h14l10 9-10 9H2l10-9Z" fill="#08654c"/>
+        <path d="M2 5h14l3 3-7 6Z" fill="#74cba3"/>
+      </svg>
+      折页工作室
+      <span class="avatar" aria-label="当前用户 林舟">舟</span>
+    </div>
+  </header>
+  <main>
+    <p class="crumb">个人设置 <span aria-hidden="true">/</span> 通知</p>
+    <h1>通知偏好</h1>
+    <p class="intro">选择哪些动态会出现在你的工作区收件箱中。</p>
+    <form id="preferences">
+      <fieldset>
+        <legend>工作区动态</legend>
+        <div class="row">
+          <div>
+            <h2 id="mentions">提到我的消息</h2>
+            <p id="mentions-desc">有人在评论或项目讨论中 @ 你。</p>
+          </div>
+          <button type="button" class="toggle" data-key="mentions" aria-labelledby="mentions" aria-describedby="mentions-desc" aria-pressed="true">
+            <span class="state" aria-hidden="true">已开启</span>
+            <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+          </button>
+        </div>
+        <div class="row">
+          <div>
+            <h2 id="reviews">设计评审邀请</h2>
+            <p id="reviews-desc">有人邀请你查看新版本或参与评审。</p>
+          </div>
+          <button type="button" class="toggle" data-key="reviews" aria-labelledby="reviews" aria-describedby="reviews-desc" aria-pressed="false">
+            <span class="state" aria-hidden="true">已关闭</span>
+            <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+          </button>
+        </div>
+        <div class="row">
+          <div>
+            <h2 id="deadlines">任务即将到期</h2>
+            <p id="deadlines-desc">在截止前一天，提醒你处理未完成的任务。</p>
+          </div>
+          <button type="button" class="toggle" data-key="deadlines" aria-labelledby="deadlines" aria-describedby="deadlines-desc" aria-pressed="true">
+            <span class="state" aria-hidden="true">已开启</span>
+            <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+          </button>
+        </div>
+      </fieldset>
+      <footer id="changes">
+        <p role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button type="reset" disabled>撤销更改</button>
+          <button type="submit" disabled>保存更改</button>
+        </div>
+      </footer>
+    </form>
+    <form id="invite">
+      <h2>邀请协作者</h2>
+      <p>在此工作区模拟发送邀请，不会投递真实邮件。</p>
+      <label for="email">协作者邮箱</label>
+      <div class="delivery">
+        <input id="email" type="email" value="lin@example.com" required maxlength="80">
+        <button type="submit">
+          <svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 7 9-7"/>
+          </svg>
+          发送邀请
+        </button>
+      </div>
+      <p role="status"></p>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>周末摄影展 · 光隙画廊</title>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="../tools.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap"><b class="brand"><i aria-hidden="true"></i>光隙画廊</b><span>线上展厅　/　双人展</span></div></header>
+  <main class="wrap">
+    <section class="poster" id="poster">
+      <div class="intro">
+        <p id="volume"></p>
+        <h1 id="exhibit"></h1>
+        <p id="summary"></p>
+        <button id="enter" class="plain" aria-label="进入展览"><span>看展 ↗</span></button>
+      </div>
+      <div id="collage" aria-label="本期摄影作品选集" role="img"></div>
+    </section>
+    <div class="between line">
+      <h2>展出作品</h2>
+      <div class="group" id="edition" aria-label="选择展期">
+        <button>山与海</button><button>烟火日常</button>
+      </div>
+    </div>
+    <section id="frames" aria-label="作品列表"></section>
+    <section id="credits">
+      <h2>联合出品</h2>
+      <ul><li>漫山摄影社</li><li>白昼书房</li><li>青苔影像馆</li><li>河流工作室</li><li>光圈编辑部</li><li>松林暗房</li></ul>
+      <ul><li>半岛文化</li><li>风物杂志</li><li>周日照相馆</li><li>慢门俱乐部</li><li>里弄咖啡</li><li>三点印务</li></ul>
+    </section>
+    <dialog id="viewer" aria-labelledby="workTitle">
+      <div class="between"><h2 id="workTitle"></h2><button id="close">关闭</button></div>
+      <button id="card" class="plain" aria-label="查看作品说明"></button>
+      <div class="between"><button id="prev">上一张</button><span id="page" role="status"></span><button id="next">下一张</button></div>
+    </dialog>
+  </main>
+</body>
+</html>

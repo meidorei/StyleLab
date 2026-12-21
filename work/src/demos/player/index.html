@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>配乐校对 · 片段电台</title>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="../tools.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap"><b class="brand"><i aria-hidden="true"></i>片段电台</b><span>配乐库　/　字幕工作区</span></div></header>
+  <main class="wrap">
+    <div class="lead"><h1>配乐校对</h1><p>试听短片配乐，核对每句字幕的起止位置。</p></div>
+    <div class="split">
+      <section class="panel stack" id="player">
+        <div id="now"><div class="photo" id="cover"></div><div><small>正在校对</small><h2 id="title"></h2><p id="tone"></p></div></div>
+        <div id="transport">
+          <p id="caption"></p>
+          <input id="seek" type="range" min="0" max="24" step="0.04" value="0" aria-label="播放位置">
+          <div class="between">
+            <span id="time"></span>
+            <button id="play" class="primary">播放</button>
+            <select id="speed" aria-label="播放速度"><option value="1">1 倍速</option><option value="0.5">0.5 倍速</option><option value="1.5">1.5 倍速</option></select>
+          </div>
+        </div>
+        <section class="stack" id="timeline"><h2>字幕时间表</h2><div id="cues"></div></section>
+      </section>
+      <aside class="stack">
+        <section id="shelf" class="panel stack"><h2>备选配乐</h2><div id="tracks"></div></section>
+        <section id="devices" class="panel stack">
+          <h2>播放设备</h2><p class="muted">附近设备为离线模拟，声音仍由当前浏览器播放。</p>
+          <div class="actions"><button id="scan">搜索附近设备</button><button id="disconnect" hidden>断开</button></div>
+          <div id="speakers" hidden><button>窗边音箱</button><button>客厅音箱</button></div>
+          <div class="actions"><p id="device" role="status">本机播放</p><button id="stop" hidden>取消</button><button id="retry" hidden>重试</button></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

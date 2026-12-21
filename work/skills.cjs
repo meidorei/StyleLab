@@ -11,7 +11,7 @@ const units='图鉴画布宽 100、高 62.5，比例为 8∶5。未标单位的�
 const slugFor=id=>id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())
 const sections={
  visual:['视觉风格','层次与构图','材质、文字与状态','先确定用户要完成的动作和第一眼要看到的内容。用目标项目已有的控件与数据替换下文示例，保留操作习惯。局部请求只改相关组件。做整套主题时，先用一屏真实内容校准层级、字阶与材质。'],
- motion:['动态效果','画面与起点','动效参数',units+'时刻从触发算起，按 1 倍速标注，元素序号从 0 开始。调速只改变经过这些时刻所需的时间。移植时按实际行程缩放位移，保留各段的相对节奏。减少动效时直接呈现结果或静态等待提示，重置或卸载时清理计时与动画。'],
+ motion:['动态效果','画面与起点','动效参数',units+'时刻从触发算起，按 1 倍速标注，元素序号从 0 开始。减少动效时直接呈现结果或静态等待提示，保留键盘操作。重置时停止旧动画与计时，卸载时同时解绑监听器。下载包的 effect.js 依赖演示页控件，effect.css 含整页样式。接入时只提取所需的绘制与时序逻辑，把选择器和样式限制在组件内。'],
  layout:['页面布局','区域与尺寸','重排与操作',units+'复现图鉴时保留画布比例。移植时用真实标题、最长数值和主要操作测量每区最小宽度，连同间距一起决定换栏位置。按内容排出阅读顺序，再安排跨栏和折叠。'],
  ux:['交互体验','控件与初态','事件与状态',units+'接入已有控件时沿用它的语义和数据来源。把操作阈值换算到实际命中区域，区分预览、确认与取消。减少动效时仍要看得出当前值和操作结果。']
 }
@@ -79,6 +79,7 @@ function documents(referenceOnly=false){
    assert.equal(new Set(refs.map(r=>r.key)).size,refs.length,id+' references')
    const core=[
     '# '+title,intent,style?scope:extra.trial,
+    ...(extra.project||[]),
     '## '+first,style?method:extra.method,
     '## '+second,style?behavior:extra.behavior,
     ...(style?['## 交互反馈示例',feedback.get(id)]:[]),

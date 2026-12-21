@@ -154,7 +154,6 @@
 .d-pendulum .ml-object:before{content:"";position:absolute;inset:-1.5cqw -1.5cqw 0;z-index:-1;border:1cqw solid #77573e61;border-radius:1.4cqw}
 .d-pendulum .ml-object:after{content:"";position:absolute;top:27cqw;width:46cqw;height:2.2cqw;background:linear-gradient(#bb8762,#593f2e 60%);border-radius:.5cqw;box-shadow:0 1.3cqw 1.6cqw #45322344}
 .d-pendulum i:before{background:radial-gradient(circle at 32% 24%,#fffbda,#ffffff60 10%,transparent 44%,#291b0e5c 84%),currentColor;box-shadow:0 .65cqw 1cqw #3c271924}
-.d-nested-squares .ml-stage{--ml-scene:radial-gradient(circle,#42746255,transparent 56%),repeating-radial-gradient(ellipse,#91c7b00d 0 1px,transparent 1px 3cqw)}
 .d-nested-squares i{box-shadow:0 .5cqw 1.5cqw #142822,inset 0 0 2.5cqw #61c1a126}
 .d-pixel-snake .ml-stage{--ml-scene:repeating-linear-gradient(transparent 0 .65cqw,#080c2133 .65cqw .9cqw),radial-gradient(ellipse,#38424f,#15161d 74%)}
 .d-pixel-snake .ml-object:before{content:"";position:absolute;inset:-3.9cqw;border:.5cqw solid #8ff4ef55;box-shadow:0 0 0 1.1cqw #141f35,0 0 0 1.45cqw #7d87bf57;background:#181e2d}

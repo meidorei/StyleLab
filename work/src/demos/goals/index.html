@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>运动记录 · 青步</title>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="../tools.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap"><b class="brand"><i aria-hidden="true"></i>青步</b><span>个人运动日志</span></div></header>
+  <main class="wrap">
+    <div class="lead between"><h1>运动记录</h1>
+      <div class="group" id="period"><button>本周</button><button>上周</button><button>本月累计</button></div>
+    </div>
+    <div class="split">
+      <section class="stack">
+        <section class="panel stack" id="goals">
+          <div class="between"><h2>今日目标</h2><button id="reset">恢复初始记录</button></div>
+          <div class="summary">
+            <svg viewBox="0 0 180 180" id="rings" aria-label="三项目标完成率" role="img"></svg>
+            <div id="metrics"></div>
+          </div>
+          <div class="between" id="entry">
+            <p id="reading"></p>
+            <div class="actions"><button id="decrease">减少</button><button id="increase" class="primary">增加</button></div>
+          </div>
+          <p id="goalState" role="status"></p>
+        </section>
+        <section class="panel stack" id="calendar">
+          <div class="between"><h2>四周打卡</h2><button id="checkin">今日打卡</button></div>
+          <div id="weekdays" aria-hidden="true"></div><div id="days"></div>
+          <p role="status" id="streak"></p>
+        </section>
+      </section>
+      <aside class="stack">
+        <section class="panel stack" id="ranking"><h2>好友步数榜</h2><ol id="leaders"></ol></section>
+        <section class="panel stack" id="water">
+          <h2>今日饮水记录</h2>
+          <div class="row"><div id="cup"><b id="level"></b></div><div><strong id="liters"></strong><p class="muted">个人记录目标 2,000 ml</p></div></div>
+          <input type="range" id="amount" min="0" max="2000" step="50" value="1000" aria-label="调整饮水量，毫升">
+          <div class="actions"><button id="addDrink">再喝 250 ml</button><button id="save" class="primary">保存记录</button></div>
+          <p id="receipt" role="status"></p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
