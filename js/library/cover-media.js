@@ -1,4 +1,16 @@
 // Frame-by-frame previews never play sound or take over the gallery's scroll.
+// The facets belong to the player shell, leaving every film frame intact.
+function cinemaRidge(){
+  return sv('640 116',`<circle cx="395" cy="72" r="49" fill="#ff97b2"/>
+    <path fill="#7849bc" d="M0 66L107 16L187 73L247 46L336 84L449 48L503 64L588 14L640 51V116H0Z"/>
+    <path fill="#fb89ca" d="M107 16L187 73L128 48L101 54ZM247 46L336 84L284 73ZM588 14L503 64L565 42Z"/>
+    <path fill="#3e358c" d="M0 66L107 16L67 89L247 46L226 105L449 48L388 107L588 14L640 51V116H0Z"/>
+    <path fill="#6473da" d="M0 66L107 16L38 72L67 89ZM247 46L158 114L67 89ZM449 48L316 109L226 105Z"/>
+    <path fill="#5ed5ff" d="M0 66L107 16L48 53ZM67 89L247 46L137 80ZM388 107L588 14L484 73Z"/>
+    <path fill="#242452" d="M0 49L158 114L231 69L362 101L493 61L533 81L640 30V116H0Z"/>
+    <path fill="#50389b" d="M0 49L75 81L0 110ZM158 114L231 69L260 116ZM362 101L493 61L446 116ZM533 81L640 30L640 106Z"/>
+    <path fill="#161737" d="M0 108L75 81L196 109L277 89L446 110L533 81L640 106V116H0Z"/>`,'mc-ridge');
+}
 function coverCinema(item,n,state){
   const id=item.id,s=state.local||{},frame=s.frame||0;
   const [title,kind,shots,captions]=shorts[n],time=mmss(frame*3)+' / '+mmss(shots.length*3);
@@ -41,7 +53,7 @@ function coverCinema(item,n,state){
   const picture=btn(artwork(shots[frame],'mc-wide')+'<strong>'+title+'</strong>'+details+mark+annotation,'frame',
     title+'，'+captions[frame]+'，点击下一镜，左右键切换镜头','mc-screen mc-inline mc-go');
   return `<div class="mc-cinema${strip?' with-strip':''}" style="--played:${(frame+1)/shots.length*100}%">
-    <div class="mc-screening">${picture}<div class="mc-times">${rewind}${tools}${next}</div></div>${side}</div>`;
+    ${id==='poly'?cinemaRidge():''}<div class="mc-screening">${picture}<div class="mc-times">${rewind}${tools}${next}</div></div>${side}</div>`;
 }
 
 function coverSound(item,n,state){
@@ -49,6 +61,7 @@ function coverSound(item,n,state){
   const [title,artist,kind,photo]=songs[n],on=!!state.active;
   const tape=id==='cassette',comment=id==='netease',index=id==='oled';
   const reels=tape?'<span class="mc-reels" aria-hidden="true"><b></b><b></b></span>':'';
+  const disc=id==='metal'?`<i style="--spin:${4/(s.speed||1)}s"></i>`:'<i></i>';
   const glyph='<span class="mc-audio-key">'+(on?ic('Pause','filled'):ic('Play','filled'))+'</span>';
   const play=btn(glyph,'preview',on?'暂停波形动画':'播放波形动画','mc-hit mc-go',on);
   let controls='',badge='<span>'+kind+'</span>';
@@ -70,7 +83,7 @@ function coverSound(item,n,state){
   const track=coverEdition(`<strong>${title}</strong><small>${artist}</small>`,'next','下一首，当前为'+title,'mc-change');
   const note=comment&&s.notes?btn(songNotes[n],'note-cue','跳到乐评时间点','mc-lyric'):'';
   return `<div class="mc-top"><b>${ic('AudioLines')}${tape?'SIDE A':comment?'云音乐':'Side B'}</b>${badge}</div>
-    <div class="mc-music" data-track="${n}"><div>${artwork(photo)}<i></i>${reels}${tape?'':play}${note}</div>
+    <div class="mc-music" data-track="${n}"><div>${artwork(photo)}${disc}${reels}${tape?'':play}${note}</div>
       <div>${track}<div class="mc-wave" style="--at:${at/duration*100}%">${miniWave(32,n)}
         ${coverRange('seek','波形动画进度（秒）',duration,at)}</div>
         <div class="mc-transport"><time>${mmss(at)}</time><span>${mmss(duration)}</span></div>${controls}</div></div>`;

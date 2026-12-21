@@ -9,26 +9,29 @@
 .mini .sc .kx-mode{display:none}
 .d-word-cascade{background:#f5efdc;color:#161c2e}
 .d-route-flight{background:#122e39;color:#91ccaa}
-.d-caption-track{background:#182542;color:#ffa56f}
+.d-caption-track{background:#192744;color:#ffa56f}
+.d-caption-track .kx-piece:has(.kx-mode) .kx-visual svg{translate:0 -5.9cqw}
 .d-tile-wave{background:#19233a;color:#fda961}
+.d-tile-wave .kx-piece:has(.kx-mode) svg>g{scale:.81;translate:60.8px 2px}
 .d-ink-trail{background:#142d25;color:#d4fd94}
 .d-shape-shift{background:#ffe1ef;color:#bd2463}
 .d-split-flap{background:#171b23;color:#f5e9ce}
 .d-layout-flip{background:#f5ebd7;color:#20222a}
+.d-layout-flip .kx-piece:has(.kx-mode) svg>g{translate:0 -26px}
 .d-sheet-stack{background:#173e37;color:#f7e7bd}
-.d-spring-chain{background:#100e25;color:#b7a5ff}
+.d-sheet-stack .kx-piece:has(.kx-mode) svg>g{scale:.86;translate:44.8px -7px}
+.d-spring-chain{background:#f6e6d0;color:#237e93}
 .d-liquid-meter{background:#def1ec;color:#124c45}
-.d-liquid-meter input.kx-level{position:absolute;left:3cqw;top:12cqw;width:12cqw;height:38cqw;margin:0;writing-mode:vertical-lr;direction:rtl;accent-color:#047663;cursor:ns-resize;touch-action:none}
-.d-liquid-meter .kx-level:focus-visible{outline:.6cqw solid #13534a;outline-offset:1cqw;border-radius:6cqw}
-@supports selector(input::-webkit-slider-thumb){
- .d-liquid-meter input.kx-level{appearance:none;background:linear-gradient(90deg,transparent 39%,#fff 39% 61%,transparent 61%),repeating-linear-gradient(#3e867d 0 .35cqw,transparent .35cqw 10%) center/7cqw 100% no-repeat}
- .kx-level::-webkit-slider-runnable-track{background:#abd8cd;border-radius:3cqw;width:1.3cqw}
- .kx-level::-webkit-slider-thumb{appearance:none;width:7.3cqw;height:4.35cqw;margin-left:-3cqw;border-radius:3cqw;border:.5cqw solid #fff;background:#016c5e;box-shadow:0 .5cqw 1.3cqw #00433359}
-}
+/* Only the disc captures vertical gestures. Both side margins remain scrollable. */
+.d-liquid-meter .kx-visual{position:absolute;top:6.25cqw;left:25cqw;width:50cqw;height:50cqw;overflow:visible;border-radius:50%;touch-action:none;cursor:ns-resize}
+.d-liquid-meter .kx-visual svg{position:absolute;top:-6.25cqw;left:-25cqw;width:100cqw;height:62.5cqw;pointer-events:none}
+.d-liquid-meter input.kx-level{position:absolute;top:50%;left:50%;width:1px;height:1px;clip-path:inset(50%);writing-mode:vertical-lr;direction:rtl}
+.d-liquid-meter .kx-piece:has(.kx-level:focus-visible) .kx-visual{outline:.6cqw solid #13534a;outline-offset:1cqw}
 .mini .kx-level{display:none}
 .d-line-race{background:#172538;color:#f68158}
+.d-line-race .kx-piece:has(.kx-mode) svg>:is(g,path){translate:0 -21px}
 .d-ring-proof{background:#faf2df;color:#166658}
-.d-vector-fold{background:#244559;color:#e7e4c9}
+.d-vector-fold{background:#a9dfd7;color:#145664}
 .d-signal-path{background:#17182b;color:#9585f8}
 .d-icon-scene{background:#e2ebff;color:#2c50c6}
 .d-palette-wipe{background:#f0bb4c;color:#183635}

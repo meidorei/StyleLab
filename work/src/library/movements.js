@@ -8,7 +8,7 @@ stylesFor('object',`
 craft|手工纸艺|Handcraft Paper|canvas|cut|eac192 fff2d8 423023 994126 65a193|暖纸叠出清楚的切面，厚投影和不等圆角像撕开的手作材料。
 skeuo-dark|深色拟物|Dark Skeuomorphism|home|rack|141516 232428 ece9e4 ffc166 99b3c2|高光压在转钮上沿，面板内凹，状态灯给出真实设备一般的明确反馈。
 liquid|液态玻璃|Liquid Glass|home|liquid|b7d9fb eaf4ff 152859 214cc8 5cd6ec|用透明工具条和多层白色内缘模拟折射，让控制面板漂浮在彩色背景之上。
-jelly|软糖黏土|Candy Clay|quiz|clay|ffe4df fff7ee 532545 e14a76 fdb641|把选项做成可按压的彩色软块，内缘亮部和底部暗边共同表现厚度。
+jelly|软糖黏土|Candy Clay|home|clay|ffe4df fff7ee 532545 e14a76 fdb641|莓粉色蘑菇小夜灯用高光和厚底表现软糖的质感。在首页卡片上点按灯罩开关灯，左右拖动调亮度，点拉珠换灯色。
 `);
 stylesFor('simple',`
 pro-dark|专业暗色|Professional Dark|report|dark|101119 181b25 e8ebfb 9197ff 49c6bb|用冷灰色阶区分导航和数据区域，少量亮紫突出正在查看的指标。

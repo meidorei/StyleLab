@@ -84,7 +84,7 @@ const tests={
 }
 for(const id of 'word-cascade route-flight caption-track tile-wave ink-trail shape-shift split-flap layout-flip sheet-stack spring-chain liquid-meter line-race ring-proof vector-fold signal-path icon-scene palette-wipe iso-blocks'.split(' '))tests[id]='variation play'
 const loops=files.filter(item=>item.category==='motion'&&!tests[item.id]).map(item=>item.id)
-assert.equal(loops.length,15)
+assert.equal(loops.length,13)
 for(const id of loops)tests[id]='play mode play play mode finish'
 assert.deepEqual(Object.keys(tests).sort(),files.map(x=>x.id).sort())
 async function step(p,action){

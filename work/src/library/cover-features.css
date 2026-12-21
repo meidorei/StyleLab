@@ -36,6 +36,10 @@
 #gallery [data-design=stripe-fin] .mc-extremes{order:1}
 #gallery [data-design=stripe-fin] .mc-extremes button{background:transparent;border:none}
 #gallery [data-design=stripe-fin] .mc-extremes [aria-pressed=true]{background:var(--veil)}
+#gallery .mc[data-design=stripe-fin] .mc-window{background:linear-gradient(166deg,transparent 0 19%,#fff 19.3%)}
+#gallery .mc[data-design=stripe-fin]{background:linear-gradient(111deg,#ff9777,#fe769f 19%,#795df8 41%,#47b7ee 62%,#78efe2 81%)}
+#gallery [data-design=stripe-fin] .mc-top{margin-bottom:2.8cqw}
+#gallery [data-design=stripe-fin] .mc-top button{border-radius:1.5cqw;background:#fffe;padding-inline:2cqw;color:var(--pen)}
 #gallery [data-design=geist] .mc-extremes button{background:transparent}
 #gallery [data-design=geist] .mc-extremes [aria-pressed=true]{color:var(--sheet);background:var(--pen)}
 #gallery [data-design=pro-dark] .mc-metrics button{background:transparent;border-bottom:1px solid var(--rule)}
@@ -59,6 +63,7 @@
 #gallery [data-design=botanical] .mc-spread .lab-art{border-radius:0}
 #gallery [data-design=botanical] .mc-spread strong{color:var(--accent-ink);font-size:8cqw;font-style:italic}
 #gallery [data-design=botanical] .mc-look{border-top:1px solid var(--signal);padding-top:1.6cqw}
+#gallery [data-design=botanical] .mc-spread .botanic{bottom:-9cqw;right:-3.5cqw;height:33cqw;rotate:23deg;color:#4c7247;pointer-events:none}
 #gallery [data-design=minwarm] .mc-spread{grid-template-columns:.97fr 1.03fr}
 #gallery [data-design=minwarm] .mc-spread .mc-expand{background:#fff;border:2.2cqw solid #fff;border-bottom-width:6cqw;rotate:3deg;box-shadow:0 1.3cqw 3cqw #61351528}
 #gallery [data-design=minwarm] .mc-spread .lab-art{border-radius:0}
@@ -75,6 +80,13 @@
 #gallery [data-design=sunset] .mc-spread .mc-expand{border-radius:50% 1% 50% 1%;overflow:hidden}
 
 /* Reading surfaces use their own binding, tabs or window chrome. */
+#gallery .mc[data-design=paper-warm] .mc-doc{position:relative;gap:6cqw;background:linear-gradient(90deg,#f3e3c69e 26%,#9c714248 30%,#80562c61 32%,#fff8d977 32.5%,#f9efd66b 40%);border-block:1px solid #aa84586b;box-shadow:0 1cqw #dfc9a1,0 1.3cqw #ae8a60,0 2cqw 2cqw #754e2936}
+#gallery [data-design=paper-warm] .mc-doc:after{content:"";position:absolute;right:5%;top:-.4cqw;width:5cqw;height:10cqw;background:var(--signal);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);pointer-events:none}
+#gallery [data-design=paper-warm] .mc-doc>div:first-child{background:none;padding-right:2.4cqw}
+#gallery [data-design=paper-warm] .mc-doc>div:first-child [aria-pressed=true]{color:#fff6dd;background:var(--signal);box-shadow:0 .6cqw 1cqw #6d3e2229}
+#gallery [data-design=paper-warm] .mc-doc strong{font-size:6.6cqw;letter-spacing:.06em}
+#gallery [data-design=paper-warm] .mc-doc.large-type strong{font-size:8cqw}
+#gallery [data-design=paper-warm] .mc-doc .mc-doc-tool{border-top:1px solid var(--rule);color:var(--signal)}
 #gallery [data-design=mica] .mc-window{background:linear-gradient(115deg,#d4def3d6,#efedfbe6);padding:3cqw 3cqw 0;gap:1.2cqw}
 #gallery [data-design=mica] .mc-doc{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:0}
 #gallery [data-design=mica] .mc-doc>div:first-child{flex-direction:row;align-items:end;background:none;padding:0;gap:0}
@@ -228,6 +240,17 @@
 #gallery .cover .d-snap-board .tx-bar{justify-content:space-between}
 #gallery .cover .d-orbit-view .tx-bar{bottom:3cqw;left:auto;right:3cqw;transform:none;background:none;box-shadow:none;padding:0;width:max-content}
 #gallery .cover .d-orbit-view .tx-bar [data-act=home]{background:#fffffff0;box-shadow:0 .8cqw 1.6cqw #21463226}
+#gallery .d-orbit-view .orbit-track{position:absolute;inset:0;width:100%;height:100%;color:#205c5e;opacity:.74;pointer-events:none}
+#gallery .d-orbit-view[data-step="1"] .orbit-track{display:none}
+#gallery .cover .d-orbit-view.tx-drag .tx-bar output{display:block;color:#173b37;background:#fffdf4ed;border-radius:5cqw;padding:1.5cqw 2cqw}
+/* A 13-unit pitch on a 64 × 38 board. Percentages keep a settled tile in
+   its cell when switching between grid and list mid-transition. */
+#gallery .d-snap-grid button b{left:calc(var(--x,2)*100%*13/64);top:calc(var(--y,1)*100%*13/38)}
+#gallery .d-snap-grid.dragging i.landing{background:#a198ff;border-color:#4e3cb9;box-shadow:0 0 0 .45cqw white,0 0 0 1cqw #5544d0}
+#gallery .d-snap-grid.dragging button b{scale:.8;opacity:1;box-shadow:0 1.3cqw 2cqw #35279266,inset 0 .55cqw .7cqw #fff4}
+@media(hover:hover) and (pointer:fine){
+ #gallery .d-snap-grid:not(.dragging) button i:not(.landing):hover{background:#eae7ff;border-color:#7666db}
+}
 #gallery .cover .d-wizard .trip-steps{margin-inline:2.3cqw}
 #gallery .cover .d-wizard .trip-steps button:not([aria-current]){font-size:0;min-width:9cqw;padding:0;gap:0;background:none}
 #gallery .cover .d-wizard .trip-steps button:not([aria-current]) i{width:8cqw;height:8cqw;background:#fcf3de;font-size:3.65cqw}
@@ -235,11 +258,9 @@
 #gallery .cover .d-wizard .trip-plan strong{font-size:6cqw}
 #gallery .cover .d-wizard .trip-content{gap:4cqw}
 #gallery .cover .d-wizard .wizard-nav>span{font-size:3.55cqw}
-#gallery .cover :is(.d-orbit-pair,.d-signal-return,.d-clock-hands,.d-fold-sheet,.d-gap-ring,.d-square-lap,.d-flip-tile,.d-sand-turn,.d-nested-squares) .ml-object{scale:1.26}
-#gallery .cover .d-orbit-pair .ml-object{scale:1.42}
-#gallery .cover .d-liquid-meter .kx-level{left:5cqw}
-#gallery .cover .kx-play{touch-action:pan-y pinch-zoom;user-select:none;cursor:grab}
-#gallery .cover .dragging .kx-play{cursor:grabbing}
+.motion-card :is(.d-clock-hands,.d-fold-sheet,.d-square-lap,.d-flip-tile,.d-sand-turn,.d-nested-squares) .ml-object{scale:1.26}
+.motion-card .kx-play{touch-action:pan-y pinch-zoom;user-select:none;cursor:grab}
+.motion-card .dragging .kx-play{cursor:grabbing}
 
 /* Book samples show different ways into a text, from browsing to choosing a chapter. */
 #gallery [data-design=contrast] .mc-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:2cqw;border-top:0}
@@ -357,5 +378,65 @@
 #gallery [data-design=feishu] .mc-tasks>button[data-phase="1"]{border-color:#df9c17}
 #gallery [data-design=feishu] .mc-tasks>button[data-phase="2"]{border-color:#1f936d}
 
-#gallery .cover .d-marquee:before{left:5%;width:90%}
-#gallery .cover .d-marquee:after{display:none}
+.motion-card .d-marquee:before{left:5%;width:90%}
+.motion-card .d-marquee:after{display:none}
+
+/* Keep the street map flat and the vanishing point behind it. */
+#gallery .mc[data-design=outrun] .mc-window{margin:0;padding:4cqw;border:0;background:linear-gradient(#21103d,#792273 19%,#ff766d 35%,#271349 36%,#100b28)}
+#gallery [data-design=outrun] .mc-map{isolation:isolate;overflow:hidden}
+#gallery [data-design=outrun] .mc-map:before{content:"";position:absolute;top:4cqw;left:50%;translate:-50%;width:33cqw;aspect-ratio:1;border-radius:50%;background:linear-gradient(#fff295,#ff924b 35%,#ff5183 60%);mask:linear-gradient(#000 27%,transparent 27%) 0 0/100% 100%,repeating-linear-gradient(#000 0 1.7cqw,transparent 1.7cqw 2.3cqw);clip-path:inset(0 0 44%)}
+#gallery [data-design=outrun] .mc-map:after{content:"";position:absolute;inset:35% -20% auto;height:90%;background:linear-gradient(#ff73b36b .3cqw,transparent .38cqw) 50% 0/100% 6cqw,linear-gradient(90deg,#b97cff68 .3cqw,transparent .38cqw) 50% 0/8cqw 100%;transform:perspective(43cqw) rotateX(59deg);transform-origin:top;z-index:-1}
+#gallery [data-design=outrun] .mc-map .pd-map{--map-scale:.53;transform:translateY(30%) scaleY(var(--map-scale));--sheet:#271443;--water:#885aa7;--parks:#63498d}
+#gallery [data-design=outrun] .pd-map>path{clip-path:inset(10% 0 0) view-box}
+#gallery [data-design=outrun] .mc-map .map-trees{display:none}
+#gallery [data-design=outrun] .mc-map .map-curb{opacity:.15}
+#gallery [data-design=outrun] .mc-map .pd-map>g>circle{transform-box:fill-box;transform-origin:center;scale:1 calc(1 / var(--map-scale))}
+#gallery [data-design=outrun] .mc-travel{border-top:.42cqw solid var(--signal);background:#1b1033}
+#gallery [data-design=outrun] .mc-travel small{color:#ffda9d}
+
+#gallery .mc[data-design=soft-glow] .mc-window{background:radial-gradient(ellipse 64% 76% at 6% 4%,#ffa6cb,transparent),radial-gradient(ellipse 67% 78% at 94% 96%,#a293ff,transparent),#fbf4ff}
+#gallery [data-design=soft-glow] .mc-chat .mc-threads{gap:5cqw;font-size:3.85cqw}
+#gallery [data-design=soft-glow] .mc-threads>div:first-child{align-items:center}
+#gallery [data-design=soft-glow] .mc-threads>div>span:not(.pd-avatar){padding:3.2cqw;box-shadow:0 1.6cqw 4cqw #7e41ac22}
+#gallery [data-design=soft-glow] .mc-threads .mc-go{font:inherit;padding:3.2cqw;background:linear-gradient(115deg,#8245ce,#5a38ba);box-shadow:0 2cqw 5cqw #663ac44f,inset 0 .5cqw .65cqw #ffffff40}
+#gallery [data-design=soft-glow] .mc-threads .mc-react{flex:none;width:10cqw;height:10cqw}
+#gallery [data-design=soft-glow] .mc-react[aria-pressed=true]{color:#c12063;box-shadow:0 0 0 .6cqw white,0 0 3cqw 1.2cqw #fb87b2,0 0 12cqw 5cqw #ff96bfaa}
+
+#gallery .mc[data-design=millennium] .mc-window{background:linear-gradient(138deg,#d4deffab,#fffaff82 59%,#cac2ffba);box-shadow:inset 0 .6cqw .7cqw #fff,0 1cqw 2.5cqw #422b8b70}
+#gallery [data-design=millennium] .mc-post .mc-expand{border-radius:1cqw 11cqw 1cqw 1cqw;box-shadow:0 0 0 .45cqw white,1cqw 1cqw 0 #6550b4;overflow:hidden}
+#gallery [data-design=millennium] .mc-post strong{font-weight:900;letter-spacing:-.045em;transform:skewX(-9deg);font-size:5.2cqw;text-shadow:.25cqw .28cqw white,.5cqw .6cqw #a88ff0}
+#gallery [data-design=millennium] .mc-top{border-bottom:.5cqw double #6759a1;padding-bottom:1.35cqw}
+#gallery [data-design=millennium] .mc-post [data-act=heart][aria-pressed=true]{color:#971353}
+
+/* First frames give way to the real playback, including its final state. */
+.motion-card .d-reveal.motion-still .mask-unit{clip-path:circle(29% at 88% 80%)}
+.motion-card .d-stagger.motion-still .in-item:nth-child(2){transform:translate(0,.4cqw) scale(.97)}
+.motion-card .d-stagger.motion-still .in-item:nth-child(3){transform:translate(0,.9cqw) scale(.93)}
+/* Positions at 36% elapsed time, before all four dots start together. */
+.motion-card .d-easing.motion-still .ease-line:nth-child(2){--travel:36%}
+.motion-card .d-easing.motion-still .ease-line:nth-child(3){--travel:17.88%}
+.motion-card .d-easing.motion-still .ease-line:nth-child(4){--travel:52.2%}
+.motion-card .d-easing.motion-still .ease-line:nth-child(5){--travel:27.02%}
+.motion-card .d-easing.motion-still .ease-line div{background:linear-gradient(90deg,var(--dot) var(--travel),#383b4f var(--travel))}
+.motion-card .d-easing.motion-still .ease-line b{left:var(--travel)}
+
+/* Offset the paused loops as a unit so play and pause retain the same phase. */
+.motion-card .d-pendulum .ml-object{scale:1.38}
+.motion-card .d-pendulum i:first-child{animation-delay:calc(var(--cycle)*-.25)}
+.motion-card .d-pendulum i:last-child{animation-delay:calc(var(--cycle)*-.75)}
+.motion-card .d-nested-squares i{animation-delay:calc((var(--i)*-.13 - .61)*var(--t))}
+.motion-card .d-signal-return i{animation-delay:calc((var(--i)*-.2 - .22)*var(--t))}
+.motion-card .d-sand-turn i{animation-delay:calc(var(--t)*-.89)}
+.motion-card .d-sand-turn i:first-child{animation-name:cover-sand}
+@keyframes cover-sand{
+ 0%,10%{clip-path:polygon(0 0,100% 0,51% 50%,51% 100%,100% 100%,100% 100%,0 100%,0 100%,49% 100%,49% 50%)}
+ 70%,100%{clip-path:polygon(50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,100% 100%,0 100%,50% 50%,50% 50%,50% 50%)}
+ 75%{rotate:0deg}
+ 100%{rotate:180deg}
+}
+
+/* Distinct column breaks, with the same six photographs in both views. */
+#gallery .d-masonry[data-step="0"] .tile-height-1{flex:2.15}
+#gallery .d-masonry[data-step="0"] .masonry-wall>div:last-child .tile-height-1{flex:1.15}
+#gallery .d-masonry[data-step="1"] .tile-height-1{flex:1.95}
+#gallery .d-newspaper p{font-size:3.38cqw;line-height:1.46;column-gap:4.4cqw;column-rule:1px solid #a89e90}

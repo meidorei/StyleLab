@@ -63,7 +63,7 @@ async function allFiles(p,site){
  const examples=new Set(),trials=new Set(),thumbnails=new Set();
  const points=new Map(fs.readFileSync(path.join(__dirname,'src/skills/patterns/timing.txt'),'utf8').split(/\r?\n/).filter(row=>row&&!row.startsWith('#')).map(row=>{const [id,...lines]=row.split('|');return [id,lines]}));
  assert.equal(points.size,expected.categories.motion);
- assert.equal([...points.values()].flat().length,225);
+ assert.equal([...points.values()].flat().length,217);
  const gallery='https://meidorei.github.io/StyleLab/';
  for(const {id,category,slug,markdown,zip,body,online,trial,prompt} of items){
   const name='stylelab-'+slug;

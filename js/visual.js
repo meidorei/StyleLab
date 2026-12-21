@@ -10,22 +10,22 @@ demo('minimal',s=>{
  const tints=['none','brightness(.45) contrast(1.25)','sepia(.5) hue-rotate(175deg) saturate(.65) brightness(.95)'];
  const finish=['#d5d0c5','#47484d','#9daec0'].map((c,i)=>btn('<span class="round" style="background:'+c+'"></span>',
   'pick-'+i,['银色','石墨色','雾蓝色'][i],s.n===i?'picked':'',s.n===i)).join('');
- const detail=s.part||0,parts=['整体','头梁','耳垫'];
- const view=btn('<span class="headset" style="--tint:'+tints[s.n]+'"></span>'+
-  (s.detail?'<span class="sonic-part">'+parts[detail]+ic(detail===2?'RotateCcw':'Search')+'</span>':''),
-  'inspect',s.detail?'查看耳机'+parts[(detail+1)%3]:'查看耳机细节','sonic-object');
  return `<div class="sonic-menu between"><b>${waveMark}Sono</b><span>0${s.n+1} &nbsp; / &nbsp; 03</span></div>
   <div class="sonic-type">${s.detail?
    `<strong class="fade-on">Air 01.</strong><p>${colors[s.n]}</p><div class="swabs">${finish}</div>${btn(ic('ArrowLeft')+' Back','detail','返回','back-txt')}`:
    `<strong>Pure<br>Sound.</strong>${btn('Explore '+ic('ArrowUpRight'),'detail','Explore 查看耳机','explore-ear')}`}</div>
-  <div class="sonic-zoom" data-part="${detail}">${view}</div>
+  <div class="sonic-art"><span class="sonic-object" role="img" aria-label="头戴式耳机">
+   <span class="headset" style="--tint:${tints[s.n]}"></span>
+  </span></div>
   <div class="sonic-index">${fills(3,i=>'<i class="'+(s.n===i?'picked':'')+'"></i>')}</div>`;
 },{count:3,action(a,act){
- if(act==='inspect'&&a.s.detail)a.s.part=((a.s.part||0)+1)%3;
- else if(act==='detail'||act==='inspect'){a.s.detail=!a.s.detail;a.s.part=0}
- else return false;
+ if(act!=='detail')return false;
+ a.s.detail=!a.s.detail;
  a.redraw();
-}});
+},on:{click(a,e){
+ if(a.s.detail&&e.target.closest('.sonic-object'))e.preventDefault();
+}}
+});
 function burstPath(cx,cy,r1,r2,n,offset=0){return fills(n*2,i=>{let a=Math.PI*i/n+offset,r=i%2?r1:r2;return (i?' L':'M')+(cx+Math.cos(a)*r).toFixed(2)+' '+(cy+Math.sin(a)*r).toFixed(2)})+'Z'}
 function smile(mood){
  const flower=Array.from({length:10},(_,i)=>{

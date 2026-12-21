@@ -13,9 +13,9 @@ const assert=require('node:assert/strict');
    await el.tap();
  };
  const c=await p.context().newCDPSession(p);
- async function swipe(sel,dx,dy,wait=0,holdAfterMove=0){
+ async function swipe(sel,dx,dy,wait=0,holdAfterMove=0,startX=.5){
    const el=l(sel);await el.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await p.waitForTimeout(180);
-   const r=await el.boundingBox(),x=Math.round(r.x+r.width/2),y=Math.round(r.y+r.height/2);
+   const r=await el.boundingBox(),x=Math.round(r.x+r.width*startX),y=Math.round(r.y+r.height/2);
    await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
    if(wait)await p.waitForTimeout(wait)
    if(dx||dy)for(let k=1;k<=10;k++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*k/10,y:y+dy*k/10}]});
@@ -60,6 +60,17 @@ const assert=require('node:assert/strict');
  await swipe('.d-carousel .travel-book:nth-child(2)',-24,0);assert.equal(await l('.d-carousel').getAttribute('data-step'),'0');
  await swipe('.d-carousel .travel-book:nth-child(2)',-65,0);assert.equal(await l('.d-carousel').getAttribute('data-step'),'1');
  await tap('[data-cat=motion]');
+ const meter='#gallery .d-liquid-meter .kx-play',water=()=>l('#gallery .d-liquid-meter .kx-level').inputValue();
+ await swipe(meter,0,-45);
+ const raised=Number(await water()),stationary=await p.evaluate(()=>scrollY);
+ assert.ok(raised>75&&raised<95,'drag inside the tank sets the water level');
+ await swipe(meter,0,-80,0,0,.1);
+ assert.ok(await p.evaluate(()=>scrollY)>stationary,'margins beside the tank allow scrolling');
+ assert.equal(Number(await water()),raised);
+ await tap('#gallery .d-slide [data-act=prev]');assert.equal(await l('#gallery .d-slide').getAttribute('data-step'),'3');
+ await tap('#gallery .d-slide [data-act=next]');assert.equal(await l('#gallery .d-slide').getAttribute('data-step'),'0');
+ await swipe('#gallery .d-parallax .landscape',65,0);
+ assert.equal(await l('#gallery .d-parallax').getAttribute('data-step'),'0','release does not replay the photo stack');
  const shape='#gallery .d-shape-shift .kx-play';
  const frame=()=>l(shape+' .kx-visual').getAttribute('data-position');
  await swipe(shape,60,0);

@@ -26,12 +26,11 @@
 .sonic-menu b{display:flex;align-items:center;gap:1cqw;font-weight:800;font-size:3.55cqw;letter-spacing:-.045em}
 .sonic-menu b svg{width:4.1cqw}
 .sonic-menu span{font-size:2.25cqw;letter-spacing:.03em}
-.d-minimal .sonic-zoom{position:absolute;inset:0;overflow:clip;pointer-events:none}
-.d-minimal .sonic-object{position:absolute;inset:8% 1% 6% 43%;width:56%;height:86%;cursor:zoom-in;pointer-events:auto}
-.d-minimal .sonic-object .headset{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.d-minimal .sonic-zoom[data-part="2"] .sonic-object{cursor:zoom-out}
-.d-minimal:has(.sonic-part) .sonic-menu{width:38%}
-.d-minimal .headset{background:var(--media-headphones) center/contain no-repeat;filter:var(--tint) drop-shadow(2.8cqw 4cqw 2.5cqw #59534b2b);transform:rotate(21deg);transition:filter .3s,transform .4s}
+.d-minimal .sonic-art{position:absolute;inset:0;overflow:clip;pointer-events:none}
+.d-minimal .sonic-object{position:absolute;inset:8% 1% 6% 43%;pointer-events:auto}
+.d-minimal:has(.swabs) .sonic-object{cursor:default}
+.d-minimal:has(.swabs) .sonic-menu{width:38%}
+.d-minimal .headset{position:absolute;inset:0;background:var(--media-headphones) center/contain no-repeat;filter:var(--tint) drop-shadow(2.8cqw 4cqw 2.5cqw #59534b2b);transform:rotate(21deg);transition:filter .3s,transform .4s}
 .d-minimal .sonic-type{position:relative;z-index:1;margin-top:auto;margin-bottom:auto;transform:translateY(-3cqw)}
 .sonic-type strong{display:block;font-weight:600;font-size:10.5cqw;line-height:.93;letter-spacing:-.071em}
 .sonic-type p{margin:1.8cqw 0 3.9cqw}
@@ -39,13 +38,8 @@
 .sonic-type .swabs span{display:block;width:100%;height:100%}
 .sonic-type .explore-ear{margin-top:5.2cqw;background:#111;color:white;padding:1.8cqw 3.7cqw;border-radius:99px;font-size:2.85cqw;gap:2.6cqw}
 .sonic-type .back-txt{margin-top:4cqw;font-size:3.2cqw}
-.sonic-zoom:not([data-part="0"]) .headset{clip-path:inset(0 round 1.5cqw);background-size:205% auto;transform:none}
-.sonic-zoom[data-part="1"] .headset{background-position:50% 8%}
-.sonic-zoom[data-part="2"] .headset{background-position:24% 86%}
-.sonic-part{position:absolute;bottom:1.6cqw;left:1cqw;display:flex;align-items:center;gap:1cqw;background:white;padding:1.6cqw 2.7cqw;font-size:3.2cqw;border-radius:99px;box-shadow:0 .4cqw 1.8cqw #2322201a}
-.d-minimal .sonic-object:hover .sonic-part{background:#161616;color:white}
 .d-minimal .sonic-index{pointer-events:none}
-.d-minimal:has(.sonic-part) .sonic-index{bottom:1.7cqw}
+.d-minimal:has(.swabs) .sonic-index{bottom:1.7cqw}
 .sonic-index{position:absolute;display:flex;bottom:4.6cqw;right:6cqw;gap:.9cqw}
 .sonic-index i{height:.6cqw;width:3.6cqw;background:#bebeba}
 .sonic-index i.picked{background:#1c1d1a}
@@ -649,7 +643,7 @@
 .price-probe.below b{top:4.3cqw;bottom:auto}
 .price-probe[data-align=left] b{translate:0}.price-probe[data-align=right] b{translate:-100% 0}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
- .sample.live [data-part="0"] .sonic-object:hover .headset{transform:scale(1.04) rotate(15deg)}
+ .sample.live .sonic-object:hover .headset{transform:scale(1.04) rotate(15deg)}
  .d-brutal[data-step="0"] .face:hover{transform:rotate(-2deg)}
  .d-clay .sunny{transition:transform .34s ease}
  .d-editorial .edit-image:before{transition:transform .48s}

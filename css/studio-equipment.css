@@ -228,7 +228,46 @@
 :is([data-design=soft-glow],[data-design=jelly],[data-design=playful]) .lamp-model span{background:radial-gradient(ellipse at 30% 4%,#fffef8,var(--lamp) 48%,#695794 98%);border-radius:46% 46% 24% 24%/70% 70% 28% 28%}
 :is([data-design=soft-glow],[data-design=jelly],[data-design=playful]) .lamp-model i{background:linear-gradient(100deg,#b796cd,#fff,#a882c8)}
 [data-design=jelly] .lamp-stage{background:linear-gradient(145deg,#ffe7cd,#ffd1dd)}
-[data-design=jelly] .lamp-model span{height:65%;border-radius:50% 50% 26% 26%/78% 78% 22% 22%}
+/* A soft cap above a translucent base. Keep the same silhouette in the guide and the gallery. */
+[data-design=jelly] .lamp-model{aspect-ratio:1.1;container-type:inline-size;filter:drop-shadow(0 7px 7px #8f28412b);isolation:isolate}
+[data-design=jelly] .lamp-model:before{inset:87% 3% -10%;background:radial-gradient(ellipse,#99314d80 4%,#b5405f40 34%,transparent 69%)}
+[data-design=jelly] .lamp-model:after{inset:35% -44% -10%;background:radial-gradient(ellipse,var(--lamp),transparent 65%);opacity:var(--power)}
+[data-design=jelly] .lamp-model i{
+ left:21%;width:58%;height:58%;border-radius:43% 43% 46% 46%/65% 65% 36% 36%;
+ background:radial-gradient(ellipse 13% 9% at 22% 65%,#ff836eab,transparent),
+  radial-gradient(ellipse 13% 9% at 78% 65%,#ff836eab,transparent),
+  radial-gradient(ellipse at 42% 49%,#fffdf1 11%,color-mix(in srgb,var(--lamp) calc(var(--power)*44%),#fff4dc) 56%,#d77b79);
+ box-shadow:inset 3cqw 1cqw 3cqw #fffc,inset -3cqw -4cqw 6cqw #ba45673d,0 1cqw 1cqw #8c264530
+}
+[data-design=jelly] .lamp-model i:before{
+ content:"";position:absolute;left:25%;top:48%;width:50%;height:13%;
+ background:radial-gradient(ellipse 8% 49% at 12% 50%,var(--pen) 88%,transparent),
+  radial-gradient(ellipse 8% 49% at 88% 50%,var(--pen) 88%,transparent)
+}
+[data-design=jelly] .lamp-model i:after{
+ content:"";position:absolute;width:13%;height:9%;top:58%;left:43.5%;
+ border:1.5cqw solid var(--pen);border-top:0;border-radius:0 0 8cqw 8cqw
+}
+[data-design=jelly] [data-lit=false] .lamp-model i{filter:saturate(.64) brightness(.85)}
+[data-design=jelly] [data-lit=false] .lamp-model i:before{scale:1 .26}
+[data-design=jelly] [data-lit=false] .lamp-model i:after{background:var(--pen);border:none;border-radius:50%;scale:.46 1}
+[data-design=jelly] .lamp-stage .lamp-model span{
+ height:58%;border-radius:50% 50% 34% 34%/81% 81% 22% 22%;
+ background:radial-gradient(ellipse 9% 13% at 75% 42%,#fff1c4 85%,#fda88a 93%,transparent),
+  radial-gradient(ellipse 5% 8% at 55% 24%,#fff2c8 78%,#ffbe94 89%,transparent),
+  radial-gradient(ellipse 7% 11% at 26% 60%,#fff3c5 83%,#f9a88c 90%,transparent),
+  radial-gradient(ellipse 63% 104% at 37% 17%,#ffb8bb,#ff7595 47%,var(--signal) 79%,#bd275b);
+ box-shadow:inset 1.4cqw 2cqw 3cqw #fff9,inset -2cqw -3cqw 5cqw #9512446b,
+  inset 0 -2cqw 1cqw #ff8b85,0 2.4cqw 2.5cqw #a4344a40
+}
+[data-design=jelly] .lamp-model span:before{
+ content:"";position:absolute;top:17%;left:15%;width:25%;height:12%;rotate:-32deg;
+ border-radius:50%;background:linear-gradient(90deg,#fff8,#fffe);filter:blur(.8cqw)
+}
+[data-design=jelly] .lamp-stage .lamp-model span:after{
+ left:12%;width:76%;height:14%;bottom:1%;background:radial-gradient(ellipse,#fffef2 35%,var(--lamp));
+ box-shadow:0 2cqw 6cqw 1cqw var(--lamp);opacity:var(--power)
+}
 [data-design=playful] .lamp-model span:before{content:"";position:absolute;inset:37% 33%;background:radial-gradient(ellipse 10% 32% at 20% 49%,var(--pen) 90%,transparent),radial-gradient(ellipse 10% 32% at 80% 49%,var(--pen) 90%,transparent)}
 [data-design=playful] .pd-lamp{border-radius:3em 3em 42% 42%/3em 3em 13% 13%;background:#ffda9b}
 [data-design=playful] .pd-device .pd-box{background:color-mix(in srgb,var(--signal) 7%,var(--sheet));border-radius:25px}

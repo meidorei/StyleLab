@@ -48,9 +48,8 @@ async function checkEffect(page,id,perform,checks){
   'fold-sheet':[4,1500,-375], 'signal-return':[3,1500,-200], 'tide-ring':[4,1500,-375],
   'stack-blocks':[3,1500,-130], 'floating-type':[7,1500,130,-910],
   'dot-field':[25,1500,'grid'], 'sand-turn':[2,2400,0],
-  'clock-hands':[2,[26400,2200],[-9000,0]], 'orbit-pair':[2,3000,0,0,['normal','reverse']],
+  'clock-hands':[2,[26400,2200],[-9000,0]],
   'square-lap':[1,2000,0], 'pendulum':[2,1500,-750], 'nested-squares':[4,1500,-130],
-  'gap-ring':[2,[1000,1600],0,0,['normal','reverse']],
   'pixel-snake':[9,1500,[-1500,-1312.5,-1125,-187.5,-1500,-937.5,-375,-562.5,-750]],
   'flip-tile':[1,2000,0]
  }
@@ -85,7 +84,7 @@ async function checkEffect(page,id,perform,checks){
   'spring-chain':[2000,'紧实',375,'首点领先尾点'],
   'liquid-meter':[2000,'95%',880,'液面与数字'],
   'line-race':[2100,'固定行位',2100,'末帧按夏季值排序'],
-  'ring-proof':[2700,'24 等分',2700,'扇形数量与近似标注'],
+  'ring-proof':[2700,'24 等分',2700,'扇形数量与唯一面积标注'],
   'vector-fold':[1800,'线框',1710,'摊开后四面等宽'],
   'signal-path':[2400,'接力',1464,'两支完成，汇流仍在等待'],
   'icon-scene':[1800,'退回',1728,'对勾路径描边完整'],
@@ -107,19 +106,19 @@ async function checkEffect(page,id,perform,checks){
    let ok=false
    switch(id){
     case 'word-cascade':ok=+attr(named('字'),'y')===186&&+attr(named('有'),'x')===168&&+attr(named('奏'),'y')>186;break
-    case 'route-flight':ok=!!named('52%')&&transform(tiles[0]).includes('scale(1.52)');break
-    case 'caption-track':ok=!!named('00:00:15')&&attr(named('群山'),'fill')==='#192744'&&attr(named('在'),'fill')==='#fffbeb';break
+    case 'route-flight':ok=all('text').length===2&&!!named('南湾')&&!!named('东岛')&&transform(tiles[0]).includes('scale(1.22)')&&Math.round(parseFloat(attr(svg.querySelector('path[pathLength]'),'stroke-dasharray'))*100)===52;break
+    case 'caption-track':ok=all('text').length===5&&attr(named('之间'),'x')==='320'&&attr(named('群山'),'fill')==='#192744'&&attr(named('在'),'fill')==='#fffbeb';break
     case 'tile-wave':ok=tiles.length===77&&transform(tiles[38]).includes('scale(0.015')&&transform(tiles[0]).endsWith('scale(1 1)');break
     case 'ink-trail':ok=Math.abs(parseFloat(attr(svg.querySelector('path[pathLength]'),'stroke-dasharray'))-.5)<1e-6;break
-    case 'shape-shift':ok=!!named('50%')&&Math.abs(parseFloat(transform(tiles[0]).split('rotate(')[1])-45)<1e-6;break
+    case 'shape-shift':ok=paths.length===3&&paths.every(p=>attr(p,'d').split('L').length===144)&&all('text').length===0&&Math.abs(parseFloat(transform(tiles[0]).split('rotate(')[1])-45)<1e-6;break
     case 'split-flap':ok=transform(tiles[3].querySelector(':scope > g[transform]')).includes('scale(1 0)')&&transform(tiles[0].querySelector('g[transform]')).includes('scale(1 1)');break
-    case 'layout-flip':ok=transform(tiles.at(-1)).startsWith('translate(44 101)')&&+attr(named('Orbit'),'font-size')===51;break
-    case 'sheet-stack':ok=tiles.length===3&&transform(tiles[0]).includes('rotate(24)')&&transform(tiles[2]).includes('rotate(-24)');break
-    case 'spring-chain':ok=+attr(svg.querySelector('circle[r="34"]'),'cy')===93&&+attr(all('circle[r="19"]').at(-1),'cy')>100;break
+    case 'layout-flip':ok=transform(tiles.at(-1)).startsWith('translate(92 69)')&&Math.abs(tiles.at(-1).getCTM().a/tiles[0].getCTM().a-262/122)<1e-6&&all('text').length===0;break
+    case 'sheet-stack':ok=tiles.length===3&&transform(tiles[0]).includes('rotate(24)')&&transform(tiles[1]).includes('rotate(-24)')&&transform(tiles[2]).includes('rotate(0)')&&all('text').filter(el=>el.textContent==='A').length===6;break
+    case 'spring-chain':ok=+attr(svg.querySelector('circle[r="30"][fill="#f46b46"]'),'cy')===93&&+attr(svg.querySelector('circle[r="25"][fill="#237e93"]'),'cy')>100;break
     case 'liquid-meter':ok=all('text').filter(t=>t.textContent==='42%').length===2;break
     case 'line-race':ok=group('城市')==='translate(0 90)'&&group('海岸')==='translate(0 270)'&&!!named('94');break
-    case 'ring-proof':ok=paths.filter(p=>attr(p,'d').includes('A128 128')).length===12&&!!named('≈ π r');break
-    case 'vector-fold':ok=tiles.length===4&&tiles.every((g,i)=>transform(g)==='matrix(1 0 0 1 '+(80+i*120)+' 73)');break
+    case 'ring-proof':ok=paths.filter(p=>attr(p,'d').includes('A128 128')).length===12&&all('text').length===1&&attr(named('πr²'),'opacity')==='1';break
+    case 'vector-fold':ok=tiles.length===4&&tiles.every((g,i)=>transform(g)==='matrix(1 0 0 1 '+(80+i*120)+' 80)');break
     case 'signal-path':ok=all('circle[pathLength]').filter(c=>attr(c,'stroke-dasharray')==='1 1').length===2&&attr(circles.at(-1),'fill')==='#393955';break
     case 'icon-scene':ok=attr(paths.at(-1),'d').includes('23 -18')&&attr(paths.at(-1),'stroke-dasharray')==='1 1';break
     case 'palette-wipe':ok=!!named('LUNA')&&all('rect').slice(-7).every(r=>+attr(r,'x')===0&&+attr(r,'width')===640);break
@@ -141,7 +140,7 @@ async function checkEffect(page,id,perform,checks){
     const path=svg.querySelector('path[pathLength]')
     const p=path.getPointAtLength(0),q=path.getPointAtLength(path.getTotalLength())
     const plane=svg.querySelector('g g').getAttribute('transform')
-    return [p.x,p.y,q.x,q.y,path.getAttribute('d').split('L').length,plane.startsWith('translate(104 292)'),svg.textContent.includes('东岛   →   南湾')]
+    return [p.x,p.y,q.x,q.y,path.getAttribute('d').split('L').length,plane.startsWith('translate(104 292)'),!svg.textContent.includes('→')]
    })
    expect('全景从另一端返航，65 个采样点，机头停在原起点',data,[522,113,104,292,65,true,true])
   }
@@ -151,7 +150,7 @@ async function checkEffect(page,id,perform,checks){
    for(const v of [0,62,100,99]){
     await type(v)
     row.push([await read('.kx-visual text'),await get('.kx-level','aria-valuetext')])
-    if(v===0||v===100)expect('空、满时波纹归零 '+v,await first('path[fill="#047663"]').evaluate(e=>e.getBBox().height),v===0?31:331)
+    if(v===0||v===100)expect('空、满时波纹归零 '+v,await first('path[fill="#047663"]').evaluate(e=>e.getBBox().height),v===0?26:326)
    }
    await actions(2200)
    expect('手动水位跨越端点并取消旧插值',[row,await val(),await read('.kx-visual text')],[[0,62,100,99].map(v=>[v+'%',v+'%']),'99','99%'])
@@ -223,15 +222,15 @@ async function checkEffect(page,id,perform,checks){
  }
  case 'parallax':{
   const arr=await cue()
-  const motion=await run(()=>[...document.querySelectorAll('.land-sun,.range')].map(el=>el.getAnimations().find(an=>!an.transitionProperty).effect.getKeyframes()[1].translate))
-  expect('四层往返点按轨迹的峰值与时长',[arr[0][0],motion],[1850,['1.5cqw','4cqw','8cqw','13cqw']])
+  const motion=await run(()=>[...document.querySelectorAll('.depth-print')].map(el=>el.getAnimations().find(an=>!an.transitionProperty).effect.getKeyframes()[1].translate))
+  expect('三层往返点按轨迹的峰值与时长',[arr[0][0],motion],[1850,['3cqw','8cqw','15cqw']])
   const travel=await run(()=>{
    const el=document.querySelector('.landscape')
-   const layers=[...el.querySelectorAll('.land-sun,.range')]
+   const layers=[...el.querySelectorAll('.depth-print')]
    const pos=layers.map(layer=>layer.getAnimations().find(an=>!an.transitionProperty).effect.getKeyframes().at(-2).translate)
-   return [pos,el.querySelectorAll('.range').length,el.querySelectorAll('.range1 rect').length>=7]
+   return [pos,layers.length,!!layers[2].querySelector('.depth-shot i')]
   })
-  expect('向左的极值与向右对称，车窗和桥共用中层',travel,[['-1.5cqw','-4cqw','-8cqw','-13cqw'],3,true])
+  expect('向左的极值与向右对称，插图和前层相片一起移动',travel,[['-3cqw','-8cqw','-15cqw'],3,true])
   break
  }
  case 'flip':{
@@ -333,6 +332,11 @@ async function checkEffect(page,id,perform,checks){
   ]),['goal-2','80%','0%','62%','80%'])
   await actions('goal-1')
   expect('再选第二项恢复已存进度',[await read('.ring-btn b'),await count('.ring-goal.is-empty')],['62%',1])
+  expect('圆心只保留选中目标的同色百分比',await run(()=>{
+   const ring=document.querySelector('.ring-btn')
+   const current=document.querySelector('.ring-values [aria-pressed=true] em')
+   return [ring.textContent.trim(),ring.getAttribute('aria-label'),getComputedStyle(ring.querySelector('b')).color===getComputedStyle(current).color]
+  }),['62%','增加练习完成进度',true])
   break
  }
  case 'bounce':{
@@ -342,9 +346,15 @@ async function checkEffect(page,id,perform,checks){
   break
  }
  case 'slide':{
+  const picture=()=>get('.slide-track','aria-label')
+  expect('海湾首图复用本地风景照，画面不叠加文字或箭头',[
+   await picture(),await first('.slide-track .photo').evaluate(el=>getComputedStyle(el,'::before').backgroundImage.includes('travel.webp')),
+   (await text()).trim(),await count('svg')
+  ],['海湾帆船',true,'',0])
   await actions('next','next','prev')
   const arr=await timing()
   expect('前进两次再后退，不累积旧图层',[await step(),await count('.slide-track .photo'),arr.map(a=>a[0])],['1',2,[620,620]])
+  expect('前后按钮读出相邻照片名',[await get('[data-act=prev]','aria-label'),await picture(),await get('[data-act=next]','aria-label')],['上一张照片，海湾帆船','沙色拱门','下一张照片，茶园山坡'])
   break
  }
  case 'easing':{

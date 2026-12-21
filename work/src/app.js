@@ -119,10 +119,54 @@ function placeCoverAction(api){
  control.replaceChildren();
  drawing.after(control);
 }
+// The editor handles the drag itself. Only a tap on the artwork should step
+// the preview. Keep the editor's arrow keys and its own button actions.
+function connectCoverTap(api,id){
+ const plane=api.find('.tx-plane');
+ const orbit=id==='orbit-view';
+ plane.setAttribute('aria-description',orbit?'轻点左右两侧或按回车键转动 60 度':'点按画面两侧可前后切换，按回车键逐步浏览');
+ if(orbit){
+  plane.insertAdjacentHTML('beforeend',sv('640 400','<path d="M115 298Q144 361 320 364Q496 361 525 298M111 321L115 298L137 308M503 308L525 298L529 321" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>','orbit-track'));
+  // Stop a turn before a drag, keyboard nudge or double-click resets the view.
+  const stop=()=>txCancel(api);
+  plane.addEventListener('pointerdown',stop);
+  plane.addEventListener('keydown',e=>{if(e.key.startsWith('Arrow'))stop()});
+  plane.addEventListener('dblclick',stop);
+  api.find('[data-act=home]').addEventListener('click',stop);
+ }
+ const tap=dragStudy({target:'.tx-plane',press(a,e){
+  if(!e.detail&&!orbit)return;
+  const [x]=e.detail?posOf(e,plane):[.5];
+  if(orbit){
+   const start=a.s.yaw,delta=x<.5?-60:60;
+   txAnimate(a,460,t=>{a.s.yaw=start+delta*kEase(t);txCamera(a)});
+  }else{
+   const last=id==='drag-fling'?3:200;
+   const dir=x<.25?-1:x>.75?1:a.s.n===last?-1:1;
+   if(id==='drag-fling')txFling(a,a.s.n+dir);
+   else txNextShot(a,dir);
+  }
+ }});
+ for(const [name,fn] of Object.entries(tap.on))plane.addEventListener(name,e=>fn(api,e));
+ plane.addEventListener('click',e=>tap.action(api,'pad',plane,e));
+}
+function prepareMotionCover(api,id){
+ // A still can sample the middle of an effect without autoplaying it.
+ if(!['stagger','reveal','easing'].includes(id))return;
+ if(id==='reveal')api.find('.mask-unit').innerHTML=photo(1,'full');
+ api.root.classList.add('motion-still');
+}
 function connectExample(view){
  const api=connect(view),item=byId.get(view.dataset.scene);
- if(item.category==='ux'&&$gallery.contains(view))placeCoverAction(api);
  const motion=item.category==='motion';
+ if(view.closest('.motion-card')){
+  prepareMotionCover(api,item.id);
+  if(api.root.classList.contains('motion-still'))view.addEventListener('click',()=>api.root.classList.remove('motion-still'),true);
+ }
+ if($gallery.contains(view)){
+  if(item.category==='ux')placeCoverAction(api);
+  if(['orbit-view','scrub-story','drag-fling'].includes(item.id))connectCoverTap(api,item.id);
+ }
  const action=wholeExampleActions[item.id]||($gallery.contains(view)&&
    (item.design&&!item.design.original?'next':galleryActions[item.id]));
  if(!motion&&!action)return;
@@ -286,6 +330,10 @@ function togglePin(id){
 function previewSizeLabel(expanded){
  return expanded?ic('Minimize2')+'缩小预览':ic('Maximize2')+'放大预览';
 }
+// Apply card styles before the dialog opens so hidden play buttons never flash over the artwork.
+function cardPreview(item,frame){
+ return `<div class="${frame}${item.category==='motion'?' motion-card':''}">${sample(item,true)}</div>`;
+}
 function galleryCard(item){
   const {id,zh,en,desc,category,tags}=item;
   const guide=styleNotes.get(id);
@@ -293,7 +341,7 @@ function galleryCard(item){
   const enlarge=guide?`<button class="preview-size" data-preview-size="${id}" aria-expanded="false">${previewSizeLabel(false)}</button>`:'';
   const label=`<span class="card-kind" data-card-type="${category}">${ic(categories[category][1])}${shortCategory[category]}</span>`;
   return `<article class="demo-card" data-card="${id}" aria-label="${catName(category)} · ${zh}">
-    <div class="cover">${sample(item,true)}</div>
+    ${cardPreview(item,'cover')}
     <div class="card-info"><div class="card-text">
       <div class="card-title"><div class="card-name"><h2><button id="card-title-${id}" data-open="${id}" aria-label="查看${zh}${guide?'风格指南':'示例'}">${zh}</button></h2>${label}</div><label class="card-en" for="card-title-${id}" lang="en">${en}</label></div>
       <div class="list-desc">${desc}<p>${tags.join(' / ')}</p></div></div>
@@ -590,7 +638,7 @@ function openDetail(id,origin,push=true,resume=null){
    <button class="icon-button" data-next aria-label="下一个${kind}" title="下一个${kind} (→)" ${disable}>${ic('ChevronRight')}</button><span class="sep"></span>
    ${iconAction(detail.classList.contains('large')?'Minimize2':'Maximize2',detail.classList.contains('large')?'还原窗口':item.design?'放大应用实例':'放大演示','data-do="big"')}
    <button class="icon-button"${item.design?'':' autofocus'} data-do="close" aria-label="关闭${item.design?'风格指南':'示例'}" title="关闭 (Esc)">${ic('X')}</button></div></div>
-  `+(item.design?studyPage(item):`<div class="detail-content"><section class="demo-area${item.category==='motion'?' motion-demo':''}" aria-label="互动区域"><div class="motion-preference" hidden></div><div class="detail-box">${sample(item,true)}</div>${demoTools(item)}</section>
+  `+(item.design?studyPage(item):`<div class="detail-content"><section class="demo-area${item.category==='motion'?' motion-demo':''}" aria-label="互动区域"><div class="motion-preference" hidden></div>${cardPreview(item,'detail-box')}${demoTools(item)}</section>
   <section class="detail-panel"><div class="detail-heading"><h2 id="example-title">${item.zh}</h2><span class="english" lang="en">${item.en}</span></div>
   <p class="explanation">${item.desc}</p>${tipBlock(item)}${showTags(item)}${showPalette(item)}
   <div class="panel-actions"><div class="action-group">${fav(id,true)}${pin(id,true)}</div>${skillActions(id)}</div></section></div>`);
@@ -688,10 +736,16 @@ document.addEventListener('click',e=>{
  }
  if(a.copy)copyText(a.copy,a.copy.includes(' ')?'色板':'颜色 '+a.copy);
  if(a.brief)copySkill(a.brief);
- if('run'in a)playMotion(activity.get($('.sample',detail)));
+ if('run'in a){
+  const api=activity.get($('.sample',detail));
+  api.root.classList.remove('motion-still');
+  playMotion(api);
+ }
  if('resetScene'in a){
   const host=el.closest('.demo-area,.choice'),box=$('.sample',host);
-  activity.get(box)?.reset();box.style.removeProperty('--speed');
+  const api=activity.get(box);
+  api?.reset();box.style.removeProperty('--speed');
+  if(box.closest('.motion-card'))prepareMotionCover(api,box.dataset.scene);
   if(host.classList.contains('demo-area')){
    const item=byId.get(box.dataset.scene),focused=document.activeElement===el;
    $('.d-meta',host).outerHTML=demoTools(item);

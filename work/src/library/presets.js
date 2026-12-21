@@ -14,7 +14,7 @@ const sceneSamples={
   home:{count:3,start:{apple:1,liquid:1,industrial:1,'retro-digital':1,vision:1,'moments-light':1,wellness:1}},
   tickets:{count:3,start:{nouveau:1,vintage:2}},
   wallet:{count:3,start:{revolut:2,'glass-dark':1,'bloom-glass':1}},
-  quiz:{count:4,start:{'corporate-flat':1,jelly:2,playful:3}},
+  quiz:{count:4,start:{'corporate-flat':1,playful:3}},
   tasks:{count:3,start:{linear:1,feishu:2,primer:1}}
 };
 function previewIndex(item,offset=0){

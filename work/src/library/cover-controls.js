@@ -5,6 +5,38 @@ const lightScenes={
   solar:[['日出',35,0],['正午',100,2],['日落',15,0]],
   vision:[['观影',25,1],['专注',95,2]]
 };
+function jellyLamp(n,room){
+  const level=room.power?room.level:0;
+  const power=btn('','preview','轻按开关灯，左右拖动或按方向键调亮度','mc-hit mc-go',room.power);
+  const cord=btn('','hue','拉珠换灯色，当前'+lampNames[room.hue],'mc-cord');
+  const reading=btn(ic('Sun')+'<strong>'+level+'%</strong>','brightness','切换亮度档位，当前 '+level+'%');
+  const change=coverEdition(roomNames[n],'next','切换房间，当前为'+roomNames[n],'mc-change');
+  return `<div ${lampStage(room,'mc-lamp mc-jelly')}>
+    <div class="mc-bright">${reading}${change}</div>
+    <div class="lamp-model"><i></i><span></span>${power}${cord}</div>
+  </div>`;
+}
+// Keep the lamp under the pointer until release. A cancelled scroll restores
+// the previous power state as well as the brightness remembered while off.
+const jellyDimmer=dragStudy({
+  target:'#gallery .mc-jelly .mc-hit',
+  move(api,d){
+    if(!d.room){
+      if(Math.abs(d.px)<Math.abs(d.py))return;
+      d.room=coverRoom(api.s,previewIndex(byId.get('jelly'),api.s.n));
+      d.level=d.room.level;
+      d.power=d.room.power;
+    }
+    const value=Math.round((d.power?d.level:0)+2*d.dx);
+    setCoverLight(api,d.room,Math.max(0,Math.min(100,value)));
+  },
+  finish(api,d,cancel){
+    if(cancel&&d.room){
+      d.room.level=d.level;
+      setCoverLight(api,d.room,d.power?d.level:0);
+    }
+  }
+}).on;
 function coverLight(id,n,room){
   const level=room.power?room.level:0,hue=lampNames[room.hue];
   const brightness=btn('<strong>'+level+'%</strong>','brightness','切换亮度档位，当前 '+level+'%');

@@ -15,7 +15,7 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 .intro:not(.compact):hover .hero-object{transform:translateY(-2%) rotate(-3deg)}
 .filter-scroll,.ordering,.toolbar{min-width:0}
 .filters button,.visit-button,.refine-trigger,.card-en{touch-action:manipulation}
-#gallery .sample.live,.card-title .card-en{-webkit-tap-highlight-color:transparent}
+#gallery .sample.live,.motion-card .sample.live,.card-title .card-en{-webkit-tap-highlight-color:transparent}
 .toolbar{margin-bottom:23px}
 .refine-trigger,.visit-button,#refine-summary,#refine-summary button,#refine button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .refine-trigger{font-size:14px;min-height:40px;font-weight:550;color:var(--body);white-space:nowrap}
@@ -39,23 +39,19 @@ nav a{font-size:clamp(14px,1.05vw,16px)}
 /* The gallery supplies the outer corners. Keep a narrow rim only where the
    material needs a backdrop for transparency, relief or a decorative edge. */
 #gallery .cover:has(.mc,.md-project,.boarding)::after{box-shadow:inset 0 0 0 1px #18132314}
-/* On cards the artwork itself is the keyboard and pointer target. Keep the
-   dedicated controls in the expanded demo, including its playback status. */
-:is(.cover,.mini) .ml-stage .ml-status{display:none}
+/* The gallery and detail share one interactive motion surface. */
+:is(.cover,.mini,.motion-card) .ml-stage .ml-status{display:none}
 :is(.cover,.mini) .sc:is(.d-typing,.d-marquee,.d-easing,.d-wave,.d-stagger) .motion-play,
-#gallery .motion-play{
+.motion-card .sc .motion-play{
  position:absolute;inset:0;z-index:2;width:100%;height:100%;aspect-ratio:auto;
  border-radius:0;background:none;box-shadow:none;transform:none
 }
 :is(.cover,.mini) :is(.d-typing,.d-marquee,.d-easing,.d-wave,.d-stagger) .motion-play .ico,
-#gallery .motion-play .ico,#gallery .morph-options{display:none}
-#gallery .d-morph .morph-shape{width:44cqw;height:44cqw}
-.cover .sc .motion-play:focus-visible{outline-offset:-1.2cqw}
-:is(.cover,.mini) .d-marquee{display:flex;flex-direction:column;justify-content:center}
-:is(.cover,.mini) .d-wave{grid-template-rows:1fr;padding-bottom:4cqw}
-:is(.cover,.mini) .type-card>.between{height:8.5cqw}
-:is(.cover,.mini) .ease-top{height:8.5cqw}
-:is(.cover,.mini) .in-head{height:10.5cqw}
+.motion-card .motion-play .ico,.motion-card .morph-options{display:none}
+.motion-card .d-morph .morph-shape{width:44cqw;height:44cqw}
+:is(.cover,.motion-card) .sc .motion-play:focus-visible{outline-offset:-1.2cqw}
+:is(.cover,.mini,.motion-card) .d-marquee{display:flex;flex-direction:column;justify-content:center}
+:is(.cover,.mini,.motion-card) .type-card>.between{height:8.5cqw}
 /* Detailed covers in the compact mobile list can expand to the width of the row. */
 .preview-size{display:none}
 @media(max-width:580px){

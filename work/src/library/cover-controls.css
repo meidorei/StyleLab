@@ -54,6 +54,42 @@
 #gallery [data-design=industrial] .mc-dimmer-panel .mc-setting{color:var(--on-signal)}
 #gallery [data-design=retro-digital] .mc-setting{color:#ffb779}
 
+/* The shade is both the power switch and a horizontal dimmer. */
+#gallery .mc[data-design=jelly] .mc-window{margin:0;padding:0;border:0;box-shadow:none;border-radius:0}
+#gallery [data-design=jelly] .mc-jelly{
+ position:relative;flex:1;isolation:isolate;user-select:none;
+ background:radial-gradient(ellipse 78% 65% at 48% 76%,color-mix(in srgb,var(--lamp) calc(var(--power)*92%),#ffede5),transparent 86%),
+  linear-gradient(155deg,#fff0df,#ffd0d9 69%,#f7acbd)
+}
+#gallery .mc-jelly .lamp-model{
+ position:absolute;width:48%;min-width:0;max-width:none;left:24%;bottom:15%;
+ background:linear-gradient(90deg,#dc7537,#fff3a3,#dd8027) 90.8% 73%/2% 37% no-repeat;
+ transform-origin:50% 100%;transition:transform .38s cubic-bezier(.2,1.75,.4,1)
+}
+#gallery .mc-jelly .lamp-model .mc-hit{touch-action:pan-y pinch-zoom;cursor:grab;border-radius:44%;transform:none}
+#gallery .dragging .mc-jelly .mc-hit{cursor:grabbing}
+#gallery .dragging .mc-jelly .lamp-model{transform:scale(1.1,.8);transition:transform .12s ease-out}
+#gallery .dragging .mc-jelly .lamp-model:before{inset:90% 16% -6%}
+#gallery .mc-jelly .mc-bright{position:absolute;top:3cqw;left:5cqw;right:5cqw;justify-content:space-between}
+#gallery .mc-jelly .mc-bright strong{font:700 4cqw/1 var(--figures);font-variant-numeric:tabular-nums}
+#gallery .mc-jelly .mc-bright .ico{width:4.8cqw;height:4.8cqw}
+#gallery .mc-jelly .mc-bright .mc-change{font-size:3.75cqw}
+#gallery .mc-jelly .mc-cord{position:absolute;top:64%;left:77%;width:26%;height:29%;border-radius:50%;z-index:2}
+#gallery .mc-jelly .mc-cord:after{
+ content:"";width:16cqw;height:18cqw;border-radius:50% 50% 48% 48%/66% 66% 35% 35%;
+ background:radial-gradient(ellipse 16% 13% at 35% 27%,white,transparent),radial-gradient(ellipse at 35% 27%,#fff7d4,var(--lamp) 51%,#a94065);
+ box-shadow:inset .8cqw 1cqw 1.6cqw #fff9,inset -1cqw -1cqw 2cqw #9d41583d,0 2.2cqw 3cqw #9e30543d;transition:translate .2s
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ #gallery .mc-jelly .mc-cord:hover:after{translate:0 1.8cqw}
+}
+#gallery [data-design=jelly] .mc-jelly[data-lit=false]{background:radial-gradient(ellipse at 50% 80%,#9766a2,#493567 72%,#33294b);color:#fff1e7}
+#gallery .mc-jelly:before,#gallery .mc-jelly:after{
+ content:"";position:absolute;left:13%;top:49%;width:6cqw;height:8cqw;background:#fff9ea;
+ clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)
+}
+#gallery .mc-jelly:after{left:76%;top:28%;scale:.75}
+
 /* Keep the balance legible on the original card finish. */
 #gallery .mc-wallet .mc-privacy{border-radius:50%;background:#0002}
 #gallery .mc-wallet .mc-privacy .ico{width:4.8cqw;height:4.8cqw;stroke-width:2}
@@ -179,7 +215,6 @@
 #gallery .mc-window .mc-learn:not(:has(.mc-quote))>svg{order:-1}
 .mc-begin{display:inline-flex;align-items:center;gap:1.2cqw;background:var(--signal);color:var(--on-signal);font-weight:650;font-size:3.65cqw;padding:2cqw 3cqw;margin-top:4cqw;border-radius:var(--mr);box-shadow:var(--press)}
 .mc-learn:has(.mc-quote) .mc-begin{margin-top:1.2cqw;font-size:3cqw;padding:1cqw 2cqw}
-#gallery [data-design=jelly] .mc-begin{border-radius:9cqw}
 #gallery [data-design=duo] .mc-begin{box-shadow:0 1.2cqw color-mix(in srgb,var(--signal),black 24%)}
 #gallery [data-design=duo] .mc-learn:active .mc-begin{translate:0 .8cqw;box-shadow:none}
 #gallery [data-design=neon-arcade] .mc-begin{font-family:var(--code);box-shadow:1cqw 1cqw var(--second)}

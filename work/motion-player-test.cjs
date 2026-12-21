@@ -18,7 +18,10 @@ function checkPlayback({id,times}){
  ensure(host.querySelectorAll('.sample.live').length===1&&!live.hidden&&find('[data-run]')&&find('[data-speed]'),'live controls')
  ensure(times[0]===0&&times.length>=3&&times.length<=5,'parameter bounds')
  const start=side=>{
-  if(side)api.find('[data-act=variation]').click()
+  if(side&&live.closest('.motion-card')){
+   api.find('.kx-play').click()
+   api.find('.kx-play').click()
+  }else if(side)api.find('[data-act=variation]').click()
   else if(id==='shared'||id==='indicator')api.find(id==='shared'?'[data-act=pic-2]':'[data-act=pick-1]').click()
   else find('[data-run]').click()
  }
@@ -84,7 +87,13 @@ function checkPlayback({id,times}){
   elapsed=0;next=null
   void root.offsetWidth
   start(side)
-  if(impl.picture)ensure(api.find('.kx-mode span').textContent===impl.modes[side],'variant label')
+  if(impl.picture){
+   ensure(api.s.variant===side,'selected version')
+   if(live.closest('.motion-card')){
+    ensure(!find('.kx-mode,[data-act=variation]'),'extra version switch')
+    ensure(api.find('.kx-play').getAttribute('aria-label').includes(impl.modes[1-side]),'next tap label')
+   }else ensure(api.find('.kx-mode span').textContent===impl.modes[side],'variant label')
+  }
   const animations=root.getAnimations({subtree:true})
   for(const track of animations){track.pause();track.currentTime=ms}
   elapsed=ms
@@ -125,7 +134,7 @@ function checkPlayback({id,times}){
 }
 // Exercise the page override while the system requests reduced motion.
 async function checkReduction(id){
- if(!['spring','counter','progress','typing','wave','marquee','gap-ring','shimmer','loader'].includes(id)&&!demos.get(id)?.picture)return
+ if(!['spring','counter','progress','typing','wave','marquee','tide-ring','shimmer','loader'].includes(id)&&!demos.get(id)?.picture)return
  const host=document.querySelector('#detail'),root=host.querySelector('.sample.live .sc')
  const find=q=>root.querySelector(q),check=(ok,message)=>{if(!ok)throw Error(id+' '+message)}
  check(matchMedia('(prefers-reduced-motion: reduce)').matches,'reduced motion setup')
@@ -145,7 +154,7 @@ async function checkReduction(id){
  if(id==='counter')check(find('strong').textContent==='7,360','count not settled')
  if(id==='progress')check(find('b').textContent==='85%','progress not settled')
  if(id==='typing')check(find('.console-line span').textContent==='Design in motion.','typing not settled')
- if(['wave','marquee','gap-ring'].includes(id))check(root.dataset.step==='0','loop did not stop')
+ if(['wave','marquee','tide-ring'].includes(id))check(root.dataset.step==='0','loop did not stop')
  if(['loader','shimmer'].includes(id))check(find('[aria-busy=true]'),'wait completed prematurely')
  host.querySelector('[data-reset],[data-reset-scene]').click()
 }
@@ -176,10 +185,10 @@ async function test(){
     count+=times.length
    }
    await p.evaluate(()=>closeDetail(false))
-   assert.equal(count,225)
+   assert.equal(count,217)
    console.log(reducedMotion,entries.length,'motions,',count,'documented checkpoints, playback and reset passed')
   }
-  for(const id of ['spring','counter','progress','typing','wave','marquee','gap-ring','shimmer','loader','tile-wave','iso-blocks']){
+  for(const id of ['spring','counter','progress','typing','wave','marquee','tide-ring','shimmer','loader','tile-wave','iso-blocks']){
    await p.evaluate(id=>openDetail(id,null,false),id)
    await p.evaluate(checkReduction,id)
   }

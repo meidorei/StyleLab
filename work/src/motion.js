@@ -57,7 +57,7 @@ motion('magnetic',()=>btn('<span class="mag-unit">'+ic('ArrowUpRight')+'<b>Pull 
  centerMagnet(a);a.step(1-a.s.n);
  move(a,'.mag-unit',[{transform:'translate(0)'},{transform:'translate(42%,-22%) rotate(9deg)',offset:.32},{transform:'translate(-14%,8%) rotate(-4deg)',offset:.61},{transform:'translate(6%,-3%)',offset:.82},{transform:'translate(0)'}],950,{easing:'ease-in-out'})
 },{pointermove:magnet,pointerleave:centerMagnet});
-motion('stagger',()=>`<div class="between in-head"><b>团队动态</b>${playButton('重播消息入场','RotateCcw')}</div><div class="in-stack">${['陆宁接受了邀请','配色方案等待评审','修改已自动保存'].map((label,i)=>'<div class="in-item"><i>'+ic(['Users','Palette','Check'][i])+'</i><b>'+label+'</b><small>'+[1,3,6][i]+' 分钟前</small></div>').join('')}</div>`,a=>{
+motion('stagger',()=>`${playButton('重播消息入场','RotateCcw')}<div class="in-stack">${['陆宁接受了邀请','配色方案等待评审','修改已自动保存'].map((label,i)=>'<div class="in-item"><i>'+ic(['Users','Palette','Check'][i])+'</i><b>'+label+'</b><small>'+[1,3,6][i]+' 分钟前</small></div>').join('')}</div>`,a=>{
  a.all('.in-item').forEach((el,i)=>{
   el.getAnimations().forEach(anim=>anim.cancel());
   move(a,el,[{opacity:0,transform:'translate(12cqw,4cqw) scale(.86)'},{opacity:1,transform:'translate(0) scale(1)'}],570,{delay:i*155*speed(a),fill:'backwards'})
@@ -82,62 +82,30 @@ motion('morph',()=>{
  const start=(parseFloat(rotate)%360)+'deg';
  a.s.morph=move(a,el,[{borderRadius:old,rotate:start},{borderRadius:style.borderRadius,rotate:end}],850,{easing:'cubic-bezier(.65,-.16,.28,1.25)'});
 });
-function landscape(){
- // Viewport x=20…120. All three layers bleed past both ends of the longest drag.
- const city=fills(27,i=>{
-  const x=i*5.5,h=6+(i*13%11)+(i>11&&i<17?7:0);
-  const lights=fills(Math.floor(h/3),j=>
-   `<path d="M${x+.8} ${40-3*j}h1.2m.55 0h1.2" stroke="${(i+j)%3?'#ffe497':'#b97783'}" stroke-width=".8"/>`);
-  return `<path d="M${x} 44v-${h}h5.1v${h}Z" fill="${i%2?'#c3706d':'#ab6272'}"/>${lights}`;
- });
- const far=`<path d="M0 44 23 30 32 32 55 24 66 32 79 23 84 28 102 21 112 28 128 18 140 27V63H0Z" fill="#e78c6a"/>
-  <path d="M70 45 71 16 72 45M68 21h6l-1 3h-4Z"/>${city}
-  <path d="M0 42H140V64H0Z" fill="#d0817b"/>
-  <path d="M0 45H140M11 48H46M81 46h43M91 48h27M66 50h37" fill="none" stroke="#ffc684" stroke-width="1.2"/>`;
- const viaduct=fills(6,i=>`<path d="M${i*24} 62V40h24V62h-3V55a9 9 0 0 0-18 0V62Z"/>`);
- const wire=`<path d="M-4 16q20 4 40 0 27 6 54 2 29 5 54 0M0 19q20 4 36 0 27 6 54 2 29 5 54 0" stroke="#623f59" stroke-width=".38" fill="none"/>`;
- const windows=fills(7,i=>`<rect x="${i*5.4+3}" y="3.5" width="4.4" height="5.8" rx=".4" fill="${i%3?'#ffd492':'#ffedbc'}"/><path d="M${i*5.4+3} 5h4.4" stroke="#6a565a" stroke-width=".3"/>`);
- const car=`<g transform="translate(47 26)">
-   <path d="M13 0l5-4h-6L7 0M10 -4h10" fill="none" stroke="#4b3a54" stroke-width=".45"/>
-   <rect x=".8" width="42" height="3" rx="1.2" fill="#432f43"/><rect y="1.5" width="44" height="11.5" rx="1.4" fill="#fbe5ae"/>
-   <rect y="3" width="44" height="7" fill="#53425b"/>${windows}
-   <path d="M0 10h44v2.4Q44 13 43 13H1q-1 0-1-1Z" fill="#ce3e2b"/>
-   <path d="M9 13v-3m26 0v3" stroke="#481f33" stroke-width=".4"/>
-   <path d="M6 13h5m23 0h5" stroke="#362137" stroke-width="1.5"/><circle cx="43" cy="11.5" r=".65" fill="#fffcd3"/>
-  </g>`;
- const mid=wire+viaduct+'<path d="M0 39.6H140V41H0ZM35 15h1v25h-1ZM90 16h1v24h-1Z"/>'+car;
- const near=fills(18,i=>`<path d="M${i*8} 49h.85v9H${i*8}Z"/>`)+
-   '<path d="M0 48h140v1.5H0ZM0 54H140V64H0ZM18 55V23H16V21H23V23H21V55ZM115 55V17H117V55Z"/>'+
-   '<path d="M106 19q1-6 10-6v6M106 19h3" stroke="currentColor" fill="none" stroke-width=".85"/>'+
-   '<path fill="#fff5b1" d="M104 19h5l-1.4 2h-2Z"/>';
- return '<span class="land-sun"></span>'+[far,mid,near]
-  .map((art,i)=>sv('140 63','<g fill="currentColor">'+art+'</g>','range range'+i)).join('')
-}
-function panTram(a,f){
- a.all('.land-sun,.range').forEach((el,i)=>{el.style.translate=(Math.max(-1,Math.min(1,f))*[1,3,6,10][i])+'cqw 0'})
-}
-motion('parallax',()=>btn(landscape()+'<span class="land-text">夕照电车</span><span class="land-hint">'+ic('MoveHorizontal')+' 左右拖动</span>','play','横向拖动电车与城市或点按往返','full landscape'),a=>{
- if(a.s.dragged){a.s.dragged=false;return}
- a.step(1-a.s.n);
- a.all('.land-sun,.range').forEach((el,i)=>{
-  const d=[1.5,4,8,13][i];
+const printTravel=[3,8,15];
+function panPhotos(a,f){
+ a.all('.depth-print').forEach((el,i)=>{
   el.getAnimations().forEach(anim=>anim.cancel());
-  move(a,el,[{translate:'0cqw'},{translate:d+'cqw'},{translate:-d+'cqw'},{translate:'0cqw'}],1850,{easing:'ease-in-out'})
+  el.style.translate=(Math.max(-1,Math.min(1,f))*printTravel[i])+'cqw 0';
+ });
+}
+function playPhotos(a){
+ a.step(1-a.s.n);
+ a.all('.depth-print').forEach((el,i)=>{
+  const d=printTravel[i];
+  el.getAnimations().forEach(anim=>anim.cancel());
+  move(a,el,[{translate:'0cqw'},{translate:d+'cqw'},{translate:-d+'cqw'},{translate:'0cqw'}],1850,{easing:'ease-in-out'});
+ });
+}
+demo('parallax',()=>btn('<span class="depth-print"></span><span class="depth-print"></span>'+
+ '<span class="depth-print"><span class="depth-shot"><i></i></span></span>',
+ 'play','横向拖动叠放的相片，或点按查看视差','full landscape'),{
+ play:playPhotos,
+ ...dragStudy({
+  target:'.landscape',press:playPhotos,
+  move(a,d){if(!softMotion.matches)panPhotos(a,d.dx/60)},
+  finish(a){panPhotos(a,0)}
  })
-},{
- pointerdown(a,e){
-  if(!e.isPrimary||e.button!==0)return;
-  a.all('.land-sun,.range').forEach(el=>el.getAnimations().forEach(anim=>anim.cancel()));
-  a.s.x=e.clientX;a.s.pointer=e.pointerId;a.s.dragged=false;a.view.setPointerCapture(e.pointerId)
- },
- pointermove(a,e){
-  if(a.s.x==null||a.s.pointer!==e.pointerId)return;
-  const delta=(e.clientX-a.s.x)/a.root.clientWidth;
-  if(Math.abs(delta)>.03)a.s.dragged=true;
-  if(!softMotion.matches)panTram(a,delta*1.7)
- },
- pointerup(a,e){if(a.s.pointer===e.pointerId){a.s.x=null;panTram(a,0)}},
- pointercancel(a,e){if(a.s.pointer===e.pointerId){a.s.x=null;a.s.dragged=false;panTram(a,0)}}
 });
 motion('flip',()=>btn('<span lang="en"><small>ENGLISH　/　01</small><b>Serenity</b><em>/səˈrenəti/</em>'+ic('RotateCw')+'</span><span><small>释义　/　01</small><b>宁静</b><em>平和而安宁的状态</em>'+ic('RotateCw')+'</span>','play','Serenity，翻转查看释义','wordcard',false),a=>{
  a.step(1-a.s.n);
@@ -145,7 +113,7 @@ motion('flip',()=>btn('<span lang="en"><small>ENGLISH　/　01</small><b>Serenit
  card.setAttribute('aria-pressed',!!a.s.n);
  card.setAttribute('aria-label',a.s.n?'宁静，平和而安宁的状态，翻转查看英文':'Serenity，翻转查看释义');
 });
-const revealFrame=i=>photo(i,'full')+'<b class="reveal-label" data-index="0'+(i+1)+'  /  04">'+journeys[i]+'</b>';
+const revealFrame=i=>photo(i,'full')+'<b class="reveal-label">'+journeys[i]+'</b>';
 motion('reveal',s=>`<div class="reveal-base">${revealFrame(s.n)}</div><div class="mask-unit" aria-hidden="true"></div>${playButton('切换图片','ArrowRight')}`,a=>{
  const current=a.s.n,next=(current+1)%4,top=a.find('.mask-unit'),base=a.find('.reveal-base');
  a.cancel();
@@ -300,7 +268,7 @@ motion('progress',()=>{
     <circle class="progress-arc" ${circle} stroke="currentColor" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-value}"/></g>`
  });
  const options=goalNames.map((name,i)=>btn(`<i></i>${name}<em>${goalStart[i]}%</em>`,'goal-'+i,'','goal-'+i,i===0));
- return btn(sv('100 100',tracks.join(''),'full')+'<b>65%</b><small>阅读</small>','play','增加阅读完成进度','ring-btn')+
+ return btn(sv('100 100',tracks.join(''),'full')+`<b class="goal-0">${goalStart[0]}%</b>`,'play','增加'+goalNames[0]+'完成进度','ring-btn')+
   `<div class="ring-values" role="group" aria-label="选择目标">${options.join('')}</div>`;
 },(a,act)=>{
  const values=a.s.values??=goalStart.slice(),index=a.s.goal??0;
@@ -312,7 +280,7 @@ motion('progress',()=>{
   a.s.goal=selected;
   a.all('.ring-values button').forEach((el,i)=>el.setAttribute('aria-pressed',i===selected));
   number.textContent=values[selected]+'%';
-  ring.querySelector('small').textContent=goalNames[selected];
+  number.className='goal-'+selected;
   ring.setAttribute('aria-label','增加'+goalNames[selected]+'完成进度');
   return;
  }
@@ -323,25 +291,18 @@ motion('progress',()=>{
  const label=a.all('.ring-values em')[index];
  interpolate(a,from,target,number,x=>label.textContent=x+'%',780);
 });
-motion('bounce',()=>btn(sv('320 200',`<circle fill="#fff7cf" cx="84" cy="65" r="33"/>
-    <path fill="#e39d59" opacity=".44" d="M0 157V99H22V82H45V120H68V116H89V139H126V157ZM209 157V133H233V127H252V136H306V109H320V157Z"/>
-    <g stroke="#ba652d" fill="none" opacity=".46"><path d="M0 156H320M0 134H320M0 141H320M0 148H320M0 132V156M22 132V156M44 132V156M66 132V156M88 132V156M110 132V156M132 132V156M154 132V156M176 132V156M198 132V156M220 132V156M242 132V156M264 132V156M286 132V156M308 132V156"/></g>
-    <path fill="#e6a256" d="M0 155H320V162H0z"/>
-    <path d="M268 159V78" stroke="#884329" stroke-width="5"/>
-    <path d="M251 159H285" stroke="#884329" stroke-width="6"/>
-    <rect x="236" y="46" width="64" height="47" rx="4" fill="#fff1cb" stroke="#a9502a" stroke-width="3"/>
-    <path d="M255 87V68H281V87" stroke="#d97733" stroke-width="2.3"/>
-    <g stroke="#fff5d9" stroke-width="1.6"><path d="M253 90L260 112H276L283 90M258 90L275 111M268 90L279 104M277 90L260 111M268 90L257 104M256 100H280"/></g>
-    <ellipse cx="268" cy="89" rx="16" ry="3.2" fill="#c65126" stroke="#8d331a" stroke-width="1.5"/>
-    <path d="M0 190H320M123 161L82 200M197 161L238 200M18 162H302M67 162C58 170 60 177 71 183M253 162C262 170 260 177 249 183" stroke="#fff0bd" stroke-width="2"/>`,'bounce-court')+'<span class="ball-shadow"></span><span class="rubber-ball"></span>','play','让小球弹跳','full bounce-board'),a=>{
+motion('bounce',()=>btn(sv('320 200',`<path fill="#ffb06f" d="M0 155H320V200H0z"/>
+    <path fill="#ffcb8d" d="M0 155H320L265 200H55Z"/>
+    <path d="M0 155H320M102 155L41 200M218 155L279 200M0 188H320M160 156V200" stroke="#fff6cf" stroke-width="2"/>
+    <ellipse cx="160" cy="162" rx="83" ry="17" stroke="#fff6cf" stroke-width="2"/>`,'bounce-court')+'<span class="ball-shadow"></span><span class="rubber-ball"></span>','play','让篮球弹跳','full bounce-board'),a=>{
  const el=a.find('.rubber-ball');
  a.step(1-a.s.n);
  el.getAnimations().forEach(m=>m.cancel());
  let frames=[],shadow=[];
- const heights=[30,15,6,2,0],times=[0,.31,.64,.86,1];
+ const heights=[23,12,5,2],times=[0,.31,.64,.86,1];
  for(let i=0;i<4;i++){
    let end=times[i+1],start=times[i],h=heights[i];
-   if(i===0){frames.push({offset:0,transform:'translateY(-30cqw)',easing:'ease-in'});shadow.push({offset:0,scale:.68,opacity:.3})}
+   if(i===0){frames.push({offset:0,transform:'translateY(-23cqw)',easing:'ease-in'});shadow.push({offset:0,scale:.68,opacity:.3})}
    else{
     frames.push({offset:start+(end-start)*.48,transform:'translateY(-'+h+'cqw) scale(.96,1.05)',easing:'ease-in'});
     shadow.push({offset:start+(end-start)*.48,scale:1-h/50,opacity:1-h/38})
@@ -352,25 +313,26 @@ motion('bounce',()=>btn(sv('320 200',`<circle fill="#fff7cf" cx="84" cy="65" r="
  }
  move(a,el,frames,1620,{easing:'linear'});move(a,'.ball-shadow',shadow,1620,{easing:'linear'});
 });
-const posterTitles=['巡游','回响','折线','潮汐'];
-function slidePrint(i){
- const ink=['#171928','#18392b','#faf4df','#d3e7ff'][i],stock=['#ffb637','#c3e283','#3533ac','#00645c'][i];
- const shape=[
-  ()=>fills(6,j=>`<path d="M${-22+j*22} 64l${24-j} -67h13L${-2+j*22} 64Z"/>`)+'<circle cx="75" cy="22" r="17" fill="#ff5032"/>',
-  ()=>fills(9,j=>`<ellipse cx="57" cy="${30+j*1.1}" rx="${44-j*4}" ry="${38-j*3.6}" stroke-width="1.9" stroke="currentColor" fill="none"/>`),
-  ()=>fills(8,j=>`<path d="M${j*14} -4v12l-10 9 10 10-10 10 10 11-10 9" stroke="currentColor" stroke-width="4.5" fill="none"/>`),
-  ()=>fills(8,j=>`<path d="M-4 ${j*7}q18-14 36 0t36 0 36 0" stroke="currentColor" stroke-width="2" fill="none"/>`)+'<circle fill="#ff7859" cx="36" cy="19" r="13"/>'
- ][i]();
- return `<span class="photo full" aria-hidden="true" style="background:${stock};color:${ink}">${sv('100 48',shape,'full')}<em>0${i+1}</em></span>`;
-}
-motion('slide',s=>`<div class="slide-track">${slidePrint(s.n)}</div><div class="between slide-arrows"><b>版画 · ${posterTitles[s.n]}</b><span>${arrowPair()}</span></div>`,(a,act)=>{
+const slidePhotos=[1,2,3,0];
+const slideIndex=n=>(n+slidePhotos.length)%slidePhotos.length;
+motion('slide',s=>{
+ const title=offset=>artLabels[slidePhotos[slideIndex(s.n+offset)]];
+ return `<div class="slide-track" role="img" aria-label="${title(0)}">${photo(slidePhotos[s.n],'full')}</div>
+  ${btn('','prev','上一张照片，'+title(-1),'slide-side')}
+  ${btn('','next','下一张照片，'+title(1),'slide-side')}`;
+},(a,act)=>{
  const dir=act==='prev'?-1:1,old=a.s.n;
- a.s.n=(old+dir+4)%4;a.redraw();
- a.find('.slide-track').insertAdjacentHTML('afterbegin',slidePrint(old));
+ a.s.n=slideIndex(old+dir);a.redraw();
+ a.find('.slide-track').insertAdjacentHTML('afterbegin',photo(slidePhotos[old],'full'));
  const [first,second]=a.all('.photo');
  move(a,first,[{translate:'0'},{translate:-dir*100+'%'}],620,{easing:'ease-in-out'});
- move(a,second,[{translate:dir*100+'%'},{translate:'0'}],620,{easing:'ease-in-out'});
-});
+ const enter=move(a,second,[{translate:dir*100+'%'},{translate:'0'}],620,{easing:'ease-in-out'});
+ if(enter)enter.onfinish=()=>first.remove();else first.remove();
+},{keydown(a,e){
+ if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ e.preventDefault();e.stopPropagation();
+ a.find(e.key==='ArrowLeft'?'[data-act=prev]':'[data-act=next]').click();
+}});
 motion('easing',()=>{
  const labels=['匀速','加速','减速','缓入缓出'];
  const paths=['M1 26 58 2','M1 26C25 26 58 2 58 2','M1 26C1 26 34 2 58 2','M1 26C25 26 34 2 58 2'];
@@ -378,14 +340,14 @@ motion('easing',()=>{
   const curve=sv('60 28',`<path d="${paths[i]}" fill="none" stroke-width="3" stroke="currentColor"/>`);
   return `<div class="row ease-line" style="--dot:${['#b698ff','#63e5d7','#f6cd68','#ffa2c3'][i]}"><span>${curve}${name}</span><div><b></b></div></div>`
  });
- return `<div class="between ease-top"><b>缓动曲线</b>${playButton()}</div>${lines.join('')}`;
+ return `${playButton('对比四种缓动曲线')}${lines.join('')}`;
 },a=>{
  const end=a.s.n?'0%':'100%',from=a.s.n?'100%':'0%';a.step(1-a.s.n);
  a.all('.ease-line b').forEach((el,i)=>{el.style.left=end;move(a,el,[{left:from},{left:end}],1450,{easing:['linear','ease-in','ease-out','ease-in-out'][i]})})
 });
 motion('wave',()=>`<div class="wave-rack">
- <section><div class="wave-bars">${fills(37,i=>'<span style="--h:'+(7+Math.abs(Math.sin(i*.45))*10+Math.cos(i*7.1)*4)+'cqw;--i:'+i+';--c:hsl('+(260+i*3)+' 99% 77%)"></span>')}</div><b>波形</b></section>
- <section><div class="wave-level">${fills(9,i=>'<i style="--i:'+i+';--rest:'+(.22+.73*Math.abs(Math.cos(i*.81)))+'"></i>')}</div><b>电平</b></section>
+ <section><div class="wave-bars">${fills(37,i=>'<span style="--h:'+(7+Math.abs(Math.sin(i*.45))*10+Math.cos(i*7.1)*4)+'cqw;--i:'+i+';--c:hsl('+(260+i*3)+' 99% 77%)"></span>')}</div></section>
+ <section><div class="wave-level">${fills(9,i=>'<i style="--i:'+i+';--rest:'+(.22+.73*Math.abs(Math.cos(i*.81)))+'"></i>')}</div></section>
  </div>${playButton('播放波形')}`,a=>{
  a.step(1-a.s.n);
  const toggle=a.find('[data-act=play]');

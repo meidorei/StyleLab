@@ -1,5 +1,32 @@
 const {launch,prep,url}=require('./common.cjs');
 const assert=require('node:assert/strict');
+async function checkMotionDetails(p){
+ const differences=await p.evaluate(()=>{
+  const errors=[];
+  // Reset clears cssText, leaving an empty style attribute. SVG instance IDs are local.
+  const frame=el=>el.querySelector('.sc').outerHTML.replace(' style=""','').replaceAll(/scene\d+/g,'scene');
+  for(const card of document.querySelectorAll('#gallery .sample.live')){
+   const id=card.dataset.scene;
+   openDetail(id,null,false);
+   const preview=document.querySelector('#detail .detail-box');
+   if(frame(card)!==frame(preview))errors.push(id+' initial artwork');
+   if(preview.querySelector('.kx-mode,.ml-app,.ml-solo'))errors.push(id+' extra controls');
+   const play=preview.querySelector('.motion-play');
+   if(play&&getComputedStyle(play).backgroundColor!=='rgba(0, 0, 0, 0)')errors.push(id+' play overlay');
+   if(preview.querySelector('.motion-still')){
+    for(const trigger of ['.motion-play','[data-run]']){
+     document.querySelector('#detail '+trigger).click();
+     if(preview.querySelector('.motion-still'))errors.push(id+' still blocks playback');
+     document.querySelector('#detail [data-reset-scene]').click();
+     if(frame(card)!==frame(preview))errors.push(id+' restored still');
+    }
+   }
+  }
+  closeDetail(false);
+  return errors;
+ });
+ assert.deepEqual(differences,[],'detail opens with the gallery artwork and resets to the same still');
+}
 async function checkPreviewLimit(b){
  // Keep every motion card on screen so leaving the viewport cannot mask a broken timeout.
  const p=await b.newPage({viewport:{width:1440,height:9400}});
@@ -11,17 +38,17 @@ async function checkPreviewLimit(b){
  const loops=p.locator('#gallery :is(.d-marquee,.d-wave) button,#gallery .ml-stage');
  const countPlaying=()=>loops.evaluateAll(els=>els.filter(e=>e.closest('.sc').dataset.step==='1').length);
  const wave=p.locator('#gallery .d-wave button'),toggle=()=>wave.evaluate(e=>e.click());
- assert.equal(await loops.count(),17);
+ assert.equal(await loops.count(),15);
  assert.deepEqual(await loops.evaluateAll(els=>els.filter(e=>{
   const rect=e.getBoundingClientRect();
   return rect.top<0||rect.bottom>innerHeight;
  }).map(e=>e.closest('.sample').dataset.scene)),[],'all loops start inside the viewport');
  await loops.evaluateAll(els=>els.forEach(e=>e.click()));
  await p.clock.runFor(2000);
- assert.equal(await countPlaying(),17);
- await toggle();assert.equal(await countPlaying(),16);
+ assert.equal(await countPlaying(),15);
+ await toggle();assert.equal(await countPlaying(),14);
  await toggle();
- await p.clock.runFor(5999);assert.equal(await countPlaying(),17);
+ await p.clock.runFor(5999);assert.equal(await countPlaying(),15);
  await p.clock.runFor(1);assert.equal(await countPlaying(),1);
  assert.equal(await wave.getAttribute('aria-label'),'暂停波形');
  assert.equal(await p.locator('#gallery .ml-stage[aria-pressed=true]').count(),0);
@@ -47,7 +74,7 @@ async function checkPreviewLimit(b){
  assert.ok(await p.evaluate(t=>performance.now()-t<8000,started),'viewport exit beat the timer');
  assert.equal(await wave.getAttribute('aria-label'),'播放波形');
  assert.deepEqual(errors,[]);await p.close();
- console.log('17 looping covers: timeout, manual pause, restart and viewport exit OK');
+ console.log('15 looping covers: timeout, manual pause, restart and viewport exit OK');
 }
 (async()=>{const b=await launch();try{
  await checkPreviewLimit(b);
@@ -55,7 +82,19 @@ async function checkPreviewLimit(b){
  const p=await prep(b,w,860);p.setDefaultTimeout(2800);
  const errors=[];p.on('pageerror',e=>errors.push(e.message))
  await p.click('[data-cat=motion]');
+ await checkMotionDetails(p);
  assert.equal(await p.locator('#gallery .ml-status:visible').count(),0);
+ const stills=p.locator('#gallery .motion-still');
+ assert.equal(await stills.count(),3);
+ const dots=await p.locator('#gallery .d-easing .ease-line b').evaluateAll(list=>list.map(el=>el.offsetLeft));
+ assert.ok(dots[1]<dots[3]&&dots[3]<dots[0]&&dots[0]<dots[2],'relative speeds in the still');
+ assert.equal(await p.locator('#gallery .d-reveal .mask-unit .photo-1').count(),1);
+ assert.equal(await p.locator('#gallery .d-shimmer [aria-busy=true]').count(),0);
+ await p.locator('#gallery .d-shimmer').scrollIntoViewIfNeeded();
+ await p.waitForFunction(()=>document.querySelector('#gallery .d-shimmer .sk-info b').checkVisibility({contentVisibilityAuto:true}));
+ assert.equal(await p.locator('#gallery .d-shimmer .sk-info b').innerText(),'山间的清晨');
+ assert.notEqual(await p.locator('#gallery .d-shimmer .sk-info b').evaluate(el=>getComputedStyle(el).color),'rgba(0, 0, 0, 0)');
+ assert.equal(await p.locator('.reveal-label[data-index],.wave-rack b,.slide-arrows,.in-head').count(),0);
  for(const id of ['typing','marquee','easing','wave','stagger','reveal','shimmer']){
   const card=p.locator('#gallery .d-'+id),target=card.locator('[data-act=play]');
   await target.scrollIntoViewIfNeeded();
@@ -116,6 +155,7 @@ async function checkPreviewLimit(b){
  assert.equal(await sc('shared').locator('.expanded').count(),1);
  await sc('shared').locator('.expanded').click();
  await testAnimation('indicator','pick-2');await testAnimation('tilt');await testAnimation('progress');await testAnimation('bounce');await testAnimation('slide','next');await testAnimation('easing');await testAnimation('wave');
+ assert.equal(await stills.count(),0,'stills do not override the end of playback');
  await click('wave');await testAnimation('loader');
  await has('counter',/7,360/);
  await has('progress',/85%/);
@@ -124,7 +164,8 @@ async function checkPreviewLimit(b){
  assert.equal(await p.locator('#gallery .kx-mode,#gallery [data-act=variation]').count(),0);
  assert.match(await sel('route-flight').getAttribute('aria-label'),/全景返航/);
  await click('route-flight');
- assert.match(await sc('route-flight').locator('.kx-visual svg').textContent(),/东岛\s*→\s*南湾/);
+ assert.deepEqual(await sc('route-flight').locator('.kx-visual svg text').allTextContents(),['南湾','东岛']);
+ assert.match(await sc('route-flight').locator('path[pathLength]').getAttribute('d'),/^M522[ ,]113L/);
  assert.match(await sel('route-flight').getAttribute('aria-label'),/跟随/);
  await sel('loader').getByText('十点，老地方见！').waitFor({timeout:3000});
  await p.locator('[data-open=spring]').last().click();

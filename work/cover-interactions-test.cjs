@@ -207,6 +207,25 @@ async function checkGestures(p){
  assert.equal(await lamp.locator('input').inputValue(),'25');
  await act('skeuo-dark','brightness').click();
  assert.equal(await lamp.locator('input').inputValue(),'50');
+ const jelly=card('jelly'),shade=act('jelly','preview');
+ const light=()=>jelly.locator('.mc-bright strong').innerText();
+ const hue=()=>jelly.locator('.mc-lamp').evaluate(el=>el.style.getPropertyValue('--lamp'));
+ assert.equal(await jelly.locator('.mc').getAttribute('data-mini'),'home');
+ assert.doesNotMatch(await jelly.innerText(),/设计练习|答题|设计小课/);
+ assert.equal(await light(),'68%');
+ await drag(shade,[.55,.45],[.25,.45]);
+ assert.ok(Math.abs(parseInt(await light())-39)<=1);
+ assert.equal(await shade.getAttribute('aria-pressed'),'true');
+ await shade.press('End');await shade.press('ArrowLeft');
+ assert.equal(await light(),'95%');
+ await shade.press('Space');assert.equal(await light(),'0%');
+ await shade.press('Enter');assert.equal(await light(),'95%');
+ const warm=await hue();
+ await act('jelly','hue').click();
+ assert.notEqual(await hue(),warm);
+ const tint=await hue();
+ for(let i=0;i<3;i++)await act('jelly','next').click();
+ assert.equal(await light(),'95%');assert.equal(await hue(),tint);
  const wallet=card('stripe');
  await wallet.locator('.mc-wallet strong').click();
  assert.ok(await wallet.locator('.mc-ledger').isVisible());
@@ -270,11 +289,19 @@ async function checkGestures(p){
  await act('red','palette').tap();
  await act('red','tone-4').tap();
  assert.equal(await card('red').locator('code').textContent(),'#DEC2B3');
- await tapCard(act('jelly','preview'));
- await act('jelly','answer-0').tap();
- await act('jelly','preview').tap();
- await act('jelly','answer-2').tap();
- assert.match(await card('jelly').locator('.mc-learn').innerText(),/答对了/);
+ await tapCard(act('duo','preview'));
+ await act('duo','answer-0').tap();
+ await act('duo','preview').tap();
+ await act('duo','answer-1').tap();
+ assert.match(await card('duo').locator('.mc-learn').innerText(),/答对了/);
+ await swipe(shade,-60,0);
+ const dim=await light();
+ assert.ok(Math.abs(parseInt(dim)-61)<=1);
+ await swipe(shade,0,-90);
+ assert.equal(await light(),dim);
+ await tapCard(shade);assert.equal(await light(),'0%');
+ await shade.tap();assert.equal(await light(),dim);
+ assert.equal(await hue(),tint);
  await tapCard(card('spotify').locator('.mc-wave input'));
  assert.ok(+await card('spotify').locator('input').inputValue()>10);
  await act('spotify','preview').tap();
@@ -302,7 +329,8 @@ async function checkMouseFeedback(b){
   ['luxury','.bottle','.bottle i','translate'],
   ['china','.mc-hit','.mc-book>div:first-child','transform'],
   ['apple','.mc-hit','.lamp-model span','translate'],
-  ['jelly','.mc-learn','.mc-learn>svg','rotate'],
+  ['duo','.mc-learn','.mc-learn>svg','rotate'],
+  ['jelly','.mc-hit','.lamp-model span','translate'],
   ['isometric','.iso-stack','svg g:last-child','translate'],
   ['pixel','.camp-sky','svg circle','scale']
  ];
@@ -406,7 +434,7 @@ async function checkMouseFeedback(b){
    const result=await p.evaluate(exerciseCovers);
    console.log(width,result);
    assert.equal(result.cards,135);
-   assert.equal(result.count,519);
+   assert.equal(result.count,518);
    assert.deepEqual(result.issues,[]);
    assert.deepEqual(errors,[]);
   }

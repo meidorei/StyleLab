@@ -51,7 +51,7 @@ const assert=require('node:assert/strict');
     }
     return {styles:entries.length,count,issues:issues.slice(0,25)}
    });
-   console.log(width,report);assert.equal(report.styles,135);assert.equal(report.count,519);assert.deepEqual(report.issues,[]);
+   console.log(width,report);assert.equal(report.styles,135);assert.equal(report.count,518);assert.deepEqual(report.issues,[]);
   }
   await p.click('[data-cat=visual]');
   const cover=id=>p.locator('#gallery [data-card="'+id+'"]');

@@ -165,6 +165,7 @@ function miniProduct(item,offset,preview){
     }
     case 'home':{
       const room=preview?.rooms?.[n]||roomPreset(n);
+      if(id==='jelly'&&preview)return jellyLamp(n,room);
       return top('栖居','House',change(roomNames[n]+ic('ChevronDown'),'切换房间',roomNames[n]))+
         `<div class="mc-house"><div ${lampStage(room,'mc-lamp')}><div class="lamp-model"><i></i><span></span></div>
           ${preview?btn('','preview','灯光开关','mc-hit mc-go',room.power):''}</div>
@@ -210,6 +211,16 @@ function coverRoom(state,n){
   state.rooms??={};
   return state.rooms[n]??=roomPreset(n);
 }
+function setCoverLight(api,room,value){
+  const lamp=api.find('.mc-lamp'),label=api.find('[data-act=brightness]');
+  room.power=!!value;
+  if(value)room.level=value;
+  lamp.dataset.lit=String(room.power);
+  lamp.style.setProperty('--power',value/100);
+  api.find('.mc-go').setAttribute('aria-pressed',room.power);
+  label.querySelector('strong').textContent=value+'%';
+  label.setAttribute('aria-label','切换亮度档位，当前 '+value+'%');
+}
 function showWave(api,at,n){
   const duration=soundLen(n);
   const range=api.find('[data-adjust-cover=seek]');
@@ -245,16 +256,8 @@ function adjustCover(api,e){
     case 'light':{
       const dial=api.find('.lamp-dimmer');
       if(dial)dial.style.setProperty('--turn',value*2.8+'deg');
-      const room=coverRoom(api.s,n),lamp=api.find('.mc-lamp'),power=api.find('.mc-go');
-      room.power=!!value;
-      if(value)room.level=value;
-      lamp.dataset.lit=String(room.power);
-      lamp.style.setProperty('--power',value/100);
-      const label=api.find('[data-act=brightness]');
-      label.querySelector('strong').textContent=value+'%';
-      label.setAttribute('aria-label','切换亮度档位，当前 '+value+'%');
-      label.closest('.mc-dimmer-panel').style.setProperty('--lit',value+'%');
-      power.setAttribute('aria-pressed',room.power);
+      setCoverLight(api,coverRoom(api.s,n),value);
+      range.closest('.mc-dimmer-panel').style.setProperty('--lit',value+'%');
       range.setAttribute('aria-valuetext',value+'%');
       break;
     }
@@ -289,6 +292,12 @@ function transformCoverPoster(api,turn,scale){
 }
 function coverKeys(api,e){
   if(e.target.closest('.mc-commands'))return coverPromptKeys(api,e);
+  if(e.target.matches('.mc-jelly .mc-hit')){
+    const room=coverRoom(api.s,previewIndex(byId.get('jelly'),api.s.n));
+    const value=valueFromKey(e,room.power?room.level:0,0,100,5);
+    if(value!=null)setCoverLight(api,room,value);
+    return;
+  }
   const act=e.target.dataset.act;
   if(!e.target.matches('.mc-print')&&!['brightness','frame','rewind'].includes(act))return;
   const item=byId.get(api.view.dataset.scene),n=previewIndex(item,api.s.n);
@@ -319,8 +328,7 @@ function coverKeys(api,e){
   e.preventDefault();
   transformCoverPoster(api,turn,scale);
 }
-// Only the design editor's corner handles capture a drag. The poster, photos
-// and album sleeves remain ordinary tap targets, including during page scroll.
+// Only the design editor's corner handles capture a drag on the poster.
 const cornerResize=dragStudy({
   target:'#gallery .mc-print',
   move(api,d){
@@ -490,6 +498,10 @@ function coverAction(api,act,el,e){
   }
   else return false;
   api.redraw(focus);
+  if(item.id==='jelly'){
+    if(act==='preview')move(api,'.lamp-model',{transform:['scale(1.1,.8)','scale(.97,1.06)','scale(1)']},380);
+    if(act==='hue')move(api,'.mc-cord',{translate:['0 2cqw','0 -.6cqw','0 0']},320);
+  }
   if(scene==='sound'){
     api.cancel();
     if(state.active)playCoverWave(api,n);
@@ -520,7 +532,7 @@ for(const item of samples){
     },
     after:bindCoverDimmer,
     action:coverAction,
-    on:{...cornerResize,pointerdown:startCornerResize,keydown:coverKeys,input:adjustCover,click(api,e){
+    on:{...(item.id==='jelly'?jellyDimmer:{...cornerResize,pointerdown:startCornerResize}),keydown:coverKeys,input:adjustCover,click(api,e){
       // A tap on the final point doesn't change the range's initial value.
       if(e.target.dataset.adjustCover==='day'&&api.s.local?.day==null)adjustCover(api,e);
     }}

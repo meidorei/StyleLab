@@ -47,10 +47,12 @@ function checkVariants(){
   }
  }
  function expect(ok,why){if(!ok)throw Error(why)}
- hit('minimal','inspect','inspect');
- expect(find('minimal','.sonic-zoom').dataset.part==='1','headband');
- hit('minimal','pick-1','inspect');
- expect(text('minimal','.sonic-part')==='耳垫','preserve part while changing finishes');
+ hit('minimal','detail','pick-1');
+ find('minimal','.headset').click();
+ expect(!act('minimal','inspect')&&getComputedStyle(find('minimal','.headset')).backgroundSize==='contain','show the whole headset without zoom controls');
+ expect(on('minimal','pick-1'),'clicking the headset keeps the selected finish visible');
+ hit('minimal','detail','detail');
+ expect(on('minimal','pick-1')&&text('minimal','.sonic-type p')==='Graphite','preserve finish after returning');
  hit('clay','forecast');expect(text('clay','.weather-status')==='Partly cloudy','next forecast');
  hit('pixel','fire','cabin');expect(on('pixel','fire')&&on('pixel','cabin'),'independent fire and window');
  hit('memphis','shape','next');expect(on('memphis','shape'),'sticker shape');

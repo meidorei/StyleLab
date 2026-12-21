@@ -31,7 +31,13 @@
 [data-design=filmnoir] .mc-cinema{padding:2.4cqw 1.5cqw;background:#0a0a09}
 [data-design=filmnoir] .mc-screen strong{font-family:var(--serif);font-style:italic;margin:1cqw 0 1.5cqw}
 [data-design=filmnoir] .mc-strip{padding:1.7cqw 1.5cqw;background:repeating-linear-gradient(90deg,#ddd8c7 0 1.6cqw,transparent 1.6cqw 3.3cqw) left top /100% 1cqw no-repeat,repeating-linear-gradient(90deg,#ddd8c7 0 1.6cqw,transparent 1.6cqw 3.3cqw) left bottom /100% 1cqw no-repeat}
-[data-design=poly] .mc-cinema{grid-template-columns:minmax(0,1fr) 22cqw;grid-template-rows:1fr;gap:3cqw;padding:4cqw;background:linear-gradient(137deg,#543588 16%,transparent 16% 75%,#39215d 75%),linear-gradient(35deg,#1e3665 35%,#171731 35% 73%,#ab58af 73%)}
+#gallery [data-design=poly] .mc-cinema{position:relative;grid-template-columns:minmax(0,1fr) 22cqw;grid-template-rows:1fr;gap:3cqw;padding:17cqw 4cqw 3cqw;background:radial-gradient(ellipse 42% 33% at 62% 17%,#ce5191,transparent),linear-gradient(#261744,#7237aa 26%,var(--ground) 28%)}
+#gallery [data-design=poly] .mc-ridge{position:absolute;inset:0 0 auto;width:100%;pointer-events:none}
+#gallery [data-design=poly] .mc-screening{position:relative}
+#gallery [data-design=poly] .mc-screen strong{font-size:5.3cqw}
+#gallery [data-design=poly] .mc-strip button{opacity:.56}
+#gallery [data-design=poly] .mc-strip button:is(:hover,[aria-pressed=true]){opacity:1;box-shadow:0 0 0 .5cqw var(--signal)}
+#gallery [data-design=poly] .mc-strip button:focus-visible{opacity:1;outline:.6cqw solid white;outline-offset:.35cqw}
 [data-design=poly] .mc-strip{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);padding:0}
 [data-design=poly] .mc-strip button[aria-pressed=true]:after{height:100%;clip-path:polygon(0 50%,45% 100%,0 100%)}
 [data-design=poly] .mc-screening{background:var(--ground)}
@@ -94,8 +100,14 @@
 #gallery [data-design=analog] .mc-music .lab-art{border-radius:50%;border:5cqw solid #211c18;outline:1cqw double #908276}
 #gallery [data-design=analog] .mc-music>div:first-child i{display:none}
 #gallery [data-design=analog] .mc-wave{background:#211d1b;padding:1cqw}
-#gallery [data-design=metal] .mc-music .lab-art{width:32cqw;height:32cqw}
-#gallery [data-design=metal] .mc-music>div:first-child i{background:conic-gradient(#667586,#e7faff,#98acb9,#edfaff,#4f697b,#fff,#667586);border:1px solid #acb9c4}
+#gallery .mc[data-design=metal] .mc-window{background:repeating-linear-gradient(#495c7408 0 1px,transparent 1px 3px),linear-gradient(128deg,#fff 4%,#b5c3ce 23%,#f7ffff 42%,#ccd8e0 51%,#ecf4fa 73%,#abbecb);box-shadow:inset 0 .55cqw .45cqw white,inset 0 -.65cqw .5cqw #50637b88,0 1cqw 2cqw #26314055}
+#gallery [data-design=metal] .mc-music{grid-template-columns:1.25fr 1fr;gap:5cqw}
+#gallery .mc[data-design=metal] .mc-music .lab-art{width:30cqw;height:33cqw;border:.6cqw solid #ffffffc9;border-radius:1.5cqw;box-shadow:1cqw 1cqw 2.5cqw #19273e52}
+#gallery [data-design=metal] .mc-music>div:first-child i{width:31cqw;height:31cqw;background:repeating-radial-gradient(#ffffff40 0 .14cqw,transparent .16cqw .45cqw),conic-gradient(#445f72,#fff,#7e97a7,#e1faff,#94e7fd,#fcdef6,#526b80,#faffff,#445f72);box-shadow:inset 0 0 0 .4cqw #fff9,0 .5cqw #5b7484,0 1.7cqw 2cqw #22364e44}
+#gallery [data-design=metal] .mc-music>div:first-child i:after{background:conic-gradient(transparent 12%,#fff 19%,transparent 24% 63%,#fffb 69%,transparent 74%)}
+#gallery [data-design=metal] .mc-music>div:first-child i:before{content:"";position:absolute;inset:37%;border-radius:50%;background:radial-gradient(#304453 25%,#fafefe 26% 34%,#b9ccda 36% 64%,#fff9 65%);box-shadow:0 0 0 .25cqw #38546c77}
+#gallery [data-design=metal] .mc-music:has([aria-pressed=true])>div:first-child i:after{animation-duration:var(--spin)}
+#gallery [data-design=metal] :is(.mc-audio-key,.mc-speed){box-shadow:inset 0 .48cqw .7cqw #fff8,0 .5cqw .6cqw #21395580,0 0 0 .36cqw #faffff}
 #gallery [data-design=acid] .mc-music strong{font-style:italic;letter-spacing:-.06em;font-size:7cqw}
 [data-design=acid] .mc-audio-key{border-radius:0;box-shadow:1cqw 1cqw var(--second)}
 [data-design=deep-bloom] .mc-audio-key{box-shadow:0 0 3cqw #ec9fd987}

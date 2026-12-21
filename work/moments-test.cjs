@@ -94,10 +94,10 @@ const assert=require('node:assert/strict');
    assert.equal(await meter.inputValue(),String(value));
    assert.deepEqual(await box('liquid-meter').locator('svg text').allTextContents(),Array(2).fill(value+'%'));
    const depth=await box('liquid-meter').locator('path[fill="#047663"]').evaluate(el=>el.getBBox().height);
-   if(value!==99)assert.equal(depth,value===100?331:31);
+   if(value!==99)assert.equal(depth,value===100?326:26);
   }
   const loaderIDs=await p.locator('#gallery .ml-stage').evaluateAll(es=>es.map(el=>el.closest('.sample').dataset.scene));
-  assert.equal(loaderIDs.length,15);
+  assert.equal(loaderIDs.length,13);
   for(const id of loaderIDs){
    await click(id);await step(id,1);
    const playing=await box(id).evaluate(el=>el.querySelector('.ml-object').getAnimations({subtree:true}).filter(m=>m.playState==='running').length);
@@ -108,24 +108,29 @@ const assert=require('node:assert/strict');
   for(const id of loaderIDs){
    await p.locator('#gallery [data-open="'+id+'"]').last().click();
    const scope=p.locator('#detail .detail-box');
-   const press=act=>scope.locator('[data-act='+act+']').click();
-   await press('play');await press('mode');assert.equal(await scope.locator('.ml-solo .ml-stage').getAttribute('aria-pressed'),'true');
-   await press('mode');await press('finish');
-   assert.ok(await scope.locator('.ml-app[data-ready=true] .ml-figure>*').isVisible(),id);
-   assert.equal(await scope.locator('.ml-stage').count(),0,id);
-   assert.ok(await scope.locator('.ml-details').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.offsetHeight<el.parentElement.offsetHeight),id);
-   await press('finish');assert.equal(await scope.locator('.ml-stage').getAttribute('aria-pressed'),'true');
+   const stage=scope.locator('.ml-stage');
+   assert.equal(await scope.locator('.ml-app,.ml-solo,.ml-mode,.ml-end,.ml-status:visible').count(),0,id);
+   assert.ok(await stage.evaluate(el=>el.parentElement.matches('.sc')&&
+    el.offsetWidth===el.parentElement.offsetWidth&&el.offsetHeight===el.parentElement.offsetHeight),id);
+   await stage.click();assert.equal(await stage.getAttribute('aria-pressed'),'true',id);
+   assert.ok(await stage.evaluate(el=>el.getAnimations({subtree:true}).some(m=>m.playState==='running')),id);
+   await stage.click();assert.equal(await stage.getAttribute('aria-pressed'),'false',id);
+   assert.ok(await stage.evaluate(el=>el.getAnimations({subtree:true}).every(m=>m.playState!=='running')),id);
+   await p.click('#detail [data-run]');assert.equal(await stage.getAttribute('aria-pressed'),'true',id);
+   await p.click('#detail [data-reset-scene]');assert.equal(await stage.getAttribute('aria-pressed'),'false',id);
    await p.click('#detail [data-do=close]');
   }
-  console.log(width,'All 15 applied loader transitions, results and replay passed');
-  await p.locator('[data-open=gap-ring]').first().click();await p.selectOption('#detail [data-speed]','0.5');
+  console.log(width,'All 13 loader cards in detail: full canvas, play, pause, replay and reset passed');
+  await p.locator('[data-open=tide-ring]').first().click();await p.selectOption('#detail [data-speed]','0.5');
   await p.click('#detail [data-run]');
-  assert.ok(await p.locator('#detail .ml-object').evaluate(el=>el.getAnimations({subtree:true}).some(m=>m.effect.getTiming().duration===2000)));
+  assert.deepEqual(await p.locator('#detail .ml-object').evaluate(el=>el.getAnimations({subtree:true}).map(m=>{
+   const {duration,delay}=m.effect.getTiming();return [duration,delay||0]
+  })),[[3000,0],[3000,-750],[3000,-1500],[3000,-2250]]);
   await p.click('#detail [data-reset-scene]');assert.equal(await p.getAttribute('#detail .ml-stage','aria-pressed'),'false');
   await p.emulateMedia({reducedMotion:'reduce'});await p.click('#detail [data-run]');
   assert.equal(await p.locator('#detail .ml-object').evaluate(el=>el.getAnimations({subtree:true}).length),0);
   await p.keyboard.press('Escape');
-  assert.deepEqual(errors,[]);console.log(width,'15 loaders, speed, reset and reduced motion passed');
+  assert.deepEqual(errors,[]);console.log(width,'13 loaders, speed, reset and reduced motion passed');
   await p.close();
  }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

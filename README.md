@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>交互式界面设计图鉴</strong><br>
-  316 个示例 · 16 个场景 · 中文 Skill
+  314 个示例 · 16 个场景 · 中文 Skill
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 
 ## 探索图鉴
 
-图鉴收录 171 种视觉风格、56 个动效、18 种布局和 71 个交互示例。首页提供网格和列表两种视图。按用途筛选，或选取最多 3 个示例进行[风格对比](https://meidorei.github.io/StyleLab/#compare)。
+图鉴收录 171 种视觉风格、54 个动效、18 种布局和 71 个交互示例。首页提供网格和列表两种视图。按用途筛选，或选取最多 3 个示例进行[风格对比](https://meidorei.github.io/StyleLab/#compare)。
 
 在首页直接操作卡片里的元素。搜索「全息镭射」，在票面上移动指针看反光，再点一下盖上「已验票」。搜索「星级评价」，选好分数后点表情，星星会变成石子，分数保持不变。
 
@@ -47,7 +47,7 @@
 
 聚焦画面后，用 `←` `→` 微调进度，`Home` 和 `End` 跳到首尾，`Enter` 或空格与点按画面的效果相同。
 
-想反复看同一版，点标题或「用法」打开详情。比如在[波纹翻板](https://meidorei.github.io/StyleLab/#demo/tile-wave)里，点右下角的版本名切换「中心」和「左上角」，再用「播放效果」重看选中的版本。时长、缓动和关键帧见 [Skill 的「动效参数」](https://meidorei.github.io/StyleLab/#skill/tile-wave)。
+点标题或「用法」打开详情，可以放大看同一张动效卡片，点按和拖动的方式也一样。在[波纹翻板](https://meidorei.github.io/StyleLab/#demo/tile-wave)里，点画面让波纹从中心或左上角传开，用画面下方的「播放效果」重看当前效果。时长、缓动和关键帧见 [Skill 的「动效参数」](https://meidorei.github.io/StyleLab/#skill/tile-wave)。
 
 ## 直接操作的设计工具
 
@@ -67,8 +67,8 @@
 
 「复制提示词」会复制完整的制作步骤与验收条件。点「下载 Skill」可以下载单个源码包，或复制安装提示词发给 AI 助手。也可以按类别下载合集。
 
-- [视觉风格](https://meidorei.github.io/StyleLab/outputs/StyleLab-visual-skills.zip) · 171 份 · 76.6 MB
-- [动效、布局与交互](https://meidorei.github.io/StyleLab/outputs/StyleLab-implementation-skills.zip) · 145 份 · 12.4 MB
+- [视觉风格](https://meidorei.github.io/StyleLab/outputs/StyleLab-visual-skills.zip) · 171 份 · 76.1 MB
+- [动效、布局与交互](https://meidorei.github.io/StyleLab/outputs/StyleLab-implementation-skills.zip) · 143 份 · 12.3 MB
 
 解压后，用浏览器打开对应 Skill 目录下的 `assets/example.html`，即可离线操作。18 个双版本动效的离线示例还可保存当前 SVG 画面。视觉风格包另附 `assets/page.html`，可体验完整页面。
 
@@ -79,7 +79,7 @@
 <details>
 <summary>查看完整截图</summary>
 
-[图鉴首页](docs/gallery-preview.jpg) · [动效卡片](docs/motion-cards.png) · [手机端卡片](docs/motion-cards-mobile.png) · [双版本动效详情](docs/motion-versions.jpg) · [手机端动效详情](docs/motion-mobile.jpg) · [动效参数](docs/motion-parameters.jpg)
+[图鉴首页](docs/gallery-preview.jpg) · [动效卡片](docs/motion-cards.png) · [手机端卡片](docs/motion-cards-mobile.png) · [波纹翻板详情](docs/motion-versions.jpg) · [手机端动效详情](docs/motion-mobile.jpg) · [动效参数](docs/motion-parameters.jpg)
 
 [轨道相机](docs/orbit-view.jpg) · [Skill 阅读器](docs/skill-reader.jpg) · [风格指南](docs/style-guide.jpg) · [手机端指南](docs/style-guide-mobile.jpg) · [风格对比](docs/compare-preview.jpg) · [组合实验室](docs/lab-preview.jpg)
 

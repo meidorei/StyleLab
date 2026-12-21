@@ -117,8 +117,9 @@ function coverJournal(item,n,state){
   const main=coverEdition(type,'preview',state.active?'返回封面':'试读'+subtitle,'mc-go');
   const inscription=s.caption?`<span class="mc-inscription">${place}　${time}</span>`:'';
   const image=s.back?`<span class="mc-address"><b>${place}　${time}</b>${journalQuotes[n]}</span>`:frame+inscription;
+  const specimen=id==='botanical'&&!s.lens&&!state.active?herbBranch():'';
   return `<div class="mc-spread${s.grid?' show-grid':''}${s.ink?' two-inks':''}">
-    <div>${main}${state.active?'':tool}</div>${stamp}${btn(image,'zoom','查看'+journalCaptions[n],'mc-expand')}</div>`;
+    <div>${main}${state.active?'':tool}</div>${stamp}${btn(image,'zoom','查看'+journalCaptions[n],'mc-expand')}${specimen}</div>`;
 }
 
 // The large cover stays a direct reading target. Small shelves allow choosing a book by its cover.
