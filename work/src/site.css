@@ -132,7 +132,7 @@ footer .ico{width:15px}
   [data-collect]:hover{color:var(--love)!important;background:color-mix(in srgb,var(--love) 9%,var(--paper))!important}
   [data-pin]:hover{color:var(--primary)!important;background:var(--pale)!important}
   .demo-card:hover .card-buttons [data-pin]{opacity:1}
-  .demo-card:has(.card-title button:hover) .cover{box-shadow:0 0 0 2px var(--primary)}
+  .demo-card:has(.card-title button:hover) .cover{transform:translateY(-4px);box-shadow:0 12px 30px #20184d1a}
   .intro:hover .hero-object{transform:rotate(-3deg) translateY(-1%)}
   .intro:hover .stars{transform:rotate(12deg)}
   .filters button[aria-pressed=false]:hover{background:var(--light);border-color:var(--spot);color:var(--ink)}
