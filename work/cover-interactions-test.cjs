@@ -450,6 +450,29 @@ async function checkMouseFeedback(b){
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   for(const animation of el.getAnimations({subtree:true}))if(animation instanceof CSSTransition)animation.finish();
  });
+ // A former stamp or button can now cover the whole illustration. The hit area
+ // must stay in place even when its contents animate or reduced motion is on.
+ async function checkSurface(selector){
+  const target=p.locator('#gallery '+selector);
+  await target.hover();await settle(target);
+  const style=await target.evaluate(el=>{
+   const s=getComputedStyle(el);
+   return [s.rotate,s.transform,s.boxShadow,s.outlineStyle,s.textDecorationLine];
+  });
+  assert.deepEqual(style,['none','none','none','none','none'],selector+' exposed its hit area');
+ }
+ await checkSurface('.d-ink button');
+ await checkSurface('.d-claude .mc-change');
+ const scroll=p.locator('#gallery .d-ink button');
+ await scroll.hover();await p.mouse.down();await settle(scroll);
+ assert.equal(await scroll.evaluate(el=>getComputedStyle(el).transform),'none');
+ await p.mouse.up();
+ await p.mouse.move(1,1);
+ await p.keyboard.press('Tab');await scroll.focus();
+ assert.ok(await scroll.evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle!=='none'&&parseFloat(getComputedStyle(el).outlineOffset)<0));
+ await scroll.press('Enter');
+ assert.equal(await p.locator('#gallery .d-ink').getAttribute('data-step'),'2');
+ await scroll.blur();
  for(const [id,control,art,prop,pseudo] of checks){
   const root=p.locator('#gallery .d-'+id);
   const target=root.locator(control);
@@ -539,6 +562,9 @@ async function checkMouseFeedback(b){
  assert.equal(await book.locator('[data-act=bookmark]').getAttribute('aria-pressed'),'true');
  assert.match(await book.locator('.mc-chapter small').last().textContent(),/02 \/ 03/);
  await p.emulateMedia({reducedMotion:'reduce'});
+ for(const selector of ['.d-ink button','.d-candy .ex-picture','.d-duo .mc-figure','.d-jelly .mc-hit','.d-riso .riso-plate','.d-claude .mc-change']){
+  await checkSurface(selector);
+ }
  const flow=p.locator('#gallery .flow-field');
  await flow.hover();
  assert.equal(await flow.evaluate(el=>el.style.getPropertyValue('--aim-x')),'');

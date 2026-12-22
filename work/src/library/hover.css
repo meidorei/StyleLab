@@ -1,8 +1,13 @@
 /* Only the gallery responds to proximity. Let the artwork move inside a stable hit area. */
+/* Keep full canvases and transparent controls aligned with the artwork while pressed. */
+#gallery :is(.d-ink button,.flow-field,.riso-plate,.mc-figure,.mc-map,.mc-feature .mc-go,
+ .mag-field,.motion-card .motion-play,.iso-stack,.mc-hit:empty,.ex-mode,.ex-pin-key):active{transform:none}
+/* These controls meet the clipped edge of the cover. Draw keyboard focus inside it. */
+#gallery :is(.d-ink button,.riso-plate,button.full,.mag-field,.d-ripple-pad .mg-drag):focus-visible{outline-offset:-1.2cqw}
 @media (hover:hover) and (pointer:fine){
  #gallery :is(.mc-wave,.mc-plot) input{cursor:crosshair}
  #gallery :is(.mc-geometry button,.mc-travel .mc-inline,.blue-top button,.riso-offset,.sw-head button,.v-type button:last-child):hover,
- #gallery .mc-change:hover:not(:has(strong)){text-decoration:underline;text-underline-offset:.25em}
+ #gallery .mc-change:hover:not(.mc-go,:has(strong)){text-decoration:underline;text-underline-offset:.25em}
  #gallery :is(.mc-qty button,.mc-doc button,.md-list button,.md-plus):enabled:hover{background-color:var(--veil,#e9e1fa)}
  #gallery .mc-window :is(.mc-book,.mc-spread,.mc-post,.mc-doc,.mc-document) .mc-inline:hover strong{
   text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.12em;text-decoration-color:var(--accent-ink)
@@ -132,12 +137,10 @@
  #gallery .mc-reply-sample .lab-art:before{transition:scale .32s var(--settle)}
  #gallery .mc-reply-sample:hover .lab-art:before{scale:1.08}
  #gallery .mc-figure:hover>svg{rotate:-5deg;scale:1.045}
- #gallery .mc-product .mc-go:hover .lab-art,#gallery button.mc-product:hover .lab-art{scale:1.045}
  #gallery .mc-vector:hover i{background:#b7e2ff}
-#gallery .mc-board .mc-go:hover{scale:1.055}
+ #gallery .mc-board .mc-go:hover{scale:1.055}
  #gallery .mc-feature .mc-go:hover .lab-art{scale:1.035}
- #gallery .mc-feature .mc-go .lab-art,#gallery .mc-product .lab-art{transition:scale .28s,rotate .3s,translate .3s,filter .3s}
- #gallery .mc-question button:hover b{scale:1.12}
+ #gallery .mc-feature .mc-go .lab-art{transition:scale .28s,rotate .3s,translate .3s,filter .3s}
  #gallery .mc-task-list button:hover .ico{scale:1.2;rotate:10deg}
 }
 @keyframes poster-turn{45%{rotate:12deg}}
@@ -174,8 +177,6 @@
  #gallery .d-pixel>svg circle{transform-box:fill-box;transform-origin:center;transition:scale .22s steps(3)}
  #gallery .d-pixel:has(.camp-sky:hover)>svg circle{scale:1.16}
  #gallery .d-pixel:has(.camp-house:hover) >svg rect[fill="var(--window)"]{filter:drop-shadow(0 0 1.3px #ffe780);stroke:#ffce79;stroke-width:.8}
- #gallery .d-ink button{transition:rotate .25s,box-shadow .25s}
- #gallery .d-ink button:hover{rotate:-6deg;box-shadow:1cqw 1.2cqw 1.6cqw #64302840}
  #gallery .md-plus .ico,#gallery .sketch-wrap i,#gallery .md-list .ico{transition:rotate .26s,scale .24s}
  #gallery .md-plus:hover .ico{scale:1.18}
  #gallery .md-project:not(:has(.md-list button:nth-child(4))) .md-plus:hover .ico{rotate:90deg}
@@ -250,7 +251,6 @@
  #gallery :is(.aero-bubble,.drop-button,.mx,.flu-folders .ico,.weather-card button){transition:scale .22s cubic-bezier(.2,1.45,.35,1),box-shadow .2s,filter .23s}
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:reduce){
- #gallery .mc-window button:enabled:hover,#gallery .sample:has(.mc) input:hover,#gallery :is(.flow-field,.bottle,.iso-stack,.tablelamp,.tea-art,.bau-text,.riso-plate):hover{
-  outline:1px solid currentColor;outline-offset:-1px
- }
+ /* The standard hover tint covers visible buttons. Light the lamp under its transparent switch. */
+ #gallery .mc-lamp:has(.mc-hit:hover) .lamp-model{filter:brightness(1.1)}
 }

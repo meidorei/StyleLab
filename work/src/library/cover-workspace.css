@@ -84,7 +84,8 @@
 #gallery [data-design=safari] .mc-doc>div:first-child button:nth-child(3):before{background:#3c8574}
 #gallery [data-design=arc] .mc-doc-tool{border-radius:2.8cqw;padding-inline:2cqw;background:var(--veil)}
 @media (hover:hover) and (pointer:fine){
- #gallery .mc-welcome button:hover,#gallery .mc-commands button:hover,#gallery .mc-doc-tool:hover{outline:.45cqw solid var(--accent-ink)}
+ #gallery :is(.mc-welcome,.mc-commands) .mc-change:hover strong{color:var(--accent-ink)}
+ #gallery :is(.mc-welcome,.mc-commands) button:not(.mc-change):hover,#gallery .mc-doc-tool:hover{outline:.45cqw solid var(--accent-ink)}
  #gallery .mc-peers button:hover{box-shadow:inset .9cqw 0 var(--signal)}
 }
 
