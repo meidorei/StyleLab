@@ -109,7 +109,7 @@ luxury|奢华极简 Luxury Minimalism 奢华金黑 Luxury Gold
 m3|材料设计 M3 Google · Material 3 Material Design 3 (Material You)
 memphis|孟菲斯设计 Memphis Design
 mesh|Gradient Aura 渐变光晕
-metal|Chrome / Metallic Liquid
+metal|Chrome / Metallic Liquid / 节拍器 / BPM / 跟拍测速
 millennium|Y2K 千禧赛博 Y2K Cyber Millennium
 minimal|Clean Minimal 干净极简
 mono|黑白理性 Monochrome Grayscale

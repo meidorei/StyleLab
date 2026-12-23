@@ -1,4 +1,5 @@
 const measures=['访问量','订单数','回访率'];
+const reportMeasures=(id=studyItem?.id)=>id==='linear-eng'?['测试用例','构建次数','缓存命中率']:measures;
 const periods=['7 天','14 天','30 天'];
 const splitReports=new Set(['darktech','hud','midnight']);
 const toMetric=(i,n)=>i===2?n.toFixed(1)+'%':numeric(Math.round(n));
@@ -84,18 +85,18 @@ function deltaText(s,data){
   const diff=mean?(Math.round(data[idx]*precision)-Math.round(dailyMean(data)*precision))/precision
     :idx?data[idx]-data[idx-1]:0;
   const direction=diff>0?'up':diff<0?'down':'flat';
-  const units=[' 次',' 单',' 个百分点'];
+  const units=studyItem?.id==='linear-eng'?[' 个',' 次',' 个百分点']:[' 次',' 单',' 个百分点'];
   const text=mean?diff?'较日均 '+(diff>0?'+':'')+numeric(diff)+units[metric]:'与日均持平':dayChange(idx,data);
   return `<small class="pd-delta" data-change="${direction}">${direction==='flat'?'':ic(direction==='up'?'ArrowUp':'ArrowDown')}${text}</small>`;
 }
 function reportBounds(s,data){
   const mean=toMetric(s.metric,dailyMean(data));
   const compare=control('mean','',`<span>日均</span><b>${mean}</b><i aria-hidden="true"></i>`,'',
-    (s.mean?'隐藏':'显示')+measures[s.metric]+'日均参考线 '+mean,!!s.mean);
+    (s.mean?'隐藏':'显示')+reportMeasures()[s.metric]+'日均参考线 '+mean,!!s.mean);
   const peaks=['最低','最高'].map((label,i)=>{
     const value=i?Math.max(...data):Math.min(...data),idx=data.indexOf(value),date=reportDate(data.length,idx);
     return control('peak',idx,`<span>${ic(i?'TrendingUp':'TrendingDown')}${label}</span><b>${toMetric(s.metric,value)}</b><time>${date}</time>`,
-      '','定位'+date+'的'+label+measures[s.metric],s.idx===idx);
+      '','定位'+date+'的'+label+reportMeasures()[s.metric],s.idx===idx);
   });
   return `<div class="pd-extent">${peaks[0]}${compare}${peaks[1]}</div>`;
 }
@@ -152,7 +153,7 @@ function reportRows(s,item,values){
     const cells=values.map((series,i)=>toMetric(i,series[j]));
     const trail=values[s.metric].slice(Math.max(0,j-5),j+1);
     const detail=item.id==='finance-terminal'&&trail.length>1?metricSparkline(trail):'';
-    const names=cells.map((value,i)=>measures[i]+value).join('，');
+    const names=cells.map((value,i)=>reportMeasures()[i]+value).join('，');
     return control('row',j,`<span>${reportDate(n,j)}${detail}</span>${cells.map((value,i)=>`<span${i===s.metric?' class="pd-cell"':''}>${value}</span>`).join('')}`,
       '','6 月 '+(31-n+j)+' 日，'+names,s.idx===j);
   }).join('');
@@ -170,20 +171,20 @@ product('report',{
   render(s,item){
     const {metric,period,idx}=s,values=measures.map((_,i)=>series(period,i)),data=values[metric];
     const pale=contrastRatio(item.design.colors[1],item.design.colors[3])<2.8;
-    return headbar('经营概览','ChartNoAxesCombined',tabs('period',periods,period,'日期范围'),'06.'+padNumber(31-data.length)+' – 06.30')+
-      `<div class="pd-totals">${measures.map((m,i)=>{
+    return headbar(studyItem?.id==='linear-eng'?'构建监控':'经营概览','ChartNoAxesCombined',tabs('period',periods,period,'日期范围'),'06.'+padNumber(31-data.length)+' – 06.30')+
+      `<div class="pd-totals">${reportMeasures().map((m,i)=>{
         const data=values[i],total=data.reduce((a,b)=>a+b,0)/(i===2?data.length:1);
         const trend=metricPreview(item.id,data);
         return control('metric',i,`<small>${m}${i===2?'均值':''}</small><strong>${toMetric(i,total)}</strong>${trend}`,'','显示'+m+' '+toMetric(i,total),i===metric);
       }).join('')}</div>
       <div class="pd-box pd-trend${pale?' is-pale':''}">
-        <div class="pd-between"><div class="pd-reading"><small>${measures[metric]} · 按日</small><b class="pd-day" aria-live="polite">${chartCaption(idx,metric,data)}</b>${deltaText(s,data)}</div>
+        <div class="pd-between"><div class="pd-reading"><small>${reportMeasures()[metric]} · 按日</small><b class="pd-day" aria-live="polite">${chartCaption(idx,metric,data)}</b>${deltaText(s,data)}</div>
         <div class="pd-row">${glyphKey('graph',0,'ChartSpline','折线图',!s.bars)}${glyphKey('graph',1,'ChartColumn','柱状图',s.bars)}</div></div>
         ${reportChart(s,data,item)}
         ${reportBounds(s,data)}
       </div>
       <div class="pd-rows${s.rows>3?' is-full':''}">
-        <div>${control('date','','日期'+ic(s.reverse?'ArrowDown':'ArrowUp'),'','按日期'+(s.reverse?'升序':'降序')+'排列')}${measures.map((m,i)=>control('column',i,m,'','对照'+m,metric===i)).join('')}</div>
+        <div>${control('date','','日期'+ic(s.reverse?'ArrowDown':'ArrowUp'),'','按日期'+(s.reverse?'升序':'降序')+'排列')}${reportMeasures().map((m,i)=>control('column',i,m,'','对照'+m,metric===i)).join('')}</div>
         ${reportRows(s,item,values)}
       </div>${reportFooter(s,data.length)}`;
   },

@@ -2,10 +2,11 @@
 // This is a regression screen, not a substitute for inspecting the artwork and reading the text.
 const {launch,prep,readArtwork,modules,path}=require('./common.cjs');
 const {categories}=require('./expected.cjs');
+const instanceSteps=require('./instance-steps.cjs');
 const assert=require('node:assert/strict');
 const sharp=require(path.join(modules,'sharp'));
 
-function collectLines({id,active}){
+function collectLines({id,active,sequence}){
   sessions.clear();
   openDetail(id,null,false);
   const stage=$('.study-stage',detail);
@@ -38,12 +39,14 @@ function collectLines({id,active}){
       wallet:['account/0','money/0'],tickets:['time/2','reserve'],shop:['spec'],
       journal:['read','save'],books:['book/0','mark'],sound:['track/2','favorite'],
       cinema:['track/1'],feed:['post/0','mark/0'],canvas:['color/1'],report:['metric/2'],
-      home:['hue/1','auto'],quiz:['answer/0'],guide:['trip'],notes:['preview'],
+      home:id==='jelly'?['cord','duration/15']:['hue/1','auto'],quiz:['answer/0'],guide:['trip'],notes:['preview'],
       chat:[isAssistant(currentStyle())?'seed/0':'room/2'],tasks:['task details']
     };
-    for(const step of steps[activeScene()]){
+    const custom=!!$('.pd-app[data-case]',stage);
+    if(custom&&!sequence)throw Error(id+' missing application sequence');
+    for(const step of custom?sequence.split(' '):steps[activeScene()]){
       const [op,key]=step.split('/');
-      const sel=activeScene()==='tasks'?'[data-task=inspect],[data-task=select][aria-pressed=false]':`[data-op="${op}"]`+(key==null?'':`[data-key="${key}"]`);
+      const sel=custom?`[data-choice="${step}"]`:activeScene()==='tasks'?'[data-task=inspect],[data-task=select][aria-pressed=false]':`[data-op="${op}"]`+(key==null?'':`[data-key="${key}"]`);
       const button=$(sel,stage);
       if(!button||button.disabled)throw Error(id+' missing control '+step);
       button.click();
@@ -121,7 +124,7 @@ function checkLine(line,pixels){
       await p.setViewportSize({width,height:2300});
       let checked=0;
       for(const id of ids){
-        const {lines,clip}=await p.evaluate(collectLines,{id,active});
+        const {lines,clip}=await p.evaluate(collectLines,{id,active,sequence:instanceSteps[id]});
         assert.ok(lines.length,id+' has no visible text');
         const screenshot=await p.screenshot({clip,animations:'disabled',scale:'css'});
         const pixels=await sharp(screenshot).removeAlpha().raw().toBuffer({resolveWithObject:true});

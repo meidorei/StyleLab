@@ -24,9 +24,42 @@
 .lab-cycle button{flex:1;justify-content:center;font-size:13px;height:35px;gap:6px;border-radius:8px;background:var(--light);color:var(--body)}
 .lab-cycle .ico{width:16px;height:16px}
 .lab-cycle button:hover{background:var(--pale);color:var(--primary)}
-.lab-label [data-lab=lock]{font-size:12px;gap:4px}
-.lab-label [data-lab=lock][aria-pressed=true]{color:var(--primary)}
-.lab-label [data-lab=lock] .ico{height:13px}
+.lab-label .lab-fixed{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:12px;font-weight:500}
+.lab-label .lab-fixed .ico{width:13px;height:13px}
+.lab-scene-select .lab-label{flex-wrap:wrap;gap:4px}
+/* Reflections follow the working surfaces, independent of the selected scene. */
+#lab .lab-window [data-look=chrome]{
+ --silver-rim:linear-gradient(145deg,#132534,#e9faff 13%,#718892 22%,#fff 29%,#263747 44%,#dfeff4 66%,#fff 74%,#324857 92%);
+ --silver-key:linear-gradient(110deg,#516a7b44,#ffffff60 13%,transparent 25% 74%,#fff7 85%,#314c6044),linear-gradient(176deg,#8295a2,#e8f8ff 14%,#fff 23%,#bcccd8 47%,#9eafbd 54%,#e1edf5 76%,#fff 90%,#94a8b5);
+ --silver-ink:#101e29;
+ --silver-well:inset 0 2px 5px #020d19b5,0 1px 1px #fff;
+ --silver-shade:inset 0 1px #fff,0 1px 2px #06172580,0 3px 7px #06172530;
+ --layer:linear-gradient(137deg,#e3eff4,#f9fbfd 35%,#d1dae2 84%,#eaf0f5);
+}
+#lab [data-look=chrome] :is(.pd-frame>.pd-app,.task-page){
+ background:var(--layer) padding-box,var(--silver-rim) border-box;border:3px solid transparent;
+ box-shadow:inset 0 1px 2px white,inset 0 -2px 3px #36495444,0 10px 26px #19293b42
+}
+#lab [data-look=chrome] :is(.pd-tabs,.task-filters){
+ padding:4px;border-radius:40px;background:linear-gradient(#111e2a,#364956);box-shadow:var(--silver-well);
+ width:fit-content;max-width:100%
+}
+#lab [data-look=chrome] :is(.pd-tabs,.task-filters) button{
+ color:#f3faff;border-radius:30px;background:transparent;border-color:transparent
+}
+#lab [data-look=chrome] :is(.pd-tabs,.task-filters) button[aria-pressed=true],
+#lab [data-look=chrome] :is(.pd-play,.pd-primary,.primary-task){
+ background:var(--silver-key);color:var(--silver-ink);box-shadow:var(--silver-shade);border-color:#6e808d
+}
+#lab [data-look=chrome] :is(.pd-primary,.primary-task){border-radius:28px}
+#lab [data-look=chrome] :is(.pd-play,.pd-primary,.primary-task,.pd-tabs button):active{box-shadow:var(--silver-well)}
+#lab [data-look=chrome] .pd-wallet[aria-pressed=false]{
+ background:radial-gradient(ellipse 65% 100% at 100% 15%,#e1f3ff 0%,#859cad 21%,#263c51 30%,#071828 39%,#d4eefa 48%,#7394a6 54%,#223a4f 63%,transparent 72%),linear-gradient(125deg,#091623 26%,#254457 55%,#0c1929);
+ color:#fff;box-shadow:inset 0 1px 2px #fff9,inset 0 -2px #334b5e,0 5px 9px #0d203733
+}
+#lab [data-look=chrome] .pd-wallet .pd-card-turn{background:#182c3e;color:#fff}
+#lab [data-look=chrome] .pd-range input::-webkit-slider-thumb{background:var(--silver-key);box-shadow:var(--silver-shade);border:1px solid #5c7684}
+#lab [data-look=chrome] .pd-range input::-moz-range-thumb{background:var(--silver-key);box-shadow:var(--silver-shade);border:1px solid #5c7684}
 .lab-chips button,.lab-side .lab-fx button{border-radius:10px}
 .studio-palette>div:last-child{overflow:hidden;border-radius:9px;border:1px solid var(--line)}
 .studio-palette button[data-copy]{flex:1;min-height:38px}
@@ -109,7 +142,7 @@
  .lab-side .lab-cycle button{width:34px;height:39px;font-size:0;padding:0;gap:0}
  .lab-fx button,.lab-chips button,.lab-side .l-modes button{font-size:13px;height:40px;min-height:40px}
  .lab-side .lab-label,.lab-side .lab-label button{font-size:13px}
- .lab-side .lab-label [data-lab=lock]{font-size:12px;min-height:28px;margin-block:-4px}
+ .lab-side .lab-label .lab-fixed{min-height:28px;margin-block:-4px}
  .studio-palette button[data-copy]{min-height:35px}
  .lab-side>.action{height:38px;min-height:38px;font-size:12px;padding:4px}
  .lab-topline{grid-template-columns:1fr auto;min-height:46px;padding:5px 8px 5px 13px}
@@ -127,8 +160,8 @@
  .lab-heading h1{font-size:18px}
  .lab-headline .action-group{gap:3px}
  .lab-headline .action-group :is(.icon-button,.action){width:30px}
- .lab-side .lab-label [data-lab=lock] .ico{display:none}
- .lab-side .lab-label [data-lab=lock]{font-size:11px}
+ .lab-side .lab-label .lab-fixed .ico{display:none}
+ .lab-side .lab-label .lab-fixed{font-size:11px}
  .lab-side .lab-choice .sample{width:35px}
 }
 body.lab-focus :is(.main-header,.lab-side,.lab-notes,.lab-caption,.lab-headline,footer,main>.motion-preference,.to-top){display:none}

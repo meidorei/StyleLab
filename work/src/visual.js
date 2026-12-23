@@ -119,7 +119,7 @@ const swissShapes=['圆形','四分之一圆','半圆','偏心圆环'];
 const swissShapeLabel=(i,n)=>`变换第${i+1}个图形，当前为${swissShapes[n]}`;
 const swissEditionLabel=n=>`切换海报版式，当前为第${n+1}张，${swissEditions[n]}`;
 const swissCounter=n=>`${padNumber(n+1)} / ${padNumber(swissEditions.length)}`;
-demo('swiss',()=>`<div class="sw-head between"><span>International<br>Design Forum</span><span>Zurich<br>09 — 12.09</span>
+demo('swiss',()=>`<div class="sw-head between"><span>International<br>Design Forum</span><span>Zurich<br>09 — 11.09</span>
   ${btn('<span>'+swissCounter(0)+'</span>','next',swissEditionLabel(0))}</div>
   <strong>Helve<span>tica.</span></strong>
   <div class="swiss-blocks">${[0,1,1,3].map((n,i)=>btn(`<i data-shape="${n}"></i>`,'shape-'+i,swissShapeLabel(i,n))).join('')}</div>`,{
@@ -135,7 +135,8 @@ demo('swiss',()=>`<div class="sw-head between"><span>International<br>Design For
     {duration:320,delay:i*35,easing:'cubic-bezier(.22,.75,.16,1)',fill:'backwards'}
    ));
   }else if(act.startsWith('shape-')){
-   const shape=$('i',el),n=(Number(shape.dataset.shape)+1)%swissShapes.length;
+  const shape=$('i',el),n=(Number(shape.dataset.shape)+1)%swissShapes.length;
+  (a.s.shapes??={})[act.slice(6)]=n;
    shape.dataset.shape=n;
    el.setAttribute('aria-label',swissShapeLabel(Number(act.slice(6)),n));
   }else return false;
@@ -199,13 +200,24 @@ function inkMount(s){
    <path d="M31 49q10 1 20-1l-3 3H34zm9 0V35h.4v14zm-1-3h-7l7-10zm2 0V36l6 10z"/>
    <path opacity=".4" d="M34 52h14l-2 1H35zm3 2h7v.6h-7zm2 2h4v.5h-4z"/>
   </g>`:'';
- let layers=fills(7,i=>{
-   let base=23+i*5.65,d='M-2 64 ';
-   for(let x=-2;x<104;x+=.65){const y=base-Math.abs(Math.cos(x*.048+i*.88+s.n))*((Math.sin(x*.15+i*.4)*4+10))+Math.sin(.35*x+.9*i)*1.4+Math.sin(x*6+i)*.54;
-    d+='L'+x.toFixed(1)+' '+y.toFixed(1)}
-   return '<path d="'+d+'L104 68Z" fill="url(#'+id+')" opacity="'+(.25+i*.11)+'"/>'
+ const layers=fills(5,i=>{
+  const curve=t=>25+i*5.6-(7+Math.sin(t*.14+i*2+s.n)*4)*Math.abs(Math.cos(t*.046+i*.71+s.n*.5))*1.75+Math.sin(t*.33+i)*1.18+Math.cos(t*.87+i)*.63+Math.sin(t*1.81)*.28;
+  let d='M-1 57';
+  for(let t=-1;t<102;t+=.36)d+='L'+t.toFixed(1)+' '+curve(t).toFixed(2);
+  const strokes=fills(34,j=>{
+   const a=(j*37+11*i)%100;
+   return 'M'+a+' '+(curve(a)+.1).toFixed(2)+'q-.8 2 -2 3l-1 3m2-1 1-3';
+  });
+  return `<g opacity="${.32+i*.12}"><path d="${d}L102 59Z" fill="url(#${id})"/><path d="${strokes}" fill="none" stroke="#405c4a" stroke-width=".14" opacity=".38"/></g>`;
  });
- return sv('100 62.5',`<defs><linearGradient id="${id}" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#273f3b"/><stop offset=".58" stop-color="#b7bfaf" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100" height="63" fill="${paper}"/><circle cx="${x}" cy="${y}" r="5.8" fill="${sun}"/>${layers}${boat}${rain}${snow}<path d="M40 16q2-2 4 0 2-2 4-1 M48 12q1.5-1.5 3 0 1.5-1.5 3-.6" stroke="#263b38" stroke-width=".46"/>`,'full');
+ const bank=`<g fill="#253e39"><path d="M0 49 Q8 43 18 47 T32 51 L16 52 L28 52.4 L0 53Z"/>
+  <path opacity=".77" d="M100 40 Q96 44 88 43 T69 48 L90 49 L62 50 L100 51Z"/>
+  ${fills(22,j=>`<path transform="translate(${j<12?j*1.65:75+(j-12)*2.8} ${j<12?48:46}) scale(${(.4+j*17%13*.044).toFixed(2)})" d="M0 1l-.14-5 -2 .3 1.65-1.8 -1 .12L0-8l1.6 2.8 -1-.2 1.7 2.35L.2-4 .35 1Z"/>`)}
+  <g transform="translate(16 43)"><path fill="${paper}" d="M0 0h7v4H0Z"/><path d="M-1 0Q2 .5 3-2h3q1.5 2 3 2L7 .5H0ZM1 1h.6v3H1zm2 0h1v3H3zm3 0h.5v3H6Z"/></g>
+  <path d="M0 62Q4 55 12 57T29 61L48 63H0Zm100-12Q90 50 86 55T60 62L100 63Z"/>
+  <path stroke="#344841" stroke-width=".14" opacity=".58" d="${fills(56,i=>'M'+(i*37%91)+' '+(51+(i*43%97)*.08).toFixed(2)+'h'+(1+i%8))}"/></g>`;
+ const wash=`<filter id="${id}Grain"><feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100" height="63" filter="url(#${id}Grain)" style="mix-blend-mode:multiply" opacity=".24"/>`;
+ return sv('100 62.5',`<defs><linearGradient id="${id}" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#273f3b"/><stop offset=".58" stop-color="#b7bfaf" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100" height="63" fill="${paper}"/><circle cx="${x}" cy="${y}" r="5.8" fill="${sun}"/>${layers}${boat}${bank}${rain}${snow}${wash}<path d="M40 16q2-2 4 0 2-2 4-1 M48 12q1.5-1.5 3 0 1.5-1.5 3-.6" stroke="#263b38" stroke-width=".46"/>`,'full');
 }
 demo('ink',s=>inkMount(s)+`<div class="ink-letters"><b>${inkScrolls[s.n][0]}</b><span>远山集　卷${inkScrolls[s.n][1]}</span></div>${btn('','next','切换山水画卷')}`,{count:inkScrolls.length,after(a){move(a,'svg',{opacity:[.36,1]},550)}});
 function speakerLevel(api,level){
@@ -225,10 +237,10 @@ demo('skeuo',()=>`<div class="speaker">
    <input aria-label="模拟音量" aria-valuetext="64%" type="range" min="0" max="100" value="64"></label>
  </div></div>`,{
  mount(a){bindRotary(a.find('.big-knob'),a.find('.volume-deck input'))},
- on:{input(a,e){speakerLevel(a,+e.target.value)}}
+ on:{input(a,e){a.s.volume=+e.target.value;speakerLevel(a,a.s.volume)}}
 });
 demo('material',s=>{
- const done=s.done||[0],labels=['整理参考资料','绘制图标','检查移动布局','完成设计评审'];
+ const done=s.done||[0],labels=instances.get('material').items;
  const total=s.total||3;
  return '<div class="md-project"><div class="between"><b>今天</b><small role="status"><i aria-hidden="true" style="--done:'+done.length/total*100+'%"></i>'+done.length+' / '+total+'</small></div><div class="md-list">'+labels.slice(0,total).map((v,i)=>btn(ic(done.includes(i)?'CircleCheck':'Circle')+v,'task-'+i,'',done.includes(i)?'checked':'',done.includes(i))).join('')+'</div>'+icoBtn(total===3?'Plus':'Minus','add',total===3?'增加任务':'移除新增任务','md-plus')+'</div>'
 },{action(a,act){let list=a.s.done??=[0];if(act==='add'){a.s.total=a.s.total===4?3:4;a.s.done=list.filter(n=>n<a.s.total)}else{let i=+act.slice(5);a.s.done=list.includes(i)?list.filter(v=>v!==i):[...list,i]}a.redraw()}});
@@ -237,6 +249,7 @@ demo('bauhaus',()=>`<div class="bau-grid">${fills(6,i=>btn('<i></i>','turn-'+i,'
  else if(!act.startsWith('turn-'))return false;
  for(const block of act==='next'?a.all('.bau-grid button'):[el]){
   const turns=Number(block.dataset.turns||0)+1;
+  (a.s.turns??={})[block.dataset.act.slice(5)]=turns%4;
   block.dataset.turns=turns;
   block.style.setProperty('--angle',turns*90+'deg');
  }
@@ -372,6 +385,8 @@ demo('pop',s=>btn(sv('360 216','<path d="'+burstPath(180,108,[68,59,77][s.n],106
 }});
 demo('aurora',()=>'<div class="aur-sky"><div class="aur-light"></div></div>'+btn('<b>Breathe</b><small>A MINDFUL MOMENT</small>','next','开始模拟呼吸节奏','',false),{action(a){
  a.cancel();a.step(1-a.s.n);a.find('button').setAttribute('aria-pressed',!!a.s.n);a.find('button').setAttribute('aria-label',a.s.n?'暂停节奏':'开始模拟呼吸节奏');
+ if(a.s.n){a.s.started=Date.now();delete a.s.paused}
+ else a.s.paused=Date.now()-a.s.started;
  let n=0;function breath(){a.find('b').textContent=['Inhale','Exhale'][n%2];n++;a.later(breath,3000)}
  if(a.s.n)breath();else a.find('b').textContent='Breathe'
 }});
@@ -463,6 +478,7 @@ demo('holo',s=>btn(`<div class="between"><b>Holo Pass</b>${ic('Aperture')}</div>
  }
 });
 demo('cyber',()=>`<div class="cyber-box"><span class="between"><b>SYS / 004</b><i>ONLINE</i></span><div class="sensor">${ic('ScanLine')}<i></i><span aria-hidden="true"></span></div><h3>TARGET_01</h3>${btn('SCAN '+ic('ArrowRight'),'scan','开始模拟扫描')}</div>`,{action(a){
+ a.s.scanned=true;
  a.cancel();a.root.classList.remove('scan-match','scanning');void a.root.offsetWidth;a.root.classList.add('scanning');a.find('h3').textContent='SCANNING…';
  a.later(()=>{a.root.classList.remove('scanning');a.root.classList.add('scan-match');a.find('h3').textContent='MATCH_100%'},1150);
 }});
@@ -488,7 +504,12 @@ demo('blueprint',()=>`<div class="blue-top between">${btn('TECH / FIG. 03','guid
   }else return false;
  }
 });
-demo('memphis',s=>`<div class="mem-pattern"><i class="mem-dots"></i><i class="mem-cone"></i><i class="mem-ring"></i>${btn('','shape','星形装饰','mem-dot',!!s.star)}${sv('65 20','<path d="M0 10Q5-2 10 10T20 10T30 10T40 10T50 10T60 10" stroke="currentColor" stroke-width="3"/>','mem-curve')}</div><button class="mem-center" data-act="next" aria-label="重排图案"><b>${['PLAY','FORM','MAKE'][s.n]}</b><small>CREATIVE WORKSHOP</small></button>`,{count:3,action(a,act,el){
+demo('memphis',s=>`<div class="mem-pattern"><i class="mem-dots"></i><i class="mem-cone"></i><i class="mem-ring"></i>${btn('','shape','星形装饰','mem-dot',!!s.star)}${sv('65 20','<path d="M0 10Q5-2 10 10T20 10T30 10T40 10T50 10T60 10" stroke="currentColor" stroke-width="3"/>','mem-curve')}</div><button class="mem-center" data-act="next" aria-label="在帆布袋上试印另一组图案">
+ <svg viewBox="0 0 220 226" aria-hidden="true"><path d="M69 73V48C69 0 151 0 151 48V73" fill="none" stroke="#231a32" stroke-width="13"/>
+ <path d="M69 73V48C69 0 151 0 151 48V73" fill="none" stroke="#fff7da" stroke-width="8"/>
+ <path d="M26 60H194L203 209H17Z" fill="#fff4d3" stroke="#231a32" stroke-width="4"/>
+ ${fills(9,j=>'<g transform="translate('+(58+(j%3)*52)+' '+(91+Math.floor(j/3)*44)+') rotate('+(j*19)+')">'+['<circle r="15" stroke="#ffa617" stroke-width="9" fill="none"/>','<path d="M-21 2q6-16 13 0t14 0t14 0" fill="none" stroke="#008891" stroke-width="8"/>','<path d="M0-21 6-7 21-6 10 4 14 20 0 11-14 20-10 4-21-6-6-7Z" fill="#ff608a" stroke="#21192e" stroke-width="2"/>'][(s.n+j*2+Math.floor(j/3))%3]+'</g>')}
+ </svg></button>`,{count:3,action(a,act,el){
  if(act!=='shape')return false;
  a.s.star=!a.s.star;
  el.setAttribute('aria-pressed',a.s.star);

@@ -15,11 +15,13 @@
 
 ## 同一个钱包，三种风格
 
-选中「日常」时，[玻璃拟态](https://meidorei.github.io/StyleLab/#lab/glass/wallet?lock=1)用半透明底色，[极简主义](https://meidorei.github.io/StyleLab/#lab/minimal/wallet?lock=1)用下划线，[新粗野主义](https://meidorei.github.io/StyleLab/#lab/brutal/wallet?lock=1)用黑边和硬阴影。
+选中「日常」时，[玻璃拟态](https://meidorei.github.io/StyleLab/#lab/glass/wallet)用半透明底色，[极简主义](https://meidorei.github.io/StyleLab/#lab/minimal/wallet)用下划线，[新粗野主义](https://meidorei.github.io/StyleLab/#lab/brutal/wallet)用黑边和硬阴影。
 
-[![个人钱包的三种设计，分别用浅色底、下划线和立体按键标出当前账户](docs/wallet-styles.webp)](https://meidorei.github.io/StyleLab/#lab/glass/wallet?lock=1)
+[![个人钱包的三种设计，分别用浅色底、下划线和立体按键标出当前账户](docs/wallet-styles.webp)](https://meidorei.github.io/StyleLab/#lab/glass/wallet)
 
-在[组合实验室](https://meidorei.github.io/StyleLab/#lab/glass/wallet?lock=1)里点「看结余」，再连按两次「下一个」。场景已固定，切换风格时卡片会停在背面，方便你对照同一组数字的排版。
+在[组合实验室](https://meidorei.github.io/StyleLab/#lab/glass/wallet)里点「看结余」，再连按两次「下一个」。卡片会停在背面，方便你对照同一组数字的排版。也可以直接选[液态金属](https://meidorei.github.io/StyleLab/#lab/metal/wallet)，看看同一个钱包怎样用银蓝反光标出当前账户。
+
+实验室有 55 个共享场景，首次从导航进入时打开「项目任务」。用「上一个」「下一个」、风格选择器或「随机风格」切换设计，当前场景、内容和操作进度都会保留。桌面端还可以用 `Alt + ↑` 和 `Alt + ↓`。需要换任务时再选「应用场景」。复制组合链接可分享风格、场景和演示设置，输入的文字和操作进度只留在当前页面。
 
 ## 探索图鉴
 
@@ -27,11 +29,11 @@
 
 在首页直接操作卡片里的元素。搜索「全息镭射」，在票面上移动指针看反光，再点一下盖上「已验票」。搜索「星级评价」，选好分数后点表情，星星会变成石子，分数保持不变。
 
-视觉风格卡片是可以互动的封面。点卡片标题或「用法」打开风格指南，在「应用实例」里体验完整页面。以「多邻国练习」为例，点按封面就能点亮下一关，进入实例后可以答题、阅读解析、查看练习结果。
+视觉风格卡片是可以互动的封面。点卡片标题或「用法」打开风格指南，在「应用实例」里体验适合这种风格的完整页面。比如液态金属的封面可以选练习速度，进入节拍器后继续调速和切换拍号。点「实验室对比」就能把这种风格用在实验室当前的场景上。
 
 下面的链接直接进入各类示例的详情。
 
-- **[风格指南](https://meidorei.github.io/StyleLab/#demo/brutal)**　选中「预约与票根」，再点「预约入场」。标注会从按钮移到票根上。
+- **[液态金属节拍器](https://meidorei.github.io/StyleLab/#demo/metal)**　跟着旋律点按测速，选好拍号后开始练习。观察滑块和选中键的银蓝反光，以及跟随每一拍亮起的指示灯。
 - **[弹簧回弹](https://meidorei.github.io/StyleLab/#demo/spring)**　把播放速度调到 0.25×，点一下开关，看圆钮如何越过终点再回落。
 - **[分屏布局](https://meidorei.github.io/StyleLab/#demo/split)**　把分隔线拖到最左侧，标题字号随之缩小，仍然排成两行。
 - **[滑动确认](https://meidorei.github.io/StyleLab/#demo/swipe-confirm)**　右滑至「松手确认」，再往回拖。松手时位移不足画布宽度的一半，滑块就会复位。

@@ -45,12 +45,12 @@ const sceneSamples={
   sound:{count:4,start:{spotify:0,oled:2,neo:0,skeuo:2,y2k:0,vapor:0}},
   cinema:{count:4,start:{filmnoir:3,twitch:0}},
   feed:{count:6,start:{red:1,weibo:4}},
-  notes:{count:3,start:{vscode:2,arc:1,webcore:2,notepaper:1,safari:1}},
+  notes:{count:3,start:{vscode:2,arc:1,webcore:0,notepaper:0,safari:0}},
   canvas:{count:4,start:{spectrum:1}},
   chat:{count:3,start:{discord:1}},
   report:{count:3,start:{'finance-terminal':1,midnight:1,'linear-eng':2}},
   guide:{count:3,start:{}},
-  home:{count:3,start:{apple:1,vision:1,wellness:1}},
+  home:{count:3,start:{apple:1,vision:1,wellness:0}},
   tickets:{count:3,start:{vintage:2}},
   wallet:{count:3,start:{'bloom-glass':1}},
   quiz:{count:4,start:{'corporate-flat':1,playful:3}},
@@ -64,7 +64,8 @@ function previewIndex(item,offset=0){
 }
 function initialProduct(key){
   const state=products.get(key).create(),item=currentStyle();
-  if(item.design.scene!==key)return state;
+  // A comparison starts from the scene's data, regardless of the first skin.
+  if(!studyItem||item.design.scene!==key)return state;
   const v=previewIndex(item);
   if(['shop','journal','sound','cinema'].includes(key))state.i=v;
   if(key==='sound'&&item.id==='skeuo')state.volume=state.previousVolume=64;
@@ -127,7 +128,7 @@ function selectPreview(item,v,offset=0,direct=false){
   if(exhibits.has(scene))return exhibits.get(scene).select(s,v);
   switch(scene){
     case 'quiz':if(!s.answers.length)s.start=v;break;
-    case 'journal':s.i=v;s.reading=!!direct;s.shelf=s.photo=false;break;
+    case 'journal':s.kyoto=direct&&item.id==='japan-edit';s.i=v;s.reading=!!direct;s.shelf=s.photo=false;break;
     case 'shop':s.i=v;s.view='product';s.detail=false;s.zoom=false;break;
     case 'books':if(direct||offset)openBook(s,v);else leaveBook(s);s.filter=0;break;
     case 'sound':case 'cinema':s.i=v;s.at=0;s.filter=0;s.run=!!direct;break;

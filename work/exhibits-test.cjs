@@ -3,12 +3,23 @@ const assert=require('node:assert/strict')
 const {launch,prep,readArtwork}=require('./common.cjs')
 
 function checkFlows(){
- const stage=()=>document.querySelector('#detail .study-stage .pd-app')
+ const stage=()=>productHost().querySelector('.pd-app')
  const result=[],tested=new Set()
  function open(id){
   sessions.clear()
   openDetail(id,null,false)
   if(!stage()||currentStyle().id!==id)throw Error('Missing guide '+id)
+  if(instances.has(id)){
+   // The shared scene and its original controls remain available in the studio.
+   if(stage().dataset.case!==id)throw Error('Missing application '+id)
+   const item=currentStyle()
+   endStudy()
+   Object.assign(labState,{theme:id,scene:item.design.scene})
+   // Exhibit defaults can start part-way through a sequence, as on entering from a guide.
+   if(!exhibits.has(item.design.scene))selectPreview(item,previewIndex(item),0)
+   renderLab()
+   if(!stage()||stage().dataset.case)throw Error('Missing studio scene '+id)
+  }
   if(exhibits.has(activeScene()))tested.add(activeScene())
   return session()
  }
@@ -116,7 +127,17 @@ function checkFlows(){
  flow('discord','shortcut:2',s=>s.room===2)
  flow('artdeco','reserve validate',s=>s.plans[s.show].checked)
  flow('vintage','reserve validate validate',s=>!s.plans[s.show].checked)
- flow('mono','contrast:2',s=>s.photoMood===2)
+ // The darkroom edits a negative in its own guide. The studio keeps the same article.
+ sessions.clear()
+ openDetail('mono',null,false)
+ const contrast=stage().querySelector('[data-adjust=contrast]')
+ contrast.value='146'
+ contrast.dispatchEvent(new Event('input',{bubbles:true}))
+ expect(instanceState('mono').c,146)
+ expect(stage().querySelector('.darkroom-shot').style.getPropertyValue('--c'),'146%')
+ stage().querySelector('[data-choice=compare]').click()
+ expect(stage().querySelector('.darkroom-shot').style.getPropertyValue('--c'),'100%')
+ flow('mono','page:2 read save',s=>s.i===2&&s.reading&&s.saved.includes(2)&&!stage().querySelector('[data-op=contrast]'))
  flow('risograph','proof:1',s=>s.press===1)
  flow('pixel','answer:0',s=>s.answers[0]===0&&stage().querySelector('.camp-progress'))
  flow('figma','shape:0',s=>posterSVG(s,currentStyle()).includes('#ff6041'))

@@ -21,7 +21,43 @@ const journalDetails=[
   '坐到靠窗的蒲团上，才看见石头边沿积了一小汪雨水。一片枫叶落下来，水面上的屋檐被揉成几道细纹。',
   '我在报亭下躲过最后一阵雨。报摊上那张透明薄膜被风吹得鼓起来，透过它看对面红绿灯，颜色晃成了一团。'
 ];
-function savedArticles(s){
+const kyotoWalk=[
+ [12,'北山庭院','09:20','借一扇窗看庭院','廊下，光在移动',
+  '旅馆的客厅没有挂画。整面拉门退进墙里，柱子与屋檐刚好框住一方庭院。坐到靠窗的蒲团上，才发现石头之间还有一条细窄的水路。',
+  '等茶凉了，苔藓上的亮斑也挪到了廊下。庭师把落叶扫到院角，只留下石灯旁的两片。没有别的客人来，我们多坐了一刻钟。',
+  '从木廊看枯山水，靠左侧坐能看到藏在石隙间的水路。入内需脱鞋。','40 分钟'],
+ [3,'山间茶室','11:30','一盏茶的时间','沿着茶山的等高线',
+  '一排茶树的尽头是下一排的起点。我们沿小路向上，茶室低矮的屋顶从树梢露出来。门上的铜铃只响了一声，主人就推开了窗。',
+  '第一泡茶盛在白瓷的小杯子里。喝过第二泡，才听出窗外那些细碎的声响，是采茶人把新叶放进了背篓。回程顺着山脊走，风从背后赶来。',
+  '从北侧的石阶上山，经过茶园后沿木栅走到茶室。靠窗座位能看到整片山坡。','60 分钟'],
+ [14,'雨后小巷','17:00','暮色里的街巷','倒影从脚下经过',
+  '雨停了，街上的人还撑着伞。店家掀开半幅帘子，灯光照出门前的一小块干地。我们把地图收进口袋，跟着一辆送花的单车拐进小巷。',
+  '湿漉漉的石板上，每间小店都多了一扇窗。车轮压过水洼，橙色的招牌碎成几片，等波纹散尽，又能读出店名。巷尾，末班车刚刚亮灯。',
+  '从市集南口步行到河岸。傍晚沿屋檐内侧慢走，留意雨后路面的倒影。','30 分钟']
+];
+// Two pages at each stop. The gallery rotates from the morning spread.
+const kyotoPages=[
+  [2,0,'Dusk','17:00','灯光照亮檐下的一小块干地。'],
+  [0,1,'Shade','09:40','茶凉时，苔藓上的光斑也移到了廊下。'],
+  [1,1,'Leaf','12:00','风从背后赶来。'],
+  [2,1,'Rain','17:20','橙色的招牌碎成几片，又在水中合上。'],
+  [0,0,'Still','09:20','整面拉门退进墙里。'],
+  [1,0,'Tea','11:30','山间茶室的屋顶露了出来。']
+];
+function journalIssue(kyoto){
+  if(!kyoto)return {fieldNotes,journalQuotes,journalCaptions,journalDetails,journalLenses};
+  return {
+    fieldNotes:kyotoPages.map(([i,page,name,time])=>{
+      const [photo,place,,title,caption,first,last]=kyotoWalk[i];
+      return [name,page?caption:title,place,time,photo,first,last];
+    }),
+    journalQuotes:kyotoPages.map(row=>row[4]),
+    journalCaptions:kyotoPages.map(([i])=>kyotoWalk[i][4]),
+    journalDetails:kyotoPages.map(([i])=>kyotoWalk[i][7]),
+    journalLenses:kyotoPages.map(([i])=>journalLenses[[4,3,5][i]])
+  };
+}
+function savedArticles(s,{fieldNotes,journalQuotes}){
   const filled=s.saved.length>0,picks=filled?[...s.saved].reverse():[s.i];
   const title=filled?s.saved.length+' 篇':'本期选读';
   const entries=picks.map(i=>{
@@ -54,7 +90,7 @@ const journalLenses=[
   [['茶席',38,78,2.4,'茶桌一半在光里，一半还留在屋檐下。'],['庭石',78,55,2.45,'从窗边望出去，石头连起了两片绿荫。']],
   [['单车',46,56,1.95,'轮子刚好穿过红灯在地面的倒影。'],['伞影',79,48,2.45,'人们沿着街角走远，雨伞的边沿还带着光。']]
 ];
-function journalPhoto(s){
+function journalPhoto(s,{fieldNotes,journalLenses,journalCaptions}){
   const i=s.photoAt,[en,title,place,time,image]=fieldNotes[i],views=journalLenses[i];
   const [,x,y,scale,note]=views[s.lens-1]||['',50,50,1,journalCaptions[i]];
   const shift=v=>Math.max((1-scale)*25,Math.min((scale-1)*25,(50-v)*scale/2));
@@ -71,7 +107,7 @@ function journalPhoto(s){
     ${i===s.i?'':control('feature',i,'<small>阅读全文</small><b>'+title+'</b>'+ic('ArrowRight'),'pd-next-note')}
   </figure>`;
 }
-function journalTurn(s,d){
+function journalTurn(s,d,fieldNotes){
   const [en,title,place]=fieldNotes[(s.i+d+fieldNotes.length)%fieldNotes.length];
   const anchor=`<span>${place}</span>`;
   return control('flip',d,d<0?ic('ArrowLeft')+anchor:anchor+ic('ArrowRight'),'journal-turn',(d<0?'上一篇':'下一篇')+'，'+title+' '+en);
@@ -85,20 +121,19 @@ function journalLinks(s,item){
   return '';
 }
 product('journal',{
-  create:()=>({i:0,reading:false,photoMood:0,press:0,dedications:{},saved:[],shelf:false,photo:false,photoAt:0,lens:0,opened:[]}),
+  create:()=>({i:0,reading:false,press:0,saved:[],shelf:false,photo:false,photoAt:0,lens:0,opened:[]}),
   render(s,item){
+    const issue=journalIssue(s.kyoto),{fieldNotes,journalDetails,journalQuotes,journalCaptions}=issue;
     const [en,title,place,time,image,intro,body]=fieldNotes[s.i],booked=s.saved.includes(s.i);
     const header=headbar('Fieldnotes.','Compass',control('shelf','',s.shelf?ic('ArrowLeft')+' 返回杂志':ic('Bookmark')+' 收藏 · '+s.saved.length,'pd-plain',s.shelf?'返回杂志':'查看收藏的文章'),item.id==='minimal'&&!s.shelf&&!s.photo?'':'旅行手记 · 第 06 期');
-    if(s.shelf)return header+savedArticles(s);
-    if(s.photo)return header+journalPhoto(s);
-    const subject=item.id==='mono'?'Mono form.':en;
-    const edition=item.id==='mono'?tabs('contrast',['柔调','原片','高反差'],s.photoMood,'照片反差','journal-tones'):
-      item.id==='risograph'?tabs('proof',['叠印','蓝版','红版'],s.press,'印刷校样','journal-tones'):
-      item.id==='romance'?`<label class="letter-hello">致 <input data-field="reader" aria-label="明信片收件人" maxlength="28" placeholder="远方的朋友" value="${esc(s.dedications[s.i]||'')}"></label>`:'';
-    return header+`<div class="pd-journal ${s.reading?'is-reading':''}" data-print="${s.press}" data-light="${s.photoMood}">
+    if(s.shelf)return header+savedArticles(s,issue);
+    if(s.photo)return header+journalPhoto(s,issue);
+    const proof=studyItem?.id==='risograph';
+    const edition=proof?tabs('proof',['叠印','蓝版','红版','原图'],s.press,'摄影印色','journal-tones'):'';
+    return header+`<div class="pd-journal ${s.reading?'is-reading':''}" data-print="${proof?s.press:0}">
       <div class="pd-story">
         <div class="pd-eyebrow">Nº ${padNumber(s.i+1)}　/　${place} · ${time}</div>
-        <h2>${subject}</h2><h3>${title}</h3>${edition}
+        <h2>${en}</h2><h3>${title}</h3>${edition}
         <p>${intro}</p>${s.reading?'<p>'+journalDetails[s.i]+'</p><p>'+body+'</p>':''}
         ${s.reading?'<blockquote>'+journalSeal(s.i)+'<span>“'+journalQuotes[s.i]+'”</span></blockquote>':''}
         <div class="pd-row">${control('read','',s.reading?ic('ArrowLeft')+' 收起正文':'继续阅读 '+ic('ArrowUpRight'),s.reading?'pd-plain':'pd-primary')}
@@ -113,20 +148,19 @@ product('journal',{
     ${journalLinks(s,item)}
     ${item.id==='minimal'?'<small class="journal-issue">旅行手记　/　第 06 期</small>':''}
     <div class="pd-between pd-issues">
-      ${journalTurn(s,-1)}
+      ${journalTurn(s,-1,fieldNotes)}
       <div class="pd-row">${fieldNotes.map((v,i)=>control('page',i,padNumber(i+1),s.saved.includes(i)?'is-kept':'','阅读'+v[1]+(s.saved.includes(i)?'，已收藏':''),i===s.i)).join('')}</div>
-      ${journalTurn(s,1)}
+      ${journalTurn(s,1,fieldNotes)}
     </div>`;
   },
-  input(s,field,v){if(field==='reader')s.dedications[s.i]=v},
   act(s,op,k){
-    if(op==='contrast')s.photoMood=+k;
     if(op==='proof')s.press=+k;
     if(op==='shelf'){s.shelf=!s.shelf;s.photo=false}
     if(op==='photo'){s.photo=!s.photo;s.photoAt=s.i;s.lens=0}
     if(op==='frame'){s.photoAt=+k;s.lens=0}
     if(op==='lens')s.lens=+k;
     if(op==='quote'){
+      const {fieldNotes,journalQuotes}=journalIssue(s.kyoto);
       const [,title,place,time]=fieldNotes[s.i];
       copyText('“'+journalQuotes[s.i]+'”\n——《'+title+'》 · '+place+' '+time+' · Fieldnotes 第 06 期','手记引文');
       return false;
@@ -229,6 +263,18 @@ function bookShelf(s,binding){
     <p>${ic('Bookmark')} 阅读时点亮书签，摘录喜欢的段落。</p>
     <div class="pd-shelf has-bookmarks">${bookEntry(s,n,binding)}</div></div>`;
   const volumes=`<div class="pd-shelf${s.filter?' has-bookmarks':''}">${readerBooks.map((book,i)=>s.filter?s.marks[i].map(mark=>bookEntry(s,i,binding,mark)).join(''):bookEntry(s,i,binding)).join('')}</div>`;
+  if(studyItem&&!s.filter&&['academic','china'].includes(library)){
+    const index=last?n:library==='china'?3:0,at=s.at[index];
+    const volume=readerBooks[index],chapter=bookChapters[index][at];
+    const mark=s.marks[index].find(v=>v.chapter===at);
+    const others=readerBooks.map(([name,author],j)=>j===index?'':control('book',j,'<b>'+name+'</b> <small>'+author+'</small>','spine-link')).join('');
+    return header+`<section class="reading-desk">
+      <div class="desk-volume">${bookEntry(s,index,binding)}</div>
+      <article><small>${volume[1]}　／　第 ${at+1} 章</small>
+       <h3>${chapter[0]}</h3><p>${mark?'<mark>'+chapter[mark.para+1]+'</mark>':chapter[1]}</p>
+       ${control(last?'resume':'book',index,(last?'继续阅读':'展开此卷')+ic('ArrowRight'),'desk-read')}</article>
+      <div class="desk-spines">${others}</div></section>`;
+  }
   if(!s.filter&&!last&&library==='china'){
     const index=3;
     return header+'<div class="seal-pick">'+bookEntry(s,index,binding)+'<div><small>首卷　/　庭院</small><h3>'+bookChapters[index][0][0]+'</h3><p>'+chapterExcerpt(bookChapters[index][0])+'</p>'+control('book',index,'展开此卷 '+ic('ArrowRight'),'pd-plain')+'</div></div>'+

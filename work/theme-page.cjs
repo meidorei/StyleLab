@@ -17,6 +17,22 @@ const presets=source('library/presets'),tasks=source('lab'),materials=source('li
 const art=source('studio/illustrations'),print=source('studio/print'),play=source('studio/play')
 const posts=source('studio/feed'),workspace=source('studio/workspace'),posters=source('studio/posters')
 const media=source('studio/sound')
+// A guide-only application carries its own layout, model and just its own image sheets.
+const [commonCSS,...caseSheets]=css('instances/pages').split(/^\/\* Instance: /m)
+const caseCSS=new Map(caseSheets.map(block=>[block.split(' ')[0],block.slice(block.indexOf('*/')+2)]))
+const [caseTools,...specificPages]=source('instances/individual').split(/^\/\/ Instance: /m)
+const [gestureCSS,...specificSheets]=css('instances/individual').split(/^\/\* Instance: /m)
+for(const block of specificSheets)caseCSS.set(block.split(' ')[0],gestureCSS+block.slice(block.indexOf('*/')+2))
+const [guideDefaults,...guideSheets]=css('instances/editions').split(/^\/\* Guide: /m)
+const guideCSS=new Map(guideSheets
+ .map(block=>[block.split(' ')[0],block.slice(block.indexOf('*/')+2)]))
+const applications=new Map()
+for(const block of source('instances/pages').split(/^\/\/ Instance: /m).slice(1).concat(specificPages)){
+ const [id,media='']=block.split('\n')[0].split('|')
+ const script=block.slice(block.indexOf('\n')+1)
+ assert.ok(caseCSS.has(id)&&!applications.has(id),id)
+ applications.set(id,{script,media,individual:specificPages.includes(block)})
+}
 const start=runInNewContext(presets+'\n;sceneSamples')
 const portraits=part(art,'const portraits','function cardEngraving')
 const prints=part(posters,'function posterSeries','const posterFamilies')+'\n'+part(art,'function exhibitionArt','function quizArt')
@@ -58,7 +74,7 @@ const scenes={
  report:['metrics','',source('studio/metrics')],
  wallet:['wallet','',part(art,'function cardEngraving','function parcelMark'),source('studio/wallet')],
  guide:['play','',part(play,'const guides','const lighting')],
- home:['play','',part(base,'function bindRotary'),part(play,'const lighting','const rounds')],
+ home:['play','',part(base,'function bindRotary'),part(source('scenes'),'function dragStudy('),part(play,'const lighting','const rounds')],
  quiz:['play','travel records',part(source('visual'),'function pixelTown',"demo('pixel'"),part(source('visual'),'function smile','const blackStar'),part(art,'function quizArt','const portraits'),part(play,'const rounds')],
  tasks:['lab','',tasks.replace("const labHost=$('#lab');\nfor(const host of [labHost,$('#detail')])", "for(const host of [productHost()])")
   .replace("$('.lab-window',productHost())","productHost()").replace('if(studyItem)syncAnnotations();','')]
@@ -74,6 +90,21 @@ const subjectArt={
  bang:part(drawing,'function burstPath','function smile'),
  scrolls:part(drawing,'const inkScrolls=',"demo('ink'"),
  folders:part(drawing,'const folderSets=',"demo('fluent'")
+}
+
+const caseArt={
+ 'japan-edit':part(print,'const kyotoWalk','function journalIssue'),
+ spectrum:part(guide,'function contrastRatio','function colorVariables')+'\n'+part(posters,'const posterChoices','function posterSeries')+'\n'+part(posters,'const posterFamilies'),
+ weibo:part(posts,'const postFeed','// Keep a question')+part(posts,'const postTopics','const postDetails')+part(posts,'const postReplies','function messageTime')+'\n'+part(art,'const portraits','function cardEngraving'),
+ reddit:part(posts,'const postFeed','// Keep a question')+part(posts,'const postReplies','function messageTime'),
+ candy:part(source('library/cover-art'),'function festivalStar','function billingCover'),
+ ink:subjectArt.scrolls,paper:subjectArt.valley,pop:subjectArt.bang,
+ uber:part(play,'const guides','const routeIcon'),
+ 'swiss-edit':part(source('studio/objects'),'const spreads=',"exhibit('issue'")
+}
+for(const [id,scene] of Object.entries({craft:'fold',sunset:'twilight',german:'radio',clay:'weather','noir-neon':'neon',nouveau:'botany'})){
+ const block=editions.find(b=>b.startsWith(scene+'\n'))
+ caseArt[id]=part(exhibitTools,'const exSvg','const exTitle')+'\n'+block.slice(block.indexOf('\n')+1,block.indexOf('exhibit('))
 }
 const [subjectTools,...subjects]=source('studio/subjects').split(/^\/\/ Exhibit: /m)
 for(const section of subjects){
@@ -101,7 +132,8 @@ for(const [scene,[section]] of Object.entries(scenes)){
 function pageCSS({scene,id,look,night,art,vars},images){
  const tags={design:id,skin:id,look,tone:night?'night':'day'}
  const layers=vars['backdrop-layer']?'\n'+backdrops:''
- const body=(styles.get(scene)+layers).replace(/([^{}]+)\{([^{}]*)\}/g,(rule,selector)=>{
+ const baseCSS=caseCSS.has(id)?[site,css('library/materials'),css('studio/shared'),panel,commonCSS,caseCSS.get(id),reduce].join('\n'):styles.get(scene)
+ const body=(baseCSS+layers+guideDefaults+(guideCSS.get(id)||'')).replace(/([^{}]+)\{([^{}]*)\}/g,(rule,selector)=>{
   if(selector.includes(':not('))return rule
   const names=[...selector.matchAll(/\[data-(look|tone|design|skin)=([\w-]+)\]/g)]
   if(names.length&&!names.some(([,k,v])=>tags[k]===v)&&!selector.replace(/:is\([^()]+\)/g,'').includes(','))return ''
@@ -132,7 +164,7 @@ const model=[
  'const products=new Map(),sessions=new Map(),labState={motion:"none"};',
  part(shared,'function product(','function revealProductChange')
   .replace("if(key==='tasks')return taskPreview();",'').replace('if(studyItem)syncAnnotations();',''),
- part(shared,'const productResults=','for(const host of'),
+ part(shared,'const productResults=','for(const host of').replace('if(!root||root.dataset.case)return;','if(!root)return;'),
  "for(const type of ['click','input','submit'])productHost().addEventListener(type,handleProductEvent);",
  "window.addEventListener('pagehide',stopProduct);",
  "window.addEventListener('pageshow',event=>{if(event.persisted)mountProduct()});"
@@ -154,6 +186,21 @@ const classicNames=new Map([...source('catalog').matchAll(/^([\w-]+)\|([^|\n]+)\
 const itemFor=({id,zh,scene,look,colors,original})=>({id,zh:zh||classicNames.get(id),design:{scene,treatment:look,colors,original}})
 function pageScript(style,all,registry,images){
  const {scene,id,notes}=style
+ if(applications.has(id)){
+  const illustration=applications.get(id).individual?caseTools+'\n'+(caseArt[id]||''):applications.get(id).script.includes('quizArt(')?
+   part(art,'function quizArt','const portraits').replace('byId.get(id)?.design?.treatment','studyItem.design.treatment'):
+   id==='pixel'?part(drawing,'function pixelTown',"demo('pixel'"):caseArt[id]||''
+  const code=["'use strict';",'const studyItem='+JSON.stringify(itemFor(style),null,2)+';',
+   part(base,'const $ =','const categories'),part(materials,'function luminance','const artLabels'),
+   images.length?part(materials,'const artLabels','function colorStrip'):'',
+   ...(illustration?[part(base,'const fills','const btn'),part(base,'const sv','const titleStar'),illustration]:[]),
+   'const sessions=new Map();',source('instances/core'),
+   id==='contrast'?part(print,'const readerBooks','// The binding follows'):'',
+   applications.get(id).script].join('\n')
+  const result=[code,iconCode(code),"$('main').innerHTML=instanceHTML(studyItem);","mountInstance($('.pd-app'));",''].join('\n')
+  new Script(result,{filename:id+'/assets/page.js'})
+  return result
+ }
  const [,,...logic]=scenes[scene]
  const items=[itemFor(style)]
  if(scene==='tasks'){
@@ -181,9 +228,9 @@ function pageScript(style,all,registry,images){
 }
 function pageAssets(style,all,registry){
  const {id,scene,art}=style
- const images=scene==='chat'&&assistant(itemFor(style))?[]:scenes[scene][1].split(' ').filter(Boolean)
+ const images=scene==='chat'&&assistant(itemFor(style))?[]:(applications.get(id)?.media??scenes[scene][1]).split(' ').filter(Boolean)
  if(art&&!images.includes(art))images.push(art)
- const title=itemFor(style).zh+' · '+registry[scene][0]
+ const title=itemFor(style).zh+' · '+(style.notes.title||registry[scene][0])
  assert.ok(!/[<>&]|undefined/.test(title),id)
  const docs={
   'assets/page.html':[

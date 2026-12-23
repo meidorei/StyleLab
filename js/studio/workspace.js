@@ -134,15 +134,18 @@ product('notes',{
     const browser=['safari','arc'].includes(item.id),pin=s.pinned.includes(s.index);
     const order=s.docs.map((_,i)=>i);
     if(item.id==='arc')order.sort((a,b)=>Number(s.pinned.includes(b))-Number(s.pinned.includes(a)));
-    const fileTool=item.id==='arc'?control('pinTab','',ic('Pin')+(pin?'取消固定':'固定标签'),'pd-plain','',pin):
+    const sourceKey=control('source','',ic('Code')+(s.source?'返回文档':'查看源码'),'pd-plain','',s.source);
+    const fileTool=s.source?sourceKey:item.id==='arc'?control('pinTab','',ic('Pin')+(pin?'取消固定':'固定标签'),'pd-plain','',pin):
       item.id==='safari'?control('enlarge','',s.zoomText?'恢复字号':'放大字号','pd-plain','',s.zoomText):
-      ['vscode','brutal-mono','webcore'].includes(item.id)?control('source','',ic('Code')+(s.source?'返回文档':'查看源码'),'pd-plain','',s.source):'';
+      ['vscode','brutal-mono','webcore'].includes(item.id)?sourceKey:'';
     const top=item.id==='safari'?'<div class="doc-url"><i></i><span>fieldnotes.local / '+padNumber(s.index+1)+'</span></div>':'';
-    const raw=s.source&&!browser&&fileTool?'<pre class="doc-markdown">'+esc('# '+noteCopy(doc,format))+'</pre>':'';
-    return headbar(isCode?'Workspace':browser?'阅读空间':'手记',isCode?'SquareTerminal':browser?'Globe':'BookOpen',
+    const raw=s.source?'<pre class="doc-markdown">'+esc('# '+noteCopy(doc,format))+'</pre>':'';
+    const side=studyItem?.id==='vscode'&&!s.preview&&!raw;
+    const preview=side?`<section class="doc-live"><small>${ic('Eye')}　实时预览</small><div>${doc[2].trim()?readableNote(doc,false):''}</div></section>`:'';
+    return headbar(side?'编辑器':isCode?'Workspace':browser?'阅读空间':'手记',isCode?'SquareTerminal':browser?'Globe':'BookOpen',
       glyphKey('new','','FilePlus2','新建文档')+glyphKey('copy','','Copy','复制全文')+
       control('preview','',ic(s.preview?'Pencil':'Eye')+(s.preview?'编辑':'预览'),'pd-plain'))+
-    top+`<div class="pd-docs ${isCode?'is-code':''} ${browser?'is-web':''} ${item.id==='safari'&&s.zoomText?'large-reader':''}">
+    top+`<div class="pd-docs ${side?'with-live':''} ${isCode?'is-code':''} ${browser?'is-web':''} ${item.id==='safari'&&s.zoomText?'large-reader':''}">
       <div class="doc-tree" role="group" aria-label="${browser?'我的标签页':'文档'}"><small>${browser?'我的标签页':'文档'} · ${s.docs.length}</small>${order.map(i=>docLink(s,i,isCode,browser,item.id)).join('')}</div>
       <section class="doc-pad ${s.preview?'is-preview':''} ${bold?'heavy-text':''} ${numbered?'line-numbers':''}">
         ${item.id==='vscode'?'<div class="doc-tab">'+ic('FileCode')+'<span>'+esc(title)+'.md</span></div>':''}
@@ -158,7 +161,7 @@ product('notes',{
         ${format.photo?noteFigure(format,s.preview):''}
         ${format.checklist?noteList(format,s.preview):''}
         <div class="pd-between doc-length"><small>${ic(s.preview?'Eye':isCode?'Code':'PenLine')}${s.preview?'预览':'编辑'} · 仅本次打开有效</small><small><b>${paragraphs(doc[2]).length}</b> 段　<span>${noteLength(doc[2])}</span> 字</small></div>
-      </section>
+      </section>${preview}
     </div>`;
   },
   act(s,op,k){
@@ -241,6 +244,8 @@ product('notes',{
     }
     if(field==='caption'){f.captions[f.image]=value;return}
     s.docs[s.index][field==='title'?1:2]=value;
+    const live=$('.doc-live>div',root);
+    if(live)live.innerHTML=s.docs[s.index][2].trim()?readableNote(s.docs[s.index],false):'';
     if(field==='body'){
       const prompt=$('.doc-prompt',root);
       prompt.hidden=!!value.trim();
@@ -316,9 +321,10 @@ product('canvas',{
   render(s,item){
     const tools=glyphKey('proof','',s.proof?'Minimize2':'Maximize2',s.proof?'返回编辑':'预览成品',s.proof)+
       (s.proof?'':glyphKey('clear','','RotateCcw','还原画面'))+control('export','',ic('Download')+' 导出 SVG','pd-primary');
-    const info=s.visible?`<small>${item.id==='figma'?'拖动边角缩放，拖动图形旋转':'拖动图形旋转，滑杆可微调'}</small>`:
+    const vector=item.id==='figma'&&s.visible&&!s.proof;
+    const info=s.visible?`<small>${vector?'拖中心移动，拖边角缩放，拖花瓣旋转':'拖动图形旋转，滑杆可微调'}</small>`:
       control('restore','',`<span>${ic('EyeOff')}${posterChoices[s.shape]}已隐藏</span><b>显示图形 ${ic('Eye')}</b>`,'poster-show');
-    const board=`<div class="pd-board"><div class="poster-paper">${posterSVG(s,item,!s.proof)}</div>
+    const board=`<div class="pd-board"><div class="poster-paper"${vector?' tabindex="0" role="group" aria-label="图形选区，方向键移动，按住 Shift 加速，Home 居中"':''}>${posterSVG(s,item,!s.proof)}</div>
       ${s.proof?'':posterExtras(s,item)}
       ${s.proof?control(s.proof==='sample'?'adjust':'edit','',ic('PenTool')+' 返回编辑','pd-plain poster-return'):info}</div>`;
     const header=headbar(({bauhaus:'构成实验',spectrum:'配色打样',maximal:'贴纸拼贴',figma:'图层属性'})[item.id]||'Forma','PenTool',tools,s.proof?'成品预览':'');
@@ -346,25 +352,41 @@ product('canvas',{
     if(op==='decals')s.bare=!s.bare;
     if(op==='grid')s.grid=!s.grid;
     if(op==='quarter')s.turn=s.turn>90?s.turn-270:s.turn+90;
-    if(op==='clear')Object.assign(s,initialProduct('canvas'),{bare:false,stickers:0,grid:false});
+    if(op==='clear')Object.assign(s,initialProduct('canvas'),{bare:false,stickers:0,grid:false,dx:0,dy:0});
     if(op==='export'){savePoster(s,item);return false}
   },
   mount(s,root){
     if(s.proof||!s.visible)return;
     const board=$('.poster-paper',root);
+    const item=currentStyle(),vector=item.id==='figma';
+    const offset=()=>vector?vectorOffset(s.scale,s.dx,s.dy):{dx:0,dy:0};
+    function position(x,y){
+      Object.assign(s,vectorOffset(s.scale,x,y),{edited:true});
+      board.innerHTML=posterSVG(s,item,true);
+      $('.poster-mini',root).innerHTML=posterSVG(s,item);
+    }
+    function nudge(e){
+      if(e.ctrlKey||e.altKey||e.metaKey)return;
+      const {dx,dy}=offset(),step=e.shiftKey?10:1;
+      const by={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step],Home:[-dx,-dy]}[e.key];
+      if(!by)return;
+      e.preventDefault();e.stopPropagation();
+      position(dx+by[0],dy+by[1]);
+    }
     let drag;
     function start(e){
       const handle=e.target.closest('[data-transform]');
       if(!handle||e.button!==0||drag)return;
       const matrix=$('svg',board).getScreenCTM().inverse();
+      const {dx,dy}=offset();
       const point=evt=>{
         const pos=new DOMPoint(evt.clientX,evt.clientY).matrixTransform(matrix);
-        return {x:pos.x-200,y:pos.y-219};
+        return {x:pos.x-200-dx,y:pos.y-219-dy};
       };
       const {x,y}=point(e),radius=Math.hypot(x,y);
-      if(radius<9)return;
       const field=handle.dataset.transform;
-      drag={id:e.pointerId,field,point,radius,angle:Math.atan2(y,x),value:s[field]};
+      if(radius<9&&field!=='move')return;
+      drag={id:e.pointerId,field,point,radius,angle:Math.atan2(y,x),value:s[field],x,y,dx,dy};
       board.setPointerCapture(e.pointerId);
       board.dataset.drag=field;
       e.preventDefault();
@@ -372,6 +394,7 @@ product('canvas',{
     function move(e){
       if(drag?.id!==e.pointerId)return;
       const {point,field,radius,angle,value}=drag,{x,y}=point(e);
+      if(field==='move')return position(drag.dx+x-drag.x,drag.dy+y-drag.y);
       if(field==='turn'&&Math.hypot(x,y)<9)return;
       const degrees=value+(Math.atan2(y,x)-angle)*180/Math.PI;
       const amount=field==='turn'?(degrees+900)%360-180:value*Math.hypot(x,y)/radius;
@@ -381,21 +404,29 @@ product('canvas',{
     }
     function end(e){
       if(drag?.id!==e.pointerId)return;
+      if(drag.field==='move'&&e.type!=='pointerup')position(drag.dx,drag.dy);
       drag=null;delete board.dataset.drag;
     }
+    if(vector)board.addEventListener('keydown',nudge);
     board.addEventListener('pointerdown',start);
     board.addEventListener('pointermove',move);
+    board.addEventListener('pointerup',end);
+    board.addEventListener('pointercancel',end);
     board.addEventListener('lostpointercapture',end);
     return ()=>{
       if(drag&&board.hasPointerCapture(drag.id))board.releasePointerCapture(drag.id);
+      board.removeEventListener('keydown',nudge);
       board.removeEventListener('pointerdown',start);
       board.removeEventListener('pointermove',move);
+      board.removeEventListener('pointerup',end);
+      board.removeEventListener('pointercancel',end);
       board.removeEventListener('lostpointercapture',end);
     };
   },
   input(s,field,value,root,item){
     s.edited=true;
     s[field]=field==='title'?value:+value;
+    if(field==='scale'&&item.id==='figma')Object.assign(s,vectorOffset(s.scale,s.dx,s.dy));
     if(field!=='title'){
       $('[data-out="'+field+'"]',root).textContent=value;
       syncRange($('[data-field="'+field+'"]',root));

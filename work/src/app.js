@@ -164,6 +164,8 @@ function connectExample(view){
   if(api.root.classList.contains('motion-still'))view.addEventListener('click',()=>api.root.classList.remove('motion-still'),true);
  }
  if($gallery.contains(view)){
+  // A freshly rendered card must not reset edits made in its application.
+  if(item.design)changedCover(api.s);
   if(item.category==='ux')placeCoverAction(api);
   if(['orbit-view','scrub-story','drag-fling'].includes(item.id))connectCoverTap(api,item.id);
  }
@@ -856,7 +858,7 @@ document.addEventListener('click',e=>{
  if(a.do==='clear-pins')setPins([]);
  if(a.useTheme){
    if(picker.open)picker.close();
-   if(page!=='lab')openExperience(a.useTheme,b,'tasks');
+   if(page!=='lab'||studyItem)openExperience(a.useTheme,b);
    else{chooseStyle(a.useTheme);refreshLab('.lab-choice>button')}
    return
  }

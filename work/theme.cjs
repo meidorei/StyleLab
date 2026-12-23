@@ -8,6 +8,7 @@ const file=name=>fs.readFileSync(path.join(root,name))
 const read=name=>file(name).toString('utf8')
 const {luminance,overColor}=vm.runInNewContext(read('library/materials.js')+'\n;({luminance,overColor})')
 const scenes=vm.runInNewContext(read('library/registry.js')+'\n;scenes')
+const titles=new Map()
 const study=read('library/study.css')
 const siteFont=read('site.css').match(/--font:([^;]+);/)[1]
 const glassRule=study.match(/\.study-swatch:is\(([^)]+)\) \.study-surface\{backdrop-filter:([^}]+)\}/)
@@ -95,7 +96,9 @@ function catalog(sources,rows,composition){
    }
   }
  })
- const notes=vm.runInNewContext(read('library/annotations.js')+'\n;styleNotes',{designs,scenes})
+ const notes=vm.runInNewContext(read('library/annotations.js')+'\n'+read('instances/pages.js')+'\n'+read('instances/individual.js')+'\n;styleNotes',
+  {designs,scenes,defineInstance:(id,view)=>{titles.set(id,view.title)}})
+ for(const [id,title] of titles)notes.get(id).title=title
  const unique=Array.from({length:7},()=>new Set())
  for(const fields of rows){
   const [id,nav,controls,narrow,inverse,example,alternate]=fields
@@ -175,7 +178,7 @@ const typeNames={
  garden:['发电功率','能源分配','日照弧线'],
  parts:['部件编号','材料对照','部件特写'],
  sweets:['口味名','装盒进度','糖衣'],
- alloy:['造型名','布光','金属曲面'],
+ alloy:['按键名称','布光','按键图案'],
  press:['套印偏差','分色控制','花瓣边线'],
  circuit:['传输进度','分支开关','电路节点'],
  neon:['夜景名称','灯组','湿地反射'],
@@ -210,7 +213,7 @@ function scale({id,scene}){
  const levels=wide.type.map(([name,size,weight,line],i)=>{
   const [other,smallSize,smallWeight,smallLine]=mobile.type[i]
   assert.equal(name,other,id+' typography')
-  const role=typeNames[scene][i]||name
+  const role=titles.has(id)?name:typeNames[scene][i]||name
   const height=span(line.split(' ')[0],smallLine.split(' ')[0])
   return role+'约 '+range(size,smallSize)+'，字重 '+span(weight,smallWeight)+(height==='默认行高'?'':'，行高 '+height)
  })
@@ -232,36 +235,47 @@ function guidance(style,referenceOnly=false){
   '面板 box-shadow 用 '+val('relief')+'。主文字按钮 background 用 '+val('brand-bg')+'，box-shadow 用 '+val('press')+'。值为 none 时保持平面。',
   (val('title-font')===val('copy-font')?'标题与界面文字共用 '+val('title-font'):'标题按 '+val('title-font')+' 回退。界面文字用 '+val('copy-font'))+'。示例标题字距 '+v.spacing+'。优先使用已有字体。换用中文字体时先按默认字距试排，检查标点、断行和中英文基线。'
  ]
+ // Adapt gemini-frontend-design (1.0.0+codex.5) to the style's own examples and controls.
  const core=[
+  '## 场景与取舍',
+  '用有代表性的内容试排一屏，检查最醒目的部分能否帮助用户判断或行动。'+
+   (family==='brand'?'对照同类设备上的实际产品，核对信息顺序、控件和手势。保留目标产品的名称与标志。':'从封面扩展整页时，延续有用的主体、动作和选择。封面只有装饰时，先为用户选一个具体任务。'),
+  list([
+   '品牌页突出产品独有的内容。工具先露出工作区和常用操作，阅读页直入正文，数据页把需要比较的值对齐。',
+   '先用对齐和留白分组，避免层层套卡片。删去重复题头、多余的页尾说明和没有含义的徽章，重新平衡留白。说清必要限制与操作后果，不虚构指标。',
+   '迁移示例　'+style.notes.transfer
+  ]),
   '## 配色起点',
-  '默认使用'+mode+'。'+palette(colors)+'。主操作上的文字用 '+v['on-signal'].toUpperCase()+'，辅助色整块填充时用 '+v['on-second'].toUpperCase()+'。'+
-   (family==='brand'?'按图鉴示例的视觉关系迁移，保留目标产品的名称、标志和内容。':'让相同颜色在各页表示相同用途。'),
+  '通用组件可从这组'+mode+'配色起步。'+palette(colors)+'。主操作上的文字用 '+v['on-signal'].toUpperCase()+'，辅助色整块填充时用 '+v['on-second'].toUpperCase()+'。强调色引导操作，状态色沿用项目约定。',
   '## 整页构图',
-  '用目标内容替换示例中的主视觉、标题与操作，保留相对大小和对齐关系。窄屏先排出主要信息和下一步操作，按内容增减分区。遵循用户指定的布局与项目已有功能。',
+  '以下是图鉴实例的构图和实测尺寸。迁移时遵循用户指定的布局，按目标内容调整比例与分区。窄屏先保住主要信息和下一步操作。',
   list(['宽屏布局　'+style.layout,'窄屏重排　'+style.mobile,...(referenceOnly?[]:[scale(style)])]),
   '## 主题基准',
-  '把以下基础样式映射到项目组件。主视觉、特殊形状与强调控件优先沿用上面的整页构图。',
+  '将下列参数映射到项目已有的主题变量和组件。复现图鉴实例时，主视觉和特殊控件以上面的整页构图为准。',
   list(signature),
-  '## 导航与控件','扩展到其他页面时，按实际需要选用以下做法。'+nav,controls
+  '## 导航与控件',nav,controls,
+  '按钮写清动作，链接指明去向，筛选和切换沿用平台控件。相同操作前后用词一致。营销区突出一个主要动作，纯阅读区无需加按钮。'
  ]
  const refs=[
   {key:'materials',heading:'通用面板的字阶与间距',when:'扩展其他组件时读',tips:[
-   '整页优先用上文的字阶和间距。新增通用面板时，标题可用 28px/1.28，字重 '+v.weight+'，字距 '+v.spacing+'。正文 15px/1.7。文字按钮 14px、字重 650、最小高度 41px、内边距 9px 15px。',
+   '沿用项目字阶，通常用一两套字体区分标题与正文。新增通用面板时，标题可用 28px/1.28，字重 '+v.weight+'，字距 '+v.spacing+'。正文 15px/1.7。文字按钮 14px、字重 650、最小高度 41px、内边距 9px 15px。',
    '通用面板内边距 21px 24px。宽度不超过 980px 时用 18px，不超过 760px 时标题与正文改 24px 和 14px，不超过 580px 时内边距用 16px。圆角不随宽度等比缩小。',
    '数字用 '+val('figures')+'，同列数字等宽对齐。'+(val('reading')===val('copy-font')?'连续段落沿用界面字。':'连续长文另用 '+val('reading')+'。')+'短标签字距 '+v.tracking+'，不要把标题的负字距套在正文上。',
    '正文与标题间隔 9px，与后续操作间隔 15px。扩展时可从同组 8px、组间 16px、分区 24px 起排。小标题从 18px/1.4 起，注释从 13px/1.55 起，次要文字用 '+val('dim')+'。'
   ]},
   {key:'components',heading:'组件与状态',when:'制作整套主题、补控件或核对状态时读',tips:[
+   '让动效说明状态变化，只过渡实际改变的属性。去掉重复入场、无关的上浮和循环装饰。静止时也要能读出当前状态。',
    '同级导航只标一个当前位置，沿用目标平台的当前页语义。当前项背景用 '+val('active-fill')+'，文字用 '+val('active-label')+'。'+(v['active-depth']==='none'?'':'附加阴影或标线用 '+val('active-depth')+'。'),
    '选中行的底用 '+val('selection')+'，另加勾、边标或文字。选中行里的小字改用正文色。悬停只提示候选，不能覆盖选择。',
    '次操作用表面色、文字和可见轮廓。指针悬停可从 '+val('action-hover')+' 起调。禁用时阻止触发并说明前置条件。',
    '主按钮按下时'+(v['down-move']==='none'?'保持原位':'让键面 '+val('down-move'))+'，box-shadow 改为 '+val('down-depth')+'。保留命中范围，松开或取消后复位。减少动态效果时只改变边缘或阴影。',
    '输入框沿用按钮圆角或主题指定的槽形，保留常驻标签、示例与单位。键盘焦点用与底色有反差的 2px 外环，间隔至少 2px。错误用符号和文字贴近字段并关联，保留已填值。',
    '弹层承接面板轮廓，标题明确对象，主次动作复用原页规则。打开后将焦点移入模态框，支持取消、键盘退出和焦点归还。轻提示不抢焦点。',
-   '未开始时给首个可行动入口。加载保留最终布局，处理中避免重复提交，成功后同步更新源对象，失败时保留上下文并给重试。切换页面后检查同一状态的符号与含义。'
+   '空白时给可行的下一步。加载时预留内容位置，处理中避免重复提交，成功后原位更新。失败时说明原因和补救方法，保留已填内容。'
   ]},
   {key:'adaptation',heading:'跨页示例与适配',when:'制作完整页面、窄屏或另一种明暗模式时读',tips:[
    example,
+   '优先复用有权使用的素材，按项目约定引用。纪实图片核实来源并保留署名。宽窄屏分别检查主体裁切与文字留白，固定导航要避开锚点和键盘焦点。',
    '其他页面的窄屏处理　'+narrow,
    '默认保持上面的'+mode+'主题。只有要求'+other+'时再启用这套建议配色，'+palette(alt)+'。主按钮文字 '+overColor(alt[3]).toUpperCase()+'，辅助色块文字 '+overColor(alt[4]).toUpperCase()+'。'+inverse,
    '按内容换栏，先保护标题、主操作、单位与返回路径。用 1440px、390px、320px 检查桌面和窄屏，再用长文本、空数据和两倍字号检查溢出、遮挡与焦点。',
@@ -324,7 +338,7 @@ function assets(style,title,themes){
  const css=cssTemplate.replace('{{title}}',title).replace('{{tokens}}',declarations(v)).replace('{{alternate}}',declarations(altProperties(style)))
   .replaceAll('{{mode}}',mode).replaceAll('{{alt}}',alt)+(v['backdrop-layer']?'\n'+backdropRules:'')
  const values={
-  title:escape(title),scene:scenes[scene][0],lead:escape(notes.lead),caution:escape(notes.caution),other:scenes[notes.other][0],
+  title:escape(title),scene:notes.title||scenes[scene][0],lead:escape(notes.lead),caution:escape(notes.caution),other:scenes[notes.other][0],
   controls:escape(style.controls),altName:alt,modeName:mode,
   wide:measurements(wide),mobile:measurements(small),
   transfer:escape(notes.transfer),example:escape(example),mode:night?'深色':'浅色',alt:night?'浅色':'深色',
@@ -346,7 +360,7 @@ function assets(style,title,themes){
  Object.assign(docs,page)
  const sheets=Object.keys(page).filter(key=>/\/(travel|goods|records|habitat)\.webp$/.test(key)).map(key=>key.slice(7))
  const links=[
-  '- 制作网页时先打开[独立整页](assets/page.html)，也可直接阅读[布局与样式](assets/page.css)和[数据与交互](assets/page.js)。这三个文件和同目录的 WebP 即可离线运行。在 page.js 开头查看色板，按目标业务替换示例数据与交互逻辑。',
+  '- 核对实例时打开[独立整页](assets/page.html)，也可直接阅读[布局与样式](assets/page.css)和[数据与交互](assets/page.js)。这三个文件和同目录的 WebP 即可离线运行。在 page.js 开头查看色板，按目标业务替换示例数据与交互逻辑。',
   ...(sheets.length?['- '+sheets.join('、')+' 采用 2×2 拼图，按左上、右上、左下、右下取图。缺少目标图片时可用包内素材占位，说明待替换位置。改用单图时更新 artwork() 中的资源与替代文字，并把 .lab-art:before 的宽高改为 100%，左边和顶边归零。']:[]),
   '- 对照[宽屏原图](assets/preview.webp)与[窄屏原图](assets/mobile.webp)检查构图、材质和主次变化。[标注与组件](assets/example.html)上半部说明字阶和间距，下半部可以试用组件和切换配色。',
   '- 在 Web 项目中可复用[组件 CSS](assets/theme.css)，将变量和 .sl-* 选择器映射到实际组件。'+

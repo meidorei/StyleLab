@@ -4,6 +4,7 @@ const {fileURLToPath,pathToFileURL}=require('node:url')
 const JSZip=require(path.join(modules,'jszip'))
 const assert=require('node:assert/strict')
 const expected=require('./expected.cjs')
+const instanceSteps=require('./instance-steps.cjs')
 const root=path.dirname(fileURLToPath(url))
 const args=process.argv.slice(2)
 const pixels=args.includes('--pixels')
@@ -28,7 +29,7 @@ async function extract(id){
 }
 // Use a fixed product width on the guide side so both documents evaluate
 // the same container queries, independent of the gallery's own sidebar.
-async function inspect({id,scene,width,source,active,sample}){
+async function inspect({id,scene,width,source,active,sample,steps}){
  const stage=()=>document.querySelector('.study-stage')
  if(source&&!active){
   sessions.clear()
@@ -38,12 +39,13 @@ async function inspect({id,scene,width,source,active,sample}){
  }
  const find=s=>stage().querySelector(s)
  if(active){
-  const chosen={
+  const custom=find('.pd-app[data-case]')
+  const chosen=custom?steps.split(' '):{
    journal:['read','save'],books:['book','mark'],tickets:['time:2','reserve'],
    shop:['spec','heart'],sound:['track:1','favorite'],cinema:['track:2','favorite','sub'],
    feed:['post','mark'],notes:['image','preview'],canvas:['color:2','sample'],
    report:['period:2','metric:1','rows'],wallet:['flip','money'],guide:['trip','leg:1'],
-   home:['power','fan'],quiz:['answer:0'],tasks:['layout:list','inspect:3'],
+   home:id==='jelly'?['pressLight','cord','duration:15']:['power','fan'],quiz:['answer:0'],tasks:['layout:list','inspect:3'],
    chat:find('.bot')?['seed:3']:['room:1','museum']
   }[scene]||{
    balance:['cycle','hold','start'],
@@ -73,7 +75,7 @@ async function inspect({id,scene,width,source,active,sample}){
   const initial=stage().innerHTML
   for(const action of chosen){
    const [key,value]=action.split(':'),task=scene==='tasks'
-   const selector='[data-'+(task?'task':'op')+'="'+key+'"]'+(value?'[data-'+(task?'id':'key')+'="'+value+'"]':'')
+   const selector=custom?'[data-choice="'+action+'"]':'[data-'+(task?'task':'op')+'="'+key+'"]'+(value?'[data-'+(task?'id':'key')+'="'+value+'"]':'')
    const node=find(selector)
    if(!node||node.disabled)throw Error(id+' cannot operate '+selector)
    node.click()
@@ -149,7 +151,34 @@ async function checkAttachments(){
 // A missing helper can surface only after starting playback, submitting a
 // form, or creating a download. Exercise those paths in the extracted page.
 async function checkPortableActions(page,id,scene){
- const op=key=>page.locator('[data-op="'+key+'"]').first().click()
+ if(await page.locator('[data-case]').count()){
+  assert.equal(await page.locator('.pd-app').getAttribute('data-case'),id)
+  const slider=page.locator('[data-adjust][type=range]').first()
+  if(await slider.count()){
+   const before=await slider.inputValue()
+   await slider.press(before===await slider.getAttribute('min')?'ArrowRight':'ArrowLeft')
+   assert.notEqual(await slider.inputValue(),before)
+  }
+  if(id==='bauhaus'||id==='maximal'){
+   const choice=key=>page.locator('[data-choice="'+key+'"]')
+   assert.equal(await choice('export').count(),0)
+   if(id==='bauhaus'){
+    assert.match(await page.locator('.geo-work svg').textContent(),/入场券/)
+    await choice('reserve').click()
+    await choice('slot:1').click()
+    await choice('reserve').click()
+    assert.match(await page.locator('.geo-work svg').textContent(),/14:00.*2 人/s)
+   }else{
+    assert.equal(await page.locator('.paste-stage').getAttribute('data-fit'),'true')
+    assert.match(await page.locator('.paste-tools [role=status]').innerText(),/已加入.*L/)
+    await choice('fit').click()
+    assert.equal(await page.locator('[data-piece="1"]').getAttribute('aria-pressed'),'true')
+   }
+   return
+  }
+  if(scene!=='canvas')return
+ }
+ const op=key=>page.locator('[data-op="'+key+'"],[data-choice="'+key+'"]').first().click()
  if(scene==='canvas'){
   const [download]=await Promise.all([page.waitForEvent('download'),op('export')])
   assert.equal(download.suggestedFilename(),'StyleLab-'+id+'-poster.svg')
@@ -239,7 +268,7 @@ async function test(){
      await page.goto(start)
      const reference=Object.values(samples[id]).find(m=>m.width===width)
      for(const active of [false,true]){
-      const state={id,width,scene:all[id],active}
+      const state={id,width,scene:all[id],active,steps:instanceSteps[id]}
       const [guide,local]=await Promise.all([source.evaluate(inspect,{...state,source:true,sample:reference}),page.evaluate(inspect,state)])
       assert.ok(guide.length>10,id)
       assert.equal(local.length,guide.length,id+' visible elements')

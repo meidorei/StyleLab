@@ -1,7 +1,7 @@
 // Gallery controls use the studio's fixtures and values, with state held by this card.
 const lightScenes={
   m3:[['阅读',85,2],['夜灯',15,0]],
-  wellness:[['清晨',80,3],['入眠',20,1]],
+  wellness:[['清晨',80,3],['午后',55,0],['入眠',20,1]],
   solar:[['日出',35,0],['正午',100,2],['日落',15,0]],
   vision:[['观影',25,1],['专注',95,2]]
 };
@@ -121,11 +121,6 @@ function coverWallet(item,account,state){
       <div class="mc-wallet mc-balance-card">${privacy}<span>${account.name}账户余额（元）</span>
       <strong>${amount(total)}</strong><small>尾号 ${suffix}</small></div>`;
   }
-  if(id==='bloom-glass'){
-    const [label,value]=metrics[s.metric||0];
-    const segments=hidden?'':`<i style="--share:${value/income*100}%"></i>`;
-    return card+btn(`本月${label}${segments}<b>${amount(value)}</b>${ic('ChevronsUpDown')}`,'breakdown','切换收入、支出和结余','mc-share');
-  }
   return card+`<div class="mc-balance">${metrics.slice(0,2).map(([label,value],i)=>{
     const match=entries.find(e=>i?e.value<0:e.value>0);
     const summary=`<span>${label}</span><b>${amount(value)}</b>`;
@@ -134,19 +129,28 @@ function coverWallet(item,account,state){
 }
 
 // A report can lead with a comparison, a selected day, or a table of recent dates.
+const tradingRows=[['NTH',42.38,1.24,[1,3,3,2,5,3,6,7]],['MTR',86.14,-.72,[7,6,2,3,3,4,2,1]],['OAK',17.56,.35,[3,1,3,5,6,1,5,6]]];
+function buildCaption(i){
+  return ['main　通过','search　失败','sidebar　失败','main　通过','docs　通过'][i%5];
+}
 function coverMetrics(item,n,s,vals){
   const id=item.id,index=s.day??vals.length-1;
   if(['midnight','finance-terminal'].includes(id)){
     const start=vals.length-(s.earlier?6:3);
     const days=[start,start+1,start+2];
-    const rows=days.map(day=>{
-      const delta=vals[day]/vals[day-1]-1;
-      const diff=Math.abs(vals[day]-vals[day-1]);
-      const amount=s.units?(n===2?diff.toFixed(1)+' 点':numeric(diff)):(Math.abs(delta)*100).toFixed(1)+'%';
-      const bar=coverQuote(id,vals,day);
-      return btn(`<span>${reportDate(vals.length,day)}</span>${bar}<b>${toMetric(n,vals[day])}</b>
-        <span data-direction="${delta>0?'up':'down'}">${ic(delta>0?'ArrowUp':'ArrowDown')}${amount}</span>`,
-        'day-'+day,'查看'+chartCaption(day,n,vals),'',s.day===day);
+    const rows=days.map((day,i)=>{
+      const date=reportDate(vals.length,day);
+      if(id==='midnight'){
+        const code=['API','MQ','IDX','IMG','SYN','DB'][(day+3)%6];
+        const ticks=fills(16,j=>'<i'+(j===(day*5)%15?' class="miss"':'')+'></i>');
+        return btn(`<span>${date}</span><b>${code}</b><em class="heartbeats">${ticks}</em>`,
+          'day-'+day,date+' '+code+' 超时 832 ms','',s.day===day);
+      }
+      const [symbol,value,delta,line]=tradingRows[i];
+      const amount=(delta>0?'+':'')+(s.units?delta.toFixed(2):(100*delta/(value-delta)).toFixed(2)+'%');
+      return btn(`<span>${symbol}</span>${metricSparkline(line)}<b>${value.toFixed(2)}</b>
+        <span data-direction="${delta>0?'up':'down'}">${amount}</span>`,
+        'day-'+day,'查看 '+symbol+' '+amount,'',s.day===day);
     }).join('');
     return `<div class="mc-quotes">${rows}</div>`;
   }
@@ -168,7 +172,7 @@ function coverMetrics(item,n,s,vals){
   }
   const bars=s.bars??barPreview(n);
   const graph=coverPlot(item,vals,index,bars,s.mean);
-  return `<div class="mc-chart${s.grid?' show-grid':''}">${tools}<div class="mc-plot">${graph}${coverRange('day','选择日期查看'+measures[n],vals.length-1,index,chartCaption(index,n,vals))}</div></div>`;
+  return `<div class="mc-chart${s.grid?' show-grid':''}">${tools}<div class="mc-plot">${graph}${coverRange('day','选择日期查看'+reportMeasures(id)[n],vals.length-1,index,chartCaption(index,n,vals))}</div></div>`;
 }
 function coverMetricTitle(id,n,s){
   const tool=(text,action,label,on)=>btn(text,action,label,'mc-order',on);
@@ -184,6 +188,10 @@ function coverMetricTitle(id,n,s){
 
 function coverTasks(id,shown,state){
   const labels=['首页层级','导航原型','主题配色','移动端交互','评审记录'];
+  if(id==='primer'){
+    const issues=['窄屏导航折行','补充页面示例','图标触控范围'].map((title,i)=>({id:i+1,title,status:0,group:i===1?'docs':'bug'}));
+    shown=issues.slice(state.n).concat(issues.slice(0,state.n));
+  }
   const phase=t=>state.phases?.[t.id]??t.status;
   const change=(task,content,cls='')=>{
     const k=phase(task);
@@ -219,8 +227,8 @@ function coverTasks(id,shown,state){
   }
   if(id==='primer'){
     const open=shown.filter(t=>phase(t)!==2).length;
-    return list('mc-issues',open+' Open <span>'+ (shown.length-open)+' Closed</span>',(t,name,p)=>
-      `${ic(p===2?'CircleCheck':'CircleDot')}<b>${name}</b><span>#${247-t.id}</span><em data-tag="${t.group}">${t.group}</em>`);
+    return list('mc-issues','ui-kit　'+open+' Open <span>'+ (shown.length-open)+' Closed</span>',(t,name,p)=>
+      `${ic(p===2?'CircleCheck':'CircleDot')}<b>${t.title}</b><span>#${163-t.id}</span><em data-tag="${t.group}">${t.group}</em>`);
   }
   return list('','设计计划',(t,name,p)=>badge(p)+'<b>'+name+'</b>');
 }
@@ -237,7 +245,7 @@ function coverRoute(item,n,s){
   return navigate+'<div class="mc-travel">'+next+detail+'</div>';
 }
 
-function coverLesson(id,n){
+function coverLesson(id,n,state){
   if(id==='duo'){
     const done=n+1;
     const path=fills(4,i=>{
@@ -253,6 +261,10 @@ function coverLesson(id,n){
   const arcade=id==='neon-arcade',flip=id==='corporate-flat';
   const label=arcade?'点亮奖杯，当前得分 '+n*100:flip?'翻一页':'切换表情';
   const score=arcade?'<output>'+String(n*100).padStart(4,'0')+'</output>':'';
-  const figure=quizArt(id,n,!arcade&&!flip&&n%2?'win':'',true);
-  return btn(figure+score,'next',label,'mc-figure mc-inline mc-change mc-go');
+  const mood=id==='playful'?instances.get(id).coverMood[n]:n;
+  const figure=quizArt(id,mood,id==='playful'?['win','','think'][mood]:'',true);
+  const main=btn(figure+score,'next',label,'mc-figure mc-inline mc-change mc-go');
+  if(flip)return main+btn(ic(state.done?'CircleCheck':'Circle')+'阅读团队手册','check','阅读团队手册','join-check',!!state.done);
+  if(arcade)return main+'<div class="arcade-pad">'+['←','↑','↓','→'].map((a,i)=>btn(state.arrow===i?'×':a,'arrow-'+i,'方向 '+a,'',i===[0,2,3,1][n])).join('')+'</div>';
+  return main;
 }

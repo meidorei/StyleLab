@@ -1,4 +1,39 @@
-// Style guides use the live studio page. Only the view and annotations are local.
+// An application follows its cover. The studio can still try the style in any scene.
+const applicationTips={
+  'bento-ui':'点房间卡片选择一盏灯，调整亮度。也可以在总览里直接开关其他房间的灯。',
+  apple:'在房间里设置亮度与灯色，再用全屋开关一起开灯或关灯。顶部显示开启的盏数。',
+  'skeuo-dark':'转动旋钮调光，选好灯色后写入记忆档。再次选择该档可恢复亮度和灯色。',
+  neo:'按圆键试听，拖动凹槽中的进度条定位。切歌时可以看到封面和曲名一起更新。',
+  skeuo:'播放一首歌，转动金属旋钮调音量，对照指针和电平变化。',
+  y2k:'拖动光盘定位到想听的段落。也可以用方向键调进度，观察盘面上的星标。',
+  academic:'选一本书，在不同章节留下书签。回到书架后可以续读，或从摘录回到原段落。',
+  china:'翻开一卷，在段落旁添加书签。切换卷册后，点书签回到之前读过的位置。',
+  'soft-glow':'在对话中比较标题字号，给喜欢的消息点亮爱心。输入内容只在本页模拟发送。',
+  discord:'在摄影小组回应拍摄邀请，核对集合时间，添加看展行程。切换频道后可以回来继续讨论。',
+  twitch:'拖动播放进度回看一段短片。发送带时间的评论，或给喜欢的片段喝彩。',
+  filmnoir:'拖动时间轴切换镜头，打开字幕。将短片加入片单，换一部后可从片单找回。',
+  linear:'从迭代列表中选一条议题，调整优先级和负责人。标记完成后核对本轮进度。',
+  vscode:'从文件栏打开一篇 Markdown 文稿，编辑标题和段落。对照源码与预览，检查排版。',
+  claude:'选择一个问题，或输入配色、字号和排版问题。回答由本地示例生成。',
+  figma:'拖动中心点或按方向键移动选区，拖动角点缩放。预览后可导出不带控制柄的 SVG。',
+  risograph:'对照原图和不同印色，翻开摄影手记阅读全文，收藏后从书签回到该篇。',
+  jelly:'轻按灯罩开关灯，横拖或按方向键调亮度，拉珠换灯色。选好时长再开启定时，随时可取消。',
+  vapor:'横拖落日调台，点播放试听。用「存台」记住频率，在「已存」里切回或移除。',
+  cassette:'快退或快进 5 秒，记下听到这一刻的感受。点手记旁的时间回听。',
+  oled:'沿波形定位，点月亮设置定时停止。切换曲目保留倒计时，再点月亮可修改或取消。'
+};
+function studyScene(item){
+  const view=instances.get(item.id);
+  const [name,icon,tip]=scenes[item.design.scene];
+  return view?[view.title,view.icon,view.tip]:[styleNotes.get(item.id).title||name,icon,applicationTips[item.id]||tip];
+}
+function studyHTML(){
+  return instances.has(studyItem.id)?instanceHTML(studyItem):productHTML();
+}
+function mountStudy(){
+  const page=$('.pd-app[data-case]',detail);
+  if(page)disposeProduct=mountInstance(page);else mountProduct();
+}
 const roleNames=['页面背景','内容表面','正文文字','主操作','辅助色'];
 const roleKeys=['background','surface','text','accent','secondary'];
 function contrastRatio(a,b){
@@ -11,13 +46,12 @@ function colorVariables(item,scope=':root'){
 }
 function studyApplication(item,scene){
   const guide=styleNotes.get(item.id);
-  if(scene===item.design.scene)return guide.lead;
   if(scene===guide.other)return guide.transfer;
   return item.desc;
 }
 function studySummary(item){
   const {notes,caution}=styleNotes.get(item.id);
-  return `<details class="study-summary"><summary>${scenes[item.design.scene][0]}的设计拆解 ${ic('ChevronDown')}</summary>
+  return `<details class="study-summary"><summary>指南实例 · ${studyScene(item)[0]} ${ic('ChevronDown')}</summary>
    <dl>${notes.map(n=>`<div><dt>${n.label}</dt><dd>${n.text}</dd></div>`).join('')}</dl>
    <p>${caution}</p></details>`;
 }
@@ -32,7 +66,7 @@ function studyNav(item){
 }
 function studyPoints(item){
   const {notes,caution}=styleNotes.get(item.id);
-  const back=studyReturnLabels[item.design.scene];
+  const back=!instances.has(item.id)&&studyReturnLabels[item.design.scene];
   return `<div class="study-points" data-chapter="points" tabindex="-1">
     <div class="study-points-title"><h3>设计拆解</h3><span>点选条目，在界面中定位</span></div>
     ${back?`<div class="study-return" hidden><button data-study-return>${ic('ArrowLeft')}${back}</button><span>继续查看标注</span></div>`:''}
@@ -42,16 +76,16 @@ function studyPoints(item){
   </div>`;
 }
 function studyPreview(item){
-  const [name,icon,tip]=scenes[item.design.scene];
+  const [name,icon,tip]=studyScene(item);
   return `<div class="study-preview">
    <div class="study-tools"><strong>${ic(icon)}${name}</strong>
     <div class="study-width">
      ${iconAction('Monitor','宽屏查看','data-study-width="wide"',true)}
      ${iconAction('Smartphone','手机宽度','data-study-width="narrow"',false)}
     </div>
-    <button data-experience="${item.id}">在实验室中打开${ic('ArrowUpRight')}</button>
+    <button data-use-theme="${item.id}" aria-label="在组合实验室用${scenes[labState.scene][0]}对比${item.zh}">实验室对比${ic('ArrowUpRight')}</button>
    </div>
-   <div class="lab-window study-stage">${productHTML()}</div>
+   <div class="lab-window study-stage">${studyHTML()}</div>
    <div class="study-caption" aria-live="polite" aria-atomic="true">${ic('MousePointerClick')}<span>${tip}</span></div>
   </div>`;
 }
@@ -112,7 +146,7 @@ function studyPage(item){
      ${tipBlock(design.original?item:{tip:coverHint(item)})}
      ${showTags(item)}${showPalette(item)}
      <div class="study-links">
-      <button class="action try-lab" data-use-theme="${id}">${ic('ListChecks')}应用到任务工作台</button>
+      <button class="action try-lab" data-experience="${id}" data-target-scene="${design.scene}">${ic(scenes[design.scene][1])}打开${scenes[design.scene][0]}场景</button>
       ${iconAction('Link','复制风格链接','data-study-link')}
      </div>
     </div>
@@ -121,6 +155,8 @@ function studyPage(item){
 }
 function coverHint(item){
   const {scene,treatment}=item.design;
+  if(item.id==='metal')return '点按读数切换速度，或直接选一档。打开应用实例时沿用首页选中的速度。';
+  if(item.id==='bloom-glass')return '切换目的地和有效期，翻面核对流量。打开应用实例时可以接着选配旅行卡。';
   if(exhibits.has(scene))return '点按画面切换预览，用右下角的箭头在实验室中继续操作。';
   if(scene==='feed'&&treatment==='tiles')return '点选任意照片，查看这张照片的作者、正文和讨论。右上角可以换一组照片。';
   if(scene==='notes')return '点选文件名，观察选中标记和正文如何变化。点击编辑可继续写这篇文档。';
@@ -140,14 +176,18 @@ function studyPosition(){
 // Apply a changed miniature once. Opening a guide twice must not overwrite
 // the edits, saved seats or current page the reader left there.
 const appliedCover=new WeakMap();
-function adoptIllustration(scene,mini,state){
-  if(!mini)return;
+function changedCover(mini){
+  if(!mini)return false;
   const {uid,live,drag,swallow,...values}=mini;
   const signature=JSON.stringify(values);
-  if(appliedCover.get(mini)===signature)return;
+  if(appliedCover.get(mini)===signature)return false;
   appliedCover.set(mini,signature);
+  return true;
+}
+function adoptIllustration(scene,mini,state){
   const {n}=mini;
   switch(scene){
+    case 'aperture':state.i=n;state.guides=!mini.hidden;break;
     case 'balance':
       exhibits.get(scene).select(state,n);
       if(mini.probe!=null)state.point=mini.probe;
@@ -178,37 +218,137 @@ function adoptIllustration(scene,mini,state){
     case 'tea':case 'scrolls':case 'bang':case 'workshop':case 'sky':exhibits.get(scene).select(state,n);break;
   }
 }
+function adoptChecklist(state,mini){
+  for(const [page,checks] of Object.entries(mini.checked||{})){
+    const format=state.format[page];
+    format.checklist=true;
+    coverChecklist[page].forEach((name,i)=>{
+      let row=format.list.find(entry=>entry.name===name);
+      if(!row){row={name,done:false};format.list.push(row)}
+      if(checks[i]!=null)row.done=checks[i];
+    });
+  }
+}
+function adoptSelection(item,state,mini,index){
+  const local=mini.local||{};
+  switch(item.design.scene){
+    case 'home':{
+      const r=state.rooms[index],selection=mini.rooms?.[index];
+      if(!selection)break;
+      const {power,hue,level,fan}=selection;
+      Object.assign(r,{power,hue,level});
+      if(item.id!=='jelly')r.fan=fan;
+      if(!power){r.auto=false;r.until=0}
+      break;
+    }
+    case 'wallet':state.back=!!mini.n;break;
+    case 'books':
+      if(mini.active||local.chapter!=null){
+        if(state.book!==index)openBook(state,index);
+        state.at[index]=local.chapter||0;
+      }
+      for(const [i,chapter] of Object.entries(mini.marks||{})){
+        if(!state.marks[i].some(m=>m.chapter===chapter))state.marks[i].unshift({chapter,para:0});
+      }
+      break;
+    case 'notes':
+      if(item.id==='notion')adoptChecklist(state,mini);
+      if(item.id==='vscode'&&local.format!=null)state.preview=local.format;
+      break;
+    case 'feed':
+      if(local.tile!=null){state.active=local.tile;state.tones[local.tile]=local.tone||0}
+      break;
+    case 'journal':
+      if(item.id==='risograph'){
+        state.reading=!!mini.active;
+        if(local.ink!=null)state.press=local.ink?0:3;
+        if(local.zoom){state.photo=true;state.photoAt=index;state.lens=0}
+      }
+      break;
+    case 'sound':
+      state.at=local.at||0;
+      for(const [i,liked] of Object.entries(mini.likes||{})){
+        if(state.liked.includes(+i)!==liked)toggleIn(state.liked,+i);
+      }
+      break;
+    case 'cinema':
+      if(local.frame!=null)state.at=local.frame*3;
+      if(local.cheer!=null)(state.cheers??={})[index]=Number(local.cheer);
+      break;
+    case 'report':
+      state.period=mini.active?1:0;
+      state.idx=local.day??series(state.period,index).length-1;
+      state.bars=local.bars??barPreview(index);
+      state.mean=!!local.mean;
+      delete state.anchor;
+      break;
+    case 'album':if(local.pin!=null)state.pin=local.pin;break;
+    case 'chat':
+      if(isAssistant(item)&&mini.active)chatSeed(state,index,item);
+      for(const [i,liked] of Object.entries(mini.likes||{})){
+        if(state.hearts[i].includes(0)!==liked)toggleIn(state.hearts[i],0);
+      }
+      break;
+  }
+}
+const studyOwners=new WeakMap();
 function beginStudy(item,origin,resume){
   studyItem=item;
-  const {scene,original}=item.design;
-  if(scene==='tasks'){studyLayout=resume?.layout||'';return}
+  const {scene,original}=item.design,application=instances.get(item.id);
+  if(scene==='tasks')studyLayout=resume?.layout||'';
   if(resume)return;
-  const step=original&&item.id!=='editorial'?0:coverStep(origin);
-  const state=session(scene);
   const frame=origin?.closest('.demo-card,.sample'),view=frame?.matches('.sample')?frame:frame?.querySelector('[data-scene]');
   const card=view?.querySelector('.sc'),mini=activity.get(view)?.s;
-  if(scene==='balance'&&card&&mini)mini.probe=Number(card.querySelector('input').value);
-  if(original&&exhibits.has(scene))return adoptIllustration(scene,mini,state);
+  const changed=changedCover(mini);
+  const step=original&&item.id!=='editorial'?0:coverStep(origin);
+  const index=previewIndex(item,step);
+  if(application){
+    if(changed&&application.adopt)application.adopt(instanceState(item.id),mini,view,index);
+    return;
+  }
+  if(scene==='tasks'){
+    if(changed&&mini.phases){
+      for(const task of labState.tasks)if(mini.phases[task.id]!=null)task.status=mini.phases[task.id];
+      if(labState.tasks.some(t=>t.id===mini.issue))labState.selected=mini.issue;
+      labState.view='all';
+    }
+    return;
+  }
+  const state=session(scene);
+  if(!changed&&studyOwners.get(state)===item.id)return;
+  studyOwners.set(state,item.id);
+  if(original&&exhibits.has(scene)){
+    if(changed)adoptIllustration(scene,mini,state);
+    return;
+  }
   // Reopen the relevant page without discarding an edited poster or an existing ticket.
-  if(exhibits.has(scene)&&!step)return;
-  if(scene==='sound'&&['neo','skeuo','vapor','y2k'].includes(item.id)){
+  if(exhibits.has(scene)&&!changed)return;
+  if(scene==='sound'&&['vapor','oled','cassette'].includes(item.id)){
+    adoptListeningCover(state,item,mini,step);
+    return;
+  }
+  if(scene==='sound'&&['neo','skeuo','y2k'].includes(item.id)){
     const index=item.id==='skeuo'?previewIndex(item):mini?.n??previewIndex(item);
     state.i=index;state.run=false;state.filter=0;
     state.at=item.id==='neo'?(mini?.progress??32)*soundLen(index)/100:
       item.id==='y2k'?((mini?.shift||0)%60+60)%60*soundLen(index)/60:0;
     if(item.id==='skeuo')state.volume=Number(card?.querySelector('input')?.value??64);
-    if(item.id==='vapor')state.horizon=Math.min(32,Math.max(-32,mini?.tune||0));
+    return;
+  }
+  if(scene==='canvas'&&item.id==='figma'&&changed){
+    const {size=40,x=0,y=0}=mini.local||{};
+    const scale=Math.min(100,Math.max(45,Math.round(size*2.4)));
+    Object.assign(state,{shape:index,turn:0,scale,visible:true,proof:false,edited:true},vectorOffset(scale,x*4,y*4));
     return;
   }
   if(scene==='canvas'&&!step){
     if(!state.edited)Object.assign(state,initialProduct(scene));
-    if(item.id==='figma'&&mini?.local?.size&&!state.edited)state.scale=Math.min(100,Math.max(45,Math.round(mini.local.size*2.4)));
     return;
   }
-  if(item.id==='nordic'&&mini?.level!=null)state.light=mini.level;
   if(scene==='quiz'&&state.n>=rounds.length)products.get(scene).act(state,'restart');
   if(scene==='tickets'&&state.theme===item.id&&state.plans[state.show].ticket&&!step)return;
-  selectPreview(item,previewIndex(item,step),step);
+  selectPreview(item,index,step);
+  if(changed)adoptSelection(item,state,mini,index);
 }
 function endStudy(keepPlaying=false){
   if(!studyItem)return;
@@ -249,7 +389,7 @@ const typeSamples={
   garden:['发电功率','.ex-title'],
   parts:['部件编号','.ex-title'],
   sweets:['口味名','.ex-title'],
-  alloy:['造型名','.ex-title'],
+  alloy:['按键名称','.ex-title'],
   press:['套印偏差','.ex-title'],
   circuit:['传输进度','.ex-title'],
   neon:['夜景名称','.ex-title'],
@@ -288,16 +428,16 @@ const typeDetails={
   sky:['晴空草坡','操作','.ex-tools button','应用到桌面','说明','.ex-note','晴天 · 蓝色天光'],
   weather:['24 °C','操作','.ex-tools button','加入出行计划','说明','.ex-note','东京 · 今天　太阳雨　降水概率 48%'],
   breath:['极光呼吸','操作','.ex-tools button','3 秒','说明','.ex-note','每段 3 秒 · 3 轮'],
-  aperture:['ƒ/2.8','操作','.ex-tools button','2.8','说明','.ex-note','50 mm 定焦 · 光圈机构'],
+  aperture:['ƒ/2.8','操作','.ex-tools button','设为基准','说明','.ex-note','50 mm 定焦 · ISO 100'],
   radio:['调频收音机','操作','.ex-tools button','记忆键','说明','.ex-note','调谐刻度'],
   optics:['折射实验','操作','.ex-tools button','折射对照','说明','.ex-note','透镜边缘'],
   fold:['纸花折作','操作','.ex-tools button','纸样','说明','.ex-note','叠纸花瓣'],
   zine:['地下刊物','操作','.ex-tools button','剪报夹','说明','.ex-note','错版刊头'],
   focus:['专注计时','操作','.ex-tools button','主操作','说明','.ex-note','计时盘'],
-  garden:['日光温室','操作','.ex-tools button','能源分配','说明','.ex-note','日照弧线'],
+  garden:['420 W','操作','.ex-tools button','灌溉泵 75 W','说明','.ex-note','温室光伏发电'],
   parts:['器物拆解','操作','.ex-tools button','材料对照','说明','.ex-note','部件特写'],
   sweets:['糖果礼盒','操作','.ex-tools button','装盒进度','说明','.ex-note','糖衣'],
-  alloy:['金属造型','操作','.ex-tools button','布光','说明','.ex-note','金属曲面'],
+  alloy:['按键打样','操作','.ex-tools button','留样','说明','.ex-note','镜银'],
   press:['荧光制版','操作','.ex-tools button','分色控制','说明','.ex-note','花瓣边线'],
   circuit:['信号接线','操作','.ex-tools button','分支开关','说明','.ex-note','电路节点'],
   neon:['巷口灯牌','操作','.ex-tools button','灯组','说明','.ex-note','湿地反射'],
@@ -314,7 +454,7 @@ const typeDetails={
   journal:['Alpine','手记正文','.pd-story p,.pd-index-text>span','第一道光越过山脊。','图片注释','.pd-photo figcaption,.pd-index-text small','Fig. 03　北山'],
   books:['山间来信','阅读正文','.pd-reader p,.pd-book-ref>span,.pd-volume>b','去看一场山间的雨。','章节信息','.pd-reader small,.pd-volume>small,.pd-book-ref small','闻山 · 第 2 章'],
   tickets:['形与形之间','展览介绍','.pd-exhibit-blurb','一张纸的旅行。','场次','.pd-admit b,[data-op=time]','16:30'],
-  sound:['Cosmos','演奏者','.pd-player>p','向晚 · 卧室录音集','时间码','.pd-time','01:28'],
+  sound:['Cosmos','演奏者','.pd-player>p,.pd-player .track-credit p','向晚 · 卧室录音集','时间码','.pd-time','01:28'],
   cinema:['追光列车','画面字幕','.pd-subtitle','第一束晨光','时间码','.pd-time','00:12'],
   notes:['山间的微光','正文','.doc-content,.doc-readable:not(.doc-numbering) p','旅途从清晨五点开始。','文档路径','.doc-path','笔记 / 第一期'],
   tasks:['产品计划','任务名称','.task-name,.task-info h4','绘制导航与搜索原型','进度','.task-progress','已完成 2 / 5'],
@@ -326,13 +466,19 @@ const typeDetails={
 };
 const measuredSamples=new WeakMap();
 function sceneHeading(app){
+  if(app.dataset.case)return ['主标题',$('h2,h3',app)||app];
   const reading=activeScene()==='books'&&$('.pd-reader',app);
   const [name,selector]=reading?['章节标题','.pd-reader h3']:typeSamples[activeScene()];
   const target=$(selector,app);
   return target?[name,target]:['标题',$('h2,h3,.pd-name b',app)||app];
 }
 function typeRoles(app,[name,headline]){
-  const [sample,body,content,copy,meta,caption,detailText]=typeDetails[activeScene()];
+  const example=app.dataset.case&&$('p,button',app);
+  const [sample,body,content,copy,meta,caption,detailText]=app.dataset.case?
+    [headline.innerText.replaceAll('\n',' '),'正文','p,button',example.textContent.trim()||example.getAttribute('aria-label')||'查看详情',
+     '辅助信息','small,time,output',$('small,time,output',app)?.textContent||'']:
+    activeScene()==='home'&&currentStyle().id==='jelly'?
+      ['68%','定时名称','.device-switch span','定时熄灯','工作状态','.device-switch small','还剩 15:00']:typeDetails[activeScene()];
   const visible=sel=>$$(sel,app).find(el=>el.getClientRects().length);
   const specimens=[[name,headline,name==='章节标题'?'雪线以下':sample],[body,visible(content),copy],[meta,visible(caption),detailText]];
   return specimens.map(([role,node,text],i)=>{
@@ -354,7 +500,7 @@ function measureType(app,heading){
   const html=typeRoles(app,heading).map(({role,type,family,text,size,weight,lineHeight})=>{
     return `<div class="study-type" data-declarations="${esc(type)}">
       <div><b>${role}</b><span>${size}px · ${weight} · ${lineHeight}</span></div>
-      <p style="${esc(type)}">${text}</p>
+      <p style="${esc(type)}">${app.dataset.case?esc(text):text}</p>
       <code>${esc(family)}</code>
     </div>`;
   }).join('');
@@ -458,7 +604,7 @@ ${recipeCSS()}
     <h2>${esc(studyItem.zh)}</h2>
     <p>${esc(guide.lead)}</p>
     <details>
-      <summary>${scenes[studyItem.design.scene][0]}的设计要点</summary>
+      <summary>${studyScene(studyItem)[0]}的设计要点</summary>
 ${guide.notes.map(({label,text})=>'      <p><strong>'+esc(label)+'</strong>　'+esc(text)+'</p>').join('\n')}
       <p>${esc(guide.caution)}</p>
     </details>
@@ -520,7 +666,7 @@ function syncAnnotations(){
   if(caption.dataset.currentPoint===point)return;
   caption.dataset.currentPoint=point;
   caption.innerHTML=note?`<b>${padNumber(+point+1)}　${note.label}</b><span>${note.text}</span>${iconAction('X','关闭定位','data-dismiss-point')}`:
-    ic('MousePointerClick')+'<span>'+scenes[activeScene()][2]+'</span>';
+    ic('MousePointerClick')+'<span>'+studyScene(studyItem)[2]+'</span>';
 }
 function highlightPoint(button){
   const active=button&&button.getAttribute('aria-pressed')!=='true';
@@ -559,7 +705,7 @@ function initStudy(resume,origin){
     if(resume.point!=null)$('[data-point="'+resume.point+'"]',detail)?.setAttribute('aria-pressed','true');
     if(resume.large)$('[data-do=big]',detail).click();
   }
-  mountProduct();measureRecipe();syncAnnotations();
+  mountStudy();measureRecipe();syncAnnotations();
   studyResize.observe(stage);studyResize.observe($('.study-surface',detail));
   if(resume){
     // The example above can change height after opening a post or expanding a task.

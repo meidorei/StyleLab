@@ -87,12 +87,12 @@ function applyLibraryFilter(selector){
 $('#refine').addEventListener('change',e=>applyLibraryFilter(e.target));
 function featuredDemo(item,cls='action violet'){
   if(!item.design)return '';
-  const name=scenes[item.design.scene][0];
-  return `<button class="${cls}" data-experience="${item.id}" aria-label="在组合实验室打开${item.zh}的${name}">${name}${ic('ArrowUpRight')}</button>`;
+  const scene=libraryFilter.scene||labState.scene;
+  return `<button class="${cls}" data-experience="${item.id}"${libraryFilter.scene?' data-target-scene="'+scene+'"':''} aria-label="在组合实验室用${scenes[scene][0]}对比${item.zh}">实验室${ic('ArrowUpRight')}</button>`;
 }
 function studioPicker(item,themePicker,replace){
   const selected=themePicker&&item.id===labState.theme;
-  const kind=themePicker?scenes[item.design.scene][0]:catName(item.category);
+  const kind=themePicker?styleFamilies[item.design.family]:catName(item.category);
   return `<div class="choice-button${selected?' is-current':''}">${sample(item)}
     <button data-${themePicker?'use-theme':'choose'}="${item.id}"><b>${item.zh}</b><small>${item.en} · ${kind}</small></button>
     ${ic(selected?'Check':themePicker?'ChevronRight':replace?'ArrowRightLeft':'Plus')}</div>`;

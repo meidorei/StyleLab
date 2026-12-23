@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>主题风格评审 · 新版 · StyleLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%236452f6' d='M3 9 18 1 33 9 18 17ZM3 18 8 15 18 20 28 15 33 18 18 26ZM3 27 8 24 18 29 28 24 33 27 18 35Z'/%3E%3C/svg%3E">
+<style><!-- styles --></style>
+</head>
+<body>
+<header class="review-head">
+  <div class="brand"><!-- logo --></div>
+  <h1>主题风格评审</h1>
+  <div class="review-progress">
+    <span id="review-count"></span><progress aria-label="评审进度" value="0"></progress>
+    <span id="kept"></span><span id="redo"></span>
+  </div>
+  <span id="sync" role="status">自动保存在本浏览器</span>
+  <button id="export" aria-label="导出评审 JSON"><span data-icon="Download"></span><span>导出评审</span></button>
+</header>
+<main class="review-main">
+  <div class="review-focus">
+    <section class="review-cover" aria-labelledby="cover-label">
+      <div class="review-label">
+        <h2 id="cover-label"><span data-icon="Image"></span>首页卡片</h2>
+        <span id="family"></span>
+      </div>
+      <div class="review-frame"><div id="gallery"></div></div>
+    </section>
+    <section class="review-app" aria-labelledby="app-label">
+      <div class="review-label">
+        <h2 id="app-label"><span data-icon="PanelsTopLeft"></span>应用实例</h2>
+        <span id="scene"></span>
+        <button id="conversation" hidden>返回会话</button>
+        <button id="restart" title="重置卡片和实例" aria-label="重置卡片和实例" data-icon="RotateCcw"></button>
+      </div>
+      <div class="review-frame">
+        <div id="detail">
+          <div class="lab-window study-stage"></div>
+          <div hidden><p class="study-caption"></p><div class="study-scale"></div><div class="study-type-grid"></div></div>
+        </div>
+        <div id="lab" hidden><div class="lab-window study-stage"></div></div>
+      </div>
+    </section>
+    <aside class="review-edit" aria-label="当前风格评审">
+      <div class="review-info">
+        <div class="review-identity">
+          <h2 id="name" aria-live="polite"></h2>
+          <span id="english" lang="en"></span>
+        </div>
+        <div id="palette" aria-hidden="true"></div>
+        <div id="verdict" role="group" aria-label="评审结论">
+          <button data-verdict="保留" aria-pressed="false"><span data-icon="Check"></span>保留</button>
+          <button data-verdict="重做" aria-pressed="false"><span data-icon="RotateCcw"></span>重做</button>
+        </div>
+      </div>
+      <div class="review-comment">
+        <div class="review-byline">
+          <label for="note">我的评审</label>
+          <span id="ordinal"></span>
+        </div>
+        <textarea id="note" rows="3" maxlength="3000" placeholder="写下评审意见（选填）" aria-label="评审意见"></textarea>
+      </div>
+    </aside>
+  </div>
+  <section class="review-sheet" aria-labelledby="all-label">
+    <div class="review-caption">
+      <h2 id="all-label">全部风格 <span id="total"></span></h2>
+      <span class="review-key">左为卡片，右为实例</span>
+      <span class="review-hint"><span data-icon="MousePointer2"></span>悬停放大<span data-icon="Keyboard"></span>方向键浏览</span>
+      <span class="touch-hint">在缩略图上滑动查看</span>
+    </div>
+    <div id="pairs" role="listbox" aria-label="首页卡片和应用实例对照" tabindex="0"></div>
+  </section>
+</main>
+<div id="notice" role="status" hidden></div>
+<noscript>请在浏览器中启用 JavaScript 查看风格评审。</noscript>
+<script><!-- scripts --></script>
+<!-- credits -->
+</body>
+</html>

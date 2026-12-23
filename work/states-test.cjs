@@ -204,7 +204,7 @@ function exercise({width,sceneOverride}){
     action('back');check('saved','[data-op=mark][aria-pressed=true]');
     if($('.post-single .post-extract p',target)?.textContent!==long)fault('missing saved comment');break;
    case 'chat':
-    if(isAssistant(currentStyle())){
+    if($('.bot',target)){
      action('seed',0);check('palette','.chat-palette.is-named');
      action('seed',1);check('response','.chat-source');
      action('seed',3);check('typography','.chat-types [style]');
@@ -246,7 +246,10 @@ function exercise({width,sceneOverride}){
     action('trip');check('arrived','.pd-itinerary');break;
    case 'home':
     action('room',2);check('off','.lamp-toggle[aria-pressed=false]');
-    action('hue',1);field('level',100);action('fan');action('auto');check('timer','[data-op=auto][aria-pressed=true]');
+    action('hue',1);field('level',100);
+    if($('.jelly-fixture',target)){action('duration',15);check('duration','[data-op=duration][data-key="15"][aria-pressed=true]')}
+    else action('fan');
+    action('auto');check('timer','[data-op=auto][aria-pressed=true]');
     if($('.pd-level',target).textContent!=='100%')fault('brightness');break;
    case 'quiz':
     for(let j=0;j<4;j++){

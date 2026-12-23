@@ -82,6 +82,7 @@
 .pd-editor{grid-template-columns:minmax(0,1.7fr) minmax(218px,1fr)}
 .pd-board{display:grid;position:relative;grid-template-columns:minmax(0,1fr);align-content:center;gap:16px;place-items:center;background:radial-gradient(var(--rule) 1px,transparent 1px) 0 0/12px 12px,var(--wash);padding:clamp(16px,3cqw,36px);border:1px solid var(--rule);border-radius:var(--radius)}
 .poster-paper{width:min(100%,345px);user-select:none}
+.poster-paper:focus-visible{outline:2px solid var(--signal);outline-offset:5px}
 .poster-paper [data-transform]{touch-action:none}
 .poster-paper [data-transform=turn]{cursor:grab}
 .poster-paper[data-drag=turn] [data-transform=turn]{cursor:grabbing}

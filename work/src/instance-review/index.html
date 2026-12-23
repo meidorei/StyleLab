@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>应用实例评审 · StyleLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%236452f6' d='M3 9 18 1 33 9 18 17ZM3 18 8 15 18 20 28 15 33 18 18 26ZM3 27 8 24 18 29 28 24 33 27 18 35Z'/%3E%3C/svg%3E">
+<!-- styles -->
+</head>
+<body>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('stylelab-instance-theme')||'light'}catch{}</script>
+<a class="skip" href="#workspace">跳至应用实例</a>
+<header class="main-header">
+  <div class="review-wrap review-head">
+    <a class="brand" href="../../../index.html" target="_blank" rel="noopener" aria-label="在新标签页打开 StyleLab 图鉴"><!-- logo --></a>
+    <h1>应用实例评审</h1>
+    <div class="review-progress"><span id="progress"></span><progress aria-label="评审进度" value="0"></progress></div>
+    <span id="sync" role="status">正在读取</span>
+    <div class="review-actions">
+      <a class="action" id="personal" hidden>我的评审</a>
+      <button class="action" id="reset" aria-haspopup="dialog" disabled>重置意见</button>
+      <button class="action solid" id="save" disabled>保存反馈</button>
+      <button class="icon-button" id="export" data-icon="Download" aria-label="导出 JSON 备份" title="导出 JSON 备份" disabled></button>
+      <button class="icon-button" id="theme" data-icon="Moon" aria-label="切换深色模式" title="切换深色模式"></button>
+    </div>
+  </div>
+</header>
+<main class="review-wrap">
+  <p id="warning" role="alert" hidden></p>
+  <div class="review-tools" inert>
+    <div id="filters" role="group" aria-label="按评审状态筛选">
+      <button data-filter="全部" aria-pressed="true">全部<span></span></button>
+      <button data-filter="待评" aria-pressed="false">待评<span></span></button>
+      <button data-filter="保留" aria-pressed="false">保留<span></span></button>
+      <button data-filter="重做" aria-pressed="false">重做<span></span></button>
+      <button data-filter="已修改" aria-pressed="false" hidden>已修改<span></span></button>
+    </div>
+    <div class="review-find">
+      <div class="review-search">
+        <span data-icon="Search"></span>
+        <input id="find" type="search" aria-label="搜索风格或场景" placeholder="搜索风格或场景" maxlength="80" autocomplete="off">
+        <kbd>/</kbd><button id="clear-find" data-icon="X" aria-label="清空搜索" hidden></button>
+      </div>
+      <div id="selects"></div>
+      <button id="directory" class="action" aria-haspopup="dialog" title="实例目录" aria-label="实例目录"><span data-icon="List"></span><span>实例目录</span></button>
+    </div>
+  </div>
+  <p class="sr" role="status" id="result"></p>
+  <section id="empty" hidden>
+    <span data-icon="SearchX"></span><h2>没有符合条件的实例</h2>
+    <button class="action" id="clear-all">清除搜索和筛选</button>
+  </section>
+  <div id="workspace" tabindex="-1" hidden>
+    <section class="review-example" aria-labelledby="name">
+      <div class="review-bar">
+        <div class="review-title"><h2 id="name"></h2><span id="scene"></span></div>
+        <div class="review-display">
+          <div class="study-width" role="group" aria-label="预览宽度">
+            <button class="icon-button" data-width="wide" aria-label="宽屏查看" title="宽屏查看" data-icon="Monitor" aria-pressed="true"></button>
+            <button class="icon-button" data-width="narrow" aria-label="手机宽度" title="手机宽度" data-icon="Smartphone" aria-pressed="false"></button>
+          </div>
+          <button class="icon-button" id="restart" data-icon="RotateCcw" aria-label="重置当前实例" title="重置当前实例，保留评审意见"></button>
+          <button class="icon-button" id="expand" data-icon="Maximize2" aria-label="放大实例" title="放大实例" aria-pressed="false"></button>
+        </div>
+      </div>
+      <div id="detail">
+        <div class="lab-window study-stage"></div>
+        <p class="study-caption"></p>
+        <div hidden><div class="study-scale"></div><div class="study-type-grid"></div></div>
+      </div>
+      <div id="lab" hidden>
+        <button class="action" id="conversation"><span data-icon="ArrowLeft"></span>返回会话</button>
+        <div class="lab-window study-stage"></div>
+      </div>
+    </section>
+    <aside id="panel" aria-label="对照封面并评审">
+      <div class="review-reference">
+        <div class="review-bar">
+          <h3>图鉴封面</h3>
+          <a id="guide" target="_blank" rel="noopener">风格指南<span data-icon="ArrowUpRight"></span></a>
+        </div>
+        <div id="gallery"></div>
+        <p id="lead"></p>
+      </div>
+      <div id="editor">
+        <div class="review-label">
+          <h3>评审意见</h3>
+          <a id="read-report" target="_blank" rel="noopener" hidden>修改 Codex 评审<span data-icon="ArrowUpRight"></span></a>
+          <button id="restore-review" hidden>恢复原评</button>
+          <span id="decision"></span>
+        </div>
+        <div id="choices" role="group" aria-label="评审结论">
+          <button data-choice="保留" aria-pressed="false"><span data-icon="Check"></span>保留</button>
+          <button data-choice="重做" aria-pressed="false"><span data-icon="RotateCcw"></span>重做</button>
+        </div>
+        <input id="direction" aria-label="建议方向" placeholder="建议方向" maxlength="100" autocomplete="off" hidden>
+        <textarea id="note" maxlength="3000" rows="3" aria-label="评审意见" placeholder="值得保留的细节或修改建议（选填）" spellcheck="false"></textarea>
+      </div>
+      <div class="review-pager">
+        <button class="icon-button" id="prev" aria-label="上一个实例" title="上一个实例 (←)" data-icon="ChevronLeft"></button>
+        <button id="position" aria-haspopup="dialog" title="打开实例目录"></button>
+        <button class="icon-button" id="next" aria-label="下一个实例" title="下一个实例 (→)" data-icon="ChevronRight"></button>
+        <button class="action" id="jump-editor">写意见</button>
+        <button class="action violet" id="pending">下一个待评<span data-icon="ArrowRight"></span></button>
+      </div>
+    </aside>
+  </div>
+</main>
+<dialog id="list-dialog" aria-labelledby="list-title">
+  <div class="review-bar">
+    <h2 id="list-title">实例目录</h2><span id="list-count"></span>
+    <button class="icon-button" data-icon="X" aria-label="关闭目录" id="close-list"></button>
+  </div>
+  <p id="criteria" hidden></p>
+  <div id="report-head" aria-hidden="true" hidden>
+    <span>序号</span><span>色板</span><span>视觉风格</span><span>当前场景</span><span>建议方向</span><span>结论</span>
+  </div>
+  <div id="entries"></div>
+</dialog>
+<dialog id="reset-dialog" aria-labelledby="reset-title">
+  <h2 id="reset-title">重置全部实例评审意见？</h2>
+  <p id="scope"></p><p id="backup-hint" role="status"></p>
+  <div class="action-group"><button class="action" id="cancel" autofocus>取消</button>
+    <button class="action solid" id="confirm">备份并重置</button></div>
+</dialog>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<noscript>请允许浏览器运行 JavaScript 以体验应用实例。</noscript>
+<!-- scripts -->
+</body>
+</html>

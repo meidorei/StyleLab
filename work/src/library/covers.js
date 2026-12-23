@@ -106,9 +106,16 @@ function miniProduct(item,offset,preview){
   const change=(text,label,meta=folio)=>preview?coverEdition(meta,'next',label,'mc-change'):btn(text,'next',label,'mc-change');
   const top=(name,icon,right)=>`<div class="mc-top"><b>${ic(icon)}${name}</b>${right}</div>`;
   const name=(text,fine='')=>'<strong>'+text+'</strong>'+(fine?'<small>'+fine+'</small>':'');
+  if(preview&&['webcore','brutal-mono','safari'].includes(id))return readingCover(id,preview);
+  if(preview&&id==='contrast'){
+    const title=readerBooks[n][0],copy=bookChapters[n][0].slice(1),at=(s.focus||0)%copy.length;
+    return '<div class="focus-cover">'+change('','切换书籍',title+' ↓')+
+     btn(copy.map((p,i)=>'<span'+(i===at?' class="line-on"':'')+'>'+p.slice(0,13)+'…</span>').join(''),'preview','移动段落焦点','mc-go')+
+     btn('第 '+(at+1)+' 段　↓','chapter','下一段')+'</div>';
+  }
   switch(scene){
     case 'journal':{
-      const v=fieldNotes[n],photo=scenePhoto(v[4]),issue='Nº 0'+(n+1);
+      const v=journalIssue(item.id==='japan-edit').fieldNotes[n],photo=scenePhoto(v[4]),issue='Nº 0'+(n+1);
       const head=top('Fieldnotes','Compass',change(issue+' '+ic('ArrowRight'),'下一篇手记',issue+'　/　'+v[3]));
       if(preview)return (['risograph','swiss-edit'].includes(id)?head:'')+coverJournal(item,n,preview);
       return head+`<div class="mc-spread"><div>${name(v[0],v[1])}${open('阅读 '+ic('ArrowUpRight'))}</div>${photo}</div>`;
@@ -205,8 +212,19 @@ function miniProduct(item,offset,preview){
       if(preview&&id==='hud')return coverMeter(n,s);
       const total=toMetric(n,daily?vals[s.day]:vals.reduce((a,b)=>a+b)/(n===2?vals.length:1));
       const interval=daily?reportDate(vals.length,s.day)+' · '+dayChange(s.day,vals):'近 '+vals.length+' 天'+(n===2?'均值':'合计');
+      if(preview&&['finance-terminal','midnight','linear-eng'].includes(id)){
+        const stock=id==='finance-terminal',log=id==='linear-eng';
+        const day=s.day??vals.length-1,span=daily?reportDate(vals.length,day):'近 '+vals.length+' 天';
+        const i=daily?day-(vals.length-3):offset,quote=tradingRows[i];
+        const title=stock?'自选行情':log?'构建记录':'服务心跳';
+        const read=stock?quote[1].toFixed(2):log?buildCaption(daily?day:offset+1):'832 ms';
+        const unit=stock?quote[0]:log?'CI':['API','MQ','IDX','IMG','SYN','DB'][(day+3)%6];
+        const head=change('','下一项',title+'　'+(offset+1)+' / 3');
+        return (log?head:'<div class="mc-top">'+coverMetricTitle(id,n,s)+head+'</div>')+
+          '<div class="mc-data">'+toggle(name(read)+'<span>'+span+' · '+unit+'</span>',daily?'回到区间汇总':'切换最近 7 / 14 天')+'</div>'+coverMetrics(item,n,s,vals);
+      }
       const solo=preview&&id==='linear-eng';
-      const header=solo?change('','切换指标',measures[n]):preview?`<div class="mc-top">${coverMetricTitle(id,n,s)}${change('','切换指标',measures[n]+' ▾')}</div>`:
+      const header=solo?change('','切换指标',reportMeasures(id)[n]):preview?`<div class="mc-top">${coverMetricTitle(id,n,s)}${change('','切换指标',measures[n]+' ▾')}</div>`:
         top('经营概览','ChartSpline',change(measures[n]+ic('ChevronsUpDown'),'切换指标'));
       return header+
         `<div class="mc-data">${preview?toggle(name(total)+'<span>'+interval+'</span>',daily?'回到区间汇总':active?'查看近 7 天':'查看近 14 天'):
@@ -214,6 +232,18 @@ function miniProduct(item,offset,preview){
         ${preview?coverMetrics(item,n,s,vals):metricMini(item,vals,n)}`;
     }
     case 'wallet':{
+      if(id==='bloom-glass'){
+        const city=['东京','首尔','新加坡'][offset%3],masked=preview?.hidden;
+        const plan=(s.entry??s.metric??1)%3,days=[3,7,15][plan],gb=[1,5,12][plan];
+        const head=top('Roam','Globe',change(city,'切换目的地',city+' ▾'));
+        const volume=masked?'••••':gb+' GB',duration=masked?'••':days+' 天';
+        if(active)return head+`<div class="mc-ledger">
+          ${coverEdition('<b>'+ic('Signal')+' '+city+'</b><time>eSIM</time>','preview','返回流量卡','mc-go')}
+          ${coverEdition('<strong>'+volume+'</strong><small>落地生效　'+duration+'</small>','entry','换一个套餐')}</div>`;
+        const privacy=btn(ic(masked?'EyeOff':'Eye'),'hide',masked?'显示流量':'隐藏流量','mc-privacy');
+        const face=coverEdition(name(volume,'eSIM　·　'+city),'preview','翻看套餐','mc-go');
+        return head+'<div class="mc-wallet">'+face+privacy+'</div>'+btn('有效期'+(masked?'':'<i style="--share:'+days/15*100+'%"></i>')+'<b>'+duration+'</b>'+ic('ChevronsUpDown'),'breakdown','切换流量包','mc-share');
+      }
       const account=readAccount(n);
       const head=top('Pocket','Wallet',change(account.name+ic('ChevronDown'),'切换账户',account.name+'　/　'+account.suffix));
       if(preview&&id==='alipay'&&!active)return coverWallet(item,account,preview);
@@ -233,9 +263,9 @@ function miniProduct(item,offset,preview){
         `<div class="mc-travel">${name(guides[n][0],line)}${open(ic('Navigation'),'查看路线')}</div>`;
     }
     case 'home':{
-      const room=preview?.rooms?.[n]||roomPreset(n);
+      const room=preview?.rooms?.[n]||coverRoom({},n,id);
       if(id==='jelly'&&preview)return jellyLamp(n,room);
-      const header=preview&&(id==='apple'||id==='vision')?change('','切换房间',roomNames[n]+' ﹀'):top('栖居','House',change(roomNames[n]+ic('ChevronDown'),'切换房间',roomNames[n]));
+      const header=preview&&id==='wellness'?top('一日光线','Sun',change('','切换时段',['清晨　07:30','午后　14:00','入眠　22:30'][preview.n])):preview&&(id==='apple'||id==='vision')?change('','切换房间',roomNames[n]+' ﹀'):top('栖居','House',change(roomNames[n]+ic('ChevronDown'),'切换房间',roomNames[n]));
       return header+
         `<div class="mc-house"><div ${lampStage(room,'mc-lamp')}>${id==='skeuo-dark'?lightMeter():'<div class="lamp-model"><i></i><span></span></div>'}
           ${preview?btn('','preview','灯光开关','mc-hit mc-go',room.power):''}</div>
@@ -243,7 +273,7 @@ function miniProduct(item,offset,preview){
             '<div>'+ic(room.power?'Sun':'Power')+name(room.power?room.level+'%':'已关闭')+open(ic('SlidersHorizontal')+' 调整')+'</div>'}</div>`;
     }
     case 'quiz':{
-      if(preview)return coverLesson(id,n);
+      if(preview)return coverLesson(id,n,preview);
       const head=top('设计小课','GraduationCap',change(folio+ic('ArrowRight'),'下一题'));
       const theme=['认识风格','巧用布局','文字与背景','撤销与反馈'][n];
       return head+`<div class="mc-learn"><div>${name(theme)}${open('去答题 '+ic('ArrowRight'))}</div>${quizArt(id,n)}</div>`;
@@ -283,9 +313,11 @@ function bindCoverControls(api){
   const dial=api.find('.lamp-dimmer');
   if(dial)bindRotary(dial,api.find('[data-adjust-cover=light]'));
 }
-function coverRoom(state,n){
+function coverRoom(state,n,id){
   state.rooms??={};
-  return state.rooms[n]??=roomPreset(n);
+  const room=state.rooms[n]??=roomPreset(n);
+  if(id==='wellness'&&!room.part)Object.assign(room,{level:lightScenes.wellness[n][1],hue:lightScenes.wellness[n][2],power:true,part:true});
+  return room;
 }
 function setCoverLight(api,room,value){
   const lamp=api.find('.mc-lamp'),label=api.find('[data-act=brightness]');
@@ -349,10 +381,10 @@ function adjustCover(api,e){
       api.find('.pd-graph').outerHTML=coverPlot(item,vals,value,s.bars??barPreview(n),s.mean);
       for(const button of api.all('.mc-extremes [data-act^=day-]'))
         button.setAttribute('aria-pressed',button.dataset.act==='day-'+value);
-      api.find('.mc-data strong').textContent=toMetric(n,vals[value]);
-      api.find('.mc-data span').textContent=reportDate(vals.length,value)+' · '+dayChange(value,vals);
+      api.find('.mc-data strong').textContent=item.id==='linear-eng'?buildCaption(value):toMetric(n,vals[value]);
+      api.find('.mc-data span').textContent=reportDate(vals.length,value)+' · '+(item.id==='linear-eng'?'CI':dayChange(value,vals));
       api.find('.mc-go').setAttribute('aria-label','回到区间汇总');
-      range.setAttribute('aria-valuetext',chartCaption(value,n,vals));
+      range.setAttribute('aria-valuetext',item.id==='linear-eng'?reportDate(vals.length,value)+' '+buildCaption(value):chartCaption(value,n,vals));
       break;
     }
     case 'seek':
@@ -372,6 +404,9 @@ function transformCoverPoster(api,turn,scale){
   api.find('[data-act=size] output').textContent=s.scale+'%';
 }
 function coverKeys(api,e){
+  if(api.view.dataset.scene==='contrast'&&['ArrowDown','ArrowUp'].includes(e.key)){
+    e.preventDefault();e.stopPropagation();coverAction(api,e.key==='ArrowUp'?'above':'preview',e.target,e);return;
+  }
   if(e.target.matches('.mc-vector'))return moveVectorKey(api,e);
   if(e.target.closest('.mc-commands,.mc-prompt-box'))return coverPromptKeys(api,e);
   if(e.target.matches('.mc-jelly .mc-hit')){
@@ -385,7 +420,7 @@ function coverKeys(api,e){
   const item=byId.get(api.view.dataset.scene),n=previewIndex(item,api.s.n);
   const s=api.s.local??={};
   if(act==='brightness'){
-    const room=coverRoom(api.s,n);
+    const room=coverRoom(api.s,n,item.id);
     const value=valueFromKey(e,room.power?room.level:0,0,100);
     if(value==null)return;
     room.power=!!value;
@@ -432,6 +467,17 @@ function coverAction(api,act,el,e){
   if(exhibits.has(scene))return turnExhibit(api,scene,act);
   const s=state.local??={};
   let focus;
+  if(item.id==='contrast'&&['preview','chapter','above'].includes(act)){
+    const count=bookChapters[n][0].length-1;
+    s.focus=((s.focus||0)+(act==='above'?count-1:1))%count;
+    api.redraw(act==='above'?'preview':act);return;
+  }
+  if(item.id==='neon-arcade'&&act.startsWith('arrow-')){
+    state.arrow=Number(act.slice(6));
+    if(state.arrow===[0,2,3,1][state.n]){api.step((state.n+1)%4);state.arrow=null}
+    api.redraw(act);return;
+  }
+  if(item.id==='corporate-flat'&&act==='check'){state.done=!state.done;api.redraw('check');return}
   if(scene==='quiz'&&act==='next'){
     api.step((state.n+1)%sceneSamples.quiz.count);
     api.redraw('next');
@@ -471,7 +517,10 @@ function coverAction(api,act,el,e){
   }
   if(act==='read-book'){act='preview';focus='preview'}
   if(scene==='home'){
-    if(changeLight(coverRoom(state,n),item.id,act,n)===false)return false;
+    if(item.id==='wellness'&&act.startsWith('lighting-')){
+      const i=+act.slice(9);api.step(i);coverRoom(state,i,item.id);api.redraw(act);return;
+    }
+    if(changeLight(coverRoom(state,n,item.id),item.id,act,n)===false)return false;
   }else if(act==='preview'){
     if(scene==='canvas')s.turn=((s.turn??n*12)+45)%360;
     else if(scene==='guide')s.mode=((s.mode??(item.id==='uber'?2:1))+1)%transit.length;
@@ -480,6 +529,10 @@ function coverAction(api,act,el,e){
       if(!state.active&&s.from){focus=s.from;delete s.from}
     }else if(scene==='report'&&s.day!=null)delete s.day;
     else state.active=!state.active;
+  }
+  else if(item.id==='vintage'&&act==='admit'){
+    const stubs=state.stubs??={};
+    stubs[state.n]=!stubs[state.n];
   }
   else if(coverSwitches[act]){
     const key=coverSwitches[act];
@@ -511,7 +564,7 @@ function coverAction(api,act,el,e){
   else if(act==='more'||act==='less'){
     s.qty=(s.qty||1)+(act==='more'?1:-1);
     if(s.qty===1)focus='more';
-    if(s.qty===(scene==='tickets'?6:9))focus='less';
+    if(s.qty===(scene==='tickets'?2:9))focus='less';
   }
   else if(act==='upvote'||act==='downvote'){
     const votes=state.votes??={},value=act==='upvote'?1:-1;
@@ -549,10 +602,12 @@ function coverAction(api,act,el,e){
   else if(act.startsWith('day-'))s.day=s.day===+act.slice(4)?null:+act.slice(4);
   else if(act==='hide')state.hidden=!state.hidden;
   else if(act.startsWith('bill-')){s.entry=+act.slice(5);s.from=act;state.active=true;focus='preview'}
+  else if(item.id==='bloom-glass'&&(act==='breakdown'||act==='entry'))s.metric=s.entry=((s.metric??1)+1)%3;
   else if(act==='breakdown')s.metric=((s.metric||0)+1)%3;
   else if(act==='entry')s.entry=((s.entry||0)+1)%moneyRows[n].length;
   else if(act==='leg')s.leg=s.leg===2?-1:(s.leg??-1)+1;
   else if(act.startsWith('phase-')){
+    state.issue=Number(el.dataset.previewTask)-(item.id==='primer'?1:0);
     const phase=+el.dataset.phase;
     (state.phases??={})[el.dataset.previewTask]=item.id==='primer'?(phase===2?0:2):(phase+1)%statusNames.length;
   }
@@ -571,7 +626,6 @@ function coverAction(api,act,el,e){
   if(act==='zoom'||act==='palette'||act.startsWith('tile-'))move(api,'.mc-full-photo,.mc-palette,.mc-tile[aria-expanded=true]',{scale:[.85,1],opacity:[.5,1]},250);
   if(act.startsWith('lens-'))move(api,'.journal-lens .lab-art',{opacity:[.5,1],scale:[.97,1]},230);
   if(act==='postcard')move(api,'.mc-spread .mc-expand',{transform:['perspective(500px) rotateY(-85deg)','none']},310);
-  if(act==='save'&&item.id==='japan-edit')move(api,'.mc-imprint',{scale:[1.6,.95,1]},250);
   if(act==='admit'||act==='ticket-tool')move(api,'.mc-admitted,.mc-blurb',{scale:[1.3,1],opacity:[.3,1]},250);
   if(act==='heart'||act==='repost')move(api,'.mc-social .mc-go .ico,.mc-spread .mc-expand .ico',{scale:[.5,1.4,1]},280);
   if(act==='fan'&&api.find('.mc-fan[aria-pressed=true]'))move(api,'.mc-fan .ico',{translate:['-.8cqw 0','.8cqw 0','0 0']},360);

@@ -156,9 +156,8 @@ function checkVariants(){
  expect(act('atlassian','phase-1').dataset.phase==='2'&&$$('[data-phase="0"]',card('atlassian')).length===2,'reopen independently');
  const cost=text('stripe','.ex-stripe');hit('stripe','next');
  expect(text('stripe','.ex-stripe')!==cost&&text('stripe','.ex-stripe').includes('36'),'plan price');
- const barcode=()=>$$('.ex-art rect[height="81"]',card('alipay')).length;
- expect(barcode()>40,'payment barcode');hit('alipay','next');
- expect(!barcode()&&text('alipay','.ex-art').includes('当面收款'),'collection view');
+ expect(text('alipay','.bill-face').includes('150.50'),'month expenses');hit('alipay','next');
+ expect(text('alipay','.bill-face').includes('2,001.50')&&text('alipay','.bill-face').includes('设计稿酬'),'income and first transaction');
  const header=find('bloom-glass','.mc-wallet strong').getBoundingClientRect();
  expect(header.right<act('bloom-glass','hide').getBoundingClientRect().left,'privacy fits');
  hit('bloom-glass','hide','preview','entry');
@@ -175,8 +174,9 @@ function checkVariants(){
  hit('twitch','cheer');expect(!find('twitch','.mc-shout'),'undo comment');
  hit('cassette','ahead-five','ahead-five','back-five');
  expect(text('cassette','time')==='00:05','physical tape controls');
- const chrome=()=>find('metal','clipPath path').getAttribute('d'),shape=chrome();
- hit('metal','next');expect(chrome()!==shape,'sculpture contour');
+ const tempo=()=>text('metal','.mc-tempo-value strong');
+ hit('metal','next');expect(tempo()==='120'&&text('metal','.mc-tempo-steps [aria-pressed=true]')==='120','next tempo');
+ hit('metal','pick-3');expect(tempo()==='72'&&!find('metal','.ex-drawing'),'choose 72 BPM');
 
  hit('spotify','heart','next');expect(!on('spotify','heart'),'independent music likes');
  hit('spotify','next','next','next');expect(on('spotify','heart'),'restore music like');
@@ -194,14 +194,14 @@ function checkVariants(){
 
  hit('apple','level-3','fan');
  expect(text('apple','.mc-bright strong')==='100%'&&on('apple','level-3'),'vertical dimmer and fan');
- const candy=find('candy','.ex-sugar path').getAttribute('fill');hit('candy','next');
- expect(candy!==find('candy','.ex-sugar path').getAttribute('fill')&&!find('candy','.lab-art'),'change syrup');
- hit('japan-edit','save');expect(find('japan-edit','.mc-imprint')&&!act('japan-edit','zoom'),'stamp the same print');
+ const candy=find('candy','.festival-star path').getAttribute('fill');hit('candy','next');
+ expect(candy!==find('candy','.festival-star path').getAttribute('fill')&&!find('candy','.lab-art'),'change concert date');
+ const garden=text('japan-edit','.mc-spread strong');expect(!act('japan-edit','save')&&!act('japan-edit','zoom'),'unobstructed photography');
  hit('romance','postcard');expect(find('romance','.mc-address')&&!act('romance','zoom'),'flip the same postcard');
  hit('romance','postcard');expect(!find('romance','.mc-address')&&find('romance','.journal-lens'),'return to the picture');
- hit('japan-edit','next');expect(!find('japan-edit','.mc-imprint'),'stamps belong to one photo');
+ find('japan-edit','.mc-expand').click();expect(text('japan-edit','.mc-spread strong')!==garden,'photo turns page');
  for(let i=1;i<fieldNotes.length;i++)hit('japan-edit','next');
- expect(find('japan-edit','.mc-imprint'),'stamp is remembered when returning');
+ expect(text('japan-edit','.mc-spread strong')===garden,'return to the first story');
  hit('reddit','upvote','downvote');expect(text('reddit','.mc-votes b')==='125'&&!on('reddit','upvote'),'mutually exclusive votes');
  expect($$('.mc-tile',card('red')).length===2&&$$('.mc-tile svg',card('red')).length===2,'two credited notes');
  expect($$('.mc-triptych .lab-art',card('weibo')).length===3,'three photos');

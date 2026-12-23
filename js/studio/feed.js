@@ -371,7 +371,8 @@ function chatTypes(samples){
     `<span><small>${role} · 首选 ${esc(family.split(',')[0])}</small><span style="${esc(type)}">${esc(text)}</span><small>${size}px · 字重 ${weight} · ${lineHeight}</small></span>`
   ).join('')}</span>`;
 }
-function botReply(item,text,index,samples){
+function botReply(item,text,index,samples,request){
+  const wantsCode=/\bcss\b|样式表|代码/i.test(request);
   const guide=styleNotes.get(item.id),palette=text.includes(item.design.colors[3]);
   const next=text.startsWith('可以试试「');
   const parts=text.split('\n\n',samples?1:undefined).map(part=>{
@@ -379,7 +380,7 @@ function botReply(item,text,index,samples){
     const heading=note?.label||(part===guide.caution?'容易忽略的细节':'');
     return `<span class="chat-paragraph">${heading?'<strong>'+esc(heading)+'</strong>':''}${esc(part)}</span>`;
   }).join('');
-  const options=samples?control('types',index,ic('Code')+'复制排版 CSS'):palette?control('tokens',item.id,ic('Code')+'复制 CSS 色板'):
+  const options=wantsCode&&samples?control('types',index,ic('Code')+'复制排版 CSS'):wantsCode&&palette?control('tokens',item.id,ic('Code')+'复制 CSS 色板'):
     next?control('try',item.id,'打开'+scenes[suggestedScene(item)][0]+ic('ArrowUpRight')):'';
   return `<div class="chat-line theirs"><span><b class="chat-source">${ic('Sparkles')}${item.zh} · 设计助手</b>${parts}${samples?chatTypes(samples):palette?chatPalette(item,true):''}<span class="chat-response-actions">${control('quote',index,ic('Copy')+'复制回答')}${options}</span></span></div>`;
 }
@@ -452,13 +453,16 @@ function roomLinks(s,channel,id){
     }).join('')}</div>`;
 }
 function chatLine(self,msg,item,s,bot,index,style,time,samples,last){
-  if(bot&&!self)return botReply(byId.get(style)||item,msg,index,samples);
+  if(bot&&!self)return botReply(byId.get(style)||item,msg,index,samples,s.bot[index-1]?.[1]||'');
   const channel=isChannel(item.id);
   const stamp=bot?'':`<small class="chat-stamp">${time||'10:'+['18','21','23'][index]}${self&&time&&!channel?ic('Check'):''}</small>`;
   const author=channel?`<b class="chat-speaker">${self?'我':chatRooms[s.room][0]}${stamp}</b>`:'';
   const proof=last&&!self&&!bot?chatProof(s,item):'';
-  const reaction=item.id==='soft-glow'&&!self?glyphKey('reaction',index,'Heart',s.hearts[s.room].includes(index)?'取消喜欢这条消息':'喜欢这条消息',s.hearts[s.room].includes(index)):'';
-  return `<div class="chat-line ${self?'mine':'theirs'}">${!bot&&(!self||channel)?authorBadge(self?6:s.room):''}<span>${author}${esc(msg)}${channel?'':stamp}${proof}</span>${reaction}</div>`;
+  const liked=s.hearts[s.room].includes(index),label=liked?'取消喜欢这条消息':'喜欢这条消息';
+  const reaction=item.id==='soft-glow'&&!self?glyphKey('reaction',index,'Heart',label,liked):'';
+  const count=2+Number(liked);
+  const tally=item.id==='discord'&&index===0?control('reaction',index,ic('Heart',liked?'filled':'')+count,'chat-tally',label+'，已有 '+count+' 人喜欢',liked):'';
+  return `<div class="chat-line ${self?'mine':'theirs'}">${!bot&&(!self||channel)?authorBadge(self?6:s.room):''}<span>${author}${esc(msg)}${channel?'':stamp}${tally}${proof}</span>${reaction}</div>`;
 }
 function chatHistory(list,item,s,bot){
   const lines=list.map(([self,msg,style,time,samples],i)=>chatLine(self,msg,item,s,bot,i,style,time,samples,i===list.length-1));
@@ -475,7 +479,7 @@ function chatHistory(list,item,s,bot){
 product('chat',{
   create:()=>({room:0,threads:[[],[],[]],hearts:[[],[],[]],bot:[],drafts:['','','',''],typeSize:24,overprint:false,museum:false,cleared:[]}),
   render(s,item){
-    const bot=isAssistant(item),n=bot?3:s.room;
+    const bot=(studyItem&&isAssistant(item)),n=bot?3:s.room;
     const user=chatRooms[s.room],channel=isChannel(item.id),list=bot?s.bot:[[0,user[2]],[1,user[3]],[0,user[4]],...s.threads[n]];
     const rail=item.id==='discord'?'<nav class="community-rail" aria-label="频道快捷方式">'+
       chatRooms.map((row,i)=>control('shortcut',i,artwork([0,1,3][i]),'',row[1],s.room===i)).join('')+'</nav>':'';
@@ -543,15 +547,16 @@ product('chat',{
     if(op==='try'||op==='share'){
       if(op==='share')chatDestination(k);
       const id=op==='try'?k:item.id,scene=op==='try'?suggestedScene(byId.get(k)):k;
-      followMessage(id,scene,event.target.closest('button'),isAssistant(item)?'设计问答':chatRooms[s.room][isChannel(item.id)?1:0]);
+      followMessage(id,scene,event.target.closest('button'),(studyItem&&isAssistant(item))?'设计问答':chatRooms[s.room][isChannel(item.id)?1:0]);
       return false;
     }
     if(op==='meeting'){copyText('周六 16:30 · 青园站南出口集合，步行去海边拍日落。','约定');return false}
-    const n=isAssistant(item)?3:s.room;
+    const n=(studyItem&&isAssistant(item))?3:s.room;
     if(op==='reaction')toggleIn(s.hearts[s.room],+k);
     if(op==='room'||op==='shortcut'){s.room=+k;return}
     if(op==='recover'){
-      const {messages,draft,choice}=s.cleared[n];
+      const {messages,draft,choice,hearts}=s.cleared[n];
+      if(hearts)s.hearts[n]=hearts;
       if(n===3)s.bot=messages;else s.threads[n]=messages;
       Object.assign(s,choice);s.drafts[n]=draft;s.cleared[n]=null;
       return 'clear/';
@@ -559,7 +564,9 @@ product('chat',{
     if(op==='clear'){
       const choice=[{typeSize:s.typeSize},{museum:s.museum},{overprint:s.overprint},{}][n];
       const messages=n===3?s.bot:s.threads[n];
-      if(messages.length||s.drafts[n]||s.typeSize!==24&&n===0||s.museum&&n===1||s.overprint&&n===2)s.cleared[n]={messages,draft:s.drafts[n],choice};
+      const hearts=s.hearts[n];
+      if(messages.length||s.drafts[n]||hearts?.length||s.typeSize!==24&&n===0||s.museum&&n===1||s.overprint&&n===2)s.cleared[n]={messages,draft:s.drafts[n],choice,hearts};
+      if(hearts)s.hearts[n]=[];
       if(n===3)s.bot=[];else s.threads[n]=[];
       if(n===0)s.typeSize=24;
       if(n===1)s.museum=false;
@@ -584,7 +591,7 @@ product('chat',{
   },
   submit(s,form,data,item){
     const text=data.get('message').trim();if(!text)return false;
-    const bot=isAssistant(item);
+    const bot=(studyItem&&isAssistant(item));
     const time=messageTime();
     if(bot)askGuide(s,text,item);
     else{

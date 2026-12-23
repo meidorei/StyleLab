@@ -2,8 +2,8 @@
 const layoutModes=[['list','清单','ListChecks'],['board','看板','Columns3'],['grid','卡片','LayoutGrid'],['split','主从','PanelLeft']];
 const motionModes=[['spring','弹簧回弹'],['stagger','交错入场'],['ripple','触点涟漪'],['slide','滑动转场'],['fade','淡入过渡'],['none','无动效']];
 const deleteModes=[['undo','允许撤销'],['confirm','二次确认']];
-const labPreset={theme:'glass',mode:'list',motion:'spring',deletion:'undo'};
-const labState={...labPreset,scene:'tasks',locked:true,focusMode:false,view:'all',selected:1,expanded:null,compact:false,serial:6,tasks:[
+const labPreset={theme:'glass',scene:'tasks',mode:'list',motion:'spring',deletion:'undo'};
+const labState={...labPreset,focusMode:false,view:'all',selected:1,expanded:null,compact:false,serial:6,tasks:[
  {id:1,title:'梳理首页信息层级',group:'调研',status:2},
  {id:2,title:'绘制导航与搜索原型',group:'交互',status:1},
  {id:3,title:'对比两套主题配色',group:'视觉',status:0},
@@ -68,7 +68,8 @@ function taskPalette(t){
 }
 function taskDetails(t,kind){
  const brief=taskBriefs[t.id-1],full=kind==='info'||kind==='grid';
- const ref=kind==='board'?'':`<div class="task-reference"><b>${ic('Hash')}${100+t.id}</b>${full?'<span>'+t.group+'</span>':''}</div>`;
+ const number=studyItem?.id==='linear'?'DES-'+(38+t.id):ic('Hash')+(100+t.id);
+ const ref=kind==='board'?'':`<div class="task-reference"><b>${number}</b>${full?'<span>'+t.group+'</span>':''}</div>`;
  return `<div class="task-detail" id="task-detail-${t.id}">
    <div class="task-facts">${ref}${t.id===3?taskPalette(t):brief?'<p>'+brief+'</p>':taskCategories(t)}
     <div class="task-stages" role="group" aria-label="任务阶段">${statusNames.map((stage,i)=>
@@ -77,6 +78,9 @@ function taskDetails(t,kind){
    <label><span>备注<small>${(t.note||'').length} / 200</small></span><textarea data-note="${t.id}" aria-label="${esc(t.title)}的备注" rows="2" maxlength="200" placeholder="添加进展或下一步…">${esc(t.note||'')}</textarea></label>
  </div>`;
 }
+const issueOwners=['林','叶','言','乔'];
+const issueOwner=t=>t.owner??t.id%issueOwners.length;
+const issueLevel=t=>t.priority??t.id%3;
 function taskTemplate(t,kind){
  const title=esc(t.title),done=t.status===2,expanded=labState.expanded===t.id;
  const chk=taskButton('toggle',(done?'恢复 ':'完成 ')+t.title,done?'Check':'',t.id,'task-done');
@@ -87,8 +91,17 @@ function taskTemplate(t,kind){
  const state='data-progress="'+t.status+'" data-item="'+t.id+'"';
  const label=`<span class="task-subject" data-number="${100+t.id}" data-issue="DES-${38+t.id}"><span class="task-name">${title}</span>
     <small class="task-memo">${taskMemo(t)}</small></span>`;
+ if(studyItem?.id==='linear'&&kind==='split'){
+  const owner=issueOwner(t),priority=issueLevel(t);
+  return `<button class="task-entry issue-row" ${state} data-task="select" data-id="${t.id}" aria-pressed="${t.id===labState.selected}">
+   <small>DES-${38+t.id}　·　P${priority+1}　·　${statusNames[t.status]}</small>
+   <span class="issue-owner" data-owner="${owner}">${issueOwners[owner]}</span>${label}</button>`;
+ }
  if(kind==='split')return '<button class="task-entry" '+state+' data-task="select" data-id="'+t.id+'" aria-pressed="'+(t.id===labState.selected)+'">'+ic(done?'CircleCheck':'Circle')+label+ic('ChevronRight')+'</button>';
- if(kind==='info')return `<section class="task-info" ${state}><h4>${title}</h4>${taskDetails(t,kind)}
+ const assignment=kind==='info'&&studyItem?.id==='linear'?`<div class="issue-assign">
+  ${taskButton('priority','切换优先级，当前 P'+(issueLevel(t)+1),'',t.id,'','优先级　P'+(issueLevel(t)+1))}
+  ${taskButton('owner','切换负责人，当前为'+issueOwners[issueOwner(t)],'',t.id,'','指派给　'+issueOwners[issueOwner(t)])}</div>`:'';
+ if(kind==='info')return `<section class="task-info" ${state}><h4>${title}</h4>${assignment}${taskDetails(t,kind)}
     <div class="info-act">${taskButton('toggle',done?'重新打开':'标为完成',done?'Undo2':'Check',t.id,'primary-task',done?'重新打开':'标为完成')}${del}</div></section>`;
  const link=`<button type="button" class="task-inspect" data-task="inspect" data-id="${t.id}" aria-expanded="${expanded}"${expanded?' aria-controls="task-detail-'+t.id+'"':''}>${label}${ic('ChevronDown')}</button>`;
  return `<div class="task-entry" ${state} data-open="${expanded}">${chk}${link}
@@ -96,7 +109,7 @@ function taskTemplate(t,kind){
    <div class="task-opt">${next}${del}</div>${expanded&&kind!=='grid'?taskDetails(t,kind):''}</div>
    ${expanded&&kind==='grid'?`<section class="task-panel"><h4>${title}</h4>${taskDetails(t,kind)}</section>`:''}`;
 }
-const taskLayouts={atlassian:'board'};
+const taskLayouts={atlassian:'board',linear:'split'};
 let studyLayout='';
 function taskLayout(){
  return studyItem?.design.scene==='tasks'?studyLayout||taskLayouts[studyItem.id]||'list':labState.mode;
@@ -118,7 +131,7 @@ function taskEntries(items,s,mode){
 }
 function taskPreview(){
  const s=labState,items=s.tasks.filter(t=>s.view==='all'||(s.view==='open'?t.status!==2:phaseViews[t.status]===s.view));
- const complete=s.tasks.filter(t=>t.status===2).length,mode=taskLayout(),style=currentStyle().id;
+ const complete=s.tasks.filter(t=>t.status===2).length,mode=taskLayout(),style=studyItem?.id;
  const phases=style==='feishu'||['todo','doing'].includes(s.view)?`<div class="task-phases" role="group" aria-label="按任务阶段查看">${statusNames.map((v,i)=>{
   const n=s.tasks.filter(t=>t.status===i).length;
   return `<button data-task="view-stage" data-id="${i}" data-progress="${i}" aria-pressed="${s.view===phaseViews[i]}" style="--portion:${100*n/Math.max(1,s.tasks.length)}%">
@@ -204,6 +217,12 @@ host.addEventListener('input',e=>{
 host.addEventListener('keydown',e=>{
  if(activeScene()!=='tasks'||!e.target.closest('.task-product'))return;
  const s=labState;
+ if(e.target.matches('.issue-row')&&['ArrowUp','ArrowDown'].includes(e.key)){
+  e.stopPropagation();e.preventDefault();
+  const next=e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling;
+  if(next)next.click();
+  return;
+ }
  if(e.key==='Escape'&&(s.pending!=null||s.add)){
   e.stopPropagation();e.preventDefault();
   const pending=s.pending;
@@ -224,6 +243,8 @@ host.addEventListener('click',e=>{
  if(a.task==='group')s.group=s.group===id?null:id;
  if(a.task==='category'&&t)t.group=taskGroups[+a.category];
  if(a.task==='compare-ink')s.compareButton=!s.compareButton;
+ if(a.task==='priority'&&t)t.priority=(issueLevel(t)+1)%3;
+ if(a.task==='owner'&&t)t.owner=(issueOwner(t)+1)%issueOwners.length;
  if(a.task==='view-stage')s.view=s.view===phaseViews[id]?'all':phaseViews[id];
  if(a.task==='cancel-add'){s.add=false;s.draft=''}
  if(a.task==='filter')s.view=a.kind;

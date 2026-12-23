@@ -53,19 +53,19 @@ async function allFiles(p,site){
    });
    if(md!==article.markdown)throw Error('Copy differs from reader '+id);
    const trial=el.querySelector('.skill-trial')?.lastChild.textContent;
-   records.push({id,category,...article,trial,online,prompt:skillInstallPrompt(id),zip:el.querySelector('[data-skill-zip]').href,body:el.querySelector('article').textContent});
+   records.push({id,category,...article,trial,online,transfer:styleNotes.get(id)?.transfer,prompt:skillInstallPrompt(id),zip:el.querySelector('[data-skill-zip]').href,body:el.querySelector('article').textContent});
   }
   return records;
  });
  assert.equal(items.length,expected.total);
  assert.equal(fs.readdirSync(path.join(root,'skills')).length,2*items.length);
  const unique=[new Set(),new Set(),new Set(),new Set(),new Set()];
- const examples=new Set(),trials=new Set(),thumbnails=new Set();
+ const examples=new Set(),trials=new Set(),thumbnails=new Set(),transfers=new Set();
  const points=new Map(fs.readFileSync(path.join(__dirname,'src/skills/patterns/timing.txt'),'utf8').split(/\r?\n/).filter(row=>row&&!row.startsWith('#')).map(row=>{const [id,...lines]=row.split('|');return [id,lines]}));
  assert.equal(points.size,expected.categories.motion);
  assert.equal([...points.values()].flat().length,217);
  const gallery='https://meidorei.github.io/StyleLab/';
- for(const {id,category,slug,markdown,zip,body,online,trial,prompt} of items){
+ for(const {id,category,slug,markdown,zip,body,online,trial,prompt,transfer} of items){
   const name='stylelab-'+slug;
   assert.equal(slug,id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()));
   assert.equal(zip,new URL('skills/'+slug+'.zip',local).href);
@@ -85,6 +85,7 @@ async function allFiles(p,site){
   assert.ok([first,second].every(s=>s.startsWith('## ')));
   assert.ok(body.includes(method)&&body.includes(behavior),id);
   assert.equal(markdown.includes('## 配色起点'),category==='visual',id);
+  assert.equal(markdown.includes('## 场景与取舍'),category==='visual',id);
   const check=markdown.split('## 验收\n\n')[1].split('\n\n')[0];
   const thumbnail=markdown.split('## 缩略预览\n\n')[1]?.split('\n\n')[0];
   assert.ok(thumbnail&&!thumbnails.has(thumbnail)&&body.includes(thumbnail),id+' unique thumbnail guidance');
@@ -111,6 +112,9 @@ async function allFiles(p,site){
   }
   assert.ok(paths.length>2,id);
   if(category==='visual'){
+   const scene=core.split('## 场景与取舍\n\n')[1]?.split('\n\n## ')[0];
+   assert.ok(transfer&&!transfers.has(transfer)&&scene?.includes(transfer)&&body.includes(transfer),id+' design transfer');
+   transfers.add(transfer);
    for(const key of ['materials','components','adaptation'])assert.ok(paths.includes('references/'+key+'.md'),id);
    assert.ok(core.includes('## 交互反馈示例'),id+' feedback');
    assert.ok(['## 整页构图','## 主题基准','## 导航与控件','## 跨页示例与适配'].every(s=>markdown.includes(s)),id);
@@ -212,6 +216,7 @@ async function allFiles(p,site){
   }
  }
  assert.equal(examples.size,expected.total-expected.categories.visual);
+ assert.equal(transfers.size,expected.categories.visual);
  assert.equal(trials.size,examples.size);
  console.log(items.length,'unique skills, all Markdown, ZIP, cross-references and project URLs passed');
 }
@@ -221,16 +226,16 @@ async function testImplementationReaders(p){
  for(const [width,height] of [[320,568],[360,640]]){
   await p.setViewportSize({width,height});
   const checked=await p.evaluate(async copy=>{
-   let n=0;
+   let n=0,visual=0;
    for(const item of byId.values()){
-    if(item.category==='visual')continue;
     showSkill(item.id);
     const body=skillReader.querySelector('.skill-content'),viewport=body.getBoundingClientRect();
     const visible=selector=>{
      const box=body.querySelector(selector).getBoundingClientRect();
      return box.width>0&&box.height>0&&box.top>=viewport.top&&box.bottom<=viewport.bottom;
     };
-    if(skillReader.scrollWidth>skillReader.clientWidth||body.scrollWidth>body.clientWidth||!visible('.skill-trial')||!visible('.skill-tools'))throw Error(item.id+' first screen');
+    const style=item.category==='visual';
+    if(skillReader.scrollWidth>skillReader.clientWidth||body.scrollWidth>body.clientWidth||!visible(style?'.skill-stripe':'.skill-trial')||!visible('.skill-tools'))throw Error(item.id+' first screen');
     const tools=Array.from(skillReader.querySelectorAll('.skill-tools .action'));
     if(tools.length!==2||!tools[0].matches('[data-brief]')||!tools[1].matches('[data-skill-download].solid')||
        tools[1].offsetWidth<=tools[0].offsetWidth||tools.some(el=>el.offsetTop!==tools[0].offsetTop||el.scrollWidth>el.clientWidth+1))throw Error(item.id+' action row');
@@ -240,15 +245,17 @@ async function testImplementationReaders(p){
      await Promise.resolve();
      if(window.testClip.length!==before+1||window.testClip.at(-1)!==skillArticles[item.id].markdown)throw Error(item.id+' clipboard');
     }
-    n++;
+    if(style)visual++;
+    else n++;
    }
    closeSkill(false);
-   return n;
+   return {n,visual};
   },width===360);
-  assert.equal(checked,expected.total-expected.categories.visual);
+  assert.equal(checked.n,expected.total-expected.categories.visual);
+  assert.equal(checked.visual,expected.categories.visual);
  }
  await p.setViewportSize(original);
- console.log('All implementation readers show the trial and actions at 320 and 360 and copy the full prompt');
+ console.log('All readers show the palette or trial and actions at 320 and 360 and copy the full prompt');
 }
 
 async function testReader(p,start,offline){
@@ -307,6 +314,10 @@ async function testReader(p,start,offline){
  assert.equal(await modal.locator('.skill-heading h3:focus').innerText(),'缩略预览');
  await modal.locator('.skill-heading:has(h3:focus) button').click();
  assert.equal(await copied(),read('skills/glass.md').match(/## 缩略预览\n\n[^\n]+\n/)[0]);
+ await jump.selectOption({label:'场景与取舍'});
+ assert.equal(await modal.locator('.skill-heading h3:focus').innerText(),'场景与取舍');
+ await modal.locator('.skill-heading:has(h3:focus) button').click();
+ assert.equal(await copied(),read('skills/glass.md').match(/## 场景与取舍\n\n[\s\S]+?\n(?=\n## )/)[0]);
  await jump.selectOption('top');
  await checkScroll();
  await p.keyboard.press('PageDown');

@@ -67,7 +67,7 @@ const bundle=path.join(__dirname,'source-bundle','StyleLab','index.html');
       }
     };
     for(const [id,design] of designs){
-     Object.assign(labState,{theme:id,scene:design.scene,locked:false,compact:false});
+     Object.assign(labState,{theme:id,scene:design.scene,compact:false});
      sessions.clear();renderLab();
      if(!$('.lab-notes .study-summary')||$('.lab-notes a[href]'))errors.push([id,'unexpected design notes']);
      const host=$('.lab-window .product-shell,.lab-window .task-product');

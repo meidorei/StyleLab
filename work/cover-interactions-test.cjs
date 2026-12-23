@@ -205,7 +205,7 @@ function exerciseCovers(){
     case 'wallet':
      click('preview');
      if(i===0)click('hide');
-     if($('.mc-wallet strong',card).textContent!=='¥••••')issues.push([card.dataset.scene,i,'account privacy']);
+     if($('.mc-wallet strong',card).textContent!==(card.dataset.scene==='bloom-glass'?'••••':'¥••••'))issues.push([card.dataset.scene,i,'account privacy']);
      click('preview');
      if(/\d/.test($('.mc-ledger strong',card).textContent+$('.mc-ledger small',card).textContent))issues.push([card.dataset.scene,'hidden amounts']);
      break;
@@ -335,7 +335,7 @@ async function checkGestures(p){
  assert.equal(await wallet.locator('.sc').getAttribute('data-step'),'0');
  await act('bloom-glass','preview').click();
  await act('bloom-glass','hide').click();
- assert.equal(await wallet.locator('.mc-wallet strong').textContent(),'¥••••');
+ assert.equal(await wallet.locator('.mc-wallet strong').textContent(),'••••');
  const sticker=act('maximal','pick-0');
  await drag(sticker,[.5,.5],[.12,.6]);
  const offset=()=>sticker.evaluate(el=>parseFloat(el.style.translate));
@@ -371,7 +371,7 @@ async function checkGestures(p){
  assert.ok(await card('muji').locator('.mc-full-photo').isVisible());
  await photo.tap();
  assert.ok(await card('muji').locator('.mc-goods').isVisible());
- const sugar=()=>card('candy').locator('.ex-sugar path').first().getAttribute('fill');
+ const sugar=()=>card('candy').locator('.festival-star path').first().getAttribute('fill');
  const beforeCandy=await sugar();await tapCard(act('candy','next'));
  assert.notEqual(await sugar(),beforeCandy);assert.equal(await step('candy'),'1');
  const film=card('filmnoir').locator('.mc-cinema');
@@ -431,7 +431,7 @@ async function checkMouseFeedback(b){
  p.on('pageerror',e=>errors.push(e.message));
  await p.addStyleTag({content:'#gallery .cover{content-visibility:visible!important}'});
  const checks=[
-  ['candy','.ex-picture','.ex-sugar','scale'],
+  ['candy','.ex-picture','.festival-star','scale'],
   ['mesh','.flow-field','.flow-field','opacity','::before'],
   ['spectrum','.mc-print','svg g:has(>[data-transform=turn])>g:first-child','animationName'],
   ['spectrum','[data-act=size]','svg g:has(>[data-transform=turn])>g:first-child','animationName'],

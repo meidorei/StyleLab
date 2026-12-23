@@ -180,7 +180,7 @@ function roomPanel(s,item){
   const strip=(cls,body)=>'<div class="room-panel '+cls+'">'+body+'</div>';
   if(id==='bento-ui')return strip('room-tiles',s.rooms.map((room,i)=>{
     updateLight(room);
-    return control('tile',i,ic(room.power?'Lightbulb':'Moon')+roomNames[i]+'<b>'+(room.power?room.level+'%':'关')+'</b>','',roomNames[i]+'主灯',room.power);
+    return '<div class="bento-room" data-current="'+(s.room===i)+'">'+control('room',i,roomNames[i]+'<b>'+(room.power?room.level+'%':'关')+'</b>','',roomNames[i]+'设备',s.room===i)+control('tile',i,ic(room.power?'Lightbulb':'Moon'),'',roomNames[i]+'主灯',room.power)+'</div>';
   }).join(''));
   if(id==='apple')return strip('room-group','<b>全屋照明</b><span>'+s.rooms.filter(room=>room.power).length+' / 3 盏开启</span>'+
     control('group',1,'全部打开')+control('group',0,'全部关闭'));
@@ -204,12 +204,83 @@ function lightMeter(){
     <path d="M91 200L104 175Q160 152 216 175L229 200Z" fill="#312d28"/>
     <circle cx="160" cy="193" r="16" fill="#0c0b09" stroke="#afa698" stroke-width="2"/></svg></div>`;
 }
-function fixtureModel(id,r){
-  if(id==='skeuo-dark')return lightMeter();
-  const parts='<i></i><span></span>';
-  if(id!=='jelly')return '<div class="lamp-model">'+parts+'</div>';
-  return control('pressLight','',parts,'lamp-model','轻按灯罩开关灯',r.power)+
-    control('cord','', '<i></i>','lamp-cord','拉动灯绳换灯色，当前'+lampNames[r.hue]);
+function roomPalette(r){
+  return `<div class="pd-box"><div class="pd-between"><b>灯光颜色</b><small>${lampNames[r.hue]}</small></div>
+    <div class="lamp-colors">${lighting.map((c,i)=>control('hue',i,'<i style="background:'+c+'">'+(i===r.hue?ic('Check'):'')+'</i>','',lampNames[i],i===r.hue)).join('')}</div></div>`;
+}
+function sleepStatus(r){
+  if(!r.auto)return r.power?'未开启':'开灯并计时';
+  const left=remainingLight(r);
+  return '还剩 '+padNumber(Math.floor(left/60))+':'+padNumber(left%60);
+}
+function jellyNightLight(s,r){
+  const value=r.power?r.level:0;
+  const timer=control('auto','',ic('Moon')+'<span>定时熄灯<small>'+sleepStatus(r)+'</small></span><i></i>','device-switch','',r.auto);
+  const minutes=r.auto?r.delay/60:r.minutes??30;
+  const times=[5,15,30].map(n=>control('duration',n,n+' 分钟','','',n===minutes)).join('');
+  return headbar('蘑菇夜灯','Lightbulb',tabs('room',roomNames,s.room,'选择房间'))+
+    `<div class="pd-home" style="--lamp-color:${lighting[r.hue]}">
+      <div ${lampStage(r,'pd-lamp')}>
+        <div class="jelly-fixture">
+          ${control('pressLight','','<i></i><span></span>','lamp-model lamp-toggle','轻按开关灯，横拖或按方向键调亮度',r.power)}
+          ${control('cord','','<i></i>','lamp-cord','拉珠换灯色，当前'+lampNames[r.hue])}
+        </div>
+      </div>
+      <div class="pd-device">
+        <div class="pd-box lamp-readout">
+          <div class="pd-between"><b role="status">${r.power?'亮度':'已熄灯'}</b><strong class="pd-level">${value}%</strong></div>
+          ${styledRange('level','夜灯亮度',value,0,100,'%')}
+        </div>
+        ${roomPalette(r)}
+        <div class="pd-box sleep-timer">${timer}<div class="sleep-times" role="group" aria-label="熄灯时长">${times}</div></div>
+      </div>
+    </div>`;
+}
+// The cap and slider show the same value. Keep the last non-zero setting for the next tap.
+function showJellyLevel(root,value){
+  const range=$('[data-field=level]',root),stage=$('.pd-lamp',root);
+  range.value=value;syncRange(range);
+  $('.pd-level',root).textContent=value+'%';
+  if(stage.dataset.lit!==String(!!value))$('.lamp-readout b',root).textContent=value?'亮度':'已熄灯';
+  stage.dataset.lit=String(!!value);
+  stage.style.setProperty('--power',value/100);
+  $('.lamp-model',root).setAttribute('aria-pressed',!!value);
+}
+function setJellyLevel(room,root,value){
+  room.power=!!value;
+  if(value)room.level=value;
+  else{room.auto=false;room.until=0}
+  showJellyLevel(root,value);
+  const toggle=$('[data-op=auto]',root);
+  toggle.setAttribute('aria-pressed',room.auto);
+  $('small',toggle).textContent=sleepStatus(room);
+}
+function bindJelly(room,root){
+  const shade=$('.lamp-model',root),api={root:shade,s:{}};
+  const current=()=>room.power?room.level:0;
+  const limit=v=>Math.max(0,Math.min(100,Math.round(v)));
+  const gesture=dragStudy({
+    target:'.lamp-model',
+    move(a,d){
+      if(d.horizontal==null)d.horizontal=Math.abs(d.px)>=Math.abs(d.py);
+      if(d.horizontal)showJellyLevel(root,limit(current()+d.dx));
+    },
+    finish(a,d,cancel){
+      if(cancel||!d.horizontal)showJellyLevel(root,current());
+      else setJellyLevel(room,root,limit(current()+d.dx));
+    },
+    keys(a,direction){setJellyLevel(room,root,limit(current()+(['Left','Down'].includes(direction)?-5:5)))}
+  });
+  const events=new AbortController();
+  for(const [name,handle] of Object.entries(gesture.on))shade.addEventListener(name,e=>handle(api,e),events);
+  shade.addEventListener('click',e=>{
+    if(api.s.drag||e.detail&&api.s.swallow)e.stopPropagation();
+    api.s.swallow=false;
+  },events);
+  return ()=>{
+    if(api.s.drag)gesture.on.pointercancel(api,{pointerId:api.s.drag.id});
+    events.abort();
+  };
 }
 function roomAction(s,op,k,item){
   const r=s.rooms[s.room];
@@ -229,48 +300,68 @@ product('home',{
   render(s,item){
     s.rooms.forEach(updateLight);
     const r=s.rooms[s.room];
-    return headbar(({vision:'空间光场',wellness:'昼夜节律',apple:'我的家庭',pixel8:'LEVEL',jelly:'蘑菇夜灯','skeuo-dark':'灯光控制台','bento-ui':'房间总览'})[item.id]||'栖居','House',tabs('room',roomNames,s.room,'选择房间'))+
-    `<div class="pd-home" style="--lamp-color:${lighting[r.hue]};--remaining:${remainingLight(r)/30*100}%">
+    if(studyItem?.id==='jelly')return jellyNightLight(s,r);
+    return headbar(({vision:'空间光场',wellness:'昼夜节律',apple:'我的家庭',pixel8:'LEVEL','skeuo-dark':'灯光控制台','bento-ui':'房间总览'})[item.id]||'栖居','House',item.id==='bento-ui'?'':tabs('room',roomNames,s.room,'选择房间'))+
+    `<div class="pd-home" style="--lamp-color:${lighting[r.hue]};--remaining:${remainingLight(r)/(r.delay||30)*100}%">
       <div ${lampStage(r,roomFixture(item))}>
         <div class="lamp-status">${ic('Lightbulb')}<b>${roomNames[s.room]} · 主灯</b></div>
-        ${fixtureModel(item.id,r)}
+        ${item.id==='skeuo-dark'?lightMeter():'<div class="lamp-model"><i></i><span></span></div>'}
         ${control('power','',ic('Power')+(r.power?'已开启':'已关闭'),'lamp-toggle','主灯电源',r.power)}
       </div>
       <div class="pd-device">${lampBrightness(r,item)}
-      <div class="pd-box"><div class="pd-between"><b>灯光颜色</b><small>${lampNames[r.hue]}</small></div>
-        <div class="lamp-colors">${lighting.map((c,i)=>control('hue',i,'<i style="background:'+c+'">'+(i===r.hue?ic('Check'):'')+'</i>','',lampNames[i],i===r.hue)).join('')}</div></div>
+      ${roomPalette(r)}
       ${[['fan','Wind','循环扇'],['auto','Moon','睡眠定时']].map(([key,glyph,name])=>
-        control(key,'','<span class="device-dial">'+ic(glyph)+'</span><span>'+name+'<small>'+(r[key]?(key==='auto'?remainingLight(r)+' 秒后熄灯':'送风中'):key==='auto'?'30 秒熄灯':'已关闭')+'</small></span><i></i>','pd-box device-switch',key==='auto'?name+'，30 秒后熄灯':name,r[key])).join('')}</div>
+        control(key,'','<span class="device-dial">'+ic(glyph)+'</span><span>'+name+'<small>'+(r[key]?(key==='auto'?remainingLight(r)+' 秒后熄灯':'送风中'):key==='auto'?'30 秒熄灯':'已关闭')+'</small></span><i></i>','pd-box device-switch',key==='auto'?(r.auto?'取消睡眠定时':name+'，30 秒后熄灯'):name,r[key])).join('')}</div>
       ${roomPanel(s,item)}
     </div>`;
   },
-  act(s,op,k,item){
+  act(s,op,k,item,root){
     const r=s.rooms[s.room];roomAction(s,op,k,item);
     if(op==='room')s.room=+k;
-    if(op==='power'||op==='pressLight'){r.power=!r.power;r.auto=false}
+    if(op==='pressLight'){
+      setJellyLevel(r,root,r.power?0:r.level);
+      return false;
+    }
+    if(op==='power'){r.power=!r.power;r.auto=false}
     if(op==='fan')r.fan=!r.fan;
-    if(op==='auto'){
-      r.auto=!r.auto;
-      if(r.auto){r.power=true;r.until=Date.now()+30000}
+    if(op==='duration'){
+      if(r.auto&&r.delay===+k*60)return false;
+      r.minutes=+k;
+    }
+    if(op==='auto'||op==='duration'&&r.auto){
+      if(op==='auto')r.auto=!r.auto;
+      r.delay=studyItem?.id==='jelly'?(r.minutes??30)*60:30;
+      r.until=r.auto?Date.now()+r.delay*1000:0;
+      if(r.auto)r.power=true;
     }
     if(op==='hue'){r.hue=+k;r.power=true}
   },
-  mount(s,root){
+  mount(s,root,item){
     const room=s.rooms[s.room],dial=$('.lamp-dimmer',root);
     if(dial)bindRotary(dial,$('[data-field=level]',root));
-    if(!s.rooms.some(r=>r.auto))return;
+    const unbind=studyItem?.id==='jelly'?bindJelly(room,root):null;
+    if(!s.rooms.some(r=>r.auto))return unbind;
     const timer=setInterval(()=>{
+      if(!s.rooms.some(r=>r.auto)){clearInterval(timer);return}
       const expired=s.rooms.some(r=>r.auto&&!remainingLight(r));
+      if(expired&&studyItem?.id==='jelly'){
+        if(room.auto&&!remainingLight(room))setJellyLevel(room,root,0);
+        s.rooms.forEach(updateLight);
+        return;
+      }
       if(expired){updateProduct();return}
       if(!room.auto)return;
-      const seconds=remainingLight(room);
-      $('[data-op=auto] small',root).textContent=seconds+' 秒后熄灯';
-      $('[data-op=auto]',root).style.setProperty('--remaining',Math.max(0,room.until-Date.now())/300+'%');
+      const status=$('[data-op=auto] small',root);
+      const text=studyItem?.id==='jelly'?sleepStatus(room):remainingLight(room)+' 秒后熄灯';
+      if(status.textContent!==text)status.textContent=text;
+      if(studyItem?.id!=='jelly')$('[data-op=auto]',root).style.setProperty('--remaining',Math.max(0,room.until-Date.now())/((room.delay||30)*10)+'%');
     },250);
-    return ()=>clearInterval(timer)
+    return ()=>{clearInterval(timer);unbind?.()}
   },
-  input(s,field,v,root){
-    const room=s.rooms[s.room];room.level=+v;
+  input(s,field,v,root,item){
+    const room=s.rooms[s.room];
+    if(studyItem?.id==='jelly')return setJellyLevel(room,root,+v);
+    room.level=+v;
     $('.pd-level',root).textContent=v+'%';
     const gauge=$('.room-gauge i',root);
     if(gauge)gauge.style.width=Math.ceil(room.level/10)*10+'%';

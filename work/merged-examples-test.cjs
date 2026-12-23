@@ -105,7 +105,8 @@ async function migration(b){
   await p.goto(url+'#lab/'+old+'/'+scene+'?motion=fade&lock=1')
   const hash='#lab/'+id+'/'+scene+'?motion=fade&lock=1'
   await p.waitForFunction(hash=>location.hash===hash&&page==='lab',hash,{timeout:4000})
-  assert.deepEqual(await p.evaluate(()=>[labState.theme,labState.scene,labState.motion,labState.locked]),[id,scene,'fade',true])
+  assert.deepEqual(await p.evaluate(()=>[labState.theme,labState.scene,labState.motion]),[id,scene,'fade'])
+  await p.click('[data-lab=next]')
   assert.equal(await p.locator('#lab-scene').inputValue(),scene)
  }
  await p.goto(url+'#lab/saas/tasks?layout=grid&delete=confirm&motion=none')

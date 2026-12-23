@@ -38,9 +38,26 @@
 .ex-focus .ex-btn,.ex-sweets .ex-btn{border-radius:999px;padding:.72em 1.2em}
 .ex-focus .ex-btn.ex-primary{flex:1;min-height:62px}
 .ex-focus .ex-status{background:var(--sheet);border:0;border-radius:18px;padding:1em}
-.ex-garden .ex-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
-.ex-garden .ex-btn{min-height:52px}
-.ex-garden .ex-tools .ex-btn{aspect-ratio:1.32;border-radius:45% 45% 12px 12px}
+.ex-garden{font-variant-numeric:tabular-nums}
+.ex-garden header .ex-note{margin:0}
+.ex-garden header .ex-btn{flex-direction:column;gap:2px;padding:.5em clamp(9px,2.4cqw,25px);border-radius:24px}
+.ex-garden header .ex-btn span{font-family:var(--figures);font-weight:500}
+.ex-garden .ex-stack{gap:14px}
+.garden-draw,.ex-garden .ex-status,.garden-plan,.garden-plan>div:last-child{display:flex;align-items:center;gap:9px}
+.garden-draw,.garden-plan{justify-content:space-between}
+.ex-garden .ex-status b{margin-left:auto}
+.ex-garden .ex-tools .ex-btn{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;min-height:54px;border-radius:28px;padding-inline:15px;font-size:max(13px,.98em)}
+.ex-garden .ex-tools .ex-btn span{text-align:right}
+.ex-garden .ex-tools i{display:flex;width:30px;padding:3px;border-radius:18px;background:color-mix(in srgb,currentColor 16%,transparent)}
+.ex-garden .ex-tools i:before{content:"";width:12px;height:12px;border-radius:50%;background:currentColor}
+.ex-garden .ex-tools [aria-pressed=true] i{justify-content:flex-end}
+[data-design=solar] .ex-garden .ex-tools [aria-pressed=true] i:before{background:var(--second)}
+.garden-plan{grid-column:1/-1;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:var(--pgap);font-size:max(13px,.93em)}
+.garden-plan strong{font-size:1.15em}
+.garden-plan p{margin:0}
+.garden-plan .ex-btn{font-size:1em;padding-inline:14px}
+.garden-plan .ex-primary{min-width:7em}
+.garden-plan .ex-primary:disabled{opacity:1}
 .ex-garden header,.ex-press header,.ex-album header{border-bottom:1px solid var(--rule);padding-bottom:14px}
 .ex-spec{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;border-block:1px solid var(--rule);padding-block:12px;font-size:.93em}
 .ex-box{display:grid;grid-template-columns:repeat(2,1fr);padding:12px;gap:9px;background:#ecc3b4;border-radius:18px;box-shadow:inset 0 3px 7px #85364744}
@@ -77,7 +94,14 @@ i.ex-sky{display:block;width:4.5em;height:1em}
   .ex-page .ex-heading .ex-title{font-size:clamp(24px,7cqw,34px)}
   .ex-box{grid-template-columns:repeat(4,1fr)}
   .ex-box>*{aspect-ratio:1}
-  .ex-garden .ex-tools .ex-btn{aspect-ratio:auto;border-radius:18px}
+  .ex-garden .ex-stack{gap:10px}
+  .ex-garden .ex-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ex-garden .ex-tools .ex-btn{grid-template-columns:auto auto;gap:3px 7px;padding:9px 3px;border-radius:20px}
+  .ex-garden .ex-tools .ex-btn span{grid-column:2;grid-row:2;text-align:left}
+  .ex-garden .ex-tools i{grid-row:2;justify-self:center}
+  .ex-garden .ex-tools .ico{justify-self:center}
+  .garden-plan>div:last-child{width:100%;flex-wrap:wrap}
+  .garden-plan .ex-btn.ex-primary{flex:2}
   .ex-film{grid-template-columns:repeat(6,1fr);gap:6px}
   .ex-page .ex-film button{min-height:30px;aspect-ratio:auto}
   .ex-issue article{border:none;padding:0}
@@ -161,11 +185,45 @@ i.ex-sky{display:block;width:4.5em;height:1em}
 [data-look=clay] .ex-weather .ex-btn{box-shadow:inset 2px 3px 3px #ffffff70,inset -2px -4px 5px #34207a29,0 4px 5px #32147818}
 [data-look=clay] .ex-weather .ex-btn:active{transform:translateY(2px);box-shadow:inset 1px 3px 5px #30174d42}
 .ex-breath .ex-lung{transform-box:fill-box;transform-origin:center}
-.ex-aperture .ex-status{font-variant-numeric:tabular-nums}
+.ex-aperture{font-variant-numeric:tabular-nums}
+.ex-aperture .ex-note{margin:0}
+.aperture-heading,.aperture-row,.aperture-shutter,.aperture-frames,.aperture-frames figcaption,.ex-aperture .ex-status{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.aperture-heading .ex-btn{padding-inline:.65em}
+.ex-aperture .ex-btn{padding:.5em;min-width:0}
+.aperture-row .ex-choices,.aperture-shutter{flex:1;min-width:0;flex-wrap:nowrap}
+.aperture-row .ex-choices .ex-btn,.ex-aperture .ex-tools .ex-btn{flex:1}
+.aperture-shutter .ex-btn{flex:0 0 41px}
+.aperture-shutter output{flex:1;text-align:center;font-size:1.22em;font-weight:700}
+.aperture-frames{gap:14px}
+.aperture-frames figure{margin:0;flex:1;min-width:0}
+.aperture-frames .lab-art{aspect-ratio:2.2}
+.aperture-frames figcaption{margin-top:6px;gap:0 4px;font-size:max(13px,.92em)}
+.ex-aperture .ex-status{font-size:max(13px,.95em);padding:0 0 6px}
+.ex-aperture .ex-status span{display:grid}
+.ex-aperture .ex-status span:last-child{text-align:right}
+.ex-aperture .ex-status b{font-size:1.28em}
+.pd-app .ex-aperture .ex-btn.ex-primary:disabled{background:var(--veil);color:var(--pen);border-color:var(--rule);opacity:1}
+.pd-app :is(.ex-aperture,.ex-garden) .ex-btn:enabled:active{transform:none;box-shadow:inset 0 -2px currentColor}
+[data-design=blueprint] .ex-aperture .ex-status b{color:var(--second)}
+[data-design=blueprint] .ex-aperture .ex-btn[aria-pressed=false]{border-color:color-mix(in srgb,var(--signal) 65%,var(--sheet))}
 @container product (min-width:681px){
   .ex-page.ex-breath{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}
-  .ex-page.ex-aperture{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}
+  .ex-page.ex-aperture{grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);align-content:center}
+  .ex-aperture .ex-stack{align-self:stretch;align-content:center}
 }
 @container product (max-width:680px){
   .ex-page.ex-breath .ex-picture{order:-1}
+  .ex-aperture .ex-stack,.ex-aperture .ex-tools{gap:9px}
+  .ex-aperture .ex-tools .ex-status{padding:6px 0 0}
+  .ex-aperture .ex-status b{font-size:1.12em}
+  .aperture-shutter .ex-btn{flex:0 0 40px}
+  .aperture-frames figcaption{flex-direction:column;align-items:flex-start}
+}
+@container product (max-width:420px){
+  .ex-garden header .ex-heading,.garden-plan>div:first-child{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;justify-content:space-between;width:100%}
+  .garden-plan>div:first-child p{color:var(--dim)}
+  .garden-plan>div:nth-child(2){display:grid;gap:3px}
+  .ex-garden header .ex-choices{width:100%}
+  .ex-garden header .ex-btn{flex-direction:row;gap:4px;padding:6px 1px}
+  .ex-garden header .ex-btn span{font-size:13px}
 }

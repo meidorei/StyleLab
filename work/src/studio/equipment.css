@@ -365,7 +365,7 @@
 .pd-home .pd-lamp.fixture-pebble{--wall:color-mix(in srgb,var(--second) 20%,var(--sheet));color:var(--pen);background:linear-gradient(160deg,transparent 74%,var(--fine) 74.2%),var(--wall)}
 .fixture-pebble .lamp-model{filter:drop-shadow(3px 14px 7px #2613303d)}
 .fixture-pebble .lamp-model i{left:10%;width:80%;height:25%;border-radius:50% / 63% 63% 38% 38%;background:linear-gradient(116deg,#ffffff66,transparent 45%,#0004),var(--signal)}
-.fixture-pebble .lamp-model i:before{inset:-73% 14% 86%;border-radius:50%;background:linear-gradient(107deg,#fff6,transparent 44%,#0003),var(--second)}
+.fixture-pebble .lamp-model i:before{inset:-73% 14% 86%;width:auto;height:auto;border-radius:50%;background:linear-gradient(107deg,#fff6,transparent 44%,#0003),var(--second)}
 .fixture-pebble .lamp-model span{top:0;left:17%;width:66%;height:61%;border-radius:50%;background:radial-gradient(circle at 36% 24%,white,#e5dfda 45%,#a39ca0)}
 .fixture-pebble .lamp-model span:after{inset:0;height:auto;width:auto;border-radius:inherit;background:radial-gradient(circle at 38% 28%,#fff,var(--lamp) 64%,#0002);box-shadow:0 9px 18px var(--lamp)}
 :is([data-look=pop],[data-look=loud],[data-look=dot]) .fixture-pebble .lamp-model{filter:drop-shadow(4px 4px var(--pen))}
@@ -406,19 +406,9 @@
 .pd-app .room-steps button{background:var(--pen);color:var(--sheet);border-radius:0;box-shadow:3px 3px var(--rule)}
 .room-gauge{flex:1;display:grid;height:26px;background:var(--rule);mask:repeating-linear-gradient(to right,black 0 9%,transparent 9% 10%)}
 .room-gauge i{background:var(--pen)}
-[data-design=jelly] .pd-app .pd-home .lamp-model{padding:0;border:none;background:transparent;border-radius:45%;box-shadow:none;width:58%;max-width:255px}
-[data-design=jelly] .pd-home .lamp-model:active span{scale:1.08 .82;transform-origin:bottom}
-[data-design=jelly] .pd-app .lamp-cord{display:flex;justify-content:center;align-items:end;position:absolute;top:0;right:6%;width:44px;height:33%;padding:0;border:0;background:none;box-shadow:none}
-.lamp-cord:before{content:"";width:4px;background:#bf656e;height:92%;position:absolute;top:0}
-.lamp-cord i{width:24px;height:24px;z-index:1;border-radius:50%;background:radial-gradient(ellipse at 35% 20%,#fff,#fe8292 42%,#b42b56);box-shadow:0 4px 4px #a3616433}
-.pd-app .lamp-cord:active{height:38%}
 [data-design=vision] .pd-app .room-programs{padding:8px;background:#111826b8;box-shadow:inset 0 1px #ffffff50;border-radius:32px;backdrop-filter:blur(10px)}
 [data-design=vision] .room-programs button{border-radius:32px}
 [data-design=wellness] .pd-app .room-programs button{border-radius:40px}
-@media (prefers-reduced-motion:no-preference){
- [data-design=jelly] .pd-home .lamp-model span{transition:scale .32s cubic-bezier(.18,1.62,.45,1)}
- .pd-app .lamp-cord{transition:height .16s ease-out}
-}
 @container product (min-width:760px){
  [data-design=vision] .pd-home{grid-template-columns:minmax(0,1fr) minmax(0,1.26fr);grid-template-rows:auto 1fr}
  [data-design=vision] .room-programs{grid-column:1/3;grid-row:1;justify-self:center;min-width:60%}
@@ -435,7 +425,6 @@
  [data-design=skeuo-dark] .pd-home{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
  [data-design=skeuo-dark] .pd-home .pd-device{grid-row:1/3;grid-column:2}
  [data-design=skeuo-dark] .room-memory{grid-column:1}
- [data-design=jelly] .pd-home{grid-template-columns:minmax(0,1.38fr) minmax(0,1fr)}
 }
 @container product (max-width:499px){
  .room-group b{width:100%}
@@ -460,4 +449,107 @@
  [data-design=skeuo-dark] .pd-home .lamp-meter{max-width:290px}
  [data-design=apple] .room-group b,[data-design=apple] .room-group span{width:auto}
  [data-design=apple] .room-group span{margin-right:0}
+}
+.room-tiles .bento-room{display:flex;flex:1 1 150px;align-items:center;padding:6px 9px;background:var(--sheet);border-radius:var(--radius)}
+.bento-room[data-current=true]{outline:2px solid var(--pen)}
+.pd-app .room-tiles .bento-room button{border:0;padding:3px;color:var(--pen);background:transparent}
+.pd-app .room-tiles .bento-room [data-op=tile]{border-radius:50%;flex:none;width:40px;justify-content:center;background:var(--wash)}
+.pd-app .room-tiles .bento-room [data-op=tile][aria-pressed=true]{background:var(--signal);color:var(--on-signal)}
+.bento-room b{margin-inline:4px 8px}
+
+/* Anchor the pull bead to the brim. Only the rubber cap deforms, never the hit area. */
+:where(.study-stage) [data-design=jelly][data-product=home] .pd-frame{padding:0}
+:where(.study-stage) [data-design=jelly][data-product=home] .pd-app{
+ --pad:clamp(10px,3cqw,34px);--pgap:clamp(10px,2cqw,22px);
+ background:var(--ground);border:0;box-shadow:none
+}
+:where(.study-stage) [data-design=jelly][data-product=home] .pd-bar{padding:0 .6cqw;border:0;min-height:40px}
+:where(.study-stage) [data-design=jelly][data-product=home] .pd-tabs button{font-size:14px;color:var(--pen);min-height:39px}
+:where(.study-stage) [data-design=jelly][data-product=home] .pd-tabs button[aria-pressed=true]{background:var(--sheet);color:var(--pen);box-shadow:inset 0 3px 4px #fff,inset 0 -3px 5px #c76a9029,0 4px 8px #903e5f26}
+:where(.study-stage) [data-design=jelly] .pd-home{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;gap:var(--pgap)}
+:where(.study-stage) [data-design=jelly] .pd-home .pd-lamp{
+ min-height:clamp(214px,40cqw,468px);padding:20px 0 25px;border:0;justify-content:center;
+ background:linear-gradient(155deg,#fff1df,#ffcfd9 70%,#f6a7b8);
+ box-shadow:inset 0 3px 10px #ab365023,inset 0 -2px 3px #fff9
+}
+:where(.study-stage) [data-design=jelly] .pd-home .pd-lamp:before{background:radial-gradient(ellipse 66% 66% at 50% 76%,var(--lamp),transparent 86%);transition:none}
+:where(.study-stage) [data-design=jelly] .pd-home [data-lit=false]{background:radial-gradient(ellipse at 50% 80%,#9766a2,#493567 72%,#33294b)}
+.jelly-fixture{
+ --cap:clamp(171px,32cqw,345px);width:var(--cap);box-sizing:content-box;padding-inline:calc(var(--cap)*.25);
+ position:relative;container-type:inline-size;aspect-ratio:1.1
+}
+.jelly-fixture:before,.jelly-fixture:after{
+ content:"";position:absolute;width:10cqw;height:14cqw;top:57%;left:6%;background:#fffaf2;opacity:calc(.34 + var(--power)*.85);
+ clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%)
+}
+.jelly-fixture:after{left:auto;right:6%;top:22%;scale:.8}
+:where(.study-stage) [data-design=jelly] .pd-home .lamp-model{
+ display:block;width:100%;max-width:none;padding:0;border:0;background:none;box-shadow:none;border-radius:46%;
+ touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;transform:none
+}
+.jelly-fixture .lamp-model>*{pointer-events:none}
+:where(.study-stage) [data-design=jelly] .pd-home .lamp-model.dragging{cursor:grabbing;filter:drop-shadow(0 3px 3px #8f28412b)}
+:where(.study-stage) [data-design=jelly] .pd-home .lamp-model.dragging:before{inset:91% 17% -6%}
+:where(.study-stage) [data-design=jelly] .pd-home .lamp-model:after{inset-inline:-22%}
+:where(.study-stage) [data-design=jelly] .pd-home .lamp-model span:after,:where(.study-stage) [data-design=jelly] .pd-home .lamp-model:after{transition:none}
+:where(.study-stage) [data-design=jelly] .pd-home .lamp-cord{
+ position:absolute;top:54%;left:calc(50% + 40cqw);translate:-50% 0;width:max(44px,22cqw);height:36%;border:0;
+ padding:0 0 2cqw;align-items:end;background:none;transform:none;isolation:isolate;touch-action:manipulation
+}
+.lamp-cord:before{content:"";position:absolute;top:-5%;bottom:30%;width:1.8cqw;background:linear-gradient(90deg,#cb6735,#fffab2,#cb6b2a)}
+.lamp-cord i{
+ position:relative;width:16cqw;height:18cqw;border-radius:50% 50% 48% 48%/66% 66% 35% 35%;
+ background:radial-gradient(ellipse 16% 13% at 35% 27%,white,transparent),radial-gradient(ellipse at 35% 27%,#fff7d4,var(--lamp) 51%,#a94065);
+ box-shadow:inset .8cqw 1cqw 1.6cqw #fff9,inset -1cqw -1cqw 2cqw #9d41583d,0 2.2cqw 3cqw #9e30543d
+}
+:where(.study-stage) [data-design=jelly] .pd-lamp button:focus-visible{outline:2px solid var(--pen);outline-offset:3px;box-shadow:0 0 0 4px var(--sheet)}
+@media(prefers-reduced-motion:no-preference){
+ :where(.study-stage) [data-design=jelly] .pd-home .lamp-model span{transform-origin:bottom;transition:scale .36s cubic-bezier(.24,1.68,.45,1),filter .18s}
+ :where(.study-stage) [data-design=jelly] .pd-home .lamp-model:is(.dragging,:active) span{scale:1.08 .78;transition:scale .08s ease-out}
+ .jelly-fixture .lamp-cord i{transition:translate .28s cubic-bezier(.24,1.68,.45,1)}
+ .jelly-fixture .lamp-cord:active i{translate:0 5cqw;transition:translate .1s}
+}
+
+/* One quiet tray keeps the readouts on a stable surface at every brightness. */
+:where(.study-stage) [data-design=jelly] .pd-device{
+ grid-template-columns:minmax(0,1fr) minmax(196px,1.05fr) minmax(228px,1.18fr);
+ gap:0;background:var(--sheet);border-radius:var(--panel-radius);padding:clamp(13px,2.3cqw,23px) 0;
+ box-shadow:inset 0 4px 7px white,inset 0 -5px 8px #b55e8222,0 7px 14px #993f591f
+}
+:where(.study-stage) [data-design=jelly] .pd-home .pd-device>.pd-box{
+ grid-column:auto;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:0 clamp(12px,2.5cqw,30px);
+ border:0;box-shadow:none;background:none;border-radius:0;min-width:0
+}
+:where(.study-stage) [data-design=jelly] .pd-device .pd-box+.pd-box{border-left:1px solid #e9d3cf}
+:where(.study-stage) [data-design=jelly] .pd-device .pd-between{min-height:40px}
+:where(.study-stage) [data-design=jelly] .pd-device small{font-size:13px;color:#754360}
+:where(.study-stage) [data-design=jelly] .pd-level{font-size:clamp(26px,4cqw,45px);font-weight:700}
+:where(.study-stage) [data-design=jelly] .pd-device .pd-range{height:42px;--bar:9px;--knob:24px;--track:#ebd5d2}
+:where(.study-stage) [data-design=jelly] .pd-device .pd-range:before{box-shadow:inset 0 2px 3px #8e33593d,inset 0 -2px 2px #fff5}
+:where(.study-stage) [data-design=jelly] .pd-device .pd-range:after{background:radial-gradient(ellipse at 35% 22%,#ffbfcc,var(--signal) 58%,#9e174f);border:0;box-shadow:0 3px 5px #9538584a,inset 0 2px 3px #fff9}
+:where(.study-stage) [data-design=jelly] .pd-device .lamp-colors{gap:1px}
+:where(.study-stage) [data-design=jelly] .lamp-colors button{min-width:40px;min-height:40px;padding:3px}
+:where(.study-stage) [data-design=jelly] .lamp-colors i{width:clamp(30px,3.7cqw,42px);box-shadow:inset 2px 4px 6px #fffb,inset -2px -4px 6px #72334d4f,0 3px 5px #993f5930}
+:where(.study-stage) [data-design=jelly] .pd-device .device-switch{grid-template-columns:auto 1fr auto;font-size:1em;gap:7px;min-height:45px;overflow:visible}
+:where(.study-stage) [data-design=jelly] .device-switch[aria-pressed]{color:var(--pen);background:none;box-shadow:none}
+:where(.study-stage) [data-design=jelly] .device-switch span{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 4px;grid-column:2;font-weight:700}
+:where(.study-stage) [data-design=jelly] .device-switch i{grid-column:3;width:40px;height:24px;padding:3px;background:#ebcfcd;box-shadow:inset 0 2px 4px #a44d7740}
+:where(.study-stage) [data-design=jelly] .device-switch i:before{width:18px;height:18px;box-shadow:0 2px 4px #78284051}
+:where(.study-stage) [data-design=jelly] .device-switch[aria-pressed=true] i{background:var(--signal)}
+:where(.study-stage) [data-design=jelly] .device-switch[aria-pressed=true] i:before{background:#fff8f1;transform:translateX(16px)}
+.sleep-times{display:flex;gap:6px}
+.pd-app .sleep-times button{flex:1;min-height:40px;font-size:clamp(13px,1.55cqw,15px);font-weight:650;background:#fbe9e5;box-shadow:inset 0 2px 3px white,0 2px 5px #9d415823}
+.pd-app .sleep-times button[aria-pressed=true]{background:#ffd1db;color:#762045;box-shadow:inset 0 2px 5px #9d41583d,inset 0 -2px #fffc,0 0 0 1.5px #ad3260}
+@container product (max-width:719px){
+ :where(.study-stage) [data-design=jelly] .pd-device{grid-template-columns:minmax(0,1fr);padding:0 clamp(14px,4cqw,24px)}
+ :where(.study-stage) [data-design=jelly] .pd-home .pd-device>.pd-box{padding:10px 0;gap:4px}
+ :where(.study-stage) [data-design=jelly] .pd-device .pd-box+.pd-box{border:0;border-top:1px solid #e9d3cf}
+ :where(.study-stage) [data-design=jelly] .pd-device .pd-between{min-height:28px}
+ :where(.study-stage) [data-design=jelly] .pd-device .device-switch{min-height:39px}
+ :where(.study-stage) [data-design=jelly] .pd-device .sleep-timer{padding-bottom:16px}
+ .jelly-fixture{--cap:clamp(165px,57cqw,252px)}
+}
+@container product (max-width:370px){
+ :where(.study-stage) [data-design=jelly][data-product=home] .pd-name{font-size:15px}
+ :where(.study-stage) [data-design=jelly][data-product=home] .pd-tabs button{padding-inline:7px;font-size:13px}
 }

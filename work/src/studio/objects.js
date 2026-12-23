@@ -181,33 +181,72 @@ exhibit('focus',{
 });
 
 // Exhibit: garden
-const sunHours=['正午','黄昏','日出'],solarWatts=[420,18,145];
-function sunGarden({i,lamp=i===1}){
+const sunHours=['正午','黄昏','日出'],solarWatts=[420,18,145],sunStarts=['12','18','06'];
+function sunGarden({i,lamp,pump,cover}){
   const [sky,air,sun,land]=[['#69cfd3','#faffcf','#fffbbb','#287364'],['#404d92','#ffac7a','#ffd779','#213e50'],['#ffb583','#fff5ca','#fff9d0','#367467']][i];
   const plants=fills(7,j=>`<g transform="translate(${64+84*j} ${333+(j%3)*28}) rotate(${j*27%54-24}) scale(${j%2?.65:1})"><path d="M0 0Q-4-108 22-144" stroke="#225839" stroke-width="6"/>
     ${fills(5,k=>`<path d="M${k*2} ${-k*24}q${k%2?65:-77} 3 ${k%2?82:-88}-53q${k%2?-80:65} -5 ${k%2?-82:88} 53" fill="${['#26764f','#4f973b','#174e41','#aac940','#72b448'][k]}"/>`)}</g>`);
   return exSvg(`<defs>${exGradient('sky',[sky,air],'x2="0" y2="1"')}</defs>
-    <rect width="640" height="400" fill="url(#XIDsky)"/><circle cx="${[386,553,80][i]}" cy="${[69,177,142][i]}" r="53" fill="${sun}"/>
+    <rect width="640" height="400" fill="url(#XIDsky)"/>
+    ${cover?'':'<path d="M45 177Q307 -108 597 224" stroke="#fffbd1" stroke-dasharray="6 10" stroke-width="3" opacity=".8"/>'}
+    <circle cx="${[386,553,80][i]}" cy="${[69,177,142][i]}" r="53" fill="${sun}"/>
     <path d="M0 257Q160 82 377 239T640 169V400H0" fill="${land}" opacity=".44"/><path d="M0 266Q175 218 390 248T640 212V400H0" fill="${land}"/>
     <path d="M107 328V218a165 165 0 0 1 330 0v110Z" fill="#b9ffdb" fill-opacity=".3" stroke="#fffee0" stroke-width="10"/>
     <path d="M195 313V216Q194 92 272 53Q354 107 354 216V312M108 214H436M142 119H404M272 53V218" stroke="#fffee0" stroke-width="5"/>
     <path d="M272 132v54" stroke="#193835" stroke-width="4"/><circle cx="272" cy="205" r="27" fill="${lamp?'#fff7a3':'#558164'}" style="filter:${lamp?'drop-shadow(0 0 24px yellow)':'none'}"/>
-    <path d="M230 200Q272 128 314 200Z" fill="#165f58"/>${plants}
+    <path d="M230 200Q272 128 314 200Z" fill="#165f58"/>
+    ${!cover&&lamp?'<path d="M250 210 125 357H418L294 210Z" fill="#fff68a" opacity=".48"/>':''}${plants}
+    ${!cover&&pump?`<g fill="#bcf8ff" stroke="#258696" stroke-width="2">${fills(6,n=>`<path transform="translate(${112+n*46} ${252+n%2*34})" d="M0 -14Q-17 9 0 10Q17 9 0 -14Z"/>`)}</g>`:''}
     <g transform="translate(411 221) skewX(-18)"><rect width="211" height="109" rx="4" fill="#164864" stroke="#f2e8cb" stroke-width="6"/>
     <path d="M42 0V109M84 0V109M126 0V109M168 0V109M0 36H211M0 72H211" stroke="#9de1d9" stroke-width="3"/><path d="M0 0H136L74 109H0Z" fill="#76e1d5" opacity=".25"/></g>
     <path d="M0 343H640V400H0Z" fill="#143733" opacity=".85"/><path d="M385 343H613L${[589,361,729][i]} 400H${[365,102,523][i]}" fill="#051f29" opacity=".62"/>
-    <g fill="#edffda" text-anchor="middle" font-family="Arial" font-size="24" font-weight="bold"><text x="320" y="381">${sunHours[i]}　☀　${solarWatts[i]} W</text></g>`);
+    ${cover?`<g fill="#edffda" text-anchor="middle" font-family="Arial" font-size="24" font-weight="bold"><text x="320" y="381">${sunHours[i]}　☀　${solarWatts[i]} W</text></g>`:''}`);
 }
+const gardenWatts={pump:75,lamp:36};
+const gardenLoad=slot=>(slot.pump?gardenWatts.pump:0)+(slot.lamp?gardenWatts.lamp:0);
 exhibit('garden',{
-  count:3,initial:()=>({pump:true,lamp:false}),choose:s=>s.lamp=s.i===1,
-  label:()=> '切换日照时段',picture:s=>sunGarden(s),
-  page(s,art){
-    const spend=+s.pump*75+ +s.lamp*36,net=solarWatts[s.i]-spend;
-    return `<header>${exTitle(solarWatts[s.i]+' W','光伏发电 · '+sunHours[s.i])}${exChoices(sunHours,s.i)}</header>${art}
-      <div class="ex-stack">${exTools(exAction('pump','灌溉泵　75 W',s.pump)+exAction('lamp','补光灯　36 W',s.lamp))}
-      ${exStatus('设备用电　'+spend+' W<br>'+(net>=0?'存入电池　':'电池供电　')+Math.abs(net)+' W')}</div>`;
+  count:3,
+  initial(){
+    const plan=[{pump:true,lamp:false},{pump:true,lamp:true},{pump:false,lamp:false}];
+    return {plan,...plan[0]};
   },
-  apply(s,op){s[op]=!s[op]}
+  choose:s=>Object.assign(s,s.plan[s.i]),
+  label:s=>'切换日照时段，当前'+sunHours[s.i]+'发电 '+solarWatts[s.i]+' 瓦',picture:sunGarden,
+  page(s,art){
+    const spend=gardenLoad(s),net=solarWatts[s.i]-spend;
+    // Each scheduled window lasts one hour. Only those three windows contribute to the estimate.
+    const total=s.plan.reduce((sum,slot,i)=>sum+solarWatts[i]-gardenLoad(slot),0);
+    const saved=s.saved&&s.plan.every((slot,i)=>slot.pump===s.saved[i].pump&&slot.lamp===s.saved[i].lamp);
+    const device=(op,name,icon)=>exAction(op,
+      ic(icon)+'<b>'+name+'</b><span>'+gardenWatts[op]+' W</span><i aria-hidden="true"></i>',s[op]);
+    const summary=op=>[2,0,1].filter(i=>s.plan[i][op]).map(i=>sunHours[i]).join('、')||'关闭';
+    return `<header>${exTitle(solarWatts[s.i]+' W','温室光伏发电')}
+      <div class="ex-choices" role="group" aria-label="安排供电时段">${[2,0,1].map(i=>
+        exAction('index',sunHours[i]+'<span>'+sunStarts[i]+':00</span>',s.i===i,i)).join('')}</div>
+      </header>${art}
+      <div class="ex-stack">
+        <div class="garden-draw"><b>${sunHours[s.i]}用电</b><b>${spend} W</b></div>
+        ${exTools(device('pump','灌溉泵','Droplets')+device('lamp','补光灯','Lightbulb'))}
+        ${exStatus(ic('BatteryFull')+(net>=0?'存入电池':'电池供电')+'<b>'+Math.abs(net)+' W</b>')}
+      </div>
+      <div class="garden-plan" aria-live="polite">
+        <div><strong>电池净增 ${total} Wh</strong><p>每段 1 小时，共 3 段</p></div>
+        <div><p>灌溉　${summary('pump')}</p><p>补光　${summary('lamp')}</p></div>
+        <div>${control('restore','','恢复','ex-btn',s.saved?'恢复已保存的计划':'保存计划后可恢复',null,!s.saved||saved)}
+        ${control('save','',saved?ic('Check')+'已保存':'保存计划','ex-btn ex-primary','',null,saved)}</div>
+      </div>`;
+  },
+  apply(s,op){
+    if(op==='save')s.saved=s.plan.map(slot=>({...slot}));
+    else if(op==='restore'){
+      s.plan=s.saved.map(slot=>({...slot}));
+      Object.assign(s,s.plan[s.i]);
+    }else{
+      s.plan[s.i][op]=s[op]=!s[op];
+      return;
+    }
+    return 'index/'+s.i;
+  }
 });
 
 // Exhibit: parts
@@ -254,24 +293,26 @@ exhibit('sweets',{
 });
 
 // Exhibit: alloy
-const chromeShapes=['M123 215C77 78 232 116 324 50C420-19 588 85 500 186C467 225 606 280 447 349C325 406 317 268 207 305Q119 350 123 215Z','M112 258C31 140 231 40 325 72S517 9 550 144S393 373 298 319S174 380 112 258Z','M100 253C87 111 221 154 279 64S399 113 494 130S535 309 403 293S119 401 100 253Z','M86 174C64 60 222 40 324 127S432 19 515 114S427 390 328 322S119 342 86 174Z'];
-function silverArt({i,light=34,matte=false}){
-  const steel=['#020c1a','#627889','#faffff','#adc4d1','#152537','#020915','#5c7d8f','#f8feff','#edfaff','#425262','#07101c','#bcd6ea','#fff','#041421'];
-  return exSvg(`<defs>${exGradient('steel',steel,'x2=".13" y2="1"')}${exGradient('sky',['#121923','#445363'],'x2=".5" y2="1"')}
-    <clipPath id="XIDmetal"><path d="${chromeShapes[i]}"/></clipPath></defs>
-    <rect width="640" height="400" fill="url(#XIDsky)"/><ellipse cx="336" cy="359" rx="192" ry="17" fill="#030910" opacity=".68" class="ex-shadow"/>
-    <path d="${chromeShapes[i]}" fill="url(#XIDsteel)" stroke="#e6f8ff" stroke-width="4"/>
-    <g clip-path="url(#XIDmetal)"><g transform="rotate(${light-42+i*29} 320 200)" class="ex-chrome">
-    ${fills(9,j=>`<path d="M20 ${j*72-360}C264 ${j*44-50} 252 ${j*29+62} 384 ${j*40-15}S552 ${j*33-174} 694 ${j*97-351}V810H20Z" fill="${steel[[2,3,5,8,10,12,4,8,5][j]]}"/>`)}
-    <path d="M-80 23C173 0 247 356 426 140S559 99 690 226V770H-80Z" fill="url(#XIDsteel)" opacity=".72"/>
-    <path d="M80 192C237 54 220 400 441 139S576 184 680 88" stroke="#fff" stroke-width="13" opacity=".86" class="ex-glint"/></g>
-    ${matte?'<rect width="640" height="400" fill="#a3b2bd" opacity=".56"/>':''}</g>`);
+const mediaKeys=[
+ ['播放','M281 129Q264 119 264 140V260Q264 281 281 271L390 209Q407 200 390 191Z'],
+ ['暂停','M260 134H301V266H260ZM339 134H380V266H339Z'],
+ ['停止','M256 136H384V264H256Z'],
+ ['下一首','M251 139L355 200L251 261ZM360 139H389V261H360Z']
+];
+function keyProof({i,light=34,matte=false}){
+  const finish=matte?['#859aab','#d4e1eb','#899baa','#becbd6']:['#4f6576','#f5fcff','#a2b8c4','#364f62','#859daf','#fbffff','#617683'];
+  return exSvg(`<defs>${exGradient('face',finish,'gradientTransform="rotate('+(light-90)+' .5 .5)"')}
+    ${exGradient('edge',['#ebf6fc','#384c60','#9ab7ca','#324a5c'],'x2=".15" y2="1"')}</defs>
+    <rect width="640" height="400" fill="#111b29"/>
+    <rect x="191" y="71" width="258" height="258" rx="61" fill="#050b14" stroke="#354455" stroke-width="2"/>
+    <rect x="199" y="79" width="242" height="242" rx="54" fill="url(#XIDface)" stroke="url(#XIDedge)" stroke-width="5"/>
+    <path d="${mediaKeys[i][1]}" stroke="#11202e" stroke-linejoin="round" stroke-width="8" fill="#11202e"/>`);
 }
 exhibit('alloy',{
-  count:4,picture:silverArt,label:()=> '变换银色曲面',initial:()=>({light:34}),
-  page:(s,art)=>art+`<div class="ex-stack">${exTitle(['汞滴','漩涡','弧浪','熔结'][s.i],'反射研究 · '+(s.matte?'雾银':'镜银'))}
-    ${exRange('light','入射角',s.light,0,180,'°')}${exTools(exAction('coat',s.matte?'切回镜银':'试雾银',!!s.matte)+exAction('hold','锁定造型')+
-    (s.fixed?exAction('recall','调回 '+['汞滴','漩涡','弧浪','熔结'][s.fixed.i]+' · '+s.fixed.light+'°'):''))}</div>`,
+  count:mediaKeys.length,picture:keyProof,label:s=>'切换按键，当前为'+mediaKeys[s.i][0],initial:()=>({light:34}),
+  page:(s,art)=>art+`<div class="ex-stack">${exTitle(mediaKeys[s.i][0],'按键打样 · '+(s.matte?'雾银':'镜银'))}
+    ${exRange('light','入射角',s.light,0,180,'°')}${exTools(exAction('coat',s.matte?'切回镜银':'试雾银',!!s.matte)+exAction('hold','留样')+
+    (s.fixed?exAction('recall','调回 '+mediaKeys[s.fixed.i][0]+' · '+s.fixed.light+'°'):''))}</div>`,
   input(s,key,v,root){s.light=+v;$('output',root).textContent=v+'°';refreshPicture(root,'alloy',s)},
   apply(s,op){if(op==='coat')s.matte=!s.matte;else if(op==='hold')s.fixed={i:s.i,light:s.light,matte:s.matte};else Object.assign(s,s.fixed)}
 });
@@ -554,23 +595,77 @@ exhibit('breath',{
   }
 });
 
-// Exhibit: aperture
-const lensStops=['2.8','5.6','11'];
+// Exhibit: aperture|travel
+const lensStops=[2.8,5.6,11],shutterSpeeds=[8000,4000,2000,1000,500,250,125,60,30,15,8,4,2];
 function apertureArt({i,guides}){
-  const hole=[81,44,23][i];
-  return exSvg(`<defs><pattern id="XIDmesh" width="23" height="23" patternUnits="userSpaceOnUse"><path d="M23 0H0V23" stroke="#5c96d1" stroke-width="1"/></pattern></defs>
-    <rect width="640" height="400" fill="#144783"/><rect width="640" height="400" fill="url(#XIDmesh)"/>
-    <g transform="translate(320 200)" stroke="#dbf4ff" stroke-width="2">
-    <circle r="154" fill="#134280"/><circle r="139"/><circle r="112" fill="#73b7e0" fill-opacity=".32"/>
-    ${fills(60,j=>`<path d="M0 -139v${j%5===0?19:9}" transform="rotate(${j*6})"/>`)}
-    ${fills(8,j=>`<path d="M0-${hole}L${Math.round(Math.sqrt(112*112-hole*hole))}-${hole}" transform="rotate(${j*45})"/>`)}
-    <circle r="${hole}" fill="#071b40" stroke="#ffce62"/>
-    ${guides?`<path d="M-270 0H270M0 -180V180" stroke-dasharray="6 6"/><path d="M-203-154V154M-215-154H-166M-215 154H-166"/><text fill="#cfe5ff" transform="translate(-224 0) rotate(-90)" font-family="monospace" stroke="none" text-anchor="middle" font-size="25">Ø 58 mm</text>`:''}</g>`);
+  // The body, dimensions and apparent entrance pupil share a 4.5-unit/mm scale.
+  const pupil=50/lensStops[i],hole=pupil*4.5/2;
+  return exSvg(`<defs><pattern id="XIDmesh" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M0 20H80M0 40H80M0 60H80M20 0V80M40 0V80M60 0V80" stroke="#92cbfa" opacity=".14"/>
+      <path d="M80 0H0V80" stroke="#92cbfa" stroke-width="2" opacity=".32"/></pattern></defs>
+    <rect width="640" height="400" fill="#103988"/><rect width="640" height="400" fill="url(#XIDmesh)"/>
+    <g stroke="#eefaff" stroke-width="2.8" stroke-linejoin="round">
+      <path d="M80 111H184L226 58H384L426 111H587Q600 111 600 124V328H69V122Q69 111 80 111ZM69 165H600M108 111V89H164V111M474 111V90H532V111M480 186H557V218H480Z"/>
+      <path d="M84 311H584M220 104H390M90 165V311M115 105V94M127 105V94M139 105V94M151 105V94" opacity=".75" stroke-width="1.6"/>
+      <g transform="translate(305 193)">
+        <circle r="130.5" fill="#103988"/><circle r="117"/><circle r="95" fill="#25559b"/>
+        ${fills(60,j=>`<path d="M0 -117v${j%5?7:15}" stroke-width="${j%5?1.5:3}" transform="rotate(${j*6})"/>`)}
+        ${fills(8,j=>`<path d="M0 -${hole}H${Math.sqrt(95*95-hole*hole)}" stroke-width="2" transform="rotate(${j*45})"/>`)}
+        <circle r="${hole}" fill="#061e4b" stroke="#ffd36d" stroke-width="4"/>
+      </g>
+    </g>
+    ${guides?`<g stroke="#aad9ff" stroke-width="1.8">
+      <path d="M54 193H461M305 22V341" stroke-dasharray="12 6 3 6"/>
+      <path d="M53 58H210M53 328H64M59 58V328M53 63L65 53M53 333L65 323M69 335V373M600 335V373M69 360H261M405 360H600M64 372L74 348M595 372L605 348"/>
+      <path d="M${305+hole} 193L456 285H580" stroke="#ffd36d"/>
+      <g fill="#dbf4ff" stroke="none" font-family="Consolas,monospace" font-size="27" text-anchor="middle">
+        <text x="334" y="368">118 mm</text><text transform="translate(41 193) rotate(-90)">60 mm</text>
+        <text x="516" y="274" font-size="24" fill="#ffda84">Ø${pupil.toFixed(1)} mm</text>
+      </g></g>`:''}`);
+}
+// Fixed ISO and scene lighting. Simulate relative exposure on the same display-encoded image.
+function apertureSample(label,stop,speed){
+  const light=(lensStops[0]/lensStops[stop])**2*500/shutterSpeeds[speed];
+  return `<figure><div style="filter:brightness(${light**(1/2.2)})">${artwork(0,'',true)}</div>
+    <figcaption><b>${label}</b><span>ƒ/${lensStops[stop]} · 1/${shutterSpeeds[speed]}</span></figcaption></figure>`;
+}
+function compareAperture(s){
+  const ratio=(lensStops[s.ref]/lensStops[s.i])**2;
+  const offset=n=>Math.log2(ratio*shutterSpeeds[s.base]/shutterSpeeds[n]);
+  const closest=shutterSpeeds.reduce((a,_,b)=>Math.abs(offset(b))<Math.abs(offset(a))?b:a,0);
+  return {ratio,closest,ev:+offset(s.speed).toFixed(1)};
 }
 exhibit('aperture',{
-  count:3,initial:()=>({guides:true}),label:()=> '调整光圈叶片',picture:apertureArt,
-  page:(s,art)=>art+`<div class="ex-stack">${exTitle('ƒ/'+lensStops[s.i],'50 mm 定焦 · 光圈机构')}
-    ${exTools(exChoices(lensStops,s.i)+exAction('line','尺寸标注',s.guides)+exAction('reference','设为比较基准'))}
-    ${exStatus('相对进光量　'+['100%','25%','约 6.5%'][s.i]+(s.ref!=null?'<br>相对 ƒ/'+lensStops[s.ref]+'　'+Math.pow(lensStops[s.ref]/lensStops[s.i],2).toFixed(2)+' 倍':''))}</div>`,
-  apply(s,op){if(op==='line')s.guides=!s.guides;else s.ref=s.i}
+  count:3,initial:()=>({guides:true,speed:4,ref:1,base:4}),
+  label:s=>'切换光圈，当前 ƒ/'+lensStops[s.i]+'，入瞳直径 '+(50/lensStops[s.i]).toFixed(1)+' 毫米',picture:apertureArt,
+  page(s,art){
+    const {ratio,ev,closest}=compareAperture(s);
+    const match=ev===0?'曝光已匹配':s.speed!==closest?'匹配曝光':Math.abs(ev)>.5?'超出快门范围':'已取最近档';
+    return art+`<div class="ex-stack">
+      <div class="aperture-heading">${exTitle('ƒ/'+lensStops[s.i],'50 mm 定焦 · ISO 100')}
+        ${exAction('line',ic('Ruler')+'尺寸线',s.guides)}</div>
+      <div class="aperture-row" role="group" aria-label="光圈档位"><b>光圈</b>${exChoices(lensStops,s.i)}</div>
+      <div class="aperture-row" role="group" aria-label="快门时间"><b>快门</b><div class="aperture-shutter">
+        ${control('faster','',ic('Minus'),'ex-btn','缩短曝光时间',null,!s.speed)}
+        <output>1/${shutterSpeeds[s.speed]} s</output>
+        ${control('slower','',ic('Plus'),'ex-btn','延长曝光时间',null,s.speed===shutterSpeeds.length-1)}</div></div>
+      </div>
+      <div class="aperture-frames" role="group" aria-label="同景曝光模拟">
+        ${apertureSample('基准',s.ref,s.base)}${apertureSample('当前',s.i,s.speed)}</div>
+      <div class="ex-tools">
+        ${exStatus(`<span>光圈进光量<b>${ratio.toFixed(2)} 倍</b></span><span>曝光差<b>${ev>0?'+':''}${ev} EV</b></span>`)}
+        <div class="ex-choices">${exAction('reference','设为基准')}
+        ${control('match','',match,'ex-btn ex-primary','',null,s.speed===closest)}</div>
+      </div>`;
+  },
+  apply(s,op){
+    if(op==='line')s.guides=!s.guides;
+    if(op==='reference'){s.ref=s.i;s.base=s.speed}
+    if(op==='slower'||op==='faster'){
+      s.speed+=op==='slower'?1:-1;
+      if(s.speed===0)return 'slower/';
+      if(s.speed===shutterSpeeds.length-1)return 'faster/';
+    }
+    if(op==='match'){s.speed=compareAperture(s).closest;return 'index/'+s.i}
+  }
 });

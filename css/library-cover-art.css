@@ -1,6 +1,13 @@
 .sc .mc.ex-cover,#gallery .sc .mc.ex-cover,.sc .ex-cover .mc-window,#gallery .sc .ex-cover .mc-window{position:absolute;inset:0;margin:0;padding:0;border:0;box-shadow:none;border-radius:0;background:transparent}
 .sc .ex-cover .mc-window button.ex-picture,#gallery .sc .ex-cover .mc-window button.ex-picture{position:absolute;inset:0;display:block;width:100%;height:100%;background:none;color:inherit;border-radius:0;box-shadow:none;padding:0;margin:0;border:0;transform:none;outline-offset:-1.1cqw}
 .sc .ex-cover .ex-art{height:100%}
+.sc .mc-tempo{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:7cqw;background:radial-gradient(110% 130% at 12% 100%,#374e61,#192431 57%,#0b111a);font-variant-numeric:tabular-nums}
+:is(#gallery,.sample) .sc .ex-cover .mc-tempo button{margin:0;padding:0;display:grid;place-items:center;min-width:0;min-height:0;border:0;color:#c4d3df;background:none;box-shadow:none;border-radius:12cqw}
+.sc .mc-tempo .mc-tempo-value{display:flex;align-items:baseline;gap:3cqw;font:600 4.2cqw/1 var(--code);letter-spacing:.06em}
+.sc .mc-tempo .mc-tempo-value strong{color:#f2f9ff;letter-spacing:-.045em;font:500 23cqw/.94 'Segoe UI',Arial,sans-serif}
+.sc .mc-tempo-steps{display:grid;grid-template-columns:repeat(4,1fr);width:77cqw;padding:1.25cqw;background:#0b131d;box-shadow:inset 0 .8cqw 1.5cqw #030812,0 .4cqw #c6e0f94d;border-radius:14cqw}
+:is(#gallery,.sample) .sc .ex-cover .mc-tempo-steps button{height:11.6cqw;font:600 4.75cqw/1 'Segoe UI',Arial,sans-serif}
+:is(#gallery,.sample) .sc .ex-cover .mc-tempo-steps button[aria-pressed=true]{background:linear-gradient(113deg,#56708460,transparent 24% 74%,#fff9),linear-gradient(176deg,#718897,#ebfaff 16%,#fff 26%,#aebfcc 49%,#94a8b7 54%,#e0f0f6 81%,#fbffff 90%,#6c818e);color:#0a1929;box-shadow:inset 0 .5cqw #fffa,0 .6cqw 1cqw #0009}
 .sc .ex-cover .ex-link{position:absolute;right:3cqw;bottom:3cqw;width:11cqw;height:11cqw;background:#fff;color:#181823;border-radius:50%;font-size:5cqw}
 #gallery .sc .ex-cover input[type=range]{position:absolute;top:14%;left:9%;width:82%;height:72%;margin:0;cursor:ew-resize;opacity:0;touch-action:pan-y}
 .ex-cover .mc-window:has(input:focus-visible){outline:3px solid #2c60db;outline-offset:-4px}
@@ -9,10 +16,35 @@
 .sc .ex-cover .ex-mode{position:absolute;bottom:4%;left:18%;width:21%;height:16%;border-radius:6cqw}
 .sc .ex-cover .ex-mode-1{left:39.5%}
 .sc .ex-cover .ex-mode-2{left:61%}
-.sc [data-mini=payment] .ex-mode{top:0;left:24%}
-.sc [data-mini=payment] .ex-mode-1{left:54%}
+.sc [data-mini=payment] .ex-mode{top:7%;left:54%;height:14%}
+.sc [data-mini=payment] .ex-mode-1{left:75%}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
-  .ex-cover :is(.ex-sugar,.ex-stripe i){transition:scale .24s,translate .32s}
-  .ex-cover .ex-picture:hover .ex-sugar{scale:1.04}
+  .ex-cover :is(.festival-star,.ex-stripe i){transition:scale .24s,translate .32s}
+  .ex-cover .ex-picture:hover .festival-star{scale:1.04}
   .ex-cover .ex-picture:hover .ex-stripe i{translate:0 -3cqw}
 }
+
+.sc .ex-cover .soda-cover{background:radial-gradient(at 0 0,#fff0ab,transparent 55%),#ffa8cc;color:#451536}
+.soda-cover .festival-star{position:absolute;right:0;top:8%;width:54%;transform:rotate(12deg)}
+.sc .soda-cover b{position:absolute;top:18%;left:6%;font:1000 14cqw/.87 "Arial Black",Arial;letter-spacing:-.09em;text-shadow:0 1cqw #461435,0 2.4cqw #ff408d;transform:rotate(-8deg);-webkit-text-stroke:.37cqw #461435;color:#fffaca}
+.sc .soda-cover i{position:absolute;bottom:11%;left:9%;font:700 4cqw var(--sans)}
+.ex-cover .bill-face{background:linear-gradient(142deg,#1677ff,#0754d3);color:white;padding:5cqw 6cqw}
+.sc .bill-face>span{display:block;font-size:3.8cqw;line-height:1.4}
+.sc .bill-face>span:nth-child(2){margin-top:3cqw}
+.sc .bill-face>b{font:600 10cqw/1.2 Arial}
+.sc .bill-face>span:last-child{position:absolute;inset:auto 5cqw 4cqw;display:flex;align-items:center;gap:3cqw;background:#fff;color:#192843;border-radius:4cqw;padding:3cqw}
+.bill-face i{font:700 4cqw var(--sans);display:grid;place-items:center;background:#eaf3ff;color:#1264df;width:10cqw;height:10cqw;border-radius:50%}
+.bill-face span b{margin-left:auto;font-size:4.6cqw}
+.sc [data-mini=payment] .ex-mode{color:white;background:#064ab7;font:600 3cqw var(--sans);padding:0}
+.sc [data-mini=payment] .ex-mode[aria-pressed=true]{background:#fff;color:#064aba}
+
+/* Use the same transaction glyphs and amount alignment as the monthly ledger. */
+.sc .bill-face i[data-kind=food]{background:#f37d11;color:white}
+.sc .bill-face i[data-kind=credit]{background:#1677ff;color:white}
+.sc .bill-face b{font-variant-numeric:tabular-nums}
+#gallery .mc[data-design=japan-edit] .mc-place{font-family:var(--classic);letter-spacing:.14em}
+#gallery .d-mesh .flow-field i{box-shadow:inset 0 0 4.2cqw #ffffff36,0 0 4cqw #ffffff22}
+#gallery .d-dark .market{font-variant-numeric:tabular-nums}
+#gallery .d-pixel .camp-fire[aria-pressed=true]{background:radial-gradient(#ffbc5d99,#ff78432a 38%,transparent 70%)}
+#gallery .d-ink .ink-letters{background:linear-gradient(90deg,transparent,#fffaf3b8 45%);color:#1c332f}
+#gallery :is([data-group=visual] .cover,.cover:has(.mc)) .sample.live:has(:focus-visible){outline:2px solid var(--accent,#5241d9);outline-offset:-2px}

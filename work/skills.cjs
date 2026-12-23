@@ -10,7 +10,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,'src',file),'utf8')
 const units='图鉴画布宽 100、高 62.5，比例为 8∶5。未标单位的长度以画布宽度的 1%（1cqw）计，宽 400px 时每单位为 4px。尺寸按宽×高，双值内外边距按上下×左右。'
 const slugFor=id=>id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())
 const sections={
- visual:['视觉风格','层次与构图','材质、文字与状态','先确定用户要完成的动作和第一眼要看到的内容。用目标项目已有的控件与数据替换下文示例，保留操作习惯。局部请求只改相关组件。做整套主题时，先用一屏真实内容校准层级、字阶与材质。'],
+ visual:['视觉风格','层次与构图','材质、文字与状态','先明确谁在什么设备上要完成什么任务。风格名描述视觉语言，题材和功能由任务决定。保留用户定稿，沿用项目已有的组件、主题和操作习惯。局部修改只动相关部分。仅评审时不改文件，按影响从大到小列出问题位置、后果和最小改法。'],
  motion:['动态效果','画面与起点','动效参数',units+'时刻从触发算起，按 1 倍速标注，元素序号从 0 开始。减少动效时直接呈现结果或静态等待提示，保留键盘操作。重置时停止旧动画与计时，卸载时同时解绑监听器。下载包的 effect.js 依赖演示页控件，effect.css 含整页样式。接入时只提取所需的绘制与时序逻辑，把选择器和样式限制在组件内。'],
  layout:['页面布局','区域与尺寸','重排与操作',units+'复现图鉴时保留画布比例。移植时用真实标题、最长数值和主要操作测量每区最小宽度，连同间距一起决定换栏位置。按内容排出阅读顺序，再安排跨栏和折叠。'],
  ux:['交互体验','控件与初态','事件与状态',units+'接入已有控件时沿用它的语义和数据来源。把操作阈值换算到实际命中区域，区分预览、确认与取消。减少动效时仍要看得出当前值和操作结果。']
@@ -19,7 +19,7 @@ const sources=['classics','movements','products','finishes','editions']
 // Copied text has no local assets. Use the public demo ID for navigation and the file slug for downloads.
 const gallery='https://meidorei.github.io/StyleLab/'
 const compareByCategory={
- visual:'对照宽屏和窄屏的主次比例、字阶、材质与重排方式。换成目标项目的内容，保留各页一致的视觉层级。',
+ visual:'核对宽窄屏的主次比例、字阶、材质与操作反馈，只借鉴适合目标任务的做法。',
  motion:'观察起点、运动轨迹、节奏和停点，再触发一次检查重播或中断效果。',
  layout:'对照宽窄两种状态，检查列数、间距、内容取舍和阅读顺序。用目标项目的内容复测临界宽度。',
  ux:'操作控件，核对触发条件、过程反馈与最终状态。按本文列出的边界情况复测取消和恢复。'
@@ -31,7 +31,7 @@ function promptReference(id,slug,category){
   links.push('[宽屏参考图]('+previews+id+'.webp)','[窄屏参考图]('+previews+'mobile/'+id+'.webp)')
  }else links.push('[示例源码（ZIP）]('+gallery+'skills/'+slug+'.zip)')
  return ['## 图鉴对照（可选）',links.join(' · '),
-  (category==='visual'?'如能浏览网页，先打开在线示例。':'如能浏览网页，可在实现后对照在线示例。')+compareByCategory[category]+'无法访问链接时，直接按本文规范实现和验收。']
+  '如能浏览网页，可在实现后对照在线示例。'+compareByCategory[category]+'无法访问链接时，直接按本文规范实现和验收。']
 }
 function rows(file){
  return read('skills/'+file+'.txt').trim().split(/\r?\n/).filter(row=>row&&row[0]!=='#').map(row=>row.split('|'))
@@ -87,7 +87,7 @@ function documents(referenceOnly=false){
     ...extra.core,
     '## 验收',style?check:extra.check,
     ...(extra.boundary?['## 迁移后复测',extra.boundary]:[]),
-    ...(style?['用目标内容在宽屏和窄屏各走一次主要流程。停在操作前、处理中和结果出现后，核对主次顺序、焦点与反馈。关闭动效后再试一次，确认仍能辨认结果、处理错误并接着操作。说明实际验证的范围。']:[])
+    ...(style?['按改动范围查看实际渲染。暂时遮住标志和主图，看排版、控件和选中状态还能否体现风格。响应式页面在桌面和手机上检查首屏重点、滚动遮挡、字号与裁切。用键盘和触屏试用相关控件，核对加载、空结果、出错与恢复。减少动效后仍要看清结果。修复后复测，说明实测范围和未验证项。']:[])
    ]
    const description=style?'当用户指定「'+title+'」或明确要求相应视觉语言时，用于整套界面主题、组件实现与风格评审。'+intent:
      '实现、移植或调试'+extra.trigger+'。'+intent

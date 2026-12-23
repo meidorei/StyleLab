@@ -37,7 +37,11 @@ async function checkGallery(p){
        !$('svg',row).isEqualNode(phaseIcons[task.status]))bad.push([item.id,step,'wrong phase']);
     }
     if(scene==='notes'&&!noteSeeds[n][2].startsWith($('.mc-excerpt',frame).textContent.replace(/…$/,'')))bad.push([item.id,step,'wrong note']);
-    if(scene==='wallet'&&$('.mc-wallet strong',frame).textContent!=='¥'+numeric(readAccount(n).total))bad.push([item.id,step,'wrong amount']);
+    if(scene==='wallet'){
+     const expected=item.id==='bloom-glass'?'5 GB':'¥'+numeric(readAccount(n).total);
+     if($('.mc-wallet strong',frame).textContent!==expected)bad.push([item.id,step,'wrong amount']);
+     if(item.id==='bloom-glass'&&!frame.textContent.includes(['东京','首尔','新加坡'][step]))bad.push([item.id,step,'wrong destination']);
+    }
    }
   }
   return bad;
@@ -66,7 +70,9 @@ async function checkGuides(p){
     const note=styleNotes.get(id);
     check(studyItem.id===id&&activeScene()===design.scene,'wrong product');
     check(note.other!==design.scene&&$('[data-transfer]',detail).dataset.transfer===note.other,'transfer');
-    check($('[data-experience]',detail).dataset.experience===id,'studio');
+    check($('.study-tools [data-use-theme]',detail).dataset.useTheme===id,'compare in current scene');
+    const named=$('.study-links [data-experience]',detail).dataset;
+    check(named.experience===id&&named.targetScene===design.scene,'open named scene');
     check(!/undefined|NaN|\[object Object\]/.test(detail.textContent),'invalid text');
     check($$('.study-scale span b',detail).length===6,'measurements');
     const lines=$$('.study-type p',detail);
@@ -210,7 +216,7 @@ async function checkUsage(p,b){
  assert.equal(await p.locator('[data-marked]').getAttribute('data-key'),'2');
  assert.ok(Math.abs(scroll-await scrollPosition())<5);
  await jump('case');await click('[data-study-width=wide]');
- await click('.study-tools [data-experience]');
+ await click('.study-links [data-experience]');
  await p.waitForURL(/#lab\/glass\/wallet/);
  assert.equal(await p.innerText('#lab [data-op=account][aria-pressed=true]'),'储蓄');
  await p.goBack();await p.waitForSelector('#detail[open] .pd-wallet');
@@ -223,7 +229,7 @@ async function checkUsage(p,b){
  await open('spotify');
  await act('play');
  await p.waitForFunction(()=>$('#detail [data-field=position]').value>.1);
- await click('.study-tools [data-experience]');
+ await click('.study-links [data-experience]');
  await p.waitForSelector('#lab [data-op=play][aria-label=暂停]');
  await p.goBack();await p.waitForSelector('#detail[open] .pd-player');
  assert.equal(await p.evaluate(()=>session('sound').run),false);
@@ -231,6 +237,14 @@ async function checkUsage(p,b){
  assert.equal(await p.innerText('#detail .pd-time'),'00:12');
  assert.ok((await p.locator('.pd-chapters .lab-art').first().boundingBox()).height>20);
  await open('linear-eng');
+ assert.match(await p.innerText('#detail .ci-log'),/design\/search/);
+ await click('#detail [data-choice="build:2"]');
+ assert.match(await p.innerText('#detail .ci-log output'),/侧栏.*320px/);
+ await click('#detail [data-choice="rerun"]');
+ assert.match(await p.innerText('#detail .ci-log'),/重试成功/);
+ await click('#detail [data-choice="build:1"]');
+ assert.match(await p.innerText('#detail .ci-log output'),/焦点色/);
+ await open('swiss-grid');
  await act('metric',2);await act('graph',1);await act('period',2);
  const slider=p.locator('#detail [data-field=point]');
  await slider.press('Home');await slider.press('ArrowRight');
@@ -248,7 +262,7 @@ async function checkUsage(p,b){
  assert.equal(await p.locator('#detail .task-name').first().textContent(),'<工作计划>');
  await click('[data-point="2"]');await click('#detail [data-task=toggle]');
  assert.ok(await p.locator('.task-items[data-marked]').count());
- await click('.study-tools [data-experience]');
+ await click('.study-links [data-experience]');
  assert.equal(await p.locator('#lab .task-product').getAttribute('data-mode'),'grid');
  assert.match(await p.innerText('#lab .task-items'),/<工作计划>/);
  await p.goBack();await p.waitForSelector('#detail[open] .task-product');
@@ -267,14 +281,29 @@ async function checkUsage(p,b){
  assert.equal(await p.inputValue('.pd-inspector [data-field=title]'),'海报 & 字');
  await open('china');await act('book',1);await act('goto',2);await act('back');await act('resume');
  assert.match(await p.innerText('.pd-reader'),/第 3 章/);
- await open('nordic');await act('zoom');await act('add');await act('add');await act('cart');
- assert.match(await p.innerText('#detail .shop-total'),/918/);
+ await open('nordic');
+ await click('[data-choice="place:1"]');
+ await click('[data-choice=save]');
+ assert.match(await p.innerText('#detail .luna-save'),/已记住/);
+ await click('[data-choice="place:2"]');await click('[data-choice="place:1"]');
+ assert.equal(await p.innerText('#detail .luna-level output'),'22%');
+ await open('minimal');
+ for(const key of ['color:1','bag','color:2'])await click('#detail [data-choice="'+key+'"]');
+ assert.match(await p.innerText('#detail .sono-finish output'),/雾蓝/);
+ assert.match(await p.innerText('#detail .pd-app [role=status]'),/石墨黑/);
  assert.equal(await p.locator('[data-marked]').count(),0);
- await click('[data-study-return]');
- assert.equal(await p.locator('[data-marked]').getAttribute('class'),'shop-hero');
- assert.match(await p.innerText('#detail [data-op=cart]'),/2/);
+ await click('[data-point="0"]');
+ assert.equal(await p.locator('[data-marked]').getAttribute('class'),'sono-hero');
  await click('[data-point="2"]');
- assert.equal(await p.locator('[data-marked]').getAttribute('data-op'),'add');
+ assert.equal(await p.locator('[data-marked]').getAttribute('class'),'sono-buy case-row');
+ assert.equal(await p.locator('#detail [data-choice=zoom],#detail button.sono-hero').count(),0);
+ // The shared shop and multi-item checkout remain available in the lab.
+ await click('#detail [data-experience=minimal]');
+ await click('#lab [data-op=item][data-key="5"]');
+ for(const key of ['zoom','add','add','cart'])await click('#lab [data-op='+key+']');
+ assert.match(await p.innerText('#lab .shop-total'),/918/);
+ await p.goBack();await p.waitForSelector('#detail[open] .sono-hero');
+ assert.match(await p.innerText('#detail .pd-app [role=status]'),/石墨黑/);
  await open('red');await act('post',4);
  await p.fill('#detail [data-field=reply]','<em>评论</em>');
  await p.press('#detail [data-field=reply]','Enter');
@@ -314,8 +343,8 @@ async function checkUsage(p,b){
  await openNearEdge('[data-op=money][data-key="0"]','.pd-transaction[data-expanded=true]');
  const balance=await p.innerText('#detail .pd-balance-change');
  assert.match(balance,/5,646.*5,608/s);
- await open('minimal');await openNearEdge('[data-op=spec]','.shop-feature .pd-stack');
- await open('pixel');await openNearEdge('[data-op=answer][data-key="2"]','.pd-quiz [data-op=next]');
+ await open('minimal');await openNearEdge('[data-choice=spec]','.sono-spec');
+ await open('duo');await openNearEdge('[data-op=answer][data-key="2"]','.pd-quiz [data-op=next]');
  await jump('cover');await click('[data-do=close]');
  await click('[data-do=theme]');
  await open('japan-edit');await click('[data-do=big]');

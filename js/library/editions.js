@@ -3,7 +3,7 @@ safari|Safari 网页|Safari|notes|mica|e1e5e9 ffffff 25252b 0263cc 94bbd9|工具
 claude|Claude 暖色对话|Claude|chat|assistant|f4f1e9 fdfbf6 2d2a26 ad4f35 e6b79d|偏暖的纸白衬托衬线标题，宽行距的回答和独立输入区给长对话留白。
 linear-eng|暗色工程网格|Engineering Grid|report|engine|08090b 121318 e9ebf2 a3abff 6558e3|网格、等宽小字与克制的冷光描边突出工程读数，色彩集中在变化趋势上。
 vision|空间玻璃|visionOS|home|vision|22334b 2d425c f9fbff 9ed6ff e1bbfc|在景深背景上叠加半透深色面板，圆形控件利用亮边表现远近层次。
-alipay|支付宝普惠蓝|Alipay|payment|service|eaf0ff ffffff 0f223b 1067eb 8c79ed|蓝紫色通栏聚焦账户入口，横向快捷操作和浅底账目构成自上而下的层级。
+alipay|支付宝普惠蓝|Alipay|payment|service|eaf0ff ffffff 0f223b 1067eb 8c79ed|蓝色通栏并排展示月度支出和收入，交易按日期排列，展开一笔就能改分类。
 atlassian|Atlassian 协作|Atlassian Canvas|tasks|enterprise|edf2fa ffffff 172b4d 0052cc 57c6ae|用有色标签表示不同任务阶段，蓝色主操作在多列协作页面中保持位置一致。
 spectrum|Adobe 创意工具|Spectrum|canvas|editor|242424 333333 f3f3f3 78b7ff ff675b|中性深灰面板避免干扰素材色彩，细线选区和小步进控件服务精确调整。
 uber|Uber 城市调度|Uber|guide|mono|f2f3f3 ffffff 101010 101010 b3c8b2|去掉装饰色，让黑色路线和高对比按钮在浅色地图上先被看见。

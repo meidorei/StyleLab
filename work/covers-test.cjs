@@ -39,7 +39,11 @@ const assert=require('node:assert/strict');
       }
       const lamp=$('.mc-lamp',win);
       if(lamp){
-       const room=roomPreset(previewIndex(byId.get(id),n));
+       const room=id==='wellness'?{power:true,level:[80,55,20][n]}:roomPreset(previewIndex(byId.get(id),n));
+       if(id==='wellness'){
+        const time=['07:30','14:00','22:30'][n];
+        if(!$('.mc-change',win).textContent.includes(time)||$('.mc-bright strong',win).textContent!==room.level+'%')issues.push([id,n,'wrong time slot']);
+       }
        const power=room.power?room.level/100:0;
        if(lamp.dataset.lit!==String(room.power)||+lamp.style.getPropertyValue('--power')!==power)issues.push([id,n,'wrong light']);
        if(id==='skeuo-dark'){
@@ -76,6 +80,8 @@ const assert=require('node:assert/strict');
    await p.waitForSelector('#detail[open]');
    await p.keyboard.press('Escape');
   }
+  await p.click('[data-refine]');
+  await p.selectOption('#refine [data-filter=scene]','parts');
   await cover('grey').locator('.mc-change').click();
   const initialModel=await cover('grey').locator('.ex-serial').textContent();
   await cover('grey').locator('.mc-go').click();
@@ -83,7 +89,8 @@ const assert=require('node:assert/strict');
   assert.notEqual(itemName,initialModel);
   await cover('grey').locator('.visit-button').click();
   assert.equal(await p.textContent('.ex-title'),itemName.split('　')[0]);
-  await p.click('[data-lab=back]');await cover('japan-edit').locator('.mc-change').click();
+  await p.click('[data-lab=back]');await p.selectOption('#refine [data-filter=scene]','');
+  await cover('japan-edit').locator('.mc-change').click();
   const headline=await cover('japan-edit').locator('.mc-spread strong').textContent();
   await cover('japan-edit').locator('.mc-go').click();
   assert.ok(await cover('japan-edit').locator('.mc-quote').isVisible());
@@ -98,6 +105,10 @@ const assert=require('node:assert/strict');
   await story.locator('[data-op=read]').click();
   assert.deepEqual(await story.locator('p').allTextContents(),[paragraphs[0]]);
   assert.equal(await story.locator('blockquote').count(),0);
+  await p.locator('#lab .lab-choice>button').click();
+  await p.locator('#picker [data-use-theme=red]').click();
+  assert.equal(await story.locator('h2').textContent(),headline);
+  assert.deepEqual(await story.locator('p').allTextContents(),[paragraphs[0]]);
   await story.locator('[data-op=read]').click();
   assert.deepEqual(await story.locator('p').allTextContents(),paragraphs);
   await returnFromGuide();await cover('spotify').locator('.mc-change').click();
@@ -109,6 +120,8 @@ const assert=require('node:assert/strict');
   await p.waitForFunction(()=>Number(document.querySelector('[data-field=position]').value)>.1);
   await p.click('[data-op=play]');
   await returnFromGuide();await cover('filmnoir').locator('.visit-button').click();
+  assert.equal(await p.locator('#lab-scene').inputValue(),'sound');
+  await p.selectOption('#lab-scene','cinema');
   const screen=p.locator('.pd-viewfinder');
   const first=await screen.locator('strong').textContent();
   await screen.evaluate(el=>el.scrollIntoView({block:'center'}));

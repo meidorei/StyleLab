@@ -1,14 +1,15 @@
 // URL describes the configuration only. Text, tasks and orders never leave the page.
 let labPool=[],labOrigin=null,messageOrigin=null;
 function labAddress(){
-  const {theme,scene,mode,motion,deletion,locked}=labState;
+  const {theme,scene,mode,motion,deletion}=labState;
   const opts=new URLSearchParams();
   if(scene==='tasks'){
     if(mode!==labPreset.mode)opts.set('layout',mode);
     if(deletion!==labPreset.deletion)opts.set('delete',deletion);
   }
   if(motion!==labPreset.motion)opts.set('motion',motion);
-  if(locked)opts.set('lock','1');
+  // Keep old shared addresses round-trippable. Every scene is now fixed.
+  if(new URLSearchParams(location.hash.split('?')[1]).get('lock')==='1')opts.set('lock','1');
   return '#lab/'+theme+'/'+scene+(opts.size?'?'+opts:'');
 }
 function loadLabAddress(hash){
@@ -18,8 +19,8 @@ function loadLabAddress(hash){
   const params=new URLSearchParams(search);
   const value=(fields,key,fallback)=>fields.some(([k])=>k===params.get(key))?params.get(key):fallback;
   Object.assign(labState,{
-    theme:id,scene:Object.hasOwn(scenes,scene)?scene:designs.get(id).scene,
-    locked:params.get('lock')==='1',mode:value(layoutModes,'layout','list'),
+    theme:id,scene:Object.hasOwn(scenes,scene)?scene:labPreset.scene,
+    mode:value(layoutModes,'layout','list'),
     motion:value(motionModes,'motion','spring'),deletion:value(deleteModes,'delete','undo'),pending:null
   });
   if(source!==id)history.replaceState(history.state,'',labAddress());
@@ -44,16 +45,22 @@ function openExperience(id,button,scene=''){
       if(guide)guide.coverTop=visit.closest('.study-cover').getBoundingClientRect().top;
     }
   }
-  state.theme=id;state.scene=scene||designs.get(id).scene;state.locked=!!scene;
-  state.pending=null;state.compact=!!guide?.compact;state.focusMode=false;
-  if(fromStudy&&state.scene==='tasks'&&activeScene()==='tasks')state.mode=taskLayout();
+  // A style by itself never chooses a different task. Only a named scene
+  // link or a direct interaction with a guide's cover targets a new scene.
+  const target=scene||button?.dataset.targetScene||(visit&&designs.get(id).scene);
+  state.theme=id;
+  if(target){
+    state.scene=target;state.pending=null;state.compact=!!guide?.compact;
+  }
+  state.focusMode=false;
+  if(target==='tasks'&&fromStudy&&activeScene()==='tasks')state.mode=taskLayout();
   if(button?.dataset.transfer==='tasks')state.mode=['retro','isometric'].includes(id)?'board':'list';
-  if(!scene&&!fromStudy)useCoverSelection(byId.get(id),button);
+  if(!fromStudy&&target===designs.get(id).scene)useCoverSelection(byId.get(id),button);
   if(detail.open){closeDetail(false,state.scene===activeScene()&&(fromStudy||!!visit));if(!guide)history.replaceState(null,'','#'+page)}
   if(page!=='lab'){
     gotoPage('lab',false);
     history.pushState({fromGallery:true},'',labAddress());
-  }else renderLab();
+  }else refreshLab(null,false);
   if(visit)revealSelection(visit.dataset.previewTask);
   else $('.lab-headline h1',labHost)?.focus({preventScroll:true});
 }
@@ -73,9 +80,9 @@ function revealSelection(task){
 }
 // Follow a shared item without losing the conversation or its unfinished reply.
 function followMessage(id,scene,button,name){
-  messageOrigin={id,scene,name,theme:currentStyle().id,guide:!!studyItem,locked:labState.locked,op:button.dataset.op,key:button.dataset.key};
+  messageOrigin={id,scene,name,theme:currentStyle().id,guide:!!studyItem,op:button.dataset.op,key:button.dataset.key};
   if(page==='lab'&&!studyItem){
-    labState.theme=id;labState.scene=scene;labState.locked=true;
+    labState.theme=id;labState.scene=scene;
     refreshLab();
   }else openExperience(id,button,scene);
   revealSelection();
@@ -115,7 +122,7 @@ function labOptions(key,options){
 }
 function labSelectors(){
   const s=labState,item=currentStyle(),tasks=s.scene==='tasks';
-  const options=Object.entries(scenes).map(([key,[label,icon]])=>[key,label,ic(icon),key===item.design.scene]);
+  const options=Object.entries(scenes).map(([key,[label,icon]])=>[key,label,ic(icon)]);
   const motionOptions=motionModes.map(([key,label])=>[key,label,motionSymbol(key)]);
   return `<div class="lab-section lab-style-select">
     <div class="lab-label">视觉风格<button data-lab="picker">全部 ${labStyles.length} 种 ${ic('ChevronRight')}</button></div>
@@ -123,7 +130,7 @@ function labSelectors(){
     <div class="lab-cycle"><button data-lab="prev" aria-label="上一个风格">${ic('ArrowLeft')}上一个</button><button data-lab="next" aria-label="下一个风格">下一个${ic('ArrowRight')}</button></div>
   </div>
   <div class="lab-section lab-scene-select">
-    <div class="lab-label"><label for="lab-scene">应用场景</label><button data-lab="lock" aria-pressed="${s.locked}" title="${s.locked?'切换风格时自动使用推荐场景':'切换风格时保留当前场景'}">${ic(s.locked?'Lock':'LockOpen')}${s.locked?'已固定':'跟随风格'}</button></div>
+    <div class="lab-label"><label for="lab-scene">应用场景</label><span class="lab-fixed">${ic('Lock')}换风格时保留场景</span></div>
     ${selectField('应用场景','id="lab-scene"',options,s.scene,true)}
   </div>
   <div class="lab-section lab-fx-select"><label for="lab-effect" class="lab-label">入场动效</label><div class="lab-fx">${selectField('入场动效','id="lab-effect"',motionOptions,s.motion,true)}
@@ -180,7 +187,7 @@ function renderLab(animate=false){
    <div class="lab-heading">${studioIcon('back','ArrowLeft',labOrigin?.guide?'返回风格指南':'返回图鉴')}<h1 tabindex="-1">组合实验室</h1></div>
    <div class="action-group">${fav(item.id)}${pin(item.id)}
     <button class="action" data-lab="preset" aria-label="重置组合" title="重置组合">${ic('RotateCcw')}<span>重置组合</span></button>
-    <button class="action" data-lab="shuffle" aria-label="随机搭配" title="随机搭配">${ic('Shuffle')}<span>随机搭配</span></button>
+    <button class="action" data-lab="shuffle" aria-label="随机风格" title="随机风格">${ic('Shuffle')}<span>随机风格</span></button>
    </div></div>
   <div class="lab-shell">
    <aside class="lab-side" aria-label="调整组合">${labSelectors()}</aside>
@@ -203,8 +210,7 @@ function refreshLab(focus,animate=true){
 }
 function chooseStyle(id){
   if(!designs.has(id))return;
-  labState.theme=id;labState.pending=null;
-  if(!labState.locked)labState.scene=designs.get(id).scene;
+  labState.theme=id;
 }
 function cycleStyles(delta){
   // Leaving a filtered collection switches to the full sequence until the next visit.
@@ -219,7 +225,7 @@ labHost.addEventListener('change',event=>{
   const el=event.target;
   if(el.id==='lab-effect'){labState.motion=el.value;refreshLab('#lab-effect')}
   if(el.id==='lab-scene'){
-    labState.scene=el.value;labState.locked=true;labState.pending=null;refreshLab('#lab-scene');
+    labState.scene=el.value;labState.pending=null;refreshLab('#lab-scene');
   }
 });
 labHost.addEventListener('click',event=>{
@@ -250,7 +256,7 @@ labHost.addEventListener('click',event=>{
     const origin=messageOrigin;
     if(origin.guide){history.back();return}
     messageOrigin=null;
-    Object.assign(s,{scene:'chat',theme:origin.theme,locked:origin.locked});
+    Object.assign(s,{scene:'chat',theme:origin.theme});
     refreshLab();focusMessage(origin);
     return;
   }
@@ -261,27 +267,21 @@ labHost.addEventListener('click',event=>{
   if(key==='link'){
     copyText(location.href.split('#')[0]+labAddress(),location.protocol==='file:'?'本机组合链接':'组合链接');return;
   }
-  if(key==='preset')Object.assign(s,labPreset,{scene:'tasks',locked:true,compact:false});
+  if(key==='preset')Object.assign(s,labPreset,{compact:false});
   if(key==='restore'){
     if(s.scene==='tasks')restoreTaskData();
     else{stopProduct();sessions.delete(s.scene)}
   }
   if(key==='prev'||key==='next')cycleStyles(key==='prev'?-1:1);
   if(key==='shuffle'){
-    const pick=(items,old)=>{const opts=items.filter(x=>x!==old);return opts[Math.floor(Math.random()*opts.length)]};
-    chooseStyle(pick(labStyles.map(i=>i.id),s.theme));
-    if(s.scene==='tasks'){
-      s.mode=pick(layoutModes.map(i=>i[0]),s.mode);
-      s.deletion=Math.random()>.5?'undo':'confirm';
-    }
-    s.motion=pick(motionModes.slice(0,-1).map(i=>i[0]),s.motion);
+    const others=labStyles.filter(item=>item.id!==s.theme);
+    chooseStyle(others[Math.floor(Math.random()*others.length)].id);
   }
-  if(key==='lock'){s.locked=!s.locked;if(!s.locked)s.scene=currentStyle().design.scene}
   if(key==='desktop'||key==='mobile')s.compact=key==='mobile';
   if(key==='expand'){s.focusMode=!s.focusMode;window.scrollTo(0,0)}
   if(a.labSet)s[a.labSet]=a.value;
-  s.pending=null;
-  refreshLab(a.labSet?'[data-lab-set="'+a.labSet+'"][data-value="'+a.value+'"]':'[data-lab="'+key+'"]',!['desktop','mobile','lock','expand'].includes(key));
+  if(a.labSet||key==='preset')s.pending=null;
+  refreshLab(a.labSet?'[data-lab-set="'+a.labSet+'"][data-value="'+a.value+'"]':'[data-lab="'+key+'"]',!['desktop','mobile','expand'].includes(key));
 });
 document.addEventListener('keydown',e=>{
   if(page!=='lab'||picker.open||detail.open||skillReader.open||e.defaultPrevented||e.isComposing)return;

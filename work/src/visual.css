@@ -649,3 +649,5 @@
  .d-editorial .edit-image:before{transition:transform .48s}
  .d-editorial .edit-image:hover:before{transform:scale(1.08)}
 }
+.sc.d-memphis .mem-center{inset:4.5% 24%;width:52%;height:91%;padding:0;rotate:-5deg;filter:drop-shadow(1.2cqw 1.4cqw #1b103c)}
+.mem-center svg{height:100%;width:100%}

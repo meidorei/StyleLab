@@ -1,16 +1,47 @@
 // Gallery gestures belong to the object, independently of the tools in its full page.
+function festivalStar(i){
+  const tint=['#ffce2b','#a6eeec','#ff9052','#bcb3ff','#8ae486'][i];
+  return `<svg viewBox="0 0 260 220" class="festival-star" aria-hidden="true">
+    <g fill="none" stroke="#461435" stroke-linecap="round" stroke-width="12"><path fill="${tint}" d="M53 134C2 30 250 5 207 141"/><path d="M51 138C-2 17 261-11 209 138" stroke="#fff5de" stroke-width="5"/></g>
+    <g stroke="#461435" stroke-width="5" stroke-linejoin="round">
+      <path fill="${tint}" d="M110 42Q130-2 150 42L167 72L210 78Q247 82 219 111L190 140L196 178Q203 214 168 196L130 177L92 196Q56 213 64 177L70 140L40 111Q12 82 50 78L93 72Z"/>
+      <rect x="25" y="98" width="39" height="68" rx="18" fill="#ff438a" transform="rotate(-16 45 135)"/>
+      <rect x="196" y="98" width="39" height="68" rx="18" fill="#ff438a" transform="rotate(16 215 135)"/>
+      <path d="M105 95v14M155 95v14M108 124q22 37 44 0" stroke-width="9" stroke-linecap="round" fill="none"/>
+    </g><path d="M112 59l10-22M42 113l-1 8" stroke="white" stroke-width="8" stroke-linecap="round"/>
+    <path fill="#fffced" d="m20 16 5 15 15 5-15 5-5 15-5-15-15-5 15-5zm216 134 6 16 16 6-16 6-6 16-6-16-16-6 16-6z"/>
+  </svg>`;
+}
+function billingCover(i){
+  const income=i===1,month=i===2?'五月':'六月';
+  return `<span class="ex-art" data-art="payment"><span class="bill-face">
+    <span>账单　/　${month}</span><span>${income?'收入':'支出'} (元)</span><b>${['150.50','2,001.50','118.50'][i]}</b>
+    <span><i aria-hidden="true" data-kind="${income?'credit':'food'}">${['云','稿','食'][i]}</i>${['云间咖啡','设计稿酬','园区食堂'][i]}<b>${['−28.00','+1,800.00','−18.50'][i]}</b></span>
+   </span></span>`;
+}
+const coverTempos=[96,120,144,72];
+function tempoCover(s){
+  const bpm=coverTempos[s.n],presets=[72,96,120,144];
+  const readout=`<span class="mc-tempo-value"><strong>${bpm}</strong>BPM</span>`;
+  const steps=presets.map(value=>btn(value,'pick-'+coverTempos.indexOf(value),'每分钟 '+value+' 拍','',bpm===value)).join('');
+  return `<div class="mc ex-cover" data-mini="alloy"><div class="mc-window">
+    <div class="mc-tempo">${btn(readout,'next','下一档速度，当前每分钟 '+bpm+' 拍','mc-go mc-change')}
+    <span class="mc-tempo-steps">${steps}</span></div></div></div>`;
+}
 function exhibitCover(item,s){
+  if(item.id==='metal')return tempoCover(s);
   const key=item.design.scene,model=exhibits.get(key),local=s.local||{};
   const state={...model.create(),i:s.n,cover:true,...local};
   model.choose?.(state);
   if(key==='botany'&&!s.linked){state.i=s.n===2?1:0;state.info=s.n===1}
-  const art=exhibitPicture(key,state);
+  const art=key==='payment'?billingCover(s.n):key==='sweets'?
+    '<span class="ex-art" data-art="sweets"><span class="soda-cover"><b>POP<br>WAVE!</b>'+festivalStar(s.n)+'<i>夏日音乐节　08 / '+(16+s.n)+'</i></span></span>':exhibitPicture(key,state);
   const link=s.linked?btn(ic('ArrowUpRight'),'visit','在实验室中打开'+item.zh,'ex-link mc-go'):'';
   const pin=key==='album'&&!s.linked?btn('','pin','换图钉并扫亮相框','ex-pin-key'):'';
   const slider=key==='optics'&&!s.linked?coverRange('lens','横拖透镜',100,state.x):'';
-  const modes=s.linked?[]:key==='focus'?focusNames:key==='payment'?['付款','收款']:[];
-  const picks=modes.map((label,i)=>btn('','pick-'+i,label+'模式','ex-mode ex-mode-'+i,i===s.n)).join('');
-  const hint=key==='botany'?'查看花笺与下一朵花':key==='album'?'翻到下一张照片':model.label(state);
+  const modes=s.linked?[]:key==='focus'?focusNames:key==='payment'?['六月支出','六月收入']:[];
+  const picks=modes.map((label,i)=>btn(key==='payment'?label.slice(2):'','pick-'+i,label+'模式','ex-mode ex-mode-'+i,i===s.n)).join('');
+  const hint=key==='sweets'?'切换音乐节日期，8 月 '+(16+s.n)+' 日':key==='payment'?'查看下一组账单':key==='botany'?'查看花笺与下一朵花':key==='album'?'翻到下一张照片':model.label(state);
   return `<div class="mc ex-cover" data-mini="${key}"><div class="mc-window">
     ${btn(art,'next',hint,'mc-change mc-go ex-picture')}${slider}${pin}${picks}${link}</div></div>`;
 }
@@ -28,8 +59,8 @@ function turnExhibit(api,key,act){
   if(previous!==s.n&&key==='radio')move(api,'.ex-radio-pointer',{translate:[(radioStations[previous][0]-radioStations[s.n][0])*2.4+'px 0','0 0']},350);
   if(key==='album')move(api,'.ex-shine',{translate:['-110% 0','110% 0']},670);
   if(key==='press')move(api,'.ex-imprint',{translate:['-21px 7px','12px -2px','0 0']},330);
-  if(key==='sweets')move(api,'.ex-sugar',{rotate:['-27deg','6deg','0deg']},430);
-  if(key==='alloy')move(api,'.ex-chrome',{translate:['-8% 5%','0 0']},520);
+  if(key==='sweets')move(api,'.festival-star',{rotate:['-27deg','6deg','0deg']},430);
+  if(key==='alloy'&&previous!==s.n)move(api,'.mc-tempo-steps [aria-pressed=true]',{translate:[(coverTempos[previous]-coverTempos[s.n])/24*100+'% 0','0 0']},220);
   if(key==='fold')move(api,'.ex-paper',{scale:[.78,1]},350);
   if(key==='focus')move(api,'.ex-drawing>g:first-of-type',{scale:['.88 1.1','1.06 .96','1']},430);
   if(key==='circuit')move(api,'.ex-wire',{strokeDasharray:['0 1600','1600 0']},720);

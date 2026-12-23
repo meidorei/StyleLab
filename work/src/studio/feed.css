@@ -744,6 +744,9 @@
  [data-design=discord] .chat-stage .chat-rooms{grid-row:2}
  [data-design=discord] .chat-stage .chat-window{grid-row:3}
 }
+[data-design=discord] .chat-line .chat-tally{display:flex;margin-top:4px;gap:6px;min-height:28px;padding:2px 9px;font-size:13px;line-height:1.3;border:1px solid transparent;border-radius:8px;color:var(--pen);background:#292b30}
+[data-design=discord] .chat-line .chat-tally svg{width:15px;height:15px;color:#ff99a9}
+[data-design=discord] .chat-line .chat-tally[aria-pressed=true]{border-color:var(--signal);background:#414459}
 [data-design=soft-glow] .chat-line.theirs:has([data-op=reaction])>span{max-width:calc(100% - 94px)}
 [data-design=soft-glow] .chat-line [data-op=reaction]{flex:none;align-self:center;background:var(--sheet);color:var(--accent-ink);border-radius:50%;height:36px;width:36px;padding:0;box-shadow:0 3px 9px #77459a26}
 [data-design=soft-glow] .chat-line [data-op=reaction][aria-pressed=true]{background:var(--signal);color:var(--on-signal);box-shadow:0 0 7px #a96ab347}

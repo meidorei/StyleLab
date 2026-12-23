@@ -11,7 +11,8 @@ async function review(browser,width,height){
  await p.addInitScript(()=>{
   Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}});
  });
- const stage=p.locator('#detail[open] .study-stage');
+ const guide=p.locator('#detail[open] .study-stage');
+ let stage=guide;
  const find=selector=>stage.locator(selector).first();
  const button=(name,key)=>find('[data-op="'+name+'"]'+(key==null?'':'[data-key="'+key+'"]'));
  const field=name=>find('[data-field="'+name+'"]');
@@ -47,9 +48,11 @@ async function review(browser,width,height){
   assert.ok(await last.evaluate(el=>document.activeElement===el.parentElement.querySelector('[data-pin]')));
  }
  let count=0;
- async function open(id){
+ async function open(id,coverAction){
+  stage=guide;
   await p.goto('about:blank');
   await p.goto(url);
+  if(coverAction)await click(p.locator('#gallery [data-card="'+id+'"] [data-act="'+coverAction+'"]'));
   await click(p.locator('#gallery .study-open[data-open="'+id+'"]'));
   await stage.waitFor();
   assert.equal(p.url(),url+'#demo/'+id);
@@ -68,7 +71,26 @@ async function review(browser,width,height){
  await act('outgoing',1);await pressed('account',1);await pressed('filter',2);
  assert.match(await find('.pd-ledger-list').innerText(),/民宿订金/);
 
+ await open('contrast');
+ const choose=key=>click(find('[data-choice="'+key+'"]'));
+ await choose('next');await choose('mark');await choose('size:2');
+ await find('[data-choice="size:2"]').press('ArrowDown');
+ assert.match(await find('.focus-paragraph').innerText(),/第 3 /);
+ await choose('resume');assert.match(await find('.focus-paragraph').innerText(),/第 2 .*已标记/);
+ await open('maximal');
+ await choose('piece:1');
+ const flower=find('[data-piece="1"]');
+ const startX=await flower.evaluate(el=>el.style.left);
+ await flower.press('ArrowRight');
+ assert.notEqual(await flower.evaluate(el=>el.style.left),startX);
+ await choose('reset');assert.equal(await flower.evaluate(el=>el.style.left),startX);
  await open('midnight');
+ await choose('node:1');assert.match(await find('.pulse-log').innerText(),/心跳正常/);
+ await choose('alert');await choose('acknowledge');await choose('day:5');await choose('day:6');
+ assert.match(await find('.pulse-alert').innerText(),/已确认/);
+ // Keep checking the original date ranges and metric exploration in the shared studio.
+ await click(p.locator('#detail [data-experience="midnight"]'));
+ stage=p.locator('#lab .pd-app');await stage.waitFor();
  await act('rows');await click(stage.locator('[data-op=peak]').first());
  assert.ok(await find('.pd-rows').evaluate(e=>e.scrollHeight<=e.clientHeight+1));
  await act('period',2);await act('rows');
@@ -112,6 +134,13 @@ async function review(browser,width,height){
  await act('mean');assert.equal(await find('.pd-mean-line').count(),0);
 
  await open('uber');
+ assert.match(await find('.ride-drawer header small').innerText(),/乘车 6 分钟/);
+ await choose('pickup');await choose('car');await choose('step');
+ assert.match(await find('.ride-drawer p').innerText(),/舒适型.*青园路口/);
+ await choose('step');assert.match(await find('.ride-drawer h2').innerText(),/即将到达/);
+ await choose('cancel');assert.equal(await find('.ride-car').count(),0);
+ await click(p.locator('#detail [data-experience="uber"]'));
+ stage=p.locator('#lab .pd-app');await stage.waitFor();
  for(const i of [0,2,1]){
   if(await button('pin',i).isVisible())await act('pin',i);
   await pressed('to',i);
@@ -150,6 +179,12 @@ async function review(browser,width,height){
  assert.equal(await find('.pd-lamp').evaluate(el=>el.style.getPropertyValue('--power')),'0.01');
 
  await open('minimal');
+ await choose('color:1');assert.equal(await stage.locator('[data-choice=zoom]').count(),0);await choose('bag');
+ assert.match(await find('[role=status]').innerText(),/石墨黑/);
+ await choose('color:2');assert.match(await find('[role=status]').innerText(),/石墨黑/);
+ await choose('bag');assert.match(await find('[role=status]').innerText(),/雾蓝/);
+ await click(p.locator('#detail [data-experience="minimal"]'));
+ stage=p.locator('#lab .pd-app');await stage.waitFor();
  await act('item',1);await act('zoom');
  const enlarged=find('.shop-image.is-zoomed');
  await enlarged.press('ArrowRight');
@@ -179,6 +214,12 @@ async function review(browser,width,height){
  await pressed('paper',0);assert.equal(await find('.shop-total b').innerText(),'¥98');
 
  await open('artdeco');
+ await choose('seat:11');await choose('issue');await choose('stamp');
+ assert.match(await find('.gold-invite').innerText(),/B–03/);
+ assert.equal(await find('.gold-invite i').innerText(),'已入场');
+ await choose('edit');assert.equal(await find('[data-choice="seat:11"]').getAttribute('aria-pressed'),'true');
+ await click(p.locator('#detail [data-experience="artdeco"]'));
+ stage=p.locator('#lab .pd-app');await stage.waitFor();
  await act('show',0);await act('time',2);await act('count',2);await act('reserve');
  const ticket=await find('.pd-stub').innerText();
  assert.match(ticket,/16:30/);assert.match(ticket,/2 人/);
@@ -240,6 +281,8 @@ async function review(browser,width,height){
  console.log(width,'Wallet, metrics, routing, lighting, gift, booking, bookmark and story states passed');
 
  await open('vscode');
+ await field('title').fill('实时修改');
+ assert.equal(await find('.doc-live h2').textContent(),'实时修改');
  await act('new');await field('title').fill('留下名字');await act('preview');await act('template',1);
  assert.equal(await field('title').inputValue(),'留下名字');
  assert.match(await field('body').inputValue(),/随身器材/);
@@ -287,6 +330,15 @@ async function review(browser,width,height){
  const r=circle.width*.2;
  await drag(cx+r,cy,cx+r,cy+r);
  assert.ok(Math.abs(Number(await field('turn').inputValue())-45)<=2);
+ const pivot=await find('[data-transform=move]').boundingBox();
+ const px=pivot.x+pivot.width/2,py=pivot.y+pivot.height/2;
+ await drag(px,py,px+18,py-14);
+ const board=find('.poster-paper');
+ const offset=()=>p.evaluate(()=>[session().dx,session().dy]);
+ const [dx,dy]=await offset();
+ assert.ok(dx>0&&dy<0);
+ await board.press('ArrowRight');
+ assert.deepEqual(await offset(),[dx+1,dy]);
  await act('visible');
  const restore=await button('restore').boundingBox(),work=await paper.boundingBox();
  assert.ok(restore.y>=work.y+work.height);
@@ -311,6 +363,7 @@ async function review(browser,width,height){
  for await(const chunk of await file.createReadStream())chunks.push(chunk);
  const svg=Buffer.concat(chunks).toString();
  assert.ok(svg.includes('rotate('+angle+')'));
+ assert.ok(svg.includes('translate('+(201+dx)+' '+(219+dy)+')'));
  assert.match(svg,/Georgia/);assert.match(svg,/夏季 &amp; Tide/);
  await act('edit');await pressed('type',2);
  assert.equal(await field('turn').inputValue(),angle);
@@ -353,6 +406,12 @@ async function review(browser,width,height){
  assert.equal(await stage.locator('details.pd-review.is-right').count(),4);
 
  await open('linear');
+ const owner=find('[data-task=owner]'),priority=find('[data-task=priority]');
+ const old=await owner.innerText(),firstLevel=await priority.innerText();
+ await click(owner);await click(priority);
+ assert.notEqual(await owner.innerText(),old);assert.notEqual(await priority.innerText(),firstLevel);
+ await find('.issue-row').press('ArrowDown');
+ assert.equal(await find('.issue-row[aria-pressed=true]').getAttribute('data-id'),'2');
  const task=(name,id)=>click(find('[data-task="'+name+'"]'+(id==null?'':'[data-id="'+id+'"]')));
  await task('layout','list');
  await task('inspect',3);
@@ -413,6 +472,7 @@ async function review(browser,width,height){
  assert.doesNotMatch(await find('.pd-listen').innerText(),/开场的低音/);
 
  await open('twitch');
+ await act('cheer');assert.match(await find('.film-cheer').innerText(),/129/);
  await field('position').press('Home');
  await field('caption').fill('雨后的光');await field('caption').press('Enter');
  await field('position').press('End');await act('replay',0);
@@ -582,7 +642,16 @@ async function review(browser,width,height){
  assert.equal(await find('.chat-cover').getAttribute('data-overlay'),'true');
  await act('room',1);assert.equal(await message.inputValue(),draft);
  assert.ok(await scroll.evaluate(b=>b.scrollWidth<=b.clientWidth+1));
- assert.deepEqual(errors,[]);assert.equal(count,19);
+ await open('discord','heart');
+ const likes=()=>button('reaction',0).innerText();
+ await pressed('reaction',0);assert.equal(await likes(),'3');
+ await message.fill('周六带三脚架');
+ await act('room',0);assert.equal(await likes(),'2');
+ await act('room',1);assert.equal(await message.inputValue(),'周六带三脚架');
+ await act('clear');assert.equal(await likes(),'2');
+ await act('recover');await pressed('reaction',0);assert.equal(await likes(),'3');
+ await act('reaction',0);assert.equal(await likes(),'2');
+ assert.deepEqual(errors,[]);assert.equal(count,22);
  console.log(width,'Listening notes, timed comments, saved post, type samples, chat history and linked conversations passed');
  await p.close();
 }

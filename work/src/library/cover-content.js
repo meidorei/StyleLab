@@ -46,7 +46,7 @@ function coverDiscussion(item,n,state){
   const open=btn('<strong>'+subject+'</strong>','preview',active?'收起评论':'看评论，'+subject,'mc-go mc-inline',!!active);
   const summary=active?postReplies[n]:postDetails[n].split('。')[0]+'。';
   const excerpt=zh||active?`<span>${summary}</span>`:'';
-  const replies=btn(ic('MessageCircle')+(active?'收起':zh?'评论':'1'),'preview',active?'收起评论':'展开评论','mc-comments',!!active);
+  const replies=btn(ic('MessageCircle')+(active?'收起':zh?'评论':'2'),'preview',active?'收起评论':'展开评论','mc-comments',!!active);
   return `<div class="mc-discussion">${next}${open}${excerpt}${art}<div>${coverReactions(item,n,state)}${replies}</div></div>`;
 }
 function coverSocial(id,n,state){
@@ -62,7 +62,7 @@ function coverSocial(id,n,state){
   const art=artwork(photo);
   let body;
   if(id==='weibo'){
-    const related=[[15,11],[12,9],[2,14],[3,1],[2,1],[12,0]][n];
+    const related=instances.get(id).related[n];
     const strip=art+related.map(pic=>artwork(pic)).join('');
     body=`${byline}<span class="mc-topic"><b>#${postTopics[n]}#</b> ${title}</span><span class="mc-triptych">${strip}</span>`;
   }else if(id==='insta'){
@@ -78,6 +78,7 @@ function coverSocial(id,n,state){
 
 function coverJournal(item,n,state){
   const s=state.local||{},id=item.id;
+  const {fieldNotes,journalLenses,journalCaptions,journalQuotes}=journalIssue(item.id==='japan-edit');
   const [title,subtitle,place,time,photo]=fieldNotes[n],views=journalLenses[n];
   const [,x,y,scale,detail]=views[(s.lens||0)-1]||['全景',50,50,1,journalCaptions[n]];
   if(id==='airbnb'){
@@ -97,12 +98,11 @@ function coverJournal(item,n,state){
     const lenses=['全景',...views.map(v=>v[0])].map((name,i)=>btn(name,'lens-'+i,'查看'+name,'',i===(s.lens||0))).join('');
     return `<div class="mc-contact">${btn(frame+'<b>'+detail+'</b>','zoom','返回手记','mc-full-photo mc-go')}<div>${lenses}</div></div>`;
   }
-  let tool='',mark='',act='zoom',hint='查看'+journalCaptions[n],pressed=null;
+  let tool='',act='zoom',hint='查看'+journalCaptions[n],pressed=null;
   const vertical=id==='japan-edit';
   const stamp=vertical?btn(place,'next','下一篇手记，当前为'+place,'mc-place mc-change'):'';
   if(id==='japan-edit'){
-    act='save';hint='在相片上盖纪念章';pressed=!!state.saved?.[n];
-    if(pressed)mark='<span class="mc-imprint">旅記</span>';
+    act='next';hint='翻到下一篇手记';
   }else if(id==='sunset'){
     act='dusk';hint='切换暮色';pressed=!!s.dusk;
   }else if(id==='risograph'){
@@ -116,7 +116,7 @@ function coverJournal(item,n,state){
   const type=state.active?`<small>${caption||vertical?time:place+'　'+time}</small><span class="mc-quote">${journalQuotes[n]}</span>`:
     `<strong>${title}</strong><small>${subtitle}</small>`;
   const main=coverEdition(type,'preview',state.active?'返回封面':'试读'+subtitle,'mc-go');
-  const image=s.back?`<span class="mc-address"><b>${place}　${time}</b>${journalQuotes[n]}</span>`:frame+mark;
+  const image=s.back?`<span class="mc-address"><b>${place}　${time}</b>${journalQuotes[n]}</span>`:frame;
   return `<div class="mc-spread${s.grid?' show-grid':''}${s.ink?' two-inks':''}">
     <div>${main}${state.active?'':tool}${caption}</div>${stamp}${btn(image,act,hint,'mc-expand',pressed)}</div>`;
 }
@@ -154,25 +154,24 @@ function coverBooks(item,n,state){
 }
 
 function coverExhibition(item,n,state){
-  const id=item.id,s=state.local||{},qty=s.qty||1;
-  const [date,,,title,kind,hall,price]=exhibitions[n],time=ticketTimes[s.time??1];
-  const next=coverEdition(padNumber(n+1)+' / '+padNumber(exhibitions.length),'next','下一场展览','mc-change');
+  const id=item.id,s=state.local||{},qty=s.qty||1,app=instances.get(id);
+  const [date,title,name,price]=app.shows[state.n],time=app.times?.[s.time??1];
+  const poster=`<div class="pd-poster art-${n} custom-print"><div class="pd-between"><span>${id==='vintage'?'RIVIERA':'THEATRE'}</span><span>${date}</span></div>
+    <div class="pd-print-shape">${exhibitionArt(id,n)}</div><strong>${name}.</strong></div>`;
+  const next=coverEdition(padNumber(state.n+1)+' / '+padNumber(app.shows.length),'next','下一场演出','mc-change');
   if(id==='vintage'){
-    const stub=`<span class="mc-perforated">${date}　${hall}</span>`;
-    const tear=btn('', 'admit',s.admit?'还原票根':'撕票根','mc-hit mc-go',!!s.admit);
-    return `<div class="mc-exhibit"><div class="mc-ticket-art">${showPoster(n,id)}${stub}${tear}</div>
-      ${coverEdition('<small>'+kind+'</small><strong>'+title+'</strong><small>'+hall+'</small>','next','下一场展览','mc-change')}</div>`;
+    const stub=`<span class="mc-perforated">${date}　17:20</span>`;
+    const torn=!!state.stubs?.[state.n];
+    const tear=btn('', 'admit',torn?'还原票根':'撕票根','mc-hit mc-go',torn);
+    return `<div class="mc-exhibit"><div class="mc-ticket-art">${poster}${stub}${tear}</div>
+      ${coverEdition('<small>光影剧院</small><strong>'+title+'</strong><small>长廊放映厅</small>','next','下一场放映','mc-change')}</div>`;
   }
-  const label=id==='artdeco'?'盖入场章':'看展览简介';
-  const poster=showPoster(n,id);
-  let tool=label;
-  if(s.admit)tool=id==='nouveau'?'返回海报':'清除印章';
-  const info=s.admit&&id==='nouveau'?`<span class="mc-blurb"><b>${title}</b>${exhibitBlurbs[n]}</span>`:'';
-  const seal=s.admit&&id==='artdeco'?`<span class="mc-admitted">入场<br>${date}</span>`:'';
-  const picture=`<div class="mc-ticket-art">${poster}${seal}${info}${btn('','admit',tool,'mc-hit',!!s.admit)}</div>`;
-  const receipt=`<div class="mc-stub"><b>${date} · ${hall}</b>${btn(time+ic('ChevronsUpDown'),'time','换一场，当前入场时间 '+time)}
-    ${coverQuantity(qty,'人',6)}</div>${coverEdition('合计 ¥'+price*qty,'preview','返回展览，当前合计 '+price*qty+' 元','mc-go')}`;
-  const offer=`<strong>${title}</strong><small>${date}　${kind}</small><em>¥${price}　<span>选场次 ›</span></em>`;
+  const tool=s.admit?'清除印章':'盖入场章';
+  const seal=s.admit?`<span class="mc-admitted">入场<br>${date}</span>`:'';
+  const picture=`<div class="mc-ticket-art">${poster}${seal}${btn('','admit',tool,'mc-hit',!!s.admit)}</div>`;
+  const receipt=`<div class="mc-stub"><b>${date} · 正厅</b>${btn(time+ic('ChevronsUpDown'),'time','换一场，当前入场时间 '+time)}
+    ${coverQuantity(qty,'人',2)}</div>${coverEdition('合计 ¥'+price*qty,'preview','返回演出，当前合计 '+price*qty+' 元','mc-go')}`;
+  const offer=`<strong>${title}</strong><small>${date}　大剧院</small><em>¥${price}　<span>选场次 ›</span></em>`;
   const detail=coverEdition(offer,'preview','查看'+title+'的票价和场次','mc-go');
   return `<div class="mc-exhibit">${picture}<div>${next}${state.active?receipt:detail+btn(tool,'ticket-tool','','mc-ticket-tool',!!s.admit)}</div></div>`;
 }

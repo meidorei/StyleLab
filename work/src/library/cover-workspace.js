@@ -88,13 +88,17 @@ function coverPromptKeys(api,e){
   options[(i+step+options.length)%options.length].focus({preventScroll:true});
 }
 
+const coverChecklist=[['拍下日出','记录色温'],['电池 × 2','35 毫米镜头'],['调整栏宽','写好图注']];
 function coverNotebook(item,n,state){
-  const id=item.id,s=state.local||{},[topic,title,body]=noteSeeds[n];
+  const id=item.id,s=state.local||{},travel=instances.get('arc'),paper=instances.get('notepaper');
+  const docs=id==='arc'?travel.pages.map(([name,,body])=>[name,name,body]):
+    id==='notepaper'?paper.tabs.map((name,i)=>[name,paper.titles[i],'']):noteSeeds;
+  const [topic,title,body]=docs[n];
   const code=['vscode','brutal-mono'].includes(id);
   const checklist=id==='notion'||id==='notepaper';
   const tabs=id==='safari',pin=id==='arc';
   const file=code||id==='webcore'?ic('FileCode'):ic('FileText');
-  const nav=noteSeeds.map(([name],i)=>{
+  const nav=docs.map(([name],i)=>{
     const sign=pin&&state.saved?.[i]?ic('Pin'):tabs?'':file;
     return btn(sign+name,coverPick(item,i),'预览'+name,'',i===n);
   });
@@ -102,7 +106,7 @@ function coverNotebook(item,n,state){
   const short=body.split(/[，。、]/)[0];
   let label=topic,text='',action='',cls='';
   if(checklist){
-    const tasks=[['拍下日出','记录色温'],['检查电池','带上镜头'],['调整栏宽','写好图注']][n];
+    const tasks=id==='notepaper'?paper.items[n].slice(0,2):coverChecklist[n];
     const checked=state.checked?.[n]||[];
     const count=checked.filter(Boolean).length;
     label=topic+'　'+count+'/'+tasks.length;
@@ -120,6 +124,7 @@ function coverNotebook(item,n,state){
     cls=' with-photo'+(s.focus?' full-width':'');
     action=btn(s.focus?ic('Minimize2')+' 还原窗口':ic('Maximize2')+' 专注阅读','concentrate','','mc-doc-tool',!!s.focus);
   }else if(pin){
+    label=travel.pages[n][3];
     const fixed=!!state.saved?.[n];
     text=short+'…';
     action=btn(ic('Pin',fixed?'filled':'')+(fixed?'取消固定':'固定标签页'),'save','','mc-doc-tool',fixed);
@@ -154,4 +159,20 @@ function coverNotebook(item,n,state){
   const heading=`${thumbnail}<small>${label}</small><strong>${title}</strong>${text?'<span class="mc-excerpt">'+text+'</span>':''}`;
   return chrome+`<div class="mc-doc${cls}"><div>${index.join('')}</div><div>
     ${coverEdition(heading,'preview','阅读'+title,'mc-go')}${action}</div></div>`;
+}
+
+function readingCover(id,state){
+  const k=state.n,wide=!!state.local?.wide,active=state.active;
+  const next=t=>btn(t,'next','查看下一项','mc-change');
+  const main=(html,hint)=>btn(html,'preview',hint,'mc-go',!!active);
+  const layout=(html,hint)=>btn(html,'layout',hint,'reader-size',wide);
+  if(id==='brutal-mono')return `<div class="type-front mc-document" data-wide="${wide}">
+    ${next('TYPE.TXT　↻')}${main('<b>'+['TYPE 01','GRiD 02','AXIS 03'][k]+'</b>','切换字重')}
+    ${layout((active?'900':'700')+'　/　字距 '+(wide?'＋12%':'0%'),'调整字距')}</div>`;
+  const web=id==='webcore';
+  const [title,photo,line]=web?[['清晨的山谷','海边的家','旅行留言簿'][k],[0,1,12][k],'欢迎来到山谷小站。']:instances.get('safari').stories[k];
+  return `<div class="reader-front mc-document ${web?'front-web':'front-trip'}" data-wide="${wide}">
+    ${next(web?'✧　山谷的住处　→':'● ● ●　　field.example　→')}
+    ${main('<b>'+title+'</b>'+(active?'<span>'+line+'</span>':''),web?'阅读留言':'切换阅读模式')}
+    ${layout(scenePhoto(photo),web?'切换相册尺寸':'切换照片宽度')}</div>`;
 }

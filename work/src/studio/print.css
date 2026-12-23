@@ -656,12 +656,11 @@ button.pd-volume:hover .pd-cover{transform:translateY(-4px) rotate(-1deg)}
 .pd-journal .journal-tones{align-self:flex-start}
 [data-design=mono] .pd-journal:not(.is-reading) .pd-story{padding:clamp(14px,3cqw,35px);background:#101010;color:#fafafa;--dim:#e7e7e7;--pen:#fff;--signal:#fff;--sheet:#151515;--on-signal:#101010;--rule:#838383;--tint-ink:#fff;--selection:#3f3f3f}
 [data-design=mono] .pd-journal:not(.is-reading) .pd-story h2{font-weight:500;font-size:clamp(39px,7.5cqw,92px);letter-spacing:-.08em;line-height:.93}
-[data-design=mono] .pd-journal[data-light="0"] .pd-photo .lab-art{filter:grayscale(1) contrast(.77)}
-[data-design=mono] .pd-journal[data-light="2"] .pd-photo .lab-art{filter:grayscale(1) contrast(1.46)}
+[data-design=mono] .pd-journal .pd-photo .lab-art{filter:grayscale(1) contrast(.77)}
 [data-design=risograph] .pd-journal[data-print="1"] .pd-photo .lab-art{filter:grayscale(1) sepia(1) hue-rotate(177deg) saturate(4)}
 [data-design=risograph] .pd-journal[data-print="2"] .pd-photo .lab-art{filter:grayscale(1) sepia(1) hue-rotate(302deg) saturate(4)}
-.letter-hello{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--rule);padding-bottom:.3em}
-.pd-app .letter-hello input{background:none;border:0;width:100%;min-width:0}
+[data-design=risograph] .pd-journal[data-print="3"] .pd-photo .lab-art:before{filter:none;mix-blend-mode:normal}
+[data-design=risograph] .pd-journal[data-print="3"] .pd-photo .lab-art:after{display:none}
 [data-design=romance] .pd-story .pd-eyebrow{border-bottom:1px dotted var(--dim);padding-bottom:8px}
 [data-design=japan-edit] .pd-journal .pd-photo figcaption{border-top:1px solid var(--signal);padding-top:8px}
 [data-design=editorial] .pd-journal:not(.is-reading) .pd-story h2{font-style:normal;line-height:.94;font-weight:470;letter-spacing:-.075em}
@@ -682,8 +681,6 @@ button.pd-volume:hover .pd-cover{transform:translateY(-4px) rotate(-1deg)}
  [data-design=china] .pd-shelf.more-volumes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 [data-design=mono] .pd-app .pd-journal:not(.is-reading) .pd-story :is(.pd-eyebrow,h2,h3,p){color:#f8f8f8}
 [data-design=mono] .pd-app .pd-journal:not(.is-reading) .pd-story .pd-primary{background:white;color:#111}
-[data-design=mono] .pd-app .journal-tones button{background:#272727;color:#f8f8f8}
-[data-design=mono] .pd-app .journal-tones button[aria-pressed=true]{background:#f4f4f4;color:#151515}
 .pd-poster .entry-proof{position:absolute;right:8%;bottom:11%;z-index:2;rotate:-8deg;border:3px double;min-height:46px;line-height:1.3;max-width:77%;padding:.64em 1em;color:#131b14;background:#f6e9cd;font-weight:700}
 .pd-poster .entry-proof[aria-pressed=true]{background:#962b1e;color:white;border-color:#ffefdb}
 [data-design=vintage] .pd-poster .entry-proof{border-style:dashed;rotate:0deg;bottom:5%}

@@ -115,7 +115,7 @@ const productResults={
 };
 function handleProductEvent(event){
   const root=event.target.closest('.pd-app');
-  if(!root)return;
+  if(!root||root.dataset.case)return;
   const app=products.get(activeScene()),state=session(),item=currentStyle();
   if(event.type==='click'){
     const button=event.target.closest('button[data-op]');
@@ -145,4 +145,4 @@ function handleProductEvent(event){
 }
 for(const host of $$('#lab,#detail'))for(const type of ['click','input','submit'])host.addEventListener(type,handleProductEvent);
 window.addEventListener('pagehide',stopProduct);
-window.addEventListener('pageshow',event=>{if(event.persisted&&(page==='lab'||studyItem))mountProduct()});
+window.addEventListener('pageshow',event=>{if(event.persisted){if(studyItem)mountStudy();else if(page==='lab')mountProduct()}});

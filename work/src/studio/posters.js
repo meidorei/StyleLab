@@ -253,6 +253,12 @@ function constructionMarks(){
     <path d="M200 54V383M28 219H372M42 61L358 377M42 377L358 61"/>
     <circle cx="200" cy="219" r="132"/><rect x="68" y="87" width="264" height="264"/></g>`;
 }
+// Leave the entire selection inside the two rules, including its resize handles.
+function vectorOffset(scale,x=0,y=0){
+  const radius=Math.ceil(158*scale/100);
+  const fit=(value,limit)=>Math.round(Math.max(-limit,Math.min(limit,value)));
+  return {dx:fit(x,190-radius),dy:fit(y,165-radius)};
+}
 function posterSVG(s,item,editing=false){
   const id=item.id;
   const [paper,ink,figure,trim]=posterPalette(item)[s.palette];
@@ -318,6 +324,7 @@ function posterSVG(s,item,editing=false){
   }else if(id==='spectrum'){
     name='COLOR STUDIES';
     images[1]=fills(6,i=>`<g transform="translate(${i*30-75} ${90-i*36})"><rect x="-69" y="-30" width="138" height="60" rx="30" fill="${[paper,figure,trim,ink,figure,ink][i]}" stroke="${ink}" stroke-width="2"/><circle cx="39" r="30" fill="${[ink,trim,paper,figure,paper,trim][i]}"/></g>`);
+    if(s.wire)images[s.shape]=images[s.shape].replace(/<(rect|path|circle|ellipse) /g,`<$1 style="fill:none;stroke:${ink};stroke-width:3" `);
   }else if(id==='figma'){
     name='VECTOR STUDIES';
     const paths=['M50 50C-1 3 82-21 65 24Q61 36 50 50','M50 50V0A50 50 0 0 1 100 50Z',
@@ -342,6 +349,10 @@ function posterSVG(s,item,editing=false){
   const rad=s.turn*Math.PI/180;
   const fit=s.shape!==1?1:id==='spectrum'?.9:1/(Math.abs(Math.cos(rad))+Math.abs(Math.sin(rad)));
   const title=s.title.trim()||'FORM';
+  const {dx,dy}=id==='figma'?vectorOffset(s.scale,s.dx,s.dy):{dx:0,dy:0};
+  const center=editing&&id==='figma'?`<g data-transform="move" style="cursor:move">
+    <circle r="28" fill="transparent"/><circle r="9" fill="white" stroke="#0079e8" stroke-width="2"/>
+    <path d="M-5 0H5M0-5V5" stroke="#0079e8" stroke-width="2"/></g>`:'';
   const font=posterTitleType(item,s.type);
   const lettering=posterLettering(s,item,title,font);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 510" width="400" height="510" role="img" aria-label="${esc(title)} · ${s.visible?posterChoices[s.shape]:'无图形'}">
@@ -349,9 +360,9 @@ function posterSVG(s,item,editing=false){
     <g fill="${ink}" font-family="${font}" font-weight="${id==='maximal'||id==='notpretty'?'900':'700'}">
       ${background}<text x="24" y="39" font-size="14">${esc(name)}</text><text x="374" y="39" font-size="14" text-anchor="end">ED. 0${s.shape+1}</text>
       <path d="M24 53H376M24 385H376" stroke="${ink}" stroke-width="2"/>
-      ${s.visible?`<g transform="translate(200 219) scale(${s.scale/100})">
+      ${s.visible?`<g transform="translate(${200+dx} ${219+dy}) scale(${s.scale/100})">
         <g transform="rotate(${s.turn}) scale(${fit})">${images[s.shape]}</g>
-        ${editing?'<circle data-transform="turn" r="149" fill="transparent"/>':''}${handles}</g>`:''}
+        ${editing?'<circle data-transform="turn" r="149" fill="transparent"/>':''}${handles}${center}</g>`:''}
       ${id==='maximal'&&!s.bare?posterStickers(s,paper,ink,figure,trim):''}
       ${editing&&id==='bauhaus'&&s.grid?constructionMarks():''}
       <text ${lettering}>${esc(title)}</text>
