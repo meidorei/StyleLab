@@ -122,8 +122,10 @@ function checkVariants(){
  hit('linear-eng','preview');
  expect(text('linear-eng','.mc-data span').includes('近 ')&&!find('linear-eng','.mc-metrics'),'restore period summary');
  const originalInk=find('acid','.ex-imprint').getAttribute('transform');
+ expect(text('acid','.live-bill time')==='16:30'&&text('acid','.live-bill').includes('空弦'),'opening act');
  hit('acid','next');
- expect(find('acid','.ex-imprint').getAttribute('transform')!==originalInk&&!act('acid','preview'),'separate print plates');
+ expect(find('acid','.ex-imprint').getAttribute('transform')!==originalInk&&!act('acid','preview'),'artist lettering offset');
+ expect(text('acid','.live-bill time')==='18:00'&&text('acid','.live-bill').includes('雾岛')&&text('acid','.live-bill text')==='B','change act and stage');
 
  for(let done=1;done<=4;done++){
   expect($$('.mc-level.done',card('duo')).length===done&&$$('.mc-level.current',card('duo')).length===Number(done<4),'one next lesson or a completed path');
@@ -136,9 +138,18 @@ function checkVariants(){
  expect(phases()==='220','only the chosen issue advances');
  hit('linear','next','next','next');
  expect(phases()==='220','keep the issue state across cycles');
- const foldCount=()=>$$('.ex-paper',card('craft')).length;
- const fullFlower=foldCount();hit('craft','next');
- expect(foldCount()<fullFlower,'fold back to one petal');hit('craft','next','next','next');expect(foldCount()===fullFlower,'fully opened');
+ for(const [i,stall] of ['面包','咖啡','唱片','花植'].entries()){
+  expect(on('craft','pick-'+i)&&text('craft','.market-current text').includes(stall),'map highlights '+stall);
+  hit('craft','next');
+ }
+ expect(on('craft','pick-0'),'wrap the market map');
+ hit('craft','pick-2');
+ expect(on('craft','pick-2')&&text('craft','.market-current text').includes('唱片'),'pick a stall directly');
+ for(const place of ['码头书局','站前唱片','屋顶剧场','桥下面摊']){
+  expect(act('notpretty','next').getAttribute('aria-label').includes(place)&&text('notpretty','.ex-art').replace(/\s/g,'').includes(place),'turn to '+place);
+  hit('notpretty','next');
+ }
+ expect(text('notpretty','.ex-art').includes('码头'),'wrap the night zine');
 
  const issue=find('primer','[data-phase="0"]').dataset.act;
  hit('primer',issue);
@@ -167,8 +178,10 @@ function checkVariants(){
 
  hit('filmnoir','shot-4');expect(text('filmnoir','time')==='00:12 / 00:18','filmstrip');
  expect(find('twitch','.mc-live')&&$$('.mc-live-chat>span',card('twitch')).length===2,'channel and audience');
- const sign=find('noir-neon','.ex-tube').getAttribute('color');
- hit('noir-neon','next');expect(sign!==find('noir-neon','.ex-tube').getAttribute('color'),'wet alley sign');
+ const wideShot=find('noir-neon','.alley-angle').getAttribute('transform');
+ expect(text('noir-neon','.alley-film').includes('24 mm'),'wide framing');
+ hit('noir-neon','next');
+ expect(wideShot!==find('noir-neon','.alley-angle').getAttribute('transform')&&text('noir-neon','.alley-film').includes('35 mm'),'closer framing and focal length');
 
  hit('twitch','cheer');expect(text('twitch','.mc-shout').includes('好镜头'),'post local comment');
  hit('twitch','cheer');expect(!find('twitch','.mc-shout'),'undo comment');

@@ -504,6 +504,7 @@ function coverAction(api,act,el,e){
   }
   if(act==='next'||act==='prev'||act.startsWith('pick-')){
     api.cancel();
+    if(item.id==='brutal-mono')return false; // Keep the chosen type treatment on the next badge.
     state.local=item.id==='figma'?s:scene==='report'?{mean:s.mean,bars:s.bars}:{};
     if(scene!=='report'||!act.startsWith('pick-'))state.active=false;
     // Selected recommendations leave the queue. Keep keyboard focus on the new selection.

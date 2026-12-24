@@ -156,6 +156,13 @@ function studyPage(item){
 function coverHint(item){
   const {scene,treatment}=item.design;
   if(item.id==='metal')return '点按读数切换速度，或直接选一档。打开应用实例时沿用首页选中的速度。';
+  if(item.id==='craft')return '点选地图上的摊位，再到应用实例中安排逛摊路线。';
+  if(item.id==='notpretty')return '点刊头翻页，打开应用实例可接着读当前地点的夜游短文。';
+  if(item.id==='sunset')return '点选时间轴上的刻点预览天色，打开应用实例可为不同机位安排拍摄时间。';
+  if(item.id==='liquid')return '横向拖动透镜看细节，点照片上方或下方换一张。进入应用实例可接着选片。';
+  if(item.id==='noir-neon')return '点画面切换焦距。进入应用实例可接着调灯光、排镜头和预览整段。';
+  if(item.id==='acid')return '点艺名切换场次，打开应用实例可把这场演出加入行程。';
+  if(item.id==='brutal-mono')return '点身份换人，点昵称换字重，点底栏调字距。进入应用实例可编辑胸牌并翻面查看签到信息。';
   if(item.id==='bloom-glass')return '切换目的地和有效期，翻面核对流量。打开应用实例时可以接着选配旅行卡。';
   if(exhibits.has(scene))return '点按画面切换预览，用右下角的箭头在实验室中继续操作。';
   if(scene==='feed'&&treatment==='tiles')return '点选任意照片，查看这张照片的作者、正文和讨论。右上角可以换一组照片。';
@@ -473,10 +480,12 @@ function sceneHeading(app){
   return target?[name,target]:['标题',$('h2,h3,.pd-name b',app)||app];
 }
 function typeRoles(app,[name,headline]){
-  const example=app.dataset.case&&$('p,button',app);
+  const selectors=app.dataset.case&&instances.get(app.dataset.case)?.typeSamples;
+  const [paragraph,captionSelector]=selectors||['p,button','small,time,output'];
+  const example=app.dataset.case&&$(paragraph,app);
   const [sample,body,content,copy,meta,caption,detailText]=app.dataset.case?
-    [headline.innerText.replaceAll('\n',' '),'正文','p,button',example.textContent.trim()||example.getAttribute('aria-label')||'查看详情',
-     '辅助信息','small,time,output',$('small,time,output',app)?.textContent||'']:
+    [headline.innerText.replaceAll('\n',' '),'正文',paragraph,example?.textContent.trim()||example?.getAttribute('aria-label')||'查看详情',
+     '辅助信息',captionSelector,$(captionSelector,app)?.textContent||'']:
     activeScene()==='home'&&currentStyle().id==='jelly'?
       ['68%','定时名称','.device-switch span','定时熄灯','工作状态','.device-switch small','还剩 15:00']:typeDetails[activeScene()];
   const visible=sel=>$$(sel,app).find(el=>el.getClientRects().length);

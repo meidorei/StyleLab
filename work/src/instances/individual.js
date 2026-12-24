@@ -556,31 +556,56 @@ defineInstance('german',{
 
 // Instance: liquid|travel habitat
 defineInstance('liquid',{
- title:'透镜选片台',icon:'Aperture',tip:'横拖透镜核对画面细节，按住原图对照，选择照片加入选集。',
+ title:'透镜选片台',icon:'Aperture',tip:'拖动透镜，调整倍率，按住对照查看原图。把喜欢的照片加入选集，点缩略图可回看或移出。',
  start:()=>({x:51,zoom:1.6,i:0,selected:[]}),
- adopt(s,m){if(m.local?.x!=null)s.x=+m.local.x;if(m.n!=null)s.i=m.n%3},
- art(s,plain=false){
-  const pic=artwork([1,2,3,12][s.i]),x=(156+s.x*3.28)/6.4;
-  return pic+(plain?'':'<span class="focus-lens" style="--at:'+x+'%;--z:'+s.zoom+'">'+pic+'</span><span class="focus-ring" style="left:'+x+'%"></span>');
+ photos:[1,2,3,12],names:['白帆','拱门','茶山','庭院'],
+ adopt(s,m){if(m.local?.x!=null)s.x=+m.local.x;s.i=m.n%3},
+ center(x){return (23+x*.54)+'%'},
+ cover(i,s){return {html:this.art(s),label:this.names[i]+'，换一张照片',controls:coverRange('lens','横拖透镜',100,s.x)}},
+ art(s){
+  const pic=artwork(this.photos[s.i],'',false,'',s.i===0?[42,50]:[50,50]);
+  return `<span class="lens-photo" style="--at:${this.center(s.x)};--z:${s.zoom}">${pic}
+   <span class="focus-lens">${pic}</span><span class="focus-prism">${pic}</span><span class="focus-ring"></span></span>`;
  },
  render(s){
-  return `<div class="lens-bench canvas-graphic"><button class="drag-x" data-choice="slide" aria-label="移动透镜">${this.art(s)}</button>
-   <button class="lens-rim" data-choice="zoom" aria-label="切换倍率" style="left:${(156+s.x*3.28)/6.4}%">${s.zoom.toFixed(1)} ×</button></div>
-   <div class="lens-tray case-wrap"><h2>选片</h2><small>0${s.i+1} / 04</small>
-   ${choices(['白帆','拱门','茶山','庭院'],s.i,'sheet')}${action('hold','按住对照')}</div>
-    <div class="lens-picks case-wrap">${action('pick',s.selected.includes(s.i)?'移出选集':'＋ 加入选集',s.selected.includes(s.i))} 选集 · ${s.selected.length}${s.selected.map(j=>action('saved:'+j,artwork([1,2,3,12][j]),null,'','查看选片 '+(j+1))).join('')}</div>`;
+  const picked=s.selected.includes(s.i);
+  return `<div class="lens-bench">
+   <button class="drag-x" data-choice="slide" aria-label="${this.names[s.i]}，左右移动透镜">${this.art(s)}</button>
+   <header><h2>选片</h2><small>0${s.i+1} / 04</small></header>
+   <div class="lens-tray lens-glass">${choices(this.names,s.i,'sheet')}</div>
+   <div class="lens-tools">
+    <div class="lens-controls lens-glass">
+     ${action('zoom',s.zoom.toFixed(1)+'×',null,'lens-rim','切换倍率，当前 '+s.zoom.toFixed(1)+' 倍')}
+     ${slider('zoom','放大倍率',s.zoom,1.2,2.4,.1)}
+     ${action('hold','按住对照')}
+    </div>
+    <div class="lens-picks lens-glass">
+     <output>选集 ${s.selected.length}</output>
+     ${s.selected.map(j=>action('saved:'+j,artwork(this.photos[j]),j===s.i,'','查看选片 '+this.names[j])).join('')}
+     ${action('pick',ic(picked?'Check':'Plus')+(picked?'移出选集':'加入选集'),picked)}
+    </div>
+   </div>
+  </div>`;
  },
  act(s,op,n){
-  if(op==='zoom')s.zoom=s.zoom===1.6?2:s.zoom===2?1.2:1.6;
+  if(op==='zoom')s.zoom=s.zoom<1.6?1.6:s.zoom<2?2:s.zoom<2.4?2.4:1.2;
   if(op==='pick')toggleChoice(s.selected,s.i);
-  if(op==='sheet'||op==='saved')s.i=n;if(op==='slide')s.x=s.x>=86?14:s.x+18;
+  if(op==='sheet'||op==='saved')s.i=n;
+  if(op==='slide')s.x=s.x>=86?14:s.x+18;
  },
- shift(s,r,x){s.x=caseLimit(x);$('.drag-x',r).innerHTML=this.art(s);$('.lens-rim',r).style.left=(156+s.x*3.28)/6.4+'%'},
+ adjust(s,key,v,r){
+  s.zoom=v;
+  $('.lens-photo',r).style.setProperty('--z',v);
+  const label=$('.lens-rim',r);
+  label.textContent=v.toFixed(1)+'×';
+  label.setAttribute('aria-label','切换倍率，当前 '+v.toFixed(1)+' 倍');
+ },
+ shift(s,r,x){s.x=caseLimit(x);$('.lens-photo',r).style.setProperty('--at',this.center(s.x))},
  key(s,e,r){if(e.target.dataset.choice==='slide')return caseArrows(e,d=>this.shift(s,r,s.x+d*5))},
  bind(s,r){
-  caseDrag(r,'.drag-x',{start:d=>d.old=s.x,move:d=>this.shift(s,r,d.old+d.dx/d.box.width*195),end:(d,c)=>{if(c)this.shift(s,r,d.old)}});
-  const show=plain=>{$('.drag-x',r).innerHTML=this.art(s,plain);$('.lens-rim',r).hidden=plain};
-  r.addEventListener('pointerdown',e=>{if(e.target.dataset.choice==='hold'){e.target.setPointerCapture(e.pointerId);show(true)}});
+  caseDrag(r,'.drag-x',{start:d=>d.old=s.x,move:d=>this.shift(s,r,d.old+100*d.dx/(.54*d.box.width)),end:(d,c)=>{if(c)this.shift(s,r,d.old)}});
+  const show=plain=>$('.lens-bench',r).classList.toggle('is-plain',plain);
+  r.addEventListener('pointerdown',e=>{if(e.target.dataset.choice==='hold'&&e.isPrimary&&e.button===0){e.target.setPointerCapture(e.pointerId);show(true)}});
   r.addEventListener('keydown',e=>{if(e.target.dataset.choice==='hold'&&[' ','Enter'].includes(e.key)){e.preventDefault();show(true)}});
   for(const ev of ['keyup','pointerup','pointercancel','focusout','lostpointercapture'])r.addEventListener(ev,e=>{if(e.target.dataset.choice==='hold')show(false)});
  }
@@ -624,55 +649,263 @@ defineInstance('m3',{
 });
 
 // Instance: noir-neon
+const alleyFocal=[24,35,50,85];
+const alleyFraming=['全景','中景','近景','特写'];
+function nightFrame({i,rain,lens},id,cover=false){
+ const magenta=i&1?'#503147':'#ff3ca9',cyan=i&2?'#24404e':'#24f6e9';
+ const [scale,x,y]=[[1,0,0],[1.54,-210,-114],[2.34,-435,-299],[3.9,-990,-571]][lens];
+ const left=i&1?'#181028':'#b31e80',right=i&2?'#132331':'#04899c';
+ const strips=side=>fills(28,j=>{
+  const w=6+(j%8)*4+(j/28)**3*30;
+  const u=side<0?205-j*4.72:428+j*4.1;
+  return `M${u+Math.sin(j*17.85)*34-w/2} ${265+j*4.82}h${w}`;
+ });
+ const line=(color,body)=>`<g color="${color}" stroke="currentColor" stroke-linejoin="round"><path d="${body}" stroke-width="11" opacity=".65" filter="url(#XIDglow)"/><path d="${body}" stroke-width="4"/></g>`;
+ const buildings=fills(12,j=>{
+  const side=j%2?1:-1,k=1+Math.floor(j/2);
+  const edge=333+side*34*1.44**k,top=165-20*k-(17*j)%53;
+  return `<g transform="translate(${edge} ${top}) scale(${side} 1)">
+   <path d="M0 0l92-52V${257+4*k-top}L0 ${250+2*k-top}Z" fill="${k<3?'#150e29':'#090817'}"/>
+   <path d="M6 0V${251+2*k-top}M19-8V${251+2*k-top}" stroke="${side<0?magenta:cyan}" opacity=".14" stroke-width="2"/>
+   ${fills(4,row=>`<path d="M12 ${row*19+8}l41 -14" stroke="${side<0?magenta:cyan}" stroke-dasharray="7 4" stroke-width="8" opacity="${.08+((row+j*3)%4)*.055}"/>`)}
+  </g>`;
+ });
+ const portrait=`<g transform="translate(335 0)">
+  <path d="M-19 280l7 36-3 6H-3l-1-15 2-28H3l2 17 8 19 13-2-6-5-4-14 3-14" fill="#070715"/>
+  <path d="M-16 294l4 20m-2 8h7" stroke="${magenta}" stroke-width="1.8"/>
+  <path d="M16 293l4 15 5 4" stroke="${cyan}" stroke-width="1.6"/>
+  <path d="M-11 209v12l-11 6-9 33 3 9 5-1-2 21 49-1-3-30 9-9-4-19-15-9v-12" fill="#100b1e"/>
+  <path d="M-11 221l-11 6-9 33 3 9 6-2 2-12-5 34 17-2-8-9 3-27-4-20 7-6" fill="${left}"/>
+  <path d="M12 222l13 8 4 18-8 10 3 30-7-2-4-23 5-11-2-21" fill="${right}"/>
+  <path d="M-10 221l-12 6-9 33 3 8M-20 255l-5 34h10" stroke="${magenta}" stroke-width="2"/>
+  <path d="M9 220l16 10 4 17-8 11M20 267l4 21" stroke="${cyan}" stroke-width="2"/>
+  <path d="M-9 199l-3 6 1 9 3 7 5 2 11-2 4-9-2-11M-14 220l3 7 10 4 13-6 2-8-9 4-9-1Z" fill="#070617"/>
+  <path d="M-11 205l-1 4 2 6m-4 4 1 5 4 2" stroke="${magenta}" stroke-width="1.3"/>
+  <path d="M12 208l-1 6-2 2m5 2-2 6-5 2M19 198v32" stroke="${cyan}" stroke-width="1.4"/>
+  <path d="M-11 227l7 9 11-9-10 5" fill="#48304b"/>
+  <path d="M0 152v12" stroke="#100919" stroke-width="3"/>
+  <path d="M-71 207Q-54 161 0 159Q58 162 72 207Q55 200 40 206Q22 199 0 205Q-17 199-39 206Q-55 199-71 207Z" fill="url(#XIDcanopy)"/>
+  <path d="M-71 207Q-54 161 0 159Q58 162 72 207M-39 205Q-30 170 0 159Q25 168 40 205" stroke="url(#XIDrim)" stroke-width="2"/>
+  <path d="M-66 200Q-46 197-39 205Q-24 199 0 204Q17 199 38 205Q50 200 71 206" stroke="url(#XIDrim)" stroke-width="1.6"/>
+  <path d="M-41 191Q-31 171-9 164M-50 190l2-4M48 190l-3-6M45 194l-1-2M51 193l-1-2" stroke="#fff" stroke-width="1" opacity=".49"/>
+ </g>`;
+ const street=`<defs>
+  <linearGradient id="XIDsky" x2="0" y2="1"><stop stop-color="#080617"/><stop offset=".6" stop-color="#32163e"/><stop offset="1" stop-color="#8ebcce"/></linearGradient>
+  <linearGradient id="XIDrim"><stop stop-color="${magenta}"/><stop offset="1" stop-color="${cyan}"/></linearGradient>
+  <linearGradient id="XIDcanopy"><stop stop-color="${magenta}"/><stop offset=".42" stop-color="#361238"/><stop offset=".58" stop-color="#190b26"/><stop offset="1" stop-color="${cyan}"/></linearGradient>
+  <linearGradient id="XIDreflection"><stop stop-color="#090917"/><stop offset=".25" stop-color="${left}"/><stop offset=".44" stop-color="#20102d"/><stop offset=".54" stop-color="#635780"/><stop offset=".66" stop-color="#091225"/><stop offset=".8" stop-color="${right}"/><stop offset="1" stop-color="#060619"/></linearGradient>
+  <radialGradient id="XIDfog"><stop stop-color="#adcae7" stop-opacity=".82"/><stop offset="1" stop-color="#af45d4" stop-opacity="0"/></radialGradient>
+  <filter id="XIDglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+ </defs>
+ <rect width="640" height="400" fill="#090619"/>
+ <g transform="translate(${x} ${y}) scale(${scale})" class="alley-angle">
+  <rect width="640" height="259" fill="url(#XIDsky)"/>
+  ${buildings}<ellipse cx="337" cy="226" rx="145" ry="115" fill="url(#XIDfog)" opacity=".76"/>
+  <path d="M23-12Q330 169 546 12M64 0Q266 195 537 17M162 33Q450 176 681-18" stroke="#060713" stroke-width="2"/>
+  <path d="M-4 187L106 206V324H0M449 201L640 154V311H449Z" fill="#050716"/>
+  <path d="M445 197L640 156V272L445 257M0 159L163 202V268L0 281Z" fill="url(#XIDreflection)" opacity=".5"/>
+  ${fills(6,j=>`<path d="M${450+j*34} ${200-j*7}V302M${j*32} ${154+j*8}V302" stroke="#080a16" stroke-width="9"/>`)}
+  ${line(cyan,'M410 131L629 41L634 134L410 183ZM481 203L642 174M624 182V302')}
+  ${line(magenta,'M0 152L98 180M0 159L98 185M216 151L250 164V246L216 251')}
+  <g transform="translate(108 19) skewY(10)" color="${magenta}">
+   <rect x="-7" y="-7" width="95" height="191" fill="#14101f"/>
+   ${line(magenta,'M0 0H80V177H0Z')}
+   <text x="40" y="78" font-family="serif" font-size="64" font-weight="bold" text-anchor="middle" fill="currentColor">夜<tspan x="40" y="153">雨</tspan></text>
+  </g>
+  <text transform="translate(428 160) skewY(-17)" fill="${cyan}" font-size="41" font-weight="bold" font-family="Arial" letter-spacing="6">OPEN</text>
+  <path d="M0 302L313 247H367L640 293V400H0Z" fill="url(#XIDreflection)"/>
+  <path d="M0 302L313 247H367L640 293V400H0Z" fill="#070616" opacity="${.69-rain*.0048}"/>
+  <path d="M0 307L285 257M640 300L400 257" stroke="url(#XIDrim)" stroke-width="2"/>
+  <g opacity="${.25+rain*.0065}" stroke-width="2.3">
+   <path d="${strips(-1)}" stroke="${magenta}"/><path d="${strips(1)}" stroke="${cyan}"/>
+   ${fills(37,j=>`<path d="M${270+(j*127)%118} ${257+j*3.86}h${6+(j%6)*6}" stroke="#ded3fb" opacity=".52"/>`)}
+  </g>
+  <path d="M317 321H344L372 400H300L316 366L306 365Z" fill="#080616" opacity=".78"/>
+  <path d="M306 355h14m-17 28h10m48 7h30m-46-52h10" stroke="url(#XIDrim)" stroke-width="2" opacity=".54"/>
+  ${portrait}
+ </g>
+ <path d="${fills(Math.round(rain*1.65),j=>`M${j*113%655} ${j*51%394}l-4 ${7+j%13}`)}" stroke="#d4dbf7" stroke-width="1.3" opacity=".38"/>
+ ${cover?`<path d="M26 59V26H59M26 342V374H59" stroke="${magenta}" stroke-width="4"/>
+ <path d="M581 26H614V59M581 374H614V342" stroke="${cyan}" stroke-width="4"/>
+ <rect x="261" y="338" width="118" height="44" rx="6" fill="#0b091ce0"/><text x="320" y="370" fill="#fff7fc" font-family="Consolas,monospace" text-anchor="middle" font-size="28" font-weight="bold">${alleyFocal[lens]} mm</text>`:''}`;
+ const picture=sv('640 400',street,'alley-film').replaceAll('XID',id);
+ return id.startsWith('take')?picture.replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" '):picture;
+}
 defineInstance('noir-neon',{
- title:'夜雨分镜剪辑',icon:'Film',tip:'切换灯组、调雨量，再把镜头加入时间线。回看选定的镜头，可以替换或删除。',
- start:()=>({i:0,rain:42,reel:[],slot:0,bank:[null,{i:1,rain:80}]}),
- adopt(s,m){if(m.n!=null)s.i=m.n%4},
- art(s){return caseDrawing(alley({i:s.i,rain:s.rain/42}))},
+ title:'夜雨分镜剪辑',icon:'Film',tip:'选焦距、调灯光和雨量，设定镜头时长。把取景加入时间线，播放后可点选片段替换或删除。',
+ start(){
+  const first={i:0,rain:42,lens:0,seconds:3},last={i:1,rain:80,lens:3,seconds:2};
+  return {...first,slot:0,bank:[{...first},{...last}],reel:[first,{i:2,rain:65,lens:1,seconds:2},last],at:0,t:0,playing:false};
+ },
+ cover(lens){
+  return {label:`切换取景，当前 ${alleyFocal[lens]} 毫米${alleyFraming[lens]}`,
+   html:nightFrame({lens,i:0,rain:42},'XID',true)};
+ },
+ adopt(s,m){if(m.n!=null){s.lens=m.n;s.saved=false}},
+ frame({i,rain,lens,seconds}){return {i,rain,lens,seconds}},
+ load(s,at,t=0){Object.assign(s,s.reel[at],{at,t,saved:false})},
+ clock(s){
+  const stamp=n=>'0:'+String(Math.floor(n)).padStart(2,'0');
+  const time=s.reel.reduce((sum,v,j)=>sum+(j<s.at?v.seconds:0),s.t);
+  return stamp(time)+' / '+stamp(s.reel.reduce((sum,v)=>sum+v.seconds,0));
+ },
  render(s){
-  return `<div class="alley-window canvas-graphic" style="--reflection:${s.rain/110}">
-    <div class="alley-picture">${this.art(s)}</div>
-    ${action('pink','',!(s.i&1),'alley-pink','夜雨招牌')+action('blue','',!(s.i&2),'alley-blue','OPEN 侧灯')}
-    </div><div class="alley-console"><div><h2>夜雨巷</h2><small>分镜预设　0${s.slot+1}</small></div>
-    <label>雨量　<output>${s.rain}%</output>${slider('rain','雨量',s.rain)}</label>
-    <div class="case-wrap">${choices(['A','B'],s.slot,'slot')+action('save',s.saved?'已存入':'存为预设')}</div></div>
-    <div class="night-reel case-wrap">${action('cut','＋ 加镜头',null,'','',s.reel.length===5)}<span>${s.reel.length*3} 秒</span>${s.reel.map((v,j)=>action('view:'+j,(3*j)+'s · '+v.rain+'%',s.at===j)).join('')}${s.at!=null?action('update','替换')+action('remove','删除'):''}</div>`;
+  const empty=!s.reel.length,full=s.reel.length>=5;
+  const clips=s.reel.map((v,j)=>action('view:'+j,`${nightFrame(v,'take'+j)}
+    <span>${alleyFocal[v.lens]} mm</span><b>${v.seconds}s</b>${s.at===j?`<i style="--played:${s.t/v.seconds}"></i>`:''}`,s.at===j,'','镜头 '+(j+1)+'，'+alleyFraming[v.lens]+'，'+v.seconds+' 秒')).join('');
+  return `<div class="alley-window"><div class="alley-picture">${nightFrame(s,'viewfinder')}</div>
+     <small>${alleyFocal[s.lens]} mm　${alleyFraming[s.lens]}</small></div>
+    <section class="alley-console">
+     <header><h2>夜雨巷</h2><div>${choices(['A','B'],s.slot,'slot')+action('save',s.saved?'已存':'存预设',null,'','保存到预设 '+(s.slot?'B':'A'))}</div></header>
+     <div class="alley-lens" role="group" aria-label="焦距">${choices(alleyFocal.map(f=>f+' mm'),s.lens,'lens')}</div>
+     <div class="alley-lights">${action('pink','招牌',!(s.i&1),'alley-pink','夜雨招牌')+action('blue','侧灯',!(s.i&2),'alley-blue','OPEN 侧灯')}</div>
+     <label>雨量${slider('rain','雨量',s.rain)}<output>${s.rain}%</output></label>
+     <label>时长${slider('seconds','镜头时长，秒',s.seconds,1,6)}<output>${s.seconds} 秒</output></label>
+     <div class="alley-edit">${action('update','替换',null,'','替换当前镜头',empty)+action('cut',full?'已满 5 格':ic('Plus')+' 加镜头',null,'','',full)}</div>
+    </section>
+    <div class="night-reel">
+     <header>${action('play',ic(s.playing?'Pause':'Play','filled'),null,'night-play',s.playing?'暂停分镜':'播放分镜',empty)}
+      <time>${this.clock(s)}</time>
+      ${action('remove',ic('Trash2')+' 删除',null,'','删除当前镜头',empty)}</header>
+     <div class="night-clips">${clips||'<span>时间线为空，先加入一个镜头</span>'}</div>
+    </div>`;
  },
- act(s,op,n){
+ act(s,op,n,r){
+  if(op==='play'){
+   if(s.playing){r.reelClock(false);return}
+   if(s.t>=s.reel[s.at].seconds)this.load(s,0);
+   else this.load(s,s.at,s.t);
+   r.reelClock(true);return;
+  }
+  r.reelClock(false);
   s.saved=false;
-  if(op==='cut'){s.at=s.reel.length;s.reel.push({i:s.i,rain:s.rain})}
-  if(op==='view'){s.at=n;Object.assign(s,s.reel[n])}
-  if(op==='update')s.reel[s.at]={i:s.i,rain:s.rain};
-  if(op==='remove'){s.reel.splice(s.at,1);s.at=null;return 'cut'}
+  if(op==='cut'){s.at=s.reel.length;s.t=0;s.reel.push(this.frame(s));if(s.reel.length===5)return 'view:'+s.at}
+  if(op==='view')this.load(s,n);
+  if(op==='update'){s.reel[s.at]=this.frame(s);s.t=0}
+  if(op==='remove'){
+   s.reel.splice(s.at,1);
+   if(s.reel.length)this.load(s,Math.min(s.at,s.reel.length-1));
+   else{s.at=0;s.t=0;return 'cut'}
+  }
+  if(op==='lens')s.lens=n;
   if(op==='pink'||op==='blue')s.i^=op==='pink'?1:2;
-  if(op==='slot'){s.slot=n;if(s.bank[n])Object.assign(s,s.bank[n])}
-  if(op==='save'){s.saved=true;s.bank[s.slot]={i:s.i,rain:s.rain}}
+  if(op==='slot'){s.slot=n;Object.assign(s,s.bank[n])}
+  if(op==='save'){s.saved=true;s.bank[s.slot]=this.frame(s)}
  },
- adjust(s,k,v,r){s.rain=v;s.saved=false;$('.alley-picture',r).innerHTML=this.art(s);$('output',r).textContent=v+'%';$('.alley-window',r).style.setProperty('--reflection',v/110);$('[data-choice=save]',r).textContent='存入景位'}
+ adjust(s,k,v,r){
+  r.reelClock(false);s[k]=v;s.saved=false;
+  if(k==='rain')$('.alley-picture',r).innerHTML=nightFrame(s,'viewfinder');
+  $('input[data-adjust='+k+']',r).nextElementSibling.textContent=v+(k==='rain'?'%':' 秒');
+  $('[data-choice=save]',r).textContent='存预设';
+ },
+ bind(s,r){
+  let timer,prev;
+  const render=()=>{
+   const focused=r.contains(document.activeElement)?document.activeElement.dataset:null;
+   caseRedraw(r,this,s,focused?.choice);
+   if(focused?.adjust)$('[data-adjust='+focused.adjust+']',r)?.focus({preventScroll:true});
+  };
+  const run=now=>{
+   s.t+=Math.max(0,now-prev)/1000;prev=now;
+   if(s.t>=s.reel[s.at].seconds){
+    if(s.at+1===s.reel.length){s.playing=false;s.t=s.reel[s.at].seconds;render();return}
+    this.load(s,s.at+1,Math.min(s.t-s.reel[s.at].seconds,s.reel[s.at+1].seconds));
+    render();
+   }else{
+    $('.night-clips i',r).style.setProperty('--played',s.t/s.reel[s.at].seconds);
+    const clock=$('.night-reel time',r),text=this.clock(s);
+    if(clock.textContent!==text)clock.textContent=text;
+   }
+   timer=requestAnimationFrame(run);
+  };
+  r.reelClock=on=>{
+   if(s.playing===on)return;
+   s.playing=on;
+   if(on){prev=performance.now();timer=requestAnimationFrame(run)}
+   else{
+    cancelAnimationFrame(timer);
+    const play=$('.night-play',r);
+    play.innerHTML=ic('Play','filled');play.setAttribute('aria-label','播放分镜');
+   }
+  };
+  const pause=()=>{if(document.hidden)r.reelClock(false)};
+  document.addEventListener('visibilitychange',pause);
+  return ()=>{cancelAnimationFrame(timer);s.playing=false;document.removeEventListener('visibilitychange',pause)};
+ }
 });
 
 // Instance: acid
+// Each stage name is drawn on the same four-letter grid so changing sets never moves the schedule.
+const liveActs=[
+ ['空弦','ECHO','16:30','17:20','A'],['雾岛','MIST','18:00','18:50','B'],
+ ['无界列车','RAIL','19:20','20:10','A'],['夜行生物','LUNA','21:00','22:00','B']
+];
+const liveGlyphs={
+ E:'M0 0H100V34H41V72H91L83 105H41V146H100L92 180H0Z',
+ C:'M100 66H61V39Q61 29 50 29T39 39V141Q39 151 50 151T61 141V106H100V139Q100 181 50 181T0 139V42Q0 -1 50 -1T100 42Z',
+ H:'M0 0H40V70H60V0H100V180H60V105H40V180H0Z',
+ O:'M0 40Q0 -1 50 -1T100 40V140Q100 181 50 181T0 140ZM40 39V141Q40 150 50 150T60 141V39Q60 30 50 30T40 39Z',
+ M:'M0 180V0H41L50 81L59 0H100V180H69L71 78L58 180H42L29 78L31 180Z',
+ I:'M0 0H100L91 33H72V147H100L91 180H0L9 147H28V33H0Z',
+ S:'M0 114H40V141Q40 151 50 151T60 141V129C60 110 0 90 0 55V38Q0 -1 50 -1T100 38V61H60V39Q60 29 50 29T40 39V45C40 62 100 86 100 118V141Q100 181 50 181T0 141Z',
+ T:'M0 0H100V35H71V180H29V35H0Z',
+ R:'M0 180V0H55Q100 0 100 35V63Q100 82 81 90Q100 97 100 117V180H60V118Q60 105 46 105H40V180ZM40 33V74H48Q60 74 60 63V44Q60 33 48 33Z',
+ A:'M0 180L19 0H81L100 180H61L59 145H41L39 180ZM43 116H57L50 32Z',
+ L:'M0 0H42V146H100L91 180H0Z',
+ U:'M0 0H40V140Q40 151 50 151T60 140V0H100V140Q100 181 50 181T0 140Z',
+ N:'M0 0H40L68 97L66 0H100V180H61L32 83L34 180H0Z'
+};
 defineInstance('acid',{
- title:'现场演出排期',icon:'Music',tip:'按时段看各舞台阵容，选择演出加入自己的行程。每场对应一枚荧光花形。',
+ title:'现场演出排期',icon:'Music',tip:'点艺人名切换演出，按时间和舞台安排行程。点已加入的场次可以回看或移出。',
  start:()=>({x:64,y:36,beat:0,shots:[]}),
- adopt(s,m){if(m.n!=null)s.beat=m.n%4},
+ adopt(s,m){if(m.n!=null)s.beat=m.n%liveActs.length},
+ word(beat){
+  const paths=[...liveActs[beat][1]].map((letter,i)=>`<path transform="translate(${i*106} 0)" d="${liveGlyphs[letter]}"/>`).join('');
+  return sv('600 274',`<g transform="translate(72 14) skewX(-13) scale(1.22 1.31)" fill-rule="evenodd">
+   <g fill="#c682f9" class="ex-imprint" transform="translate(${beat%2?-7:7} 7)">${paths}</g>
+   <g fill="#c5ff19">${paths}</g></g>`,'live-word');
+ },
  flower({x,y,beat}){
-  const n=[11,8,15,6][beat],height=128+(100-y)*1.24;
-  const petals=fills(n,j=>`<g transform="rotate(${360*j/n})"><path d="M0 5Q-108 -105 -18 -${height}Q61 -${height+30} 44 -107Z" fill="currentColor"/>
-    ${fills(6,k=>`<path d="M0 0Q${-82+k*22} -104 ${-17+k*6} -${height-24}" stroke="#171616" stroke-width="2.5"/>`)}</g>`);
-  return sv('600 550',`<g transform="translate(300 278) rotate(${beat*28+y/4})"><g color="#c682f9" transform="translate(${(x-50)*.83} 12)">${petals}</g><g color="#c5ff19">${petals}</g><circle r="35" fill="#171717" stroke="#c5ff19" stroke-width="7"/></g>`);
+  const letter=liveActs[beat][4],n=letter==='A'?12:8;
+  const petals=fills(n,j=>`<ellipse transform="rotate(${360*j/n})" cx="0" cy="-25" rx="${letter==='A'?9:13}" ry="21"/>`);
+  return sv('110 110',`<g transform="translate(55 55)"><g transform="rotate(${y/3})">
+   <g fill="#c5ff19" transform="translate(${(x-50)*.18} 4)">${petals}</g>
+   <g fill="#c682f9">${petals}</g><circle r="27" fill="#c682f9"/></g>
+   <text text-anchor="middle" x="0" y="15" font-family="Arial Black,Arial" font-size="43" font-weight="1000" fill="#151613">${letter}</text></g>`);
+ },
+ cover(beat){
+  const [name,alias,time,,stage]=liveActs[beat];
+  return {label:`下一场演出，当前 ${time} ${name} ${alias}，舞台 ${stage}`,
+   html:`<span class="live-bill">${this.word(beat)}<span>${this.flower({...this.start(),beat})}${name}<time>${time}</time></span></span>`};
  },
  render(s){
-  const acts=['空弦','雾岛','无界列车','夜行生物'],slots=['16:30','18:00','19:20','21:00'];
-  return `<div class="rave-poster drag-plane"><h2>ACID<br>LIVE</h2><small>SET.0${s.beat+1}</small>
-   <div class="rave-flower">${this.flower(s)}</div>
-   <button data-choice="target" aria-label="调整错色与振幅" style="left:${s.x}%;top:${s.y}%">＋</button></div>
-   <div class="rave-controls"><section>${acts.map((name,j)=>action('set:'+j,slots[j]+'　'+name+' · '+(j%2?'B':'A'),s.beat===j)).join('')}</section><output>SHIFT ${s.x}　AMP ${100-s.y}</output>${action('beat','下一场　↯')+action('record',s.shots.some(v=>v.beat===s.beat)?'移出行程':'加入行程')}
-   <div>${s.shots.map((p,i)=>action('cue:'+i,slots[p.beat]+' '+acts[p.beat],false,'','查看行程 '+acts[p.beat])).join('')}</div></div>`;
+  const [name,alias,time,end,stage]=liveActs[s.beat];
+  const booked=beat=>s.shots.some(v=>v.beat===beat);
+  const rows=liveActs.map(([artist,,at,,zone],j)=>{
+   const saved=booked(j);
+   return action('set:'+j,`<time>${at}</time><b>${artist}</b><span>${zone} 台</span><i>${saved?ic('Check'):''}</i>`,s.beat===j,'',at+' '+artist+'，'+zone+' 舞台'+(saved?'，已加入行程':''));
+  }).join('');
+  const stops=s.shots.map(({beat},i)=>action('cue:'+i,liveActs[beat][2]+' '+liveActs[beat][0],beat===s.beat)).join('');
+  return `<section class="rave-poster">
+    <div class="rave-head">${action('target',this.flower(s),null,'rave-flower drag-plane',stage+' 舞台，查看同台下一场')}<h2>${name}</h2><time>${time} – ${end}</time></div>
+    ${action('beat',this.word(s.beat),null,'rave-name',alias+'，切换到下一场演出')}
+   </section>
+   <section class="rave-controls">
+    <div class="rave-top"><h3>演出时间表</h3><small>08 / 17</small></div>
+    <div class="rave-rows">${rows}</div>
+    ${action('record',booked(s.beat)?'移出行程':ic('Plus')+' 加入行程',null,'rave-record',booked(s.beat)?'将'+name+'移出行程':'将'+name+'加入行程')}
+   </section>
+   <div class="rave-stops"><b>我的行程 <output>${s.shots.length}</output></b><div>${stops||'<span>还未选择演出</span>'}</div></div>`;
  },
  act(s,op,n){
-  if(op==='beat')s.beat=(s.beat+1)%4;
-  if(op==='target'){s.x=100-s.x;s.y=100-s.y}
+  if(op==='beat')s.beat=(s.beat+1)%liveActs.length;
+  if(op==='target'){
+   s.x=100-s.x;s.y=100-s.y;
+   for(let j=1;j<liveActs.length;j++){
+    const next=(s.beat+j)%liveActs.length;
+    if(liveActs[next][4]===liveActs[s.beat][4]){s.beat=next;break}
+   }
+  }
   if(op==='set')s.beat=n;
   if(op==='record'){
    const j=s.shots.findIndex(v=>v.beat===s.beat);
@@ -684,11 +917,9 @@ defineInstance('acid',{
  set(s,r,x,y){
   s.x=Math.round(caseLimit(x,8,92));s.y=Math.round(caseLimit(y,8,92));
   $('.rave-flower',r).innerHTML=this.flower(s);
-  Object.assign($('.rave-poster button',r).style,{left:s.x+'%',top:s.y+'%'});
-  $('output',r).textContent='SHIFT '+s.x+'　AMP '+(100-s.y);
  },
  key(s,e,r){if(e.target.dataset.choice==='target')return caseArrows(e,d=>{const horiz=/Right|Left/.test(e.key);this.set(s,r,s.x+(horiz?d*4:0),s.y-(horiz?0:d*4))})},
- bind(s,r){caseDrag(r,'.rave-poster',{start:d=>d.old=[s.x,s.y],move:d=>this.set(s,r,d.u,d.v),end:(d,c)=>{if(c)this.set(s,r,...d.old)}})}
+ bind(s,r){caseDrag(r,'.rave-flower',{start:d=>d.old=[s.x,s.y],move:d=>this.set(s,r,d.u,d.v),end:(d,c)=>{if(c)this.set(s,r,...d.old)}})}
 });
 
 // Instance: nouveau
@@ -886,25 +1117,49 @@ defineInstance('riso',{
 
 // Instance: mesh
 defineInstance('mesh',{
- title:'Flow 睡眠声景',icon:'Moon',tip:'拖动光心混合雨声与海浪，也可分别调节。选择时长后点播放，时间到或离开页面会停止。',
- start:()=>({i:0,x:38,y:32,time:1,left:1800,until:0,silent:false}),
- adopt(s,m){s.i=m.n;[s.x,s.y]=m.source||[38,32]},
+ title:'Flow 睡眠声景 · 产品首页',icon:'Moon',tip:'选择一种声景试听。拖动光心混合雨声与海浪，也可以打开「混音与定时」分别调节。倒计时结束或离开页面会停止播放。',
+ typeSamples:['.flow-lead p,.flow-mix label span','.flow-top button'],
+ levels:[[76,24],[84,74],[21,58]],
+ start(){
+  const [x,y]=this.levels[0];
+  return {i:0,x,y,time:1,left:1800,until:0,silent:false,mixer:false};
+ },
+ adopt(s,m){
+  s.i=m.n;
+  [s.x,s.y]=m.source?m.source.map(n=>Math.round(n*100)):this.levels[m.n];
+  if(m.duration!=null){s.time=m.duration;s.left=(s.time+1)*900}
+ },
  clock(t){return [Math.floor(t/60),t%60].map(v=>String(v).padStart(2,'0')).join(':')},
+ // The short peaks and the broad swell follow the two independent levels.
+ wave(x,y){
+  return Array.from({length:45},(_,i)=>{
+   const t=i/44,h=1+Math.sin(Math.PI*t)*(y*(.5+Math.sin(i*2.2)*.38)*Math.sin(t*7)**2+x*(.75+.25*Math.cos(i*2.7))*Math.sin(t*4)**4)*10;
+   return 'M'+(i*3+1)+' '+(12-h).toFixed(1)+'V'+(12+h).toFixed(1);
+  }).join('');
+ },
  render(s){
   const names=['暮色','潮汐','深夜'];
-  return `<div class="flow-space" data-sky="${s.i}" style="--x:${s.x}%;--y:${s.y}%">
-    ${action('point','<b>flow.</b><i>✦</i>',null,'flow-art drag-plane','拖动光心调节声景，方向键微调')}
-    <div class="flow-dial"><span>${names[s.i]}　/　睡眠声景</span><output>${this.clock(s.left)}</output></div>
-    ${action('play',ic(s.until?'Pause':'Play')+(s.until?'暂停':'播放声景'),!!s.until,'flow-play')}</div>
-    <section class="case-stack"><h2>自然混音</h2>
-     <div class="case-wrap">${choices(names,s.i,'preset')}</div>
-     ${['雨声','海浪'].map((label,j)=>`<label><span class="case-row">${label}<output>${j?s.x:100-s.y}%</output></span>${slider(j?'sea':'rain',label,j?s.x:100-s.y)}</label>`).join('')}
-     <div class="case-row flow-time"><b>定时关闭</b>${action('reset','重置')}</div>
-     <div class="case-wrap">${choices(['15 分','30 分','45 分'],s.time,'timer')}</div>
-     ${s.silent?'<p role="status">此浏览器无法播放声音，请允许音频后重试。</p>':''}</section>`;
+  const intro='<h2>枕着雨声和海浪<br>慢慢入睡</h2><p>自由混合两种自然声，定时自动关闭。</p>';
+  const mix=`<h2>混音与定时</h2>
+    ${['雨声','海浪'].map((label,j)=>`<label><span>${label}</span>${slider(j?'sea':'rain',label,j?s.x:100-s.y)}<output>${j?s.x:100-s.y}%</output></label>`).join('')}
+    <div class="flow-time" role="group" aria-label="定时关闭">${choices(['15 分','30 分','45 分'],s.time,'timer')}${action('reset','重置')}</div>`;
+  const orbits=`<svg class="flow-orbits" viewBox="0 0 320 260" aria-hidden="true">${fills(15,i=>`<ellipse cx="160" cy="130" rx="${108+i*3.5}" ry="${45+i*3.1}" transform="rotate(${i*5-56} 160 130)"/>`)}</svg>`;
+  return `<div class="flow-space" data-sky="${s.i}" style="--x:${s.x}%;--y:${s.y}%;--spin:${(s.x-s.y)/2}">
+    <header class="flow-top"><strong>flow.</strong><div role="group" aria-label="选择声景">${choices(names,s.i,'preset')}</div></header>
+    <div class="flow-intro">
+     <section class="${s.mixer?'flow-mix':'flow-lead'}">${s.mixer?mix:intro}</section>
+     <div class="flow-actions">${action('play',ic(s.until?'Pause':'Play','filled')+(s.until?'暂停试听':'开始试听'),!!s.until,'flow-play')}
+      ${action('mixer',ic(s.mixer?'Check':'SlidersHorizontal')+(s.mixer?'完成':'混音与定时'),s.mixer)}</div>
+     ${s.silent?'<p role="status">无法播放声音，请允许音频后重试。</p>':''}
+    </div>
+    <div class="flow-visual"><div class="flow-field-area">${orbits}${action('point','<i aria-hidden="true">✦</i>',null,'flow-art drag-plane','拖动光心调节声景，方向键微调')}</div>
+     <div class="flow-dial"><svg viewBox="0 0 134 24" aria-hidden="true"><path d="${this.wave(s.x/100,1-s.y/100)}"/></svg><output role="timer" aria-label="剩余时间">${this.clock(s.left)}</output></div>
+    </div>
+   </div>`;
  },
  act(s,k,n,r){
-  if(k==='preset'){s.i=n;[s.x,s.y]=[[38,32],[84,74],[21,58]][n]}
+  if(k==='preset'){s.i=n;[s.x,s.y]=this.levels[n]}
+  if(k==='mixer')s.mixer=!s.mixer;
   if(k==='timer'||k==='reset'){
    if(k==='timer')s.time=n;
    s.left=(s.time+1)*900;
@@ -920,7 +1175,8 @@ defineInstance('mesh',{
  },
  move(s,r,x,y){
   s.x=Math.round(caseLimit(x));s.y=Math.round(caseLimit(y));
-  const t=$('.flow-space',r).style;t.setProperty('--x',s.x+'%');t.setProperty('--y',s.y+'%');
+  const t=$('.flow-space',r).style;t.setProperty('--x',s.x+'%');t.setProperty('--y',s.y+'%');t.setProperty('--spin',(s.x-s.y)/2);
+  $('.flow-dial path',r).setAttribute('d',this.wave(s.x/100,1-s.y/100));
   $$('label',r).forEach((el,i)=>{const v=i?s.x:100-s.y;$('input',el).value=v;$('output',el).textContent=v+'%'});
   r.updateMix?.();
  },
@@ -1087,39 +1343,249 @@ defineInstance('cyber',{
 
 // Instance: craft
 defineInstance('craft',{
- title:'折纸花图解',icon:'Flower2',tip:'对照成品和当前步骤，沿虚线折纸。点下一步看折后形状，返回可重看前一道折线。',
- start:()=>({i:0,paper:0}),
- adopt(s,m){s.i=[0,1,2,3][m.n]??0},
- render(s){
-  const i=s.i,ink=petalColors[s.paper],label=['对角折','向中线折','沿中线合拢','剪出弧线','展开花瓣'][i];
-  const path=['M40 30H200V190H40Z','M12 158L120 50 228 158Z','M120 8L45 85 120 164 195 85Z','M120 8V164L195 85Z','M120 165Q16 69 120 12Q224 69 120 165Z'][i];
-  const folds=['M40 30L200 190','M66 104L120 158 174 104','M120 8V164','M120 26Q188 34 162 118',''][i];
-  const arrow=['M182 54Q179 160 70 166l16-14m-16 14 20 10','M31 148Q60 103 109 67l-5 17m5-17-17 3M209 148Q180 103 131 67l5 17m-5-17 17 3','M66 88Q104 47 175 88l-15-2m15 2-9-15','M182 17L150 38l5-10m-5 10 12 1','M120 21V142'][i];
-  return `<div class="fold-sample">${caseDrawing(foldedBloom({i:0,paper:s.paper}))}<div class="case-wrap">${choices(['朱红','莓紫','青碧'],s.paper,'paper')}</div></div>
-   <section class="fold-step"><small>重瓣纸花　/　${i+1} 共 5 步</small><h2>${label}</h2>
-    <svg viewBox="0 0 240 200" aria-label="${label}折线图" role="img"><path d="${path}" fill="${ink[1]}" stroke="${ink[2]}" stroke-width="2"/>
-    ${i===2?`<path fill="${ink[0]}" d="M120 8L45 85 120 164Z"/>`:''}<path d="${folds}" fill="none" stroke="#442f29" stroke-width="2" stroke-dasharray="4 4"/><path d="${arrow}" fill="none" stroke="#351c1a" stroke-width="3"/></svg>
-    <p>${['色面朝下，将右上角折到左下角。','长边朝下，把左右两角分别折到顶点。','左半边向右折，让两侧边缘重合。','保留左侧折边，沿虚线剪圆花瓣的外缘。','展开压平，沿中线收拢。重复折出花瓣，围绕花心错层粘合。'][i]}</p>
-    <div class="case-row">${action('back','上一步',null,'','',!i)}${action('next',i===4?'从头练习':'下一步 →')}</div></section>`;
+ title:'河岸周末市集',icon:'Map',tip:'在纸地图上选摊位，加入或移出路线。调整先后顺序，逛过的摊位打勾，再点可撤销到访。',
+ typeSamples:['.market-tag p','header small'],
+ stalls:[
+  [176,112,'面包','麦田面包房','海盐卷 · 黑麦酸种','#bd4b32',10],
+  [440,104,'咖啡','桥边咖啡','手冲单品 · 冰拿铁','#28695e',15],
+  [470,280,'唱片','半拍唱片行','爵士黑胶 · 二手唱片','#55517a',25],
+  [212,282,'花植','小满花铺','香草盆栽 · 季节花束','#ac4f51',15]
+ ],
+ start:()=>({i:0,route:[1,2],visited:[]}),
+ adopt(s,m){s.i=m.n},
+ cover(i){
+  return {html:this.map({i},'XID'),label:this.stalls[i][3]+'，查看下一摊',
+    controls:this.hits({i},(k,name,active)=>`<button type="button" data-act="pick-${k}" aria-pressed="${active}" aria-label="选择${name}"></button>`)};
  },
- act(s,k,n){if(k==='next')s.i=(s.i+1)%5;if(k==='back')s.i--;if(k==='paper')s.paper=n}
+ // Both sizes share a 640×400 cutting pattern. The hit targets use the same stall centres.
+ map(s,uid){
+  const route=s.route||[],visited=s.visited||[];
+  const goods=[
+   '<g fill="#eb9d41" stroke="#8a4819" stroke-width="2"><path d="M-34 15q-14-8-8-19 10-21 28-21T15-4Q23 7 11 15Z"/><path fill="#ffd782" d="M-34-16l11 11m2-18 11 11M-6-24 3-14" stroke="#ffda8c" stroke-width="6"/></g>',
+   '<path d="M25-20h12a13 13 0 0 1 0 26H19" fill="none" stroke="#d3843c" stroke-width="7"/><path fill="#eeaa52" d="M-30-24H26Q25 16 4 16H-10Q-30 16-30-24"/><path fill="#ffde81" d="M-30-24H0V16h-10q-20 0-20-40"/><ellipse cx="-2" cy="-24" rx="27" ry="6" fill="#563524" stroke="#efad4a" stroke-width="3"/>',
+   '<circle cy="-6" r="29" fill="#272337"/><path d="M-26-14A27 27 0 0 1-10-31L11 17A25 25 0 0 1-4 21Z" fill="#56536a"/><circle cy="-6" r="12" fill="#f6a245"/><circle cy="-6" r="3" fill="#272337"/>',
+   '<path fill="#3b7661" d="M0 0Q-45 0-38-32Q-6-37 0 0M-1 0Q0-45 31-39Q34-1-1 0"/><path fill="#80a158" d="M-3 0Q-28-26-3-43Q17-20-3 0"/><path fill="#e86b44" d="M-23-8H22L17 16H-18Z"/><path fill="#f99454" d="M-23-8H0V16H-18Z"/>'
+  ];
+  const trees=[[40,35,1.4],[89,31,.85],[68,202,1.03],[551,371,1.5],[607,315,1.28],[280,59,.76],[353,333,1.3],[311,362,.8]];
+  const path=route.map(k=>this.stalls[k].slice(0,2).join(',')).join(' ');
+  return `<svg aria-hidden="true" viewBox="0 0 640 400">
+   <defs>
+    <filter id="${uid}cut" x="-25%" y="-30%" width="160%" height="180%"><feDropShadow dx="4" dy="6" stdDeviation="3" flood-color="#592c15" flood-opacity=".32"/></filter>
+    <filter id="${uid}grain"><feTurbulence type="fractalNoise" baseFrequency=".44" numOctaves="3"/></filter>
+   </defs>
+   <path fill="#d2b27c" d="M0 0H640V400H0Z"/>
+   <g filter="url(#${uid}cut)">
+    <path fill="#f8e7ba" d="M-4 245L35 207 77 184 33 122-8 14V-8H640V124L567 168 604 299 581 410H46Z"/>
+    <path fill="#7aab99" d="M-9 8L47 97 83 171 37 217Q17 237 41 275L135 406H-10Z"/>
+    <path fill="#428579" d="M-6 77L26 142 50 171 4 218Q-9 235 1 276L98 408H-10Z"/>
+    <path fill="#98b878" d="M-4 0H103L119 52 56 94 0 78ZM646 159L597 181 566 267 546 269 526 404H646Z"/>
+    <path fill="#e5cd95" d="M133 1L285 0 304 143 128 175 76 118ZM345 135L345 0H612L514 116ZM104 248L297 209 308 352 148 377ZM343 205L525 173 553 342 373 363Z"/>
+   </g>
+   <path fill="#fffbdf" d="M0 217L641 112 644 143 0 251Z M286 0H319L390 400H355Z"/>
+   <path d="M0 223L101 206M0 247L104 231" stroke="#b97947" stroke-width="5"/>
+   <g fill="#6a8844" filter="url(#${uid}cut)">${trees.map(([x,y,size])=>`<g transform="translate(${x} ${y}) scale(${size})"><path d="M0-26L24-6 12 16-8 22-22-2Z"/><path d="M0-26L-22-2-8 22Z" fill="#b0c96b"/></g>`).join('')}</g>
+   ${path?`<polyline points="12,233 ${route[0]===1||route[0]===2?'323,184':'141,211'} ${path}" fill="none" stroke="#973019" stroke-width="7" stroke-linecap="round" stroke-dasharray="7 14"/>`:''}
+   <g font-family="Microsoft YaHei, sans-serif" font-weight="700" text-anchor="middle" font-size="31">
+   ${this.stalls.map(([x,y,name,,,color],k)=>{
+    const current=s.i===k;
+    return `<g transform="translate(${x} ${y})" filter="url(#${uid}cut)">
+     <g class="${current?'market-current':''}" transform="rotate(${[-4,4,-3,3][k]}) translate(0 ${current?-7:0})">
+       ${current?'<path d="M-87-29L-68-84 69-84 87-29 73 49 3 82-78 45Z" fill="#fff9e7"/>':''}
+       <path fill="#855632" d="M-59-43H59V27H-59Z"/><path fill="#ffe5b0" d="M-51-40H51V15H-51Z"/>
+       <g transform="scale(.86)">${goods[k]}</g><path fill="#80411f" d="M-66 11H66V27H-66Z"/><path fill="#c6904d" d="M-66 11H66V18H-66Z"/>
+       <g transform="translate(0 -8)"><path fill="#fff5d6" d="M-52-67H52L70-35H-70Z"/>
+       ${fills(7,j=>{
+        const a=(j-3.5)*20,b=(j-3.5)*15;
+        return `<path fill="${j%2?'#fff5d6':color}" d="M${a}-35L${b}-67h15L${a+20}-35v6q-10 15-20 0Z"/>`;
+       })}</g>
+       <path fill="${current?'#93321a':'#fff7df'}" d="M-82 21L79 17 75 46 82 67-72 68-77 57Z"/>
+       <text x="0" y="55" fill="${current?'#fff9e9':'#432c1b'}">${visited.includes(k)?'✓':'0'+(k+1)} ${name}</text>
+     </g>
+    </g>`;
+   }).join('')}</g>
+   <rect width="640" height="400" filter="url(#${uid}grain)" opacity=".26" style="mix-blend-mode:multiply"/>
+  </svg>`;
+ },
+ hits(s,button){
+  return this.stalls.map(([x,y,,name],k)=>`<span class="market-hit" style="left:${x/6.4}%;top:${y/4}%">${button(k,name,s.i===k)}</span>`).join('');
+ },
+ render(s){
+  const [,,,name,wares]=this.stalls[s.i],added=s.route.includes(s.i);
+  const remaining=s.route.reduce((total,k)=>total+(s.visited.includes(k)?0:this.stalls[k][6]),0);
+  const stops=s.route.map((k,index)=>{
+   const place=this.stalls[k][3],done=s.visited.includes(k);
+   return `<li>
+    ${action('visit:'+k,done?ic('Check'):'',done,'market-stamp',(done?'撤销到访':'标记到访')+place)}
+    ${action('stall:'+k,`<span>${place}</span><small>${this.stalls[k][6]} 分钟</small>`,k===s.i,'market-label','查看'+place)}
+    ${action('up:'+k,ic('ArrowUp'),null,'','上移'+place,index===0)}
+    ${action('down:'+k,ic('ArrowDown'),null,'','下移'+place,index===s.route.length-1)}
+   </li>`;
+  }).join('');
+  return `<header class="case-row"><h2>河岸周末市集</h2><small>周六、日　10:00 – 18:00</small></header>
+   <div class="market-bill">
+    <div class="market-map" role="group" aria-label="摊位地图">${this.map(s,'market')+this.hits(s,(k,name,active)=>action('map:'+k,'',active,'','选择'+name))}</div>
+    <div class="market-tag"><div><h3>${name}</h3><p>${wares}</p></div>
+    ${action('route',ic(added?'Minus':'Plus')+(added?'移出路线':'加入路线'),added)}</div>
+   </div>
+   <section class="market-route"><div class="case-row"><h3>逛摊路线</h3><output>已到 ${s.visited.length} / ${s.route.length}</output></div>
+    <ol>${stops}</ol>${stops?`<output class="market-time">${remaining?'还需约 '+remaining+' 分钟':'路线已走完'}</output>`:action('suggest','使用推荐路线',null,'market-suggest')}</section>`;
+ },
+ act(s,k,n){
+  if(k==='map'||k==='stall')s.i=n;
+  if(k==='route'){
+   toggleChoice(s.route,s.i);
+   if(s.visited.includes(s.i))toggleChoice(s.visited,s.i);
+  }
+  if(k==='visit')toggleChoice(s.visited,n);
+  if(k==='suggest'){s.i=1;s.route=[1,2];return 'stall:1'}
+  if(k==='up'||k==='down'){
+   const from=s.route.indexOf(n),to=from+(k==='up'?-1:1);
+   s.route.splice(from,1);s.route.splice(to,0,n);
+   if(!to||to===s.route.length-1)return 'stall:'+n;
+  }
+ }
+});
+
+// Instance: notpretty
+defineInstance('notpretty',{
+ title:'城市夜游小刊',icon:'Newspaper',tip:'翻看四处夜游地点，把想去的地方剪进夹子。打开剪报夹，给地点加备注或取出剪报。地址与营业时间为示例。',
+ typeSamples:['.night-read p','time'],
+ pages:[
+  ['码头','书局','BOOKS','等船，先读两页','沿江路 17 号','14:00 – 23:30','旧船票夹在二手书里，拿去柜台就能换一张明信片。靠窗只有四个位子，等船时可以坐在门边的长凳上。'],
+  ['站前','唱片','VINYL','在末班车前听完一面','车站街 6 号','16:00 – 00:30','从旧车站东侧上二楼。楼梯口的木箱每周换一批唱片，选好后把封套带到吧台，借一副耳机听听。'],
+  ['屋顶','剧场','SHOW','抬头看一场短片','西埠里 23 号','19:00 – 23:00','穿过里弄，沿蓝色铁梯上天台。每晚八点和十点各放一场短片，开场前半小时入座，雨天改在三楼。'],
+  ['桥下','面摊','EATS','一碗面等到天亮','北桥巷 8 号','21:00 – 05:00','过桥后沿右手边的石阶往下走。窗口只卖葱油拌面和小馄饨，凌晨两点后还可以加一份现炸的荷包蛋。']
+ ],
+ start:()=>({i:0,saved:[],shelf:false,drafts:[]}),
+ adopt(s,m){s.i=m.n;s.shelf=false},
+ cover(i){return {html:this.art(i),label:this.pages[i][0]+this.pages[i][1]+'，翻到下一页'}},
+ art(i){
+  const [street,place,tag]=this.pages[i],left=i%2===0;
+  return `<svg viewBox="0 0 640 400" aria-hidden="true">
+   <rect width="640" height="400" fill="${['#c5ff13','#ff73b8','#fcec47','#80efcd'][i]}"/>
+   <path d="${left?'M-30 354L665 25':'M-30 45L665 363'}" stroke="#3046ff" stroke-width="116"/>
+   <g font-family="Microsoft YaHei, Noto Sans SC, sans-serif" font-weight="900" font-size="173" stroke-linejoin="round" paint-order="stroke fill">
+    <text transform="translate(${left?13:238} 174) rotate(${left?-4:3} 192 -75)" fill="#160e1f" stroke="#160e1f" stroke-width="3" textLength="386" lengthAdjust="spacingAndGlyphs">${street}</text>
+    <text transform="translate(${left?195:22} 350) rotate(${left?3:-4} 200 -75)" fill="#fff8ea" stroke="#160e1f" stroke-width="13" textLength="416" lengthAdjust="spacingAndGlyphs">${place}</text>
+   </g>
+   <g transform="translate(${left?513:128} 119) rotate(${left?12:-9}) scale(.89)">
+    <path d="M-112-38H115L103-12 116 3 99 22 108 41H-116L-101 12-121-10Z" fill="#ff4da8" stroke="#160e1f" stroke-width="5"/>
+    <text y="18" text-anchor="middle" font-family="Arial Black, Arial" font-weight="1000" font-size="52" font-style="italic" fill="#160e1f">${tag}</text>
+   </g>
+  </svg>`;
+ },
+ render(s){
+  const [street,place,,name,addr,hours,brief]=this.pages[s.i],clipped=s.saved.includes(s.i);
+  const items=s.shelf?s.saved:this.pages.map((_,j)=>j);
+  const index=items.map(k=>action('index:'+k,'0'+(k+1)+'　'+this.pages[k][0]+this.pages[k][1],k===s.i)).join('');
+  return `<header class="case-row"><b>夜游小刊</b><div>${action('prev',ic('ArrowLeft'),null,'','上一页')}<output>0${s.i+1} / 04</output>${action('next',ic('ArrowRight'),null,'','下一页')}</div></header>
+   ${action('flip',this.art(s.i),null,'night-cover',street+place+'，翻到下一页')}
+   <article class="night-read">
+    <h2>${name}</h2><p>${brief}</p>
+    <div class="night-where"><b>地址</b><span>${addr}</span><b>营业</b><time>${hours}</time></div>
+    <div class="night-actions">${action('clip',ic(clipped?'Check':'Scissors')+(clipped?'取出剪报':'剪下本页'),clipped)}
+     ${action('shelf',ic('Paperclip')+(s.shelf?'返回目录':'剪报夹 · '+s.saved.length),s.shelf)}</div>
+   </article>
+   <section class="night-index" aria-label="${s.shelf?'剪报夹':'目录'}">
+    <div>${index||'<p>剪报夹里还没有地点。</p>'}</div>
+    ${s.shelf&&clipped?`<label>${street}${place}<input type="text" data-adjust="draft" maxlength="70" placeholder="记下想做的事" aria-label="${street}${place}的备注" value="${esc(s.drafts[s.i]||'')}"></label>`:''}
+   </section>`;
+ },
+ act(s,k,n){
+  if(k==='clip')toggleChoice(s.saved,s.i);
+  if(k==='shelf'){
+   s.shelf=!s.shelf;
+   if(s.shelf&&s.saved.length&&!s.saved.includes(s.i))s.i=s.saved[0];
+  }
+  if(k==='index')s.i=n;
+  if(k==='next'||k==='flip'||k==='prev')s.i=(s.i+(k==='prev'?3:1))%4;
+ },
+ adjust(s,k,v){s.drafts[s.i]=v}
 });
 
 // Instance: sunset
 defineInstance('sunset',{
- title:'晚霞拍摄计划',icon:'Sun',tip:'按时间预览天色与桥影。选择机位记录拍摄时刻，再点计划回到构图。日期与日落时间为示例。',
+ title:'晚霞拍摄计划',icon:'Sun',tip:'沿时间轴选光线，切换机位看构图。每个机位可保存一个拍摄时刻，点计划回看、调整或移除。日期与天色均为示例。',
+ times:['17:40','17:55','18:10','18:25','18:40','18:55'],
+ light:['斜阳','金色时刻','逆光','日落','蓝调时刻','入夜'],
+ places:['北岸','桥头','西堤'],
  start:()=>({i:0,place:0,plan:{}}),
- adopt(s,m){s.i=m.n%6},
- render(s){
-  const names=['北岸','桥头','西堤'],shot=['侧逆光 · 长焦压缩桥影','逆光 · 用桥栏引向日轮','顺光 · 保留水面暖色'][s.place];
-  return `<section class="sun-frame" data-view="${s.place}">${caseDrawing(sunsetView(s))}</section>
-   <div class="sun-plan"><div class="case-row"><h2>${hourLabel(s.i)}</h2><small>南湾大桥　/　9 月 18 日<br>日落 18:25 · 模拟天色</small></div>
-   <div class="sun-times">${choices(hourColors.map((_,j)=>hourLabel(j)),s.i,'time')}</div>
-   <div class="case-wrap">${choices(names,s.place,'site')}</div><p>${shot}</p>
-   ${action('pin',s.plan[s.place]===s.i?'移出拍摄计划':'记录机位和时刻')}
-   <div class="sun-itinerary case-wrap">${Object.keys(s.plan).sort((a,b)=>s.plan[a]-s.plan[b]).map(j=>action('return:'+j,hourLabel(s.plan[j])+' '+names[j])).join('')||'还未安排机位'}</div></div>`;
+ adopt(s,m){s.i=m.n%this.times.length},
+ cover(i){
+  const html='<span class="mc-twilight-view">'+this.landscape({i})+'</span><time>'+this.times[i]+'</time>';
+  const controls='<span class="mc-twilight-hours">'+this.times.map((t,j)=>btn('','pick-'+j,t+' '+this.light[j],'',i===j)).join('')+'</span>';
+  return {html,controls,label:this.times[i]+' '+this.light[i]+'，查看下一刻天色'};
  },
- act(s,k,n){if(k==='site')s.place=n;if(k==='time')s.i=n;if(k==='pin'){if(s.plan[s.place]===s.i)delete s.plan[s.place];else s.plan[s.place]=s.i}if(k==='return'){s.place=n;s.i=s.plan[n]}}
+ landscape({i,place=0}){
+  const [high,low,water,far,near,ink]=[
+   ['#ef907c','#ffe7b3','#ee9069','#ed936d','#b84f46','#6b2a39'],
+   ['#ec7d79','#ffdb88','#ea7052','#e5845f','#aa4a4c','#642432'],
+   ['#cc7082','#ffb360','#e07062','#cf746a','#973e4f','#52213a'],
+   ['#914a79','#ffaf69','#c86976','#b15e6d','#81385a','#3c1e3e'],
+   ['#553c79','#eb9e91','#775282','#946182','#593e69','#2e1c46'],
+   ['#252759','#a37fa5','#4a416c','#655782','#393455','#171b3a']
+  ][i];
+  const sun=[580,552,647][place]+i*4;
+  const bridge=['translate(0 0)','translate(-48 -43) scale(1.2)','translate(208 35) scale(.84)'][place];
+  const glow='<stop stop-color="#ffecac" stop-opacity=".94"/><stop offset="1" stop-color="#ffda95" stop-opacity="0"/>';
+  const ramp=(id,a,b)=>`<linearGradient id="XID${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const city=fills(42,j=>{
+   const h=4+(j*17)%19+(j%6===0?19:0);
+   return `<rect x="${20*j}" y="${232-h}" width="${16+j%8}" height="${h}"/>${i<3||j%2?'':`<path stroke="#ffcb83" stroke-width="2" d="M${j*20+4} ${236-h}h7"/>`}`;
+  });
+  const ropes=fills(41,j=>{
+   const x=270+14*j,y=x<420?184-100*((x-260)/160)**2:x>690?184-100*((850-x)/160)**2:84+82*(1-((x-555)/135)**2);
+   return `M${x} 184V${y}`;
+  });
+  return `<svg class="sun-illustration" viewBox="0 0 840 350" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+   <defs>${ramp('sky',high,low)}${ramp('water',low,water)}<radialGradient id="XIDglow">${glow}</radialGradient></defs>
+   <rect width="840" height="242" fill="url(#XIDsky)"/>
+   <g transform="translate(${sun} ${94+i*35})"><circle r="167" fill="url(#XIDglow)" opacity="${Math.max(0,1-i*.21)}"/><circle class="ex-sun" r="39" fill="#fff7cf"/></g>
+   <path d="M0 178Q61 165 112 184Q148 191 211 181Q237 179 279 193L376 164Q438 179 480 192Q545 198 639 182T840 139V250H0Z" fill="${far}"/>
+   <g fill="${near}">${city}</g>
+   <rect y="231" width="840" height="119" fill="url(#XIDwater)"/>
+   <path d="M0 227H840v9H0z" fill="${near}"/>
+   <g fill="none" stroke-linecap="round">
+    <path stroke="${far}" opacity=".7" stroke-width="2" d="${fills(65,j=>'M'+((j*77)%840)+' '+(241+(j*13)%108)+'h'+(14+j%27))}"/>
+    <path stroke="#fff4c0" stroke-width="3" opacity="${Math.max(.12,.92-.16*i)}" d="${fills(29,j=>'M'+(sun-57+(j*17)%64)+' '+(239+3.8*j)+'h'+(15+(j*47)%72))}"/>
+   </g>
+   <g transform="${bridge}" stroke="${ink}" fill="none">
+    <path d="M-280 201H1030" stroke-width="3"/><path d="M-280 189H1030" stroke-width="8"/>
+    <path d="M260 184Q340 184 420 84Q555 248 690 84Q770 184 850 184" stroke-width="3"/>
+    <path d="${ropes}" stroke-width="1.2"/>
+    ${[420,690].map(x=>`<path d="M${x} 71V247m-12 1h24" stroke-width="8"/><path d="M${x-3} 72V188" stroke="${low}" stroke-width="1.6"/><path d="M${x} 67v-4" stroke="#fff3c4" stroke-width="3"/>`).join('')}
+    <path d="M42 189v50m83-50v50m83-50v50m83-50v50m527-50v50" stroke-width="5"/>
+    ${i>=3?'<path stroke="#ffdc80" stroke-width="3" stroke-dasharray="3 14" d="M-140 184H960"/>':''}
+   </g>
+   <path fill="${near}" d="M0 257Q102 256 152 283T325 306L473 350H0Z"/>
+   <path fill="${ink}" d="M0 276Q120 301 173 333L267 350H0ZM840 274Q739 306 711 327L660 350H840Z"/>
+   <path class="sun-birds" d="M318 77q11 0 15 7q3-9 14-11M351 59q6-1 11 5q6-7 10-6" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+ },
+ render(s){
+  const {i,place,plan}=s,now=plan[place]===i,order=Object.keys(plan).sort((a,b)=>plan[a]-plan[b]);
+  const guidance=this.light[i]+' · '+['长焦压缩桥影','拉近桥塔细节','留出水面倒影'][place];
+  return `<section class="sun-frame" data-late="${i>2}">${caseDrawing(this.landscape(s))}
+    <div class="sun-data"><small>南湾大桥　9 月 18 日</small><h2>${this.times[i]}</h2></div>
+   </section>
+   <div class="sun-plan">
+    <div class="sun-times" role="group" aria-label="拍摄时刻">${this.times.map((t,j)=>action('time:'+j,t,i===j,'',t+' '+this.light[j])).join('')}</div>
+    <div class="sun-options"><div class="sun-sites">${choices(this.places,place,'site')}</div>
+     <p>${guidance}</p>${action('pin',ic(now?'Check':'Plus')+(now?'移出计划':plan[place]!=null?'更新时刻':'加入计划'),now)}</div>
+    <div class="sun-footer">
+     <div class="sun-itinerary">${order.length?order.map(j=>action('return:'+j,this.places[j]+' '+this.times[plan[j]],now&&+j===place)).join(''):'尚未记录机位'}</div>
+     <small>日落 18:25 · 模拟天色</small>
+    </div>
+   </div>`;
+ },
+ act(s,k,n){if(k==='site')s.place=n;if(k==='time')s.i=n;if(k==='pin'){if(s.plan[s.place]===s.i)delete s.plan[s.place];else s.plan[s.place]=s.i}if(k==='return'){s.place=n;s.i=s.plan[n]}},
+ key(s,e,r){
+  const key=e.target.dataset.choice?.split(':')[0];
+  if(key==='time'||key==='site')return caseArrows(e,step=>{
+   const current=key==='time'?s.i:s.place,max=key==='time'?this.times.length:this.places.length;
+   $('[data-choice="'+key+':'+caseLimit(current+step,0,max-1)+'"]',r).click();
+  });
+ }
 });
 
 // Instance: metal

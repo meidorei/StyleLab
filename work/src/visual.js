@@ -146,20 +146,33 @@ function placeFlow(a,x,y){
  a.s.source=[x,y].map(v=>Math.max(0,Math.min(1,v)));
  a.root.style.setProperty('--flow-x',a.s.source[0]*100+'%');
  a.root.style.setProperty('--flow-y',a.s.source[1]*100+'%');
+ a.find('.flow-wave path').setAttribute('d',instances.get('mesh').wave(a.s.source[0],1-a.s.source[1]));
 }
-const flowSources=[[.76,.24],[.23,.68],[.72,.72]];
-demo('mesh',()=>btn('<i aria-hidden="true"><span>✦</span></i><b>flow.</b>','next','轻点或拖动光点，方向键微调色彩中心','flow-field'),{count:3,stable:true,...dragStudy({
- target:'.flow-field',press(a,e){
-  const n=(a.s.n+1)%flowSources.length;
-  placeFlow(a,...(e.detail?posOf(e,a.root):flowSources[n]));
+const flowSource=i=>instances.get('mesh').levels[i].map(v=>v/100);
+demo('mesh',s=>{
+ const [x,y]=s.source||flowSource(s.n),mins=((s.duration??1)+1)*15;
+ const wave='<svg class="flow-wave" viewBox="0 0 134 24" aria-hidden="true"><path d="'+instances.get('mesh').wave(x,1-y)+'"/></svg>';
+ return btn('<i aria-hidden="true"><span>✦</span></i><b>flow.</b>'+wave,'next','切换睡眠声景，拖动光心或用方向键调节雨声与海浪','flow-field')+
+  btn(ic('Moon')+'<span>'+mins+' 分</span>','duration','切换睡眠定时，当前 '+mins+' 分钟','flow-duration');
+},{count:3,stable:true,...dragStudy({
+ target:'.flow-field',press(a,e,key,el){
+  if(key==='duration'){
+   a.s.source??=flowSource(a.s.n);
+   a.s.duration=((a.s.duration??1)+1)%3;
+   const mins=(a.s.duration+1)*15;
+   a.find('.flow-duration span').textContent=mins+' 分';
+   el.setAttribute('aria-label','切换睡眠定时，当前 '+mins+' 分钟');
+   return;
+  }
+  const n=(a.s.n+1)%3;
+  placeFlow(a,...flowSource(n));
   a.step(n);
-  a.find('b').textContent=['flow.','tide.','dusk.'][n];
   move(a,'.flow-field i',{scale:[.45,1.15,1]},400);
  },
- move(a,d){d.origin??=a.s.source||flowSources[a.s.n];placeFlow(a,d.x,d.y)},
+ move(a,d){d.origin??=a.s.source||flowSource(a.s.n);placeFlow(a,d.x,d.y)},
  finish(a,d,cancel){if(cancel&&d.origin)placeFlow(a,...d.origin)},
  keys(a,key){
-  const [x,y]=a.s.source||flowSources[a.s.n];
+  const [x,y]=a.s.source||flowSource(a.s.n);
   const dx=key==='Left'?-1:key==='Right'?1:0,dy=key==='Up'?-1:key==='Down'?1:0;
   placeFlow(a,x+dx*.1,y+dy*.1)
  }
@@ -244,7 +257,8 @@ demo('material',s=>{
  const total=s.total||3;
  return '<div class="md-project"><div class="between"><b>今天</b><small role="status"><i aria-hidden="true" style="--done:'+done.length/total*100+'%"></i>'+done.length+' / '+total+'</small></div><div class="md-list">'+labels.slice(0,total).map((v,i)=>btn(ic(done.includes(i)?'CircleCheck':'Circle')+v,'task-'+i,'',done.includes(i)?'checked':'',done.includes(i))).join('')+'</div>'+icoBtn(total===3?'Plus':'Minus','add',total===3?'增加任务':'移除新增任务','md-plus')+'</div>'
 },{action(a,act){let list=a.s.done??=[0];if(act==='add'){a.s.total=a.s.total===4?3:4;a.s.done=list.filter(n=>n<a.s.total)}else{let i=+act.slice(5);a.s.done=list.includes(i)?list.filter(v=>v!==i):[...list,i]}a.redraw()}});
-demo('bauhaus',()=>`<div class="bau-grid">${fills(6,i=>btn('<i></i>','turn-'+i,'旋转第'+(i+1)+'块积木'))}</div><button class="bau-text" data-act="next" aria-label="旋转全部积木"><strong>Bau<br>haus</strong><small>ARCHIV<br>Weimar · 1919</small></button>`,{stable:true,count:4,action(a,act,el){
+demo('bauhaus',()=>`<div class="bau-grid">${fills(6,i=>btn('<i><svg viewBox="0 0 100 100" aria-hidden="true">'+instances.get('bauhaus').tile(i)+'</svg></i>','turn-'+i,'旋转票面第 '+(i+1)+' 格'))}</div>
+ <button class="bau-text" data-act="next" aria-label="方合建筑，旋转全部拼块"><small>工作室开放日</small><strong>方合建筑</strong><span>06.22—24</span></button>`,{stable:true,count:4,action(a,act,el){
  if(act==='next')a.step((a.s.n+1)%4);
  else if(!act.startsWith('turn-'))return false;
  for(const block of act==='next'?a.all('.bau-grid button'):[el]){

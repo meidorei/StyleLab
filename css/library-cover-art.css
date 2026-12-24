@@ -1,6 +1,15 @@
 .sc .mc.ex-cover,#gallery .sc .mc.ex-cover,.sc .ex-cover .mc-window,#gallery .sc .ex-cover .mc-window{position:absolute;inset:0;margin:0;padding:0;border:0;box-shadow:none;border-radius:0;background:transparent}
 .sc .ex-cover .mc-window button.ex-picture,#gallery .sc .ex-cover .mc-window button.ex-picture{position:absolute;inset:0;display:block;width:100%;height:100%;background:none;color:inherit;border-radius:0;box-shadow:none;padding:0;margin:0;border:0;transform:none;outline-offset:-1.1cqw}
 .sc .ex-cover .ex-art{height:100%}
+.sc .ex-cover :is([data-art=fold],[data-art=zine])>svg{display:block;width:100%;height:100%}
+:is(#gallery,.sample) .sc .ex-cover .market-hit button{display:block;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:4px;background:none;box-shadow:none}
+:is(#gallery,.sample) .sc .ex-cover .market-hit button:focus-visible{outline:3px dashed #562c12;outline-offset:1px}
+.sc .ex-art .live-bill{display:flex;flex-direction:column;justify-content:center;gap:1cqw;padding:3cqw 4cqw;background:#151613;color:#faf8ed}
+.live-bill .live-word{display:block;width:100%}
+.sc .live-bill>span{display:flex;align-items:center;gap:2cqw;padding-inline:1.5cqw;font:800 5.7cqw/1 "Microsoft YaHei",sans-serif}
+.sc .live-bill>span svg{width:12cqw;height:12cqw}
+.sc .live-bill time{margin-left:auto;font:800 6.3cqw/1 Consolas,monospace;letter-spacing:-.05em}
+.sc .ex-art .alley-film{display:block;width:100%;height:100%}
 .sc .mc-tempo{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:7cqw;background:radial-gradient(110% 130% at 12% 100%,#374e61,#192431 57%,#0b111a);font-variant-numeric:tabular-nums}
 :is(#gallery,.sample) .sc .ex-cover .mc-tempo button{margin:0;padding:0;display:grid;place-items:center;min-width:0;min-height:0;border:0;color:#c4d3df;background:none;box-shadow:none;border-radius:12cqw}
 .sc .mc-tempo .mc-tempo-value{display:flex;align-items:baseline;gap:3cqw;font:600 4.2cqw/1 var(--code);letter-spacing:.06em}
@@ -9,7 +18,16 @@
 :is(#gallery,.sample) .sc .ex-cover .mc-tempo-steps button{height:11.6cqw;font:600 4.75cqw/1 'Segoe UI',Arial,sans-serif}
 :is(#gallery,.sample) .sc .ex-cover .mc-tempo-steps button[aria-pressed=true]{background:linear-gradient(113deg,#56708460,transparent 24% 74%,#fff9),linear-gradient(176deg,#718897,#ebfaff 16%,#fff 26%,#aebfcc 49%,#94a8b7 54%,#e0f0f6 81%,#fbffff 90%,#6c818e);color:#0a1929;box-shadow:inset 0 .5cqw #fffa,0 .6cqw 1cqw #0009}
 .sc .ex-cover .ex-link{position:absolute;right:3cqw;bottom:3cqw;width:11cqw;height:11cqw;background:#fff;color:#181823;border-radius:50%;font-size:5cqw}
-#gallery .sc .ex-cover input[type=range]{position:absolute;top:14%;left:9%;width:82%;height:72%;margin:0;cursor:ew-resize;opacity:0;touch-action:pan-y}
+.ex-cover .lens-photo{--r:22cqw;--axis:50%;--rim:1.7cqw}
+.ex-cover .ex-art[data-art=twilight]{background:#ffecd4}
+.ex-cover .ex-art .mc-twilight-view{display:block;height:74%;width:100%}
+.ex-cover [data-art=twilight] time{position:absolute;left:4.5cqw;top:74%;bottom:0;display:flex;align-items:center;font:500 8cqw/1 Georgia,serif;letter-spacing:-.05em;color:#572735;font-variant-numeric:lining-nums tabular-nums}
+.ex-cover .mc-twilight-hours{position:absolute;inset:74% 2% 0 29%}
+.ex-cover .mc-twilight-hours:before{top:calc(50% - 1.2cqw);height:2.4cqw}
+:is(#gallery,.sample) .sc .ex-cover .mc-twilight-hours button{position:relative;display:grid;place-items:center;margin:0;padding:0;min-height:0;min-width:0;border:0;border-radius:2cqw;background:none;box-shadow:none;outline-offset:-1cqw}
+.ex-cover .mc-twilight-hours button:before{width:2.3cqw;height:2.3cqw}
+.ex-cover .mc-twilight-hours button[aria-pressed=true]:before{background:#721b34;box-shadow:0 0 0 1.3cqw #fff6e6,0 0 0 1.9cqw #721b34}
+:is(#gallery,.sample) .sc .ex-cover [data-adjust-cover=lens]{position:absolute;top:14%;left:calc(23% - 8px);width:calc(54% + 16px);height:72%;margin:0;cursor:ew-resize;opacity:0;touch-action:pan-y}
 .ex-cover .mc-window:has(input:focus-visible){outline:3px solid #2c60db;outline-offset:-4px}
 .sc .ex-cover .ex-pin-key{position:absolute;left:42%;top:0;width:15%;height:24%;padding:0;background:none;border-radius:100%}
 

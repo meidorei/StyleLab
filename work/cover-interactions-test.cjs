@@ -36,11 +36,29 @@ function exerciseCovers(){
    const expected=(ok,what)=>{if(!ok)issues.push([id,i,what])};
    count++;
    if(exhibits.has(scene)){
+    if(id==='metal'){
+     const face=$('.mc-tempo',card),bpm=String([96,120,144,72][i]);
+     expected(face.getBoundingClientRect().width>200&&+$('.sc',card).dataset.step===i,'metronome face');
+     expected($('.mc-tempo-value strong',face).textContent===bpm,'tempo readout');
+     const steps=$$('.mc-tempo-steps [aria-pressed=true]',face);
+     expected(steps.length===1&&steps[0].textContent===bpm&&steps[0].dataset.act==='pick-'+i,'selected tempo');
+     expected(!$('.ex-art,.mc-lamp,.mc-canvas,.mc-wallet,.mc-music',card),'unrelated artwork on metronome');
+     continue;
+    }
     const art=$('.ex-art',card);
     expected(art.dataset.art===scene&&art.getBoundingClientRect().width>200&&+$('.sc',card).dataset.step===i,'working illustration');
     expected(!$('.mc-lamp,.mc-canvas,.mc-wallet,.mc-music',card),'scene template leaked into artwork');
     if(scene==='optics'){
-     slide('lens',82);expected(+$('.ex-art clipPath circle',card).getAttribute('cx')>400,'lens position');
+     slide('lens',82);
+     const photo=$('.lens-photo',art),bounds=photo.getBoundingClientRect(),lens=$('.focus-ring',photo).getBoundingClientRect();
+     expected(Math.abs((lens.left+lens.width/2-bounds.left)/bounds.width-.6728)<.01,'lens position');
+     const layers=$$('.lab-art',photo);
+     expected(layers.length===3&&layers.every(el=>el.outerHTML===layers[0].outerHTML),'same photograph inside lens and rim');
+    }
+    if(scene==='twilight'){
+     const selected=$('.mc-twilight-hours [aria-pressed=true]',card);
+     expected(selected.dataset.act==='pick-'+i&&$('time',art).textContent===['17:40','17:55','18:10','18:25','18:40','18:55'][i],'selected light and time');
+     expected($('.ex-sun',art).parentNode.getAttribute('transform').endsWith(' '+(94+35*i)+')'),'sun height');
     }
     if(scene==='album'){
      const before=$('.ex-pin',card).style.cssText,photo=$('.lab-art',card).style.cssText;
@@ -123,6 +141,17 @@ function exerciseCovers(){
      expected($('code',card).textContent===postColors[previewIndex(byId.get(id),i)][3][3],'swatch');
      break;
     case 'notes':
+     if(id==='brutal-mono'){
+      const badge=()=>$('.type-front',card);
+      expected($('.mc-change span:last-child',badge()).textContent===['开发','设计','志愿者'][i]&&
+       $('.mc-go b',badge()).textContent===['LIN / 01','KAI / 02','MIA / 03'][i],'assigned badge');
+      // A change of guest preserves both typesetting choices.
+      expected(badge().dataset.wide===String(i%2===1)&&$('.mc-go',badge()).getAttribute('aria-pressed')===String(i%2===1),'badge settings retained');
+      click('preview');click('layout');
+      expected(badge().dataset.wide===String(i%2===0)&&$('.mc-go',badge()).getAttribute('aria-pressed')===String(i%2===0),'badge controls');
+      expected($('.reader-size',badge()).textContent===(i%2===0?'字重 900字距 ＋12%':'字重 700字距 0%'),'badge typesetting');
+      break;
+     }
      click('preview');click('layout');
      expected($('.mc-document',card).dataset.wide==='true','wide article');
      break;

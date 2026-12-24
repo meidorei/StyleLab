@@ -34,20 +34,20 @@ function exhibitCover(item,s){
   const state={...model.create(),i:s.n,cover:true,...local};
   model.choose?.(state);
   if(key==='botany'&&!s.linked){state.i=s.n===2?1:0;state.info=s.n===1}
-  const art=key==='payment'?billingCover(s.n):key==='sweets'?
+  const cover=instances.get(item.id)?.cover?.(s.n,state);
+  const art=cover?'<span class="ex-art" data-art="'+key+'">'+cover.html.replaceAll('XID','ex'+(++exhibitSerial))+'</span>':key==='payment'?billingCover(s.n):key==='sweets'?
     '<span class="ex-art" data-art="sweets"><span class="soda-cover"><b>POP<br>WAVE!</b>'+festivalStar(s.n)+'<i>夏日音乐节　08 / '+(16+s.n)+'</i></span></span>':exhibitPicture(key,state);
   const link=s.linked?btn(ic('ArrowUpRight'),'visit','在实验室中打开'+item.zh,'ex-link mc-go'):'';
   const pin=key==='album'&&!s.linked?btn('','pin','换图钉并扫亮相框','ex-pin-key'):'';
-  const slider=key==='optics'&&!s.linked?coverRange('lens','横拖透镜',100,state.x):'';
   const modes=s.linked?[]:key==='focus'?focusNames:key==='payment'?['六月支出','六月收入']:[];
   const picks=modes.map((label,i)=>btn(key==='payment'?label.slice(2):'','pick-'+i,label+'模式','ex-mode ex-mode-'+i,i===s.n)).join('');
   const hint=key==='sweets'?'切换音乐节日期，8 月 '+(16+s.n)+' 日':key==='payment'?'查看下一组账单':key==='botany'?'查看花笺与下一朵花':key==='album'?'翻到下一张照片':model.label(state);
   return `<div class="mc ex-cover" data-mini="${key}"><div class="mc-window">
-    ${btn(art,'next',hint,'mc-change mc-go ex-picture')}${slider}${pin}${picks}${link}</div></div>`;
+    ${btn(art,'next',cover?.label||hint,'mc-change mc-go ex-picture')}${pin}${picks}${link}${s.linked?'':cover?.controls||''}</div></div>`;
 }
 function shiftLens(api,x){
   api.s.local.x=x;
-  api.find('.ex-picture').innerHTML=exhibitPicture('optics',{i:api.s.n,x});
+  api.find('.lens-photo').style.setProperty('--at',instances.get('liquid').center(x));
 }
 function turnExhibit(api,key,act){
   const s=api.s,local=s.local??={},count=exhibits.get(key).count;
@@ -61,9 +61,8 @@ function turnExhibit(api,key,act){
   if(key==='press')move(api,'.ex-imprint',{translate:['-21px 7px','12px -2px','0 0']},330);
   if(key==='sweets')move(api,'.festival-star',{rotate:['-27deg','6deg','0deg']},430);
   if(key==='alloy'&&previous!==s.n)move(api,'.mc-tempo-steps [aria-pressed=true]',{translate:[(coverTempos[previous]-coverTempos[s.n])/24*100+'% 0','0 0']},220);
-  if(key==='fold')move(api,'.ex-paper',{scale:[.78,1]},350);
+  if(key==='fold')move(api,'.market-current',{translate:['0 8px','0 -4px','0 0']},260);
   if(key==='focus')move(api,'.ex-drawing>g:first-of-type',{scale:['.88 1.1','1.06 .96','1']},430);
   if(key==='circuit')move(api,'.ex-wire',{strokeDasharray:['0 1600','1600 0']},720);
-  if(key==='twilight')move(api,'.ex-sun',{translate:['-6px -27px','0 0']},560);
-  if(key==='neon')move(api,'.ex-tube',{opacity:[.4,1,.66,1]},310);
+  if(key==='neon')move(api,'.alley-film',{opacity:[.68,1]},230);
 }

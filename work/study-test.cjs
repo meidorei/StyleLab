@@ -104,7 +104,9 @@ async function checkGuides(p){
      const dom=new DOMParser().parseFromString(html,'text/html');
      check(dom.querySelector('style').textContent.trim()===css.trim()&&!dom.querySelector('script,link,iframe'),'fragment');
      check(design.colors.every(c=>brief.includes(c))&&brief.includes('## 验收'),'skill design guidance');
-     check(note.notes.every(n=>dom.body.textContent.includes(n.text)&&!brief.includes(n.text))&&!brief.includes(note.transfer),'separate example and skill');
+     check(note.notes.every(n=>dom.body.textContent.includes(n.text)&&!brief.includes(n.text)),'separate example and skill');
+     const transfer='- 迁移示例　'+note.transfer;
+     check(brief.split('\n').includes(transfer)&&!brief.replace(transfer,'').includes(note.transfer),'unique transfer example in skill');
      check(!brief.includes('实例宽度')&&!brief.includes(scenes[design.scene][2])&&$('[data-skill]',detail).dataset.skill===id,'portable skill');
     }
    }

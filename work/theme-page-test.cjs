@@ -148,6 +148,23 @@ async function checkAttachments(){
  }
  if(document.querySelector('.chat-form textarea').value!==draft.value)throw Error('Draft not restored')
 }
+// A full-height home page must also work outside the guide's compact frame.
+async function checkLandingPage(page,id){
+ const viewport=page.viewportSize()
+ try{
+  for(const [width,height] of [[390,844],[768,1024],[1280,880],[1920,1080]]){
+   await page.setViewportSize({width,height})
+   const box=await page.locator('[data-case]').boundingBox()
+   assert.ok(box.y===0&&box.height>=height,id+' does not fill '+height+'px')
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,id+' horizontal overflow')
+   const intro=await page.locator('.geo-intro,.flow-intro').boundingBox()
+   const hero=await page.locator('.geo-photo,.flow-visual').boundingBox()
+   if(width>height)assert.ok(intro.x+intro.width<=hero.x+1,id+' desktop columns')
+   else if(id==='mesh')assert.ok(intro.y+intro.height<=hero.y+1,'product pitch before controls')
+   else assert.ok(hero.y+hero.height<=intro.y+1,'featured project before story')
+  }
+ }finally{await page.setViewportSize(viewport)}
+}
 // A missing helper can surface only after starting playback, submitting a
 // form, or creating a download. Exercise those paths in the extracted page.
 async function checkPortableActions(page,id,scene){
@@ -167,7 +184,13 @@ async function checkPortableActions(page,id,scene){
     await choice('reserve').click()
     await choice('slot:1').click()
     await choice('reserve').click()
-    assert.match(await page.locator('.geo-work svg').textContent(),/14:00.*2 人/s)
+    assert.match(await page.locator('.geo-work svg').textContent(),/06.24.*14:00.*2 人/s)
+    await choice('work').click()
+    assert.equal(await page.locator('.geo-intro h2').innerText(),'庭间住宅')
+    await choice('detail').click()
+    assert.match(await page.locator('.geo-intro p').innerText(),/混凝土梁/)
+    await choice('visit').click()
+    assert.match(await page.locator('.geo-work svg').textContent(),/入场券.*06.24.*14:00.*2 人/s)
    }else{
     assert.equal(await page.locator('.paste-stage').getAttribute('data-fit'),'true')
     assert.match(await page.locator('.paste-tools [role=status]').innerText(),/已加入.*L/)
@@ -266,6 +289,7 @@ async function test(){
     allowed=files
     try{
      await page.goto(start)
+     if(width===869&&['bauhaus','mesh'].includes(id))await checkLandingPage(page,id)
      const reference=Object.values(samples[id]).find(m=>m.width===width)
      for(const active of [false,true]){
       const state={id,width,scene:all[id],active,steps:instanceSteps[id]}

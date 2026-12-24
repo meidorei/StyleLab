@@ -65,6 +65,18 @@ for(const [oldId,id,keywords] of [
 }
 const exampleId=id=>mergedExamples.get(id)??id;
 
+// The list describes the guide's application. The lab keeps its shared scene tags.
+for(const [id,tags] of Object.entries({
+  liquid:'照片选片 原图对照 局部放大',craft:'周末市集 摊位地图 逛摊路线',
+  notpretty:'城市夜游 地点小刊 剪报夹',sunset:'拍摄计划 光线预览 机位选择',
+  'noir-neon':'分镜剪辑 镜头预览 时间线',acid:'演出排期 舞台阵容 个人行程',
+  'brutal-mono':'参会胸牌 签到信息 字体排印'
+})){
+  const item=byId.get(id);
+  item.tags=tags.split(' ');
+  item.search+=' '+tags;
+}
+
 // Alternate names extend search without changing the displayed titles or IDs.
 for(const row of `
 academic|黑暗学院
@@ -87,6 +99,7 @@ clay|黏土拟物 粘土拟态
 contrast|High Contrast Accessibility (WCAG AAA)
 copy-morph|Copy Button
 corporate-flat|企业扁平 Alegria Corporate Flat / Alegria
+craft|河岸周末市集 市集导览 摊位清单 到访
 cyber|赛博终端 霓虹赛博 Cyber Neon Cyberpunk 2077 / Neon High-Tech
 discord|Discord 社区夜 Discord App Discord · 社区客户端
 duo|多邻国 Duolingo Duolingo Design
@@ -117,7 +130,7 @@ neo|新拟物化 Neumorphism / Soft UI 新拟物柔光 柔和拟态
 noir-neon|赛博朋克霓虹 Cyberpunk Neon Noir
 notepaper|Paper / Craft Notebook
 notion|Notion Workspace 文档工作台 Document Workspace Notion · 内容工作区
-notpretty|Anti-Design / New Ugly
+notpretty|Anti-Design / New Ugly / 城市夜游小刊 夜游指南
 oled|OLED 深夜 Dark Mode / OLED Pitch Black
 organic|有机自然主义 Organic Design Organic / Biophilic
 paper|纸雕层叠 Paper Cut Layers

@@ -166,9 +166,13 @@ function readingCover(id,state){
   const next=t=>btn(t,'next','查看下一项','mc-change');
   const main=(html,hint)=>btn(html,'preview',hint,'mc-go',!!active);
   const layout=(html,hint)=>btn(html,'layout',hint,'reader-size',wide);
-  if(id==='brutal-mono')return `<div class="type-front mc-document" data-wide="${wide}">
-    ${next('TYPE.TXT　↻')}${main('<b>'+['TYPE 01','GRiD 02','AXIS 03'][k]+'</b>','切换字重')}
-    ${layout((active?'900':'700')+'　/　字距 '+(wide?'＋12%':'0%'),'调整字距')}</div>`;
+  if(id==='brutal-mono'){
+    const {guests,roles}=instances.get(id);
+    return `<div class="type-front mc-document" data-wide="${wide}">
+     ${btn('<span>HACK / 24</span><span>'+roles[k]+'</span>','next','更换参会者，当前身份为'+roles[k],'mc-change')}
+     ${main('<b>'+guests[k]+'</b>',guests[k]+'，切换字重')}
+     ${layout('<span>字重 '+(active?'900':'700')+'</span><span>字距 '+(wide?'＋12%':'0%')+'</span>','调整字距')}</div>`;
+  }
   const web=id==='webcore';
   const [title,photo,line]=web?[['清晨的山谷','海边的家','旅行留言簿'][k],[0,1,12][k],'欢迎来到山谷小站。']:instances.get('safari').stories[k];
   return `<div class="reader-front mc-document ${web?'front-web':'front-trip'}" data-wide="${wide}">

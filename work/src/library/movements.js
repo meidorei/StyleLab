@@ -1,10 +1,10 @@
 stylesFor('type',`
-notpretty|新丑风|Anti-Design|zine|loud|c5ff13 fdecfa 160e1f f933a0 3046ff|故意把字排得过大，让用色冲突；操作区沿用规整的行列以便辨认。
+notpretty|新丑风|Anti-Design|zine|loud|c5ff13 fdecfa 160e1f f933a0 3046ff|让错位大字压过荧光色块，把需要反复查阅的信息排在干净的直线上。
 japan-edit|日系杂志|Japanese Editorial|journal|japan|fffefa f5f4ea 171e28 b21b21 2a6a85|杂志刊号、纵向题签和小号注释与大幅摄影并置，页面有翻阅纸本的节奏。
 german|德式功能主义|German Functionalism|radio|industrial|e5e4df f4f3f0 242523 e65e20 9a9b97|让按钮轮廓说明操作方式，刻度与数字在同一网格中对齐，橙色只标活动状态。
 `);
 stylesFor('object',`
-craft|手工纸艺|Handcraft Paper|fold|cut|eac192 fff2d8 423023 994126 65a193|暖纸叠出清楚的切面，厚投影和不等圆角像撕开的手作材料。
+craft|手工纸艺|Handcraft Paper|fold|cut|eac192 fff2d8 423023 994126 65a193|暖色纸片沿着裁痕叠放，短阴影分清前后，选中的纸签微微翘起。
 skeuo-dark|深色拟物|Dark Skeuomorphism|home|rack|141516 232428 ece9e4 ffc166 99b3c2|高光压在转钮上沿，面板内凹，状态灯给出真实设备一般的明确反馈。
 liquid|液态玻璃|Liquid Glass|optics|liquid|b7d9fb eaf4ff 152859 214cc8 5cd6ec|用透明工具条和多层白色内缘模拟折射，让控制面板漂浮在彩色背景之上。
 jelly|软糖黏土|Candy Clay|home|clay|ffe4df fff7ee 532545 e14a76 fdb641|莓粉色蘑菇小夜灯用高光和厚底表现软糖的质感。在首页卡片上点按灯罩开关灯，左右拖动调亮度，点拉珠换灯色。

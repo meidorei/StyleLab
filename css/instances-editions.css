@@ -334,11 +334,6 @@
 .study-stage [data-design=blueprint] .ex-title{font-variant-numeric:tabular-nums}
 .study-stage [data-design=blueprint] .ex-status{line-height:1.65;border-top:1px dashed #c9e3ff70;padding-top:12px}
 
-/* Guide: notpretty */
-.study-stage [data-design=notpretty] .ex-btn{min-height:42px}
-.study-stage [data-design=notpretty] .ex-btn:active{box-shadow:none;translate:0 2px}
-.study-stage [data-design=notpretty] .ex-note{line-height:1.6}
-
 /* Guide: skeuo-dark */
 .study-stage [data-design=skeuo-dark] .pd-level{font-variant-numeric:tabular-nums}
 .study-stage [data-design=skeuo-dark] .pd-device .pd-box{box-shadow:inset 0 1px #ffffff24,0 3px 7px #0003}

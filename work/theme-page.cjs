@@ -102,7 +102,7 @@ const caseArt={
  uber:part(play,'const guides','const routeIcon'),
  'swiss-edit':part(source('studio/objects'),'const spreads=',"exhibit('issue'")
 }
-for(const [id,scene] of Object.entries({craft:'fold',sunset:'twilight',german:'radio',clay:'weather','noir-neon':'neon',nouveau:'botany'})){
+for(const [id,scene] of Object.entries({german:'radio',clay:'weather',nouveau:'botany'})){
  const block=editions.find(b=>b.startsWith(scene+'\n'))
  caseArt[id]=part(exhibitTools,'const exSvg','const exTitle')+'\n'+block.slice(block.indexOf('\n')+1,block.indexOf('exhibit('))
 }

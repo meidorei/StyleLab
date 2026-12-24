@@ -496,17 +496,19 @@ title:'出门手账',icon:'NotebookPen',tip:'翻动彩色纸签，逐项勾掉�
 // Instance: brutal-mono
 defineInstance('brutal-mono',{
 title:'黑客松参会胸牌',icon:'Code',tip:'填写自己的昵称，选参会身份和字重、字距，翻面查看对应签到时间、场地和小组编号。',
- start:()=>({value:'LIN / 01',weight:1,gap:0,team:0,back:false}),
- adopt(s,m){s.value=['TYPE 01','GRiD 02','AXIS 03'][m.n];s.weight=m.active?2:1;s.gap=m.local?.wide?2:1},
+ guests:['LIN / 01','KAI / 02','MIA / 03'],
+ roles:['开发','设计','志愿者'],
+ start(){return {value:this.guests[0],weight:1,gap:1,team:0,back:false}},
+ adopt(s,m){s.value=this.guests[m.n];s.team=m.n;s.weight=m.active?2:1;s.gap=m.local?.wide?2:1;s.back=false},
  render(s){
   const weight=[400,700,900][s.weight],spacing=['-.06em','0','.12em'][s.gap];
-  const roles=['开发','设计','志愿者'];
+  const roles=this.roles;
   return `<header class="case-row"><h2>HACK / 24</h2>${action('flip',s.back?'← 正面':'签到信息 →',s.back)}</header>
     <div class="mono-proof">${s.back?'<pre>'+esc(s.value||'访客')+' / '+roles[s.team]+'<br>'+['09:30　A 厅　01 组','10:00　B 厅　02 组','08:00　前台　接待组'][s.team]+'</pre>':'<strong style="font-weight:'+weight+';letter-spacing:'+spacing+'">'+esc(s.value||'访客')+'</strong>'}</div>
     <div class="mono-input"><b>身份</b>${choices(roles,s.team,'team')}</div><label class="mono-input">昵称 <input value="${esc(s.value)}" maxlength="10" data-adjust="value" aria-label="胸牌昵称"></label>
     <div class="mono-knobs"><small>WEIGHT</small>${choices(['400','700','900'],s.weight,'weight')}<small>SPACE</small>${choices(['紧','常规','松'],s.gap,'gap')}</div>`;
  },
- adjust(s,k,v,r){s.value=v;if(!s.back)$('.mono-proof strong',r).textContent=v||'访客';else $('.mono-proof pre',r).firstChild.textContent=(v||'访客')+' / '+['开发','设计','志愿者'][s.team]},
+ adjust(s,k,v,r){s.value=v;if(!s.back)$('.mono-proof strong',r).textContent=v||'访客';else $('.mono-proof pre',r).firstChild.textContent=(v||'访客')+' / '+this.roles[s.team]},
  act(s,op,n){if(op==='flip')s.back=!s.back;else s[op]=n}
 });
 
@@ -650,34 +652,88 @@ title:'全屋布光方案',icon:'Aperture',tip:'点选灯位，拖动亮度看�
  act(s,op,n){if(op==='store'){s.save={levels:s.levels.slice(),presets:s.presets.slice()};return}if(op==='load'){Object.assign(s,structuredClone(s.save));s.plain=false;return}if(op==='plain'){s.plain=!s.plain;return}s.plain=false;if(op==='spot')s.spot=n;else s.presets[s.spot]=n}
 });
 
-// Instance: bauhaus
+// Instance: bauhaus|travel habitat
 defineInstance('bauhaus',{
- title:'基础造型展预约',icon:'Shapes',tip:'选择场次和人数，转动六块图形设计自己的入场券。确认后可以改约。',
- start:()=>({turns:[0,1,3,2,1,0],palette:0,slot:1,count:1,booked:false}),
+ title:'方合建筑事务所',icon:'Shapes',tip:'翻看建筑与室内设计项目，查看项目介绍或了解事务所。到开放日选日期、时段和人数，转动图形制作来访券，预约后可以改期。',
+ typeSamples:['.geo-intro p,.geo-heading .case-row b','.geo-caption,.geo-heading small'],
+ projects:[
+  {title:'光庭美术馆',kind:'中卫 · 公共建筑',photo:2,idea:'让天光沿弧墙落进展厅',text:'两道不同半径的弧墙围出入口庭院。面向西侧的高墙挡住午后直射光，展厅从墙顶引入一线柔光。'},
+  {title:'庭间住宅',kind:'京都 · 住宅改造',photo:12,idea:'把庭院借给客厅',text:'保留旧屋的混凝土梁，拆去临院一侧的隔墙。落地长窗与矮木台围出起居区，坐下就能看见整片苔庭。'}
+ ],
+ start:()=>({page:'work',project:0,turns:Array(6).fill(0),palette:0,day:0,slot:1,count:1,booked:false}),
  adopt(s,m){
-   const initial=this.start().turns;
-   for(const [i,turns] of Object.entries(m.turns||{}))s.turns[i]=(initial[i]+turns)%4;
+  if(m.turns)Object.assign(s.turns,m.turns);
+ },
+ tile(i,palette=0){
+  const [red,blue,gold,black]=palette?['#194b9d','#d43d22','#18191b','#ecad17']:['#dc3c21','#164da0','#edaf18','#17181a'];
+  return [
+   `<path fill="${red}" d="M0 0A100 100 0 0 1 100 100H0Z"/>`,
+   `<circle fill="${gold}" cx="50" cy="50" r="50"/><circle fill="${black}" cx="50" cy="24" r="15"/>`,
+   `<path fill="${black}" d="M0 100A100 100 0 0 1 100 0V100Z"/>`,
+   `<path fill="${blue}" d="M0 0H100A100 100 0 0 1 0 100Z"/>`,
+   `<path fill="${gold}" d="M0 100L100 0V100Z"/>`,
+   `<path fill="${black}" d="M0 100V50A50 50 0 0 1 100 50V100Z"/>`
+  ][i];
  },
  render(s){
-  const colors=[['#c93221','#171717','#dda716'],['#234cb0','#c93221','#171717']][s.palette],times=['10:00','14:00','16:30'];
-  const pieces=s.turns.map((turn,i)=>`<g transform="translate(${i%3*100} ${Math.floor(i/3)*100}) rotate(${turn*90} 50 50)">
-    <path fill="${colors[i%3]}" d="M0 0H100A100 100 0 0 1 0 100Z"/>
-    <path fill="${i%2?'#f5edda':colors[(i+1)%3]}" d="M0 0H50A50 50 0 0 1 0 50Z"/></g>`).join('');
-  return `<div class="geo-heading"><small>06.22　南馆　/　免费</small><h2>Bau<br>haus</h2>
-   <div class="geo-session">${s.booked?`<strong>已选场次</strong><p>${times[s.slot]}　${s.count} 人</p><p>南馆一层 · 展厅 02</p>`:
-    `<b>入场时段</b>${choices(times,s.slot,'slot')}<div class="case-row">${action('less','−',null,'','减少人数',s.count===1)}<b>${s.count} 人</b>${action('more','＋',null,'','增加人数',s.count===4)}</div>`}</div>
-   ${action('palette','换原色 '+ic('RefreshCw'))}${action('reserve',s.booked?'修改预约':'确认场次　→',s.booked)}</div>
-   <div class="geo-work"><svg viewBox="0 0 300 285" aria-label="基础造型展入场券" role="img"><rect width="300" height="285" fill="#fffdf5"/>${pieces}
-   <text x="12" y="240" font-size="23" font-weight="bold">基础造型展</text><text x="285" y="239" font-size="13" text-anchor="end">${s.booked?'入场券':'预览'}</text>
-   <text x="13" y="269" font-size="12">06.22　${times[s.slot]}　南馆</text><text x="285" y="269" text-anchor="end" font-size="12">${s.count} 人</text></svg>
-   <div class="geo-cells">${s.turns.map((v,i)=>action('turn:'+i,'',null,'','旋转第 '+(i+1)+' 格，当前 '+v*90+' 度')).join('')}</div></div>`;
+  const p=this.projects[s.project],about=s.page==='about',detail=s.page==='detail';
+  const header=`<header class="geo-nav"><b><i aria-hidden="true"></i>方合建筑</b>
+   ${action('work','作品',!about&&s.page!=='visit')}${action('about','关于',about)}
+   ${action('visit',s.booked?'来访券':'开放日预约',s.page==='visit','geo-visit')}</header>`;
+  if(s.page==='visit')return header+this.visit(s);
+  const title=about?'方合建筑事务所':p.title;
+  const copy=about?'我们在杭州工作，从美术馆到日常居所，专注建筑、室内与旧屋改造。每年六月，工作室向公众开放，设计师会带你看项目模型和材料样本。':p.text;
+  return header+`<div class="geo-home" data-detail="${detail||about}">
+   <section class="geo-intro">
+    <div class="geo-caption">${about?'杭州 · 建筑与室内设计':p.kind}</div>
+    <h2>${title}</h2>
+    <p>${detail||about?copy:p.idea}</p>
+    ${action(about?'plan':detail?'back':'detail',(about?(s.booked?'查看来访券':'预约开放日'):detail?'返回作品':'查看项目')+ic(detail?'ArrowLeft':'ArrowUpRight'),null,'geo-link')}
+   </section>
+   <div class="geo-photo">${artwork(about?2:p.photo,'',true)}</div>
+   <div class="geo-strip">${s.turns.map((v,i)=>action('turn:'+i,'<svg aria-hidden="true" viewBox="0 0 100 100"><g transform="rotate('+v*90+' 50 50)">'+this.tile(i,s.palette)+'</g></svg>',null,'','旋转第 '+(i+1)+' 格，当前 '+v*90+' 度')).join('')}</div>
+   ${about?'<div class="geo-footer">开放日　06.22–24</div>':`<div class="geo-pager">
+    <output>0${s.project+1} / 02</output>${action('prev',ic('ArrowLeft'),null,'','上一个项目')}${action('next',ic('ArrowRight'),null,'','下一个项目')}</div>`}
+  </div>`;
+ },
+ visit(s){
+  const dates=['06.22','06.23','06.24'],times=['10:00','14:00','16:30'],date=dates[s.day],time=times[s.slot];
+  const pieces=s.turns.map((turn,i)=>`<g transform="translate(${i%3*100} ${Math.floor(i/3)*100}) rotate(${turn*90} 50 50)">${this.tile(i,s.palette)}</g>`).join('');
+  const row=(title,key,values,index)=>`<div role="group" aria-label="${title}"><span>${title}</span>${s.booked?'<b>'+values[index]+'</b>':choices(values,index,key)}</div>`;
+  return `<div class="geo-book"><div class="geo-work"><svg viewBox="0 0 300 281" aria-label="方合开放日 · ${s.booked?'入场券':'票面预览'}，${date} ${time}，${s.count} 人" role="img">
+    <rect width="300" height="281" fill="#fffdf6"/>${pieces}
+    <path d="M0 211H300" stroke="#888573" stroke-dasharray="3 3"/>
+    <g fill="#151515" font-family="Arial,Microsoft YaHei,sans-serif">
+     <text x="14" y="236" font-size="15" font-weight="700">${s.booked?'入场券':'票面预览'}</text>
+     <text x="13" y="266" font-size="21" font-weight="700">${date}　${time}</text>
+     <text x="285" y="265" text-anchor="end" font-size="15" font-weight="700">${s.count} 人</text>
+     <g transform="translate(204,225)">${Array.from({length:27},(_,i)=>'<rect x="'+i*3+'" width="'+[1,2.4,1.5,1,1,2.5,2][i%7]+'" height="15"/>').join('')}</g>
+    </g></svg>
+   <div class="geo-cells">${s.turns.map((v,i)=>action('turn:'+i,'',null,'','旋转第 '+(i+1)+' 格，当前 '+v*90+' 度')).join('')}</div></div>
+   <section class="geo-heading">
+    <div class="case-row"><b>杭州 · 方合工作室</b><small>免费参观</small></div>
+    <h2>${s.booked?'预约成功':'工作室开放日'}</h2>
+    <div class="geo-session">
+     ${row('日期','day',dates,s.day)}${row('时段','slot',times,s.slot)}
+     <div role="group" aria-label="参观人数"><span>人数</span>${s.booked?'<b>'+s.count+' 人</b>':action('less','−',null,'','减少人数',s.count===1)+'<b>'+s.count+' 人</b>'+action('more','＋',null,'','增加人数',s.count===4)}</div>
+    </div>
+    <div class="geo-cta">${action('palette',ic('RefreshCw')+'换色',null,'','更换票面配色')}${action('reserve',s.booked?'修改预约':'确认预约　→',s.booked)}</div>
+   </section></div>`;
  },
  act(s,op,n){
+  if(['work','about','visit','detail'].includes(op))s.page=op;
+  if(op==='detail')return 'back';
+  if(op==='back'){s.page='work';return 'detail'}
+  if(op==='plan'){s.page='visit';return 'visit'}
+  if(op==='prev'||op==='next')s.project=(s.project+(op==='prev'?-1:1)+this.projects.length)%this.projects.length;
   if(op==='turn')s.turns[n]=(s.turns[n]+1)%4;
   if(op==='palette')s.palette=1-s.palette;
   if(op==='reserve')s.booked=!s.booked;
-  if(op==='slot')s.slot=n;
-  if(op==='more'||op==='less')s.count+=op==='more'?1:-1;
+  if(op==='slot'||op==='day')s[op]=n;
+  if(op==='more'||op==='less'){
+   s.count+=op==='more'?1:-1;
+   if(s.count===1||s.count===4)return op==='more'?'less':'more';
+  }
  }
 });
 
