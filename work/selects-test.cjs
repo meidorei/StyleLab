@@ -105,11 +105,11 @@ const preview=pathToFileURL(path.join(__dirname,'..','index.html')).href;
   await use('#refine [data-remove-filter=all]');
   assert.equal(await first('#refine [data-filter=family]').inputValue(),'');
   await use('[data-cat=motion]');await use('[data-open=spring]');
-  await open('#detail [data-speed]',5);await press('Escape');await closed();
+  assert.equal(await p.locator('#detail .menu-field,#detail [data-speed]').count(),0);
   assert.equal(await p.locator('#detail[open]').count(),1);
-  await open('#detail [data-speed]',5);await choose(1);
-  assert.equal(await first('#detail [data-speed]').inputValue(),'0.5');
-  assert.equal(await first('#detail .sample').evaluate(el=>el.style.getPropertyValue('--speed')),'2');
+  await first('#detail [data-run]').focus();await press('Tab');
+  assert.ok(await first('#detail [data-reset-scene]').evaluate(el=>el===document.activeElement));
+  assert.equal(await first('#detail .sample').evaluate(el=>el.style.getPropertyValue('--speed')),'');
   await use('#detail [data-skill=spring]');
   // Reproduce a fast tap during dialog entry even when the test driver waits for stable bounds.
   if(compat)await first('#skill-reader').evaluate(dialog=>{

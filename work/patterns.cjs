@@ -104,6 +104,24 @@ for(const row of loopData.loaderStudies.trim().split('\n')){
 }
 assert.equal(registry.size,count)
 assert.equal(metadata.size,count)
+// Reuse the gallery's memberships without changing the implementation format.
+const indexCode=between(source('library/gallery'),'const patternTopics=','for(const [id,entry] of patternIndex)')
+const gallery=runInNewContext(indexCode+'\n;patternIndex',loopData)
+assert.equal(gallery.size,count,'gallery patterns')
+for(const [id,{file}] of registry){
+ const entry=gallery.get(id)
+ assert.ok(entry?.category&&entry.topics[categories[file]],id+' missing gallery topic')
+}
+const cards=[...gallery.values()]
+assert.equal(cards.filter(entry=>entry.secondary).length,expected.shared,'shared gallery cards')
+for(const key of Object.keys(controlNames)){
+ assert.equal(cards.filter(entry=>entry.category===key).length,expected.groups[key],key+' group')
+ assert.equal(cards.filter(entry=>entry.topics[key]).length,expected.filters[key],key+' filter')
+}
+function galleryLabel(id){
+ const {category,secondary}=gallery.get(id)
+ return controlNames[category]+(secondary?' · '+controlNames[secondary]:'')
+}
 // Join the portable implementation brief to the exact example, independently of the file order.
 function catalog(category,rows){
  const records=new Map(),unique=Array.from({length:5},()=>new Set())
@@ -303,9 +321,7 @@ const baseJS=[
  between(scene,'const demos=','const disconnect')
 ].join('\n')
 const play=between(app,'function syncMotionPlayback','\ndocument.addEventListener')
-const exampleTools='<label>播放速度<select aria-label="播放速度" data-speed>'+
- ['0.25','0.5','1','1.5','2'].map(v=>'<option value="'+v+'"'+(v==='1'?' selected':'')+'>'+v+'×</option>').join('')+
- '</select></label><button type="button" data-run>播放效果</button>'
+const exampleTools='<button type="button" data-run>播放效果</button>'
 // Keep width controls outside the canvas. Resizing should never reset a study.
 function sizeExample(){
  const frame=$('#canvas'),slider=$('#example-range'),field=$('#example-width')
@@ -360,16 +376,12 @@ function script(id,category,effect){
   'sizeExample();',
   motion?play+'\n'+[
    "api.view.style.cursor='pointer';",
-   "$('[data-speed]').addEventListener('change',e=>api.view.style.setProperty('--speed',1/Number(e.target.value)));",
    "$('[data-run]').addEventListener('click',()=>playMotion(api));",
    "api.view.addEventListener('click',e=>{",
    " if(!e.defaultPrevented&&e.target.isConnected&&!e.target.closest('button,input,textarea,select,label,a,[data-act],[tabindex]'))playMotion(api);",
    '});'
   ].join('\n'):'',
-  "$('[data-reset]').addEventListener('click',()=>{",
-  " api.reset();",
-  motion?" api.view.style.removeProperty('--speed');$('[data-speed]').value='1';":'',
-  '});',
+  "$('[data-reset]').addEventListener('click',()=>api.reset());",
   "$('[data-motion-toggle]').addEventListener('click',e=>{",
   " const root=document.documentElement;",
   " if(root.dataset.motion==='allow')delete root.dataset.motion;else root.dataset.motion='allow';",
@@ -390,16 +402,16 @@ function assets(id,category,title,trial){
  const snapshot=registry.get(id).file===kinetics?'<button type="button" data-output="svg">保存 SVG</button>':''
  const tools=category==='motion'?exampleTools+snapshot:'<span class="tip">本地演示 · 可随时重置</span>'
  const review=category==='motion'?'':'<p><b>复现检查</b>'+escaped(trial)+'</p>'
- const fields={...data,kind:controlNames[category],title,tools,review}
+ const fields={...data,kind:galleryLabel(id),title,tools,review}
  const html=template.replace(/\{\{(\w+)\}\}/g,(_,key)=>key==='tools'||key==='review'?fields[key]:escaped(fields[key]))
  const docs={'assets/example.html':html,'assets/effect.css':css,'assets/effect.js':js}
  for(const name of media)docs['assets/'+name+'.webp']=fs.readFileSync(path.join(__dirname,'src/media',name+'.webp'))
  const links=[
-  '- 用浏览器打开[离线示例](assets/example.html)，保留同目录文件。'+(category==='motion'?'先按原速操作，再慢放观察变化。连续触发后点重置，确认画面和速度都已复原。':'调节画布宽度，按上面的操作检查效果，再点重置。'),
+  '- 用浏览器打开[离线示例](assets/example.html)，保留同目录文件。'+(category==='motion'?'点「播放效果」观察变化。连续触发后点重置，确认画面回到初态。':'调节画布宽度，按上面的操作检查效果，再点重置。'),
   '- 对照尺寸、颜色、选择器与过渡时查[效果样式](assets/effect.css)。',
   '- 核对结构与事件时查[实现源码](assets/effect.js)，搜索「'+id+' · '+data.zh+'」。替换演示数据，保留目标项目的状态来源。'
  ]
  if(media.length)links.push('- 使用示例图片时一并保留 '+media.map(name=>'['+name+'](assets/'+name+'.webp)').join('、')+'。')
  return {docs,links}
 }
-module.exports={assets,catalog,guidance,referenceWhen}
+module.exports={assets,catalog,guidance,referenceWhen,galleryLabel}

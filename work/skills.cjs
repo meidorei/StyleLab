@@ -11,7 +11,7 @@ const units='图鉴画布宽 100、高 62.5，比例为 8∶5。未标单位的�
 const slugFor=id=>id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())
 const sections={
  visual:['视觉风格','层次与构图','材质、文字与状态','先明确谁在什么设备上要完成什么任务。风格名描述视觉语言，题材和功能由任务决定。保留用户定稿，沿用项目已有的组件、主题和操作习惯。局部修改只动相关部分。仅评审时不改文件，按影响从大到小列出问题位置、后果和最小改法。'],
- motion:['动态效果','画面与起点','动效参数',units+'时刻从触发算起，按 1 倍速标注，元素序号从 0 开始。减少动效时直接呈现结果或静态等待提示，保留键盘操作。重置时停止旧动画与计时，卸载时同时解绑监听器。下载包的 effect.js 依赖演示页控件，effect.css 含整页样式。接入时只提取所需的绘制与时序逻辑，把选择器和样式限制在组件内。'],
+ motion:['动态效果','画面与起点','动效参数',units+'时刻从触发算起，元素序号从 0 开始。减少动效时直接呈现结果或静态等待提示，保留键盘操作。重置时停止旧动画与计时，卸载时同时解绑监听器。下载包的 effect.js 依赖演示页控件，effect.css 含整页样式。接入时只提取所需的绘制与时序逻辑，把选择器和样式限制在组件内。'],
  layout:['页面布局','区域与尺寸','重排与操作',units+'复现图鉴时保留画布比例。移植时用真实标题、最长数值和主要操作测量每区最小宽度，连同间距一起决定换栏位置。按内容排出阅读顺序，再安排跨栏和折叠。'],
  ux:['交互体验','控件与初态','事件与状态',units+'接入已有控件时沿用它的语义和数据来源。把操作阈值换算到实际命中区域，区分预览、确认与取消。减少动效时仍要看得出当前值和操作结果。']
 }
@@ -96,7 +96,7 @@ function documents(referenceOnly=false){
     '---','name: '+name,'description: '+JSON.stringify(description),'---','',
     [...core,'## 按需查阅',links.join('\n')].join('\n\n'),''
    ].join('\n')
-   const summary=kind+(style?'的设计、实现与评审。':'。')+intent
+   const summary=(style?kind+'的设计、实现与评审。':patterns.galleryLabel(id)+'。')+intent
    assert.ok([...summary].length>=25&&[...summary].length<=64,id+' summary length '+summary.length)
    const files={
     'SKILL.md':content,

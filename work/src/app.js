@@ -77,7 +77,7 @@ window.addEventListener('pagehide',pauseCovers);
 function limitCoverPlayback(api,item){
  const {id}=item,{s,view}=api;
  let control;
- if(id==='marquee'||id==='wave'||(item.category==='motion'&&api.find('.ml-stage')))control=()=>s.n&&api.find('[data-act=play]');
+ if(id==='marquee'||id==='wave'||loaderUsage[id])control=()=>s.n&&api.find('[data-act=play]');
  else if(id==='aurora')control=()=>s.n&&api.find('[data-act=next]');
  else if(id==='neo')control=()=>s.running&&api.find('[data-act=play]');
  else if(id==='breath-orb')control=()=>s.running&&api.find('[data-act=breath]');
@@ -158,7 +158,7 @@ function prepareMotionCover(api,id){
 }
 function connectExample(view){
  const api=connect(view),item=byId.get(view.dataset.scene);
- const motion=item.category==='motion';
+ const motion=item.exampleType==='motion';
  if(view.closest('.motion-card')){
   prepareMotionCover(api,item.id);
   if(api.root.classList.contains('motion-still'))view.addEventListener('click',()=>api.root.classList.remove('motion-still'),true);
@@ -166,7 +166,7 @@ function connectExample(view){
  if($gallery.contains(view)){
   // A freshly rendered card must not reset edits made in its application.
   if(item.design)changedCover(api.s);
-  if(item.category==='ux')placeCoverAction(api);
+  if(item.exampleType==='ux')placeCoverAction(api);
   if(['orbit-view','scrub-story','drag-fling'].includes(item.id))connectCoverTap(api,item.id);
  }
  const action=wholeExampleActions[item.id]||($gallery.contains(view)&&
@@ -222,11 +222,11 @@ const readList=key=>{
   const v=storage.get(key,[]);return Array.isArray(v)?[...new Set(v.map(exampleId).filter(id=>byId.has(id)))]:[]
 };
 let saved=readList('saved'),pins=readList('compare').slice(0,3);
-let page='explore',cat='all',display=storage.get('view','grid')==='list'?'list':'grid',sort='category',q='',visible=[],randomOrder=[],dialogItems=[],activeId='',focusOrigin;
+let page='explore',cat='all',display=storage.get('view','grid')==='list'?'list':'grid',sort='category',q='',visible=[],randomOrder=[],dialogItems=[],dialogScope='all',activeId='',focusOrigin;
 const sortLabels={category:'按类别',featured:'精选排序',alpha:'名称 A–Z',random:'随机排列'};
 const groupOrder=Object.keys(categories).filter(key=>key!=='all');
 const shortCategory={all:'全部',visual:'风格',motion:'动效',layout:'布局',ux:'交互'};
-const highlights='glass minimal brutal spotify japan-edit bento-ui spring bento command apple riso candy neo swiss mesh alipay stripe figma red clay editorial dark ripple split wizard word-cascade orbit-view pixel ink skeuo reveal masonry drag vector-fold sprite-loop ring-proof path-editor tile-wave snap-board caption-track curve-lab'.split(' ');
+const highlights='glass minimal brutal spotify japan-edit bento-ui spring bento command ink-switch apple riso candy neo swiss mesh alipay stripe figma red clay editorial dark ripple split wizard word-cascade orbit-view pixel ink skeuo reveal masonry drag vector-fold sprite-loop ring-proof path-editor tile-wave snap-board caption-track curve-lab'.split(' ');
 // Spread each scene across the remaining visual slots. Keep the opening
 // selection, classic illustrations and non-visual examples in place.
 function featuredOrder(){
@@ -349,15 +349,15 @@ function previewSizeLabel(expanded){
 }
 // Apply card styles before the dialog opens so hidden play buttons never flash over the artwork.
 function cardPreview(item,frame){
- return `<div class="${frame}${item.category==='motion'?' motion-card':''}">${sample(item,true)}</div>`;
+ return `<div class="${frame}${item.exampleType==='motion'?' motion-card':''}">${sample(item,true)}</div>`;
 }
 function galleryCard(item){
-  const {id,zh,en,desc,category,tags}=item;
+  const {id,zh,en,desc,tags}=item,category=galleryCategory(item);
   const guide=styleNotes.get(id);
   const lead=guide?.lead??desc.replace(/。.*$/,'。');
   const enlarge=guide?`<button class="preview-size" data-preview-size="${id}" aria-expanded="false">${previewSizeLabel(false)}</button>`:'';
-  const label=`<span class="card-kind" data-card-type="${category}">${ic(categories[category][1])}${shortCategory[category]}</span>`;
-  return `<article class="demo-card" data-card="${id}" aria-label="${catName(category)} · ${zh}">
+  const label=`<span class="card-kind" data-card-type="${category}" title="${categoryLabel(item)}">${ic(categories[category][1])}${shortCategory[category]}</span>`;
+  return `<article class="demo-card" data-card="${id}" aria-label="${categoryLabel(item)} · ${zh}">
     ${cardPreview(item,'cover')}
     <div class="card-info"><div class="card-text">
       <div class="card-title"><div class="card-name"><h2><button id="card-title-${id}" data-open="${id}" aria-label="查看${zh}${guide?'风格指南':'示例'}">${zh}</button></h2>${label}</div><label class="card-en" for="card-title-${id}" lang="en">${en}</label></div>
@@ -370,7 +370,7 @@ function galleryCard(item){
 // Keep the grouped view in the same order as its detail navigation.
 function galleryMarkup(items){
   if(sort!=='category')return items.map(galleryCard).join('');
-  const groups=groupOrder.map(key=>({key,items:items.filter(item=>item.category===key)})).filter(group=>group.items.length);
+  const groups=groupOrder.map(key=>({key,items:items.filter(item=>galleryCategory(item)===key)})).filter(group=>group.items.length);
   return groups.map(({key,items},index)=>{
     const links=groups.map(({key:other,items:results},i)=>{
       if(i===index)return '';
@@ -389,11 +389,14 @@ function galleryMarkup(items){
     </section>`;
   }).join('');
 }
+const categoryTokens=new Map(['motion','ux'].flatMap(key=>[[catName(key),key],[shortCategory[key],key]]));
 function matches(item,value){
  if(!value.trim())return true;
- const haystack=item.search+' '+shortCategory[item.category]+(item.design?' '+styleNotes.get(item.id).keywords:'');
+ const kinds=key=>[catName(key),shortCategory[key],key].join(' ');
+ const haystack=item.search+' '+kinds(item.category)+(item.secondary?' '+kinds(item.secondary):'')+(item.design?' '+styleNotes.get(item.id).keywords:'');
  const normalized=haystack.toLowerCase().replace(/[-\s]/g,'');
  return value.trim().toLowerCase().split(/\s+/).every(token=>{
+  if(categoryTokens.has(token))return inCategory(item,categoryTokens.get(token));
   const ids=fromRepository(token);
   return ids?ids.has(item.id):normalized.includes(token.replace(/[-\s]/g,''));
  });
@@ -414,27 +417,27 @@ function spaceCovers(items,key,gap){
  }
  return pass(pass(items).reverse()).reverse();
 }
-function arrangeCovers(list){
+function arrangeCovers(list,scope='all'){
  const styles=spaceCovers(list.filter(item=>item.design),
    item=>item.design.original?item.id:item.design.scene,4);
- const motion=spaceCovers(list.filter(item=>item.category==='motion'),
+ const motion=spaceCovers(list.filter(item=>galleryCategory(item,scope)==='motion'),
    item=>loaderUsage[item.id]?'loader':item.id,1);
  // Preserve the slots of the other categories in the mixed featured view.
  let v=0,m=0;
- return list.map(item=>item.design?styles[v++]:item.category==='motion'?motion[m++]:item);
+ return list.map(item=>item.design?styles[v++]:galleryCategory(item,scope)==='motion'?motion[m++]:item);
 }
 function filtered(){
  let pool=page==='saved'?saved.map(id=>byId.get(id)):featured;
- let list=pool.filter(x=>(cat==='all'||cat===x.category)&&matches(x,q)&&libraryMatch(x,libraryFilter));
+ let list=pool.filter(x=>inCategory(x,cat)&&matches(x,q)&&libraryMatch(x,libraryFilter));
  if(sort==='alpha')list.sort((a,b)=>a.en.localeCompare(b.en,'en'));
- if(sort==='category')list.sort((a,b)=>groupOrder.indexOf(a.category)-groupOrder.indexOf(b.category));
+ if(sort==='category'&&cat==='all')list.sort((a,b)=>groupOrder.indexOf(a.category)-groupOrder.indexOf(b.category));
  if(sort==='random')list.sort((a,b)=>randomOrder.indexOf(a.id)-randomOrder.indexOf(b.id));
- return page==='explore'&&(sort==='category'||sort==='featured')?arrangeCovers(list):list;
+ return page==='explore'&&(sort==='category'||sort==='featured')?arrangeCovers(list,cat):list;
 }
 function renderFilters(){
   if(!$('.filters').children.length)$('.filters').innerHTML=Object.entries(categories).map(([key,[label,icon]])=>`<button data-cat="${key}" aria-label="${label}">${ic(icon)}<span class="long-cat">${label}</span><span class="short-cat">${shortCategory[key]}</span></button>`).join('');
   $$('[data-cat]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.cat===cat));
-  $$('[data-view]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.view===display));
+  $$('.view-controls [data-view]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.view===display));
   const labels=page==='saved'?{...sortLabels,featured:'最近收藏'}:sortLabels;
   $('#sort-trigger').innerHTML=labels[sort]+ic('ChevronDown');
   $('#sort-menu').innerHTML=Object.entries(labels).map(([key,text])=>`<button data-sort="${key}" aria-pressed="${key===sort}">${text}${key===sort?ic('Check'):''}</button>`).join('');
@@ -453,12 +456,15 @@ function renderGrid(){
    for(const action of $$('[data-start=guide],[data-start=random]'))action.disabled=!visible.length;
    $('[data-start=guide] span:last-child').textContent=visible.some(v=>v.design)?'阅读风格指南':'查看设计示例';
    const kind=shortCategory[cat];
-   const count=samples.filter(v=>v.category===cat).length;
+   const entries=samples.filter(v=>inCategory(v,cat)),count=entries.length;
    const summary=$('#summary');
    if(cat==='all')summary.innerHTML='<span>'+samples.length+' 个可操作的设计示例，</span><span>每个都附源码和中文 Skill。</span>';
    else if(cat==='visual')summary.innerHTML='<span>'+count+' 种视觉风格，'+Object.keys(scenes).length+' 个场景。</span><span>解析配色、排版和交互。</span>';
-   else if(cat==='motion')summary.innerHTML='<span>'+count+' 个动效，点按画面播放。</span><span>打开用法可调节播放速度。</span>';
-   else if(cat==='ux')summary.innerHTML='<span>'+count+' 个交互示例，</span><span>试着拖动、编辑或撤销。</span>';
+   else if(cat==='motion'||cat==='ux'){
+    const shared=entries.filter(item=>item.secondary).length;
+    const other=catName(cat==='motion'?'ux':'motion');
+    summary.innerHTML='<span>'+count+' 个'+kind+'示例，</span><span>其中 '+shared+' 个也收录在「'+other+'」。</span>';
+   }
    else summary.textContent=count+' 个'+kind+'示例，点击或拖动控件来体验。';
   }
   const message=$('#search-feedback'),clear=$('.search-clear');
@@ -601,9 +607,9 @@ function showPalette(item){
  return `<div class="palette-row"><div class="meta-title">${item.design?'封面配色':'配色参考'}<button data-copy="${item.palette.join(' ')}">${ic('Copy')}复制色板</button></div><div class="color-set">${item.palette.map(c=>`<button type="button" data-copy="${c}" style="background:${c}" aria-label="复制颜色 ${c}"><span>${c}</span></button>`).join('')}</div></div>`;
 }
 function demoTools(item){
- const motion=item.category==='motion';
- const speed=motion?selectField('播放速度','data-speed',['0.25','0.5','1','1.5','2'].map(v=>[v,v+'×']),'1'):'';
- return `<div class="d-meta">${motion?`<label class="extra-control"><span>播放速度</span>${speed}</label><button data-run>${ic('Play')}播放效果</button>`:sceneControls(item.id)||'<span>'+(item.design?'封面交互':item.category==='layout'?'布局实例':'交互实例')+'</span>'}<button data-reset-scene>${ic('RotateCcw')}重置</button></div>`
+ const tools=item.exampleType==='motion'?`<button data-run>${ic('Play')}播放效果</button>`:
+   sceneControls(item.id)||'<span>'+(item.design?'封面交互':item.category==='layout'?'布局实例':'直接操作画面')+'</span>';
+ return `<div class="d-meta">${tools}<button data-reset-scene>${ic('RotateCcw')}重置</button></div>`
 }
 function designBrief(item){return skillArticles[item.id].markdown}
 async function copyText(value,label,manual){
@@ -631,12 +637,18 @@ function rememberDetail(){
 }
 function openDetail(id,origin,push=true,resume=null){
   const item=byId.get(id);if(!item)return;
-  // A pasted demo address can switch groups while the previous dialog is still open.
+  // A pasted address outside the current results starts a new queue in the full gallery.
   if(!detail.open||!dialogItems.includes(item)){
+    dialogScope=cat;
     dialogItems=page==='compare'?pins.map(i=>byId.get(i)):visible.slice();
-    if(!dialogItems.includes(item))dialogItems=featured.slice();
-    if(item.design||(sort==='category'&&page!=='compare'))dialogItems=dialogItems.filter(i=>i.category===item.category);
+    if(!dialogItems.includes(item)){
+      dialogScope='all';
+      dialogItems=featured.slice();
+    }
+    if(item.design||(sort==='category'&&page!=='compare'&&dialogScope==='all'))dialogItems=dialogItems.filter(i=>i.category===item.category);
   }
+  const category=galleryCategory(item,dialogScope);
+  const other=item.secondary&&(category===item.category?item.secondary:item.category);
   if(!detail.open){
     pauseCovers();
     focusOrigin=origin||null;
@@ -648,14 +660,14 @@ function openDetail(id,origin,push=true,resume=null){
   hideNotice();endStudy();disconnect(detail);
   detail.classList.toggle('study',!!item.design);
   if(item.design)beginStudy(item,origin,resume);
-  detail.innerHTML=`<div class="dialog-top"><div class="dialog-cat">${ic(categories[item.category][1])}<span>${item.design?'风格指南':catName(item.category)}</span>${item.design?'<small>'+styleFamilies[item.design.family]+'</small>':''}</div>
+  detail.innerHTML=`<div class="dialog-top"><div class="dialog-cat">${ic(categories[category][1])}<span>${item.design?'风格指南':catName(category)}</span>${item.design?'<small>'+styleFamilies[item.design.family]+'</small>':other?'<small>也收录于'+catName(other)+'</small>':''}</div>
   ${item.design?studyNav(item):''}
   <div class="dialog-tools"><button class="icon-button" data-prev aria-label="上一个${kind}" title="上一个${kind} (←)" ${disable}>${ic('ChevronLeft')}</button>
    <span class="index">${pos+1} / ${dialogItems.length}</span>
    <button class="icon-button" data-next aria-label="下一个${kind}" title="下一个${kind} (→)" ${disable}>${ic('ChevronRight')}</button><span class="sep"></span>
    ${iconAction(detail.classList.contains('large')?'Minimize2':'Maximize2',detail.classList.contains('large')?'还原窗口':item.design?'放大应用实例':'放大演示','data-do="big"')}
    <button class="icon-button"${item.design?'':' autofocus'} data-do="close" aria-label="关闭${item.design?'风格指南':'示例'}" title="关闭 (Esc)">${ic('X')}</button></div></div>
-  `+(item.design?studyPage(item):`<div class="detail-content"><section class="demo-area${item.category==='motion'?' motion-demo':''}" aria-label="互动区域"><div class="motion-preference" hidden></div>${cardPreview(item,'detail-box')}${demoTools(item)}</section>
+  `+(item.design?studyPage(item):`<div class="detail-content"><section class="demo-area${item.exampleType==='motion'?' motion-demo':''}" aria-label="互动区域"><div class="motion-preference" hidden></div>${cardPreview(item,'detail-box')}${demoTools(item)}</section>
   <section class="detail-panel"><div class="detail-heading"><h2 id="example-title">${item.zh}</h2><span class="english" lang="en">${item.en}</span></div>
   <p class="explanation">${item.desc}</p>${tipBlock(item)}${showTags(item)}${showPalette(item)}
   <div class="panel-actions"><div class="action-group">${fav(id,true)}${pin(id,true)}</div>${skillActions(id)}</div></section></div>`);
@@ -715,7 +727,6 @@ detail.addEventListener('input',e=>{
   $('.d-glass',detail).style.setProperty('--blur',e.target.value+'cqw');
   $('.glass-control output',detail).textContent=e.target.value+'%';
  }
- if('speed'in a){const box=$('.sample',detail);box.style.setProperty('--speed',1/Number(e.target.value));}
 });
 function syncMotionPlayback(){
  // Settle active animations when reduced motion is enabled. Preserve pending task timers.
@@ -761,7 +772,7 @@ document.addEventListener('click',e=>{
  if('resetScene'in a){
   const host=el.closest('.demo-area,.choice'),box=$('.sample',host);
   const api=activity.get(box);
-  api?.reset();box.style.removeProperty('--speed');
+  api?.reset();
   if(box.closest('.motion-card'))prepareMotionCover(api,box.dataset.scene);
   if(host.classList.contains('demo-area')){
    const item=byId.get(box.dataset.scene),focused=document.activeElement===el;
@@ -794,7 +805,7 @@ function renderCompare(){
      <div class="choice-edit"><button class="change" data-add="${i}" aria-label="更换${item.zh}">${ic('ArrowRightLeft')}更换</button>${fav(id)}${iconAction('X','移除'+item.zh,'data-pin="'+id+'"')}</div>
     </div>
     <div class="cover">${sample(item,true)}</div>
-    <div class="detail-row">${item.design?featuredDemo(item,'visit-button'):catName(item.category)}
+    <div class="detail-row">${item.design?featuredDemo(item,'visit-button'):categoryLabel(item)}
      <button class="compare-jump" data-compare-jump="info" aria-label="查看${item.zh}的说明与 Skill">说明与 Skill${ic('ArrowDown')}</button>
      <button class="reset-link" data-reset-scene aria-label="重置${item.zh}">${ic('RotateCcw')}重置</button>
     </div>

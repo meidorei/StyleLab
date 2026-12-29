@@ -1,6 +1,6 @@
 const {launch,prep,readArtwork}=require('./common.cjs');
 const assert=require('node:assert/strict');
-const {categories,total}=require('./expected.cjs');
+const {groups,filters,shared,total}=require('./expected.cjs');
 
 const names={visual:'风格',motion:'动效',layout:'布局',ux:'交互'};
 const keys=Object.keys(names);
@@ -91,6 +91,82 @@ async function checkGroups(p,counts){
    expected.filter(k=>k!==key).map(k=>[k,String(counts[k])]));
  }
 }
+async function checkSharedCards(p){
+ const ids=()=>cards(p).evaluateAll(rows=>rows.map(row=>row.dataset.card));
+ const choose=key=>p.click('[data-cat='+key+']');
+ const card=id=>p.locator('#gallery [data-card="'+id+'"]');
+ const primary=await p.locator('[data-group=motion] .demo-card,[data-group=ux] .demo-card').evaluateAll(rows=>rows.map(row=>row.dataset.card));
+ for(const id of ['spring','ink-switch','bloom-toggle','odometer','elastic','follow']){
+  assert.equal(await card(id).locator('.card-kind').getAttribute('data-card-type'),'motion',id);
+ }
+ for(const id of ['toggle','swipe-confirm','pull-refresh','spring-lab','drag-fling']){
+  assert.equal(await card(id).locator('.card-kind').getAttribute('data-card-type'),'ux',id);
+ }
+ const lists={};
+ for(const [key,title,topic] of [['motion','动态效果','操作反馈'],['ux','交互体验','选择与开关']]){
+  await choose(key);
+  await checkGroups(p,{[key]:filters[key]});
+  const list=lists[key]=await ids();
+  assert.equal(new Set(list).size,list.length);
+  assert.match(await p.textContent('#summary'),new RegExp(filters[key]+'.*'+shared));
+  assert.equal(await p.locator('#gallery .motion-card').count(),key==='motion'?54:19);
+  if(await p.isHidden('#refine'))await p.click('[data-refine]');
+  await p.click('[data-topic="'+topic+'"]');
+  const subset=await ids();
+  for(const id of ['spring','ink-switch','bloom-toggle'])assert.ok(subset.includes(id),key+' '+topic+' '+id);
+  const ink=card('ink-switch');
+  await ink.locator('[role=switch]').click();
+  assert.equal(await ink.locator('[role=switch]').getAttribute('aria-checked'),'true');
+  await ink.locator('.study-open').click();
+  assert.equal(new URL(p.url()).hash,'#demo/ink-switch');
+  assert.equal(await p.textContent('#detail .dialog-cat span'),title);
+  assert.equal(await p.textContent('#detail .index'),(subset.indexOf('ink-switch')+1)+' / '+subset.length);
+  assert.equal(await p.locator('#detail [data-speed],#detail [data-run]').count(),0);
+  await p.locator('#detail [role=switch]').press('Space');
+  assert.equal(await p.getAttribute('#detail [role=switch]','aria-checked'),'true');
+  await p.click('#detail [data-skill]');
+  assert.equal(await p.getAttribute('#skill-reader','data-item'),'ink-switch');
+  assert.equal(await p.textContent('#skill-reader .dialog-cat small'),title);
+  await p.keyboard.press('Escape');
+  await p.waitForURL(/#demo\/ink-switch$/);
+  await p.click('#detail [data-next]');
+  assert.equal(await p.getAttribute('#detail .sample','data-scene'),subset[(subset.indexOf('ink-switch')+1)%subset.length]);
+  await p.click('#detail [data-prev]');
+  assert.equal(await p.getAttribute('#detail .sample','data-scene'),'ink-switch');
+  await p.keyboard.press('Escape');
+  await p.click('[data-remove-filter=topic]');
+  await p.fill('#query',names[key]+' 墨滴');
+  assert.deepEqual(await ids(),['ink-switch']);
+  if(key==='motion'){
+   await ink.locator('[data-collect]').click();
+   await ink.locator('[data-pin]').click();
+  }
+  for(const action of ['collect','pin'])assert.equal(await ink.locator('[data-'+action+']').getAttribute('aria-pressed'),'true');
+  await p.fill('#query','');
+ }
+ const both=lists.motion.filter(id=>lists.ux.includes(id));
+ assert.equal(both.length,shared);
+ await choose('all');
+ await p.fill('#query','动效 交互');
+ assert.deepEqual((await ids()).sort(),both.sort());
+ await p.fill('#query','');
+ assert.deepEqual([...new Set([...lists.motion,...lists.ux])].sort(),primary.sort());
+ for(const id of ['spring','ink-switch','bloom-toggle','ripple','like','progress','parallax','ink-trail','liquid-meter','pin-shake','drag-fling','curve-lab','spring-lab','sprite-loop'])assert.ok(both.includes(id),id);
+ for(const id of ['toggle','swipe-confirm','command','wizard','drag'])assert.ok(lists.ux.includes(id)&&!lists.motion.includes(id),id);
+ for(const id of ['bounce','easing','word-cascade','tide-ring','shape-shift'])assert.ok(lists.motion.includes(id)&&!lists.ux.includes(id),id);
+ await p.click('nav [data-route=saved]');
+ for(const key of ['all','motion','ux']){
+  await choose(key);
+  assert.deepEqual(await ids(),['ink-switch']);
+ }
+ await card('ink-switch').locator('[data-collect]').click();
+ await p.click('nav [data-route=compare]');
+ assert.equal(await p.locator('#comparison .choice .d-ink-switch').count(),1);
+ await p.click('#comparison [data-pin=ink-switch]');
+ await p.click('nav [data-route=explore]');
+ assert.equal((await ids()).length,total);
+ console.log('Shared motion and interaction cards, topics, navigation, saved items and comparison OK');
+}
 async function jump(p,from,to,method='click'){
  const link=p.locator('[data-group='+from+'] [data-group-jump='+to+']');
  if(method==='keyboard')await link.press('Enter');
@@ -148,7 +224,7 @@ async function checkSize(p,view,width){
   const choose=async key=>{await p.click('#sort-trigger');await p.click('[data-sort='+key+']')};
   const order=()=>cards(p).evaluateAll(els=>els.map(el=>el.dataset.card));
   assert.equal(await p.textContent('#sort-trigger'),'按类别');
-  await checkGroups(p,categories);
+  await checkGroups(p,groups);
   const original=await order();
   assert.equal(original.length,total);
   assert.equal(new Set(original).size,total);
@@ -157,9 +233,9 @@ async function checkSize(p,view,width){
   await jump(p,'visual','motion','keyboard');
   await p.click('.d-spring button');
   await p.click('.card-name [data-open=spring]');
-  assert.equal(await p.innerText('#detail .index'),'1 / '+categories.motion);
+  assert.equal(await p.innerText('#detail .index'),'1 / '+groups.motion);
   await p.keyboard.press('ArrowLeft');
-  assert.equal(await p.innerText('#detail .index'),categories.motion+' / '+categories.motion);
+  assert.equal(await p.innerText('#detail .index'),groups.motion+' / '+groups.motion);
   assert.equal(await p.textContent('#detail .dialog-cat span'),'动态效果');
   await p.keyboard.press('Escape');
   await jump(p,'motion','layout');
@@ -185,8 +261,9 @@ async function checkSize(p,view,width){
   assert.equal(await p.getAttribute('.d-glass','data-step'),'1');
   await p.click('[data-view=grid]');
   await p.click('[data-cat=motion]');
-  await checkGroups(p,{motion:categories.motion});
+  await checkGroups(p,{motion:filters.motion});
   await p.click('[data-cat=all]');
+  await checkSharedCards(p);
   await p.fill('#query','图片');
   const found=await cards(p).evaluateAll(els=>els.reduce((counts,el)=>{
    const kind=byId.get(el.dataset.card).category;
@@ -244,7 +321,7 @@ async function checkSize(p,view,width){
   await p.click('[data-collect=glass]');
   await checkGroups(p,{motion:1});
   await p.click('nav [data-route=explore]');
-  await checkGroups(p,categories);
+  await checkGroups(p,groups);
   console.log('Sort options and saved order OK');
   await checkCardControls(p);
   await p.click('[data-cat=all]');

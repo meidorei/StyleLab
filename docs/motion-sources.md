@@ -20,13 +20,13 @@
 | [konvajs/konva](https://github.com/konvajs/konva)<br>[变换边界](https://github.com/konvajs/konva/blob/HEAD/src/shapes/Transformer.ts)、[拖放生命周期](https://github.com/konvajs/konva/blob/HEAD/src/DragAndDrop.ts) | 把抓取点换成画布局部坐标，对边线和中心线比较距离。预览、松手确认和取消分别处理。 | [海报吸附](../index.html#demo/snap-board)　贴近画布中心观察辅助线，松开后撤回。也可试节点连线、钢笔曲线的拖动和方向键微调。 |
 | [CreateJS/TweenJS](https://github.com/CreateJS/TweenJS)<br>[补间与等待](https://github.com/CreateJS/TweenJS/blob/HEAD/src/tweenjs/Tween.js) | 给变化和停顿分别留出时间，同时发生的动作共用进度。重播时撤销旧任务，避免相互覆盖。 | [节奏编排](../index.html#demo/compare-tween)　暂停在中段，比较三个对象在并行、接力和依次播放时的进度。再检查翻牌时钟的进位与信封投递的停顿。 |
 | [lume/lume](https://github.com/lume/lume)<br>[相机支架](https://github.com/lume/lume/blob/HEAD/src/cameras/CameraRig.ts)、[旋转惯性](https://github.com/lume/lume/blob/HEAD/src/interaction/FlingRotation.ts) | 分开计算物体与观察位置。限制俯仰和距离，将顶点投影到画面，再按深度确定遮挡。 | [轨道相机](../index.html#demo/orbit-view)　旋转、拉近、复位，检查物体中心。零件拆解、积木装配、折页地图展示部件间距、层序和折痕。 |
-| [mattdesl/gifenc](https://github.com/mattdesl/gifenc)<br>[帧写入](https://github.com/mattdesl/gifenc/blob/HEAD/src/index.js)、[LZW 编码](https://github.com/mattdesl/gifenc/blob/HEAD/src/lzwEncode.js) | 从帧写入和压缩流程中提取固定色板、颜色索引和帧间隔的设计。不同帧可共用一张色表，每一帧单独保存格子。 | [像素动画](../index.html#demo/sprite-loop)　给第一帧涂色，换帧后检查笔画是否独立，再用半速或双速预览。 |
+| [mattdesl/gifenc](https://github.com/mattdesl/gifenc)<br>[帧写入](https://github.com/mattdesl/gifenc/blob/HEAD/src/index.js)、[LZW 编码](https://github.com/mattdesl/gifenc/blob/HEAD/src/lzwEncode.js) | 从帧写入和压缩流程中提取固定色板、颜色索引和帧间隔的设计。不同帧可共用一张色表，每一帧单独保存格子。 | [像素动画](../index.html#demo/sprite-loop)　给第一帧涂色，换帧后检查笔画是否独立，再点「预览」连续播放三轮。 |
 | [jeremyckahn/shifty](https://github.com/jeremyckahn/shifty)<br>[插值函数](https://github.com/jeremyckahn/shifty/blob/HEAD/src/interpolate.ts)、[复合值拆分](https://github.com/jeremyckahn/shifty/blob/HEAD/src/token.ts) | 把复合值分成数值通道，在同一时间点分别求值。颜色还需明确插值空间。 | [色阶插值](../index.html#demo/palette-lab)　把取样点停在一半，切换 sRGB 和 OKLab，比较色值。缓动编辑、排名交替和液面计量同步更新位置与读数。 |
 | [franciscop/ola](https://github.com/franciscop/ola)<br>[连续换向](https://github.com/franciscop/ola/blob/HEAD/ola.js)、[用法示例](https://github.com/franciscop/ola/blob/HEAD/readme.md) | 改变目标前采样当前位置和速度，使下一段从旧轨迹接续。到达目标后停止刷新。 | [动量跟随](../index.html#demo/follow)　在还没追上时反向移动指针，比较快慢两档。再给弹性传递的前端换向，观察尾端延迟。 |
 
 ## 复用与核对
 
-- **复现动效**　打开对应的 Skill，跳到「动效参数」。54 个动效的时长、缓动和关键帧说明可整节复制。双版本示例将同一时刻的两种画面写在一起，方便核对。各阶段的数据见[参数源稿](../work/src/skills/patterns/timing.txt)。
+- **复现动效**　打开对应的 Skill，跳到「动效参数」。54 个带播放器的示例可整节复制时长、缓动和关键帧说明。双版本示例将同一时刻的两种画面写在一起，方便核对。各阶段的数据见[参数源稿](../work/src/skills/patterns/timing.txt)。
 - **保存静帧**　在图鉴搜索 `双版本`，从所选示例的 Skill 下载源码包。解压并打开 `assets/example.html`，切换版本后点「保存 SVG」，即可取得当前的 640×400 矢量画面。
 - **检查矢量文件**　矢量片段只读取本地的简化 Lottie 形状 JSON，文件上限 1 MB，最多 60 层、3600 帧。可试矩形、椭圆、路径、纯色填充、描边和基础二维变换。表达式、外部图片、文字层、蒙版、三维与预合成需交给完整播放器。点 SVG 只保存源画布内的当前帧。
 - **复制参数**　打开钢笔曲线详情复制路径，打开缓动编辑详情复制 CSS 缓动值。色阶插值可以复制当前色值，对照 sRGB 和 [OKLab 的转换公式](https://bottosson.github.io/posts/oklab/)。

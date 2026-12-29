@@ -19,8 +19,9 @@ function add(category,data){
     if(!colors||byId.has(id)) throw new Error('Bad record '+row);
     const palette=colors.split(' ').map(c=>'#'+c.toUpperCase());
     const tags=uses.split(' ');
-    const search=[zh,en,desc,uses,related,catName(category),category,id].join(' ').toLowerCase();
-    const item={id,zh,en,desc,tip,tags,palette,category,search};
+    const search=[zh,en,desc,uses,related,id].join(' ').toLowerCase();
+    // The implementation and Skill keep their format even when a card changes gallery groups.
+    const item={id,zh,en,desc,tip,tags,palette,exampleType:category,category,search};
     byId.set(id,item);
     samples.push(item);
   })

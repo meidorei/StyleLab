@@ -121,16 +121,17 @@ const assert=require('node:assert/strict');
    await p.click('#detail [data-do=close]');
   }
   console.log(width,'All 13 loader cards in detail: full canvas, play, pause, replay and reset passed');
-  await p.locator('[data-open=tide-ring]').first().click();await p.selectOption('#detail [data-speed]','0.5');
+  await p.locator('[data-open=tide-ring]').first().click();
+  assert.equal(await p.locator('#detail [data-speed]').count(),0);
   await p.click('#detail [data-run]');
   assert.deepEqual(await p.locator('#detail .ml-object').evaluate(el=>el.getAnimations({subtree:true}).map(m=>{
    const {duration,delay}=m.effect.getTiming();return [duration,delay||0]
-  })),[[3000,0],[3000,-750],[3000,-1500],[3000,-2250]]);
+  })),[[1500,0],[1500,-375],[1500,-750],[1500,-1125]]);
   await p.click('#detail [data-reset-scene]');assert.equal(await p.getAttribute('#detail .ml-stage','aria-pressed'),'false');
   await p.emulateMedia({reducedMotion:'reduce'});await p.click('#detail [data-run]');
   assert.equal(await p.locator('#detail .ml-object').evaluate(el=>el.getAnimations({subtree:true}).length),0);
   await p.keyboard.press('Escape');
-  assert.deepEqual(errors,[]);console.log(width,'13 loaders, speed, reset and reduced motion passed');
+  assert.deepEqual(errors,[]);console.log(width,'13 loaders, timing, reset and reduced motion passed');
   await p.close();
  }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

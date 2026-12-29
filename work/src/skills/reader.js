@@ -49,7 +49,7 @@ function skillMarkup(item){
    ${paragraphs.map(format).join('')}
   </section>`;
  return `<div class="dialog-top">
-   <div class="dialog-cat">${ic('BookOpen')}<span>Skill</span><small>${catName(item.category)}</small></div>
+   <div class="dialog-cat">${ic('BookOpen')}<span>Skill</span><small>${catName(galleryCategory(item,detail.open?dialogScope:cat))}</small></div>
    <div class="skill-directory">${selectField('跳到章节','data-skill-jump',topics,'')}</div>
    ${iconAction('X','关闭 Skill','data-skill-close')}
   </div>

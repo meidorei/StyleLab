@@ -1,37 +1,85 @@
-// Group non-visual examples by what the visitor wants to build. The topic
-// belongs to this category only, unlike the shared visual style selectors.
+// “main” places the card once in 全部. “also” adds a second way to find the same ID.
+// Use motion for timing and movement, ux for a meaningful action, choice or gesture.
 const patternTopics={
   motion:{
-    '操作反馈':'spring ripple magnetic confetti like indicator tilt sheet-stack spring-chain icon-scene',
-    '入场与转场':'stagger flip reveal shared slide layout-flip tile-wave palette-wipe vector-fold',
-    '形变与轨迹':'morph parallax bounce easing wave route-flight ink-trail shape-shift ring-proof iso-blocks',
-    '文字与数字':'typing counter marquee word-cascade caption-track split-flap line-race',
-    '加载与进度':'shimmer progress loader signal-path liquid-meter '+Object.keys(loaderUsage).join(' ')
+    '操作反馈':{
+      main:'spring ripple magnetic confetti like indicator tilt icon-scene ink-switch bloom-toggle bell plane-send ripple-pad domino',
+      also:'reaction-dock strike pin-shake cord snap-grid'
+    },
+    '入场与转场':{
+      main:'stagger flip reveal shared slide layout-flip tile-wave palette-wipe vector-fold sheet-stack scrub-story compare-tween',
+      also:'radial-menu notice-stack drag-fling'
+    },
+    '形变与轨迹':{
+      main:'morph parallax bounce easing wave route-flight ink-trail shape-shift ring-proof iso-blocks spring-chain magnet-grid jelly-pad merge-drops coin elastic breath-orb follow',
+      also:'curve-lab spring-lab orbit-view layers-3d vector-player sprite-loop'
+    },
+    '文字与数字':{
+      main:'typing counter marquee word-cascade caption-track split-flap line-race odometer',
+      also:'frame-cut'
+    },
+    '加载与进度':{
+      main:'shimmer progress loader signal-path liquid-meter '+Object.keys(loaderUsage).join(' '),
+      also:'hold pull-refresh download-ring'
+    }
   },
   layout:{
-    '网格与卡片':'bento masonry cards responsive',
-    '分栏与面板':'split master holygrail',
-    '阅读与媒体':'reading immersive newspaper carousel',
-    '导航与展开':'sidebar accordion bottom',
-    '数据与进度':'dashboard kanban timeline table'
+    '网格与卡片':{main:'bento masonry cards responsive'},
+    '分栏与面板':{main:'split master holygrail'},
+    '阅读与媒体':{main:'reading immersive newspaper carousel'},
+    '导航与展开':{main:'sidebar accordion bottom'},
+    '数据与进度':{main:'dashboard kanban timeline table'}
   },
   ux:{
-    '选择与开关':'filter toggle rating color ink-switch detent odometer notches plans hue-orbit cord bloom-toggle rocker reaction-dock palette-lab',
-    '输入与编辑':'searchbox validation bulk inline strength chips pin-shake path-editor curve-lab frame-cut sprite-loop spring-lab',
-    '流程与导航':'command wizard disclosure tour drawer context leaf-tabs radial-menu vector-player scrub-story compare-tween connector',
-    '手势与拖拽':'drag hold swipe compareSlider magnet-grid jelly-pad merge-drops ripple-pad swipe-confirm pull-refresh elastic scrub snap-grid snap-board orbit-view layers-3d drag-fling follow',
-    '状态反馈':'undo confirm empty loadmore strike copy-morph plane-send download-ring bell coin domino breath-orb notice-stack function-trace'
+    '选择与开关':{
+      main:'filter toggle rating color detent notches plans hue-orbit cord rocker reaction-dock palette-lab',
+      also:'spring ink-switch bloom-toggle indicator odometer counter bell'
+    },
+    '输入与编辑':{
+      main:'searchbox validation bulk inline strength chips pin-shake path-editor curve-lab frame-cut sprite-loop spring-lab',
+      also:'compare-tween'
+    },
+    '流程与导航':{
+      main:'command wizard disclosure tour drawer context leaf-tabs radial-menu vector-player connector',
+      also:'flip reveal shared slide typing scrub-story'
+    },
+    '手势与拖拽':{
+      main:'drag hold swipe compareSlider swipe-confirm pull-refresh scrub snap-grid snap-board orbit-view layers-3d drag-fling',
+      also:'magnetic parallax tilt liquid-meter ink-trail magnet-grid jelly-pad merge-drops ripple-pad elastic follow'
+    },
+    '状态反馈':{
+      main:'undo confirm empty loadmore strike copy-morph download-ring notice-stack function-trace',
+      also:'ripple like shimmer confetti progress loader plane-send coin domino breath-orb'
+    }
   }
 };
-const topicById=new Map();
-for(const topics of Object.values(patternTopics)){
-  for(const [name,ids] of Object.entries(topics)){
-    for(const id of ids.split(' '))topicById.set(id,name);
+const patternIndex=new Map();
+for(const [category,topics] of Object.entries(patternTopics)){
+  for(const [name,groups] of Object.entries(topics)){
+    for(const [role,ids] of Object.entries(groups)){
+      for(const id of ids.split(' ')){
+        const entry=patternIndex.get(id)??{topics:{}};
+        if(role!=='main'&&role!=='also')throw Error('Invalid gallery role '+role);
+        if(entry.topics[category]||(role==='main'?entry.category:entry.secondary))throw Error('Duplicate gallery entry '+id);
+        entry.topics[category]=name;
+        if(role==='main')entry.category=category;
+        else entry.secondary=category;
+        patternIndex.set(id,entry);
+      }
+    }
   }
 }
+for(const [id,entry] of patternIndex){
+  const item=byId.get(id);
+  if(!item||!entry.category||!entry.topics[item.exampleType])throw Error('Invalid gallery entry '+id);
+  Object.assign(item,entry);
+}
+const inCategory=(item,key)=>key==='all'||key===item.category||key===item.secondary;
+const galleryCategory=(item,scope=cat)=>scope===item.secondary?scope:item.category;
+const categoryLabel=item=>catName(item.category)+(item.secondary?' · '+catName(item.secondary):'');
 const libraryFilter={scope:'',family:'',scene:'',topic:''};
 function libraryMatch(item,filter){
-  if(filter.topic&&topicById.get(item.id)!==filter.topic)return false;
+  if(filter.topic&&item.topics?.[cat]!==filter.topic)return false;
   if(filter.scope==='classic'&&!item.design?.original)return false;
   if(filter.scope==='saved'&&!saved.includes(item.id))return false;
   if(filter.family&&item.design?.family!==filter.family)return false;
@@ -92,7 +140,7 @@ function featuredDemo(item,cls='action violet'){
 }
 function studioPicker(item,themePicker,replace){
   const selected=themePicker&&item.id===labState.theme;
-  const kind=themePicker?styleFamilies[item.design.family]:catName(item.category);
+  const kind=themePicker?styleFamilies[item.design.family]:categoryLabel(item);
   return `<div class="choice-button${selected?' is-current':''}">${sample(item)}
     <button data-${themePicker?'use-theme':'choose'}="${item.id}"><b>${item.zh}</b><small>${item.en} · ${kind}</small></button>
     ${ic(selected?'Check':themePicker?'ChevronRight':replace?'ArrowRightLeft':'Plus')}</div>`;

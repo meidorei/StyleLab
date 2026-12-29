@@ -1,13 +1,13 @@
-.sc .ml-stage{width:100%;height:100%;position:absolute;inset:0;--cycle:calc(var(--t)*1.5);font-weight:600}
+.sc .ml-stage{width:100%;height:100%;position:absolute;inset:0;--cycle:1.5s;font-weight:600}
 .ml-object{position:relative;display:flex;align-items:center;justify-content:center;width:28cqw;height:28cqw}
-.ml-object i{display:block;position:absolute;font-style:normal;animation:ml-pop var(--cycle) ease-in-out infinite;animation-delay:calc(var(--i)*var(--t)*-.13)}
+.ml-object i{display:block;position:absolute;font-style:normal;animation:ml-pop var(--cycle) ease-in-out infinite;animation-delay:calc(var(--i)*-.13s)}
 .ml-status{position:absolute;right:4cqw;bottom:3cqw;display:flex;align-items:center;gap:1.3cqw;font-size:3.3cqw}
 .ml-stage[aria-pressed=false] .ml-object *{animation-play-state:paused}
 @keyframes ml-pop{0%,100%{scale:.75;opacity:.35}48%{scale:1.2;opacity:1}}
 .d-fold-sheet .ml-object{rotate:45deg;width:23cqw;height:23cqw}
 .d-fold-sheet i{inset:0;clip-path:polygon(0 0,100% 0,50% 50%);rotate:calc(var(--i)*90deg);animation-name:ml-fold;animation-delay:calc(var(--i)*var(--cycle)*-.25)}
 @keyframes ml-fold{0%,65%,100%{transform:perspective(50cqw) rotateX(0)}78%{transform:perspective(50cqw) rotateX(-165deg);z-index:2}}
-.d-signal-return i{width:calc(17cqw + 10cqw*var(--i));aspect-ratio:1;translate:0 8cqw;background:radial-gradient(closest-side,transparent calc(100% - 2.9cqw),#b9efff calc(100% - 2.7cqw),white calc(100% - .24cqw),transparent 100%);clip-path:polygon(50% 50%,0 8%,0 0,100% 0,100% 8%);animation-name:ml-light;animation-delay:calc(var(--i)*var(--t)*-.2)}
+.d-signal-return i{width:calc(17cqw + 10cqw*var(--i));aspect-ratio:1;translate:0 8cqw;background:radial-gradient(closest-side,transparent calc(100% - 2.9cqw),#b9efff calc(100% - 2.7cqw),white calc(100% - .24cqw),transparent 100%);clip-path:polygon(50% 50%,0 8%,0 0,100% 0,100% 8%);animation-name:ml-light;animation-delay:calc(var(--i)*-.2s)}
 .d-signal-return .ml-object:after{content:"";position:absolute;width:6.2cqw;aspect-ratio:1;translate:0 8cqw;border-radius:50%;background:white}
 @keyframes ml-light{0%,100%{opacity:.24}40%,60%{opacity:1}}
 .d-tide-ring i{inset:0;border-radius:50%;animation-name:ml-tide;animation-delay:calc(var(--i)*var(--cycle)*-.25)}
@@ -17,21 +17,21 @@
 .d-stack-blocks i:nth-child(2){color:var(--highlight);z-index:1}
 @keyframes ml-elevate{0%,60%,100%{translate:0 2cqw}30%{translate:0 -4cqw}}
 .d-floating-type i,.d-pendulum i{position:relative;flex:none}
-.d-floating-type i{font:900 6.6cqw var(--mono);margin:.45cqw;animation-name:ml-type;animation-delay:calc((var(--i) - 7)*var(--t)*.13)}
+.d-floating-type i{font:900 6.6cqw var(--mono);margin:.45cqw;animation-name:ml-type;animation-delay:calc((var(--i) - 7)*.13s)}
 @keyframes ml-type{0%,60%,100%{translate:0 0}30%{translate:0 -5cqw;color:var(--highlight)}}
 .d-dot-field .ml-object,.d-pixel-snake .ml-object{display:grid;grid-template-columns:repeat(5,1fr);gap:1.6cqw}
-.d-dot-field i,.d-pixel-snake i{position:relative;width:100%;aspect-ratio:1;background:currentColor;border-radius:50%;animation-delay:calc(var(--wave)*var(--t)*-.11)}
+.d-dot-field i,.d-pixel-snake i{position:relative;width:100%;aspect-ratio:1;background:currentColor;border-radius:50%;animation-delay:calc(var(--wave)*-.11s)}
 .d-sand-turn .ml-object{width:18cqw;height:28cqw;border-block:1.5cqw solid;border-radius:1cqw}
-.d-sand-turn i{width:18cqw;height:24cqw;background:var(--highlight);animation:ml-sand calc(var(--t)*2.4) ease-in-out infinite;clip-path:polygon(0 0,100% 0,50% 50%,100% 100%,0 100%,50% 50%)}
+.d-sand-turn i{width:18cqw;height:24cqw;background:var(--highlight);animation:ml-sand 2.4s ease-in-out infinite;clip-path:polygon(0 0,100% 0,50% 50%,100% 100%,0 100%,50% 50%)}
 .d-sand-turn i:last-child{animation-name:ml-glass;background:currentColor;clip-path:polygon(0 0,50% 50%,0 100%,8% 100%,50% 56%,92% 100%,100% 100%,50% 50%,100% 0,92% 0,50% 44%,8% 0)}
 @keyframes ml-sand{0%{clip-path:polygon(0 0,100% 0,50% 50%,100% 100%,0 100%,50% 50%)}10%{clip-path:polygon(0 0,100% 0,50% 50%,50% 100%,50% 100%,50% 50%)}70%,100%{clip-path:polygon(50% 50%,50% 50%,50% 50%,100% 100%,0 100%,50% 50%)}75%{rotate:0deg}100%{rotate:180deg}}
 @keyframes ml-glass{75%{rotate:0deg}100%{rotate:180deg}}
 .d-clock-hands .ml-object{border:1.35cqw solid;border-radius:50%}
-.d-clock-hands i{bottom:50%;width:1.4cqw;height:10cqw;transform-origin:bottom center;border-radius:2cqw;background:currentColor;animation:ml-spin calc(var(--t)*2.2) linear infinite}
-.d-clock-hands i:first-child{height:7cqw;background:var(--highlight);animation-duration:calc(var(--t)*26.4);animation-delay:calc(var(--t)*-9)}
+.d-clock-hands i{bottom:50%;width:1.4cqw;height:10cqw;transform-origin:bottom center;border-radius:2cqw;background:currentColor;animation:ml-spin 2.2s linear infinite}
+.d-clock-hands i:first-child{height:7cqw;background:var(--highlight);animation-duration:26.4s;animation-delay:-9s}
 @keyframes ml-spin{to{rotate:360deg}}
 .d-square-lap .ml-object{border:1cqw solid #e3f0ff88;border-radius:1cqw}
-.d-square-lap i{width:6cqw;height:6cqw;border-radius:1cqw;top:-3.5cqw;left:-3.5cqw;background:var(--highlight);animation:ml-track calc(var(--t)*2) linear infinite}
+.d-square-lap i{width:6cqw;height:6cqw;border-radius:1cqw;top:-3.5cqw;left:-3.5cqw;background:var(--highlight);animation:ml-track 2s linear infinite}
 @keyframes ml-track{25%{translate:27cqw 0}50%{translate:27cqw 27cqw}75%{translate:0 27cqw}}
 .d-pendulum .ml-object{width:36cqw;border-top:1cqw solid;align-items:flex-start}
 .d-pendulum i{width:7cqw;height:19cqw;transform-origin:50% 0;background:linear-gradient(currentColor,currentColor) center top/.5cqw 100% no-repeat;animation:none}
@@ -47,7 +47,7 @@
 .d-pixel-snake i:nth-child(2){--pos:1}.d-pixel-snake i:nth-child(3){--pos:2}.d-pixel-snake i:nth-child(6){--pos:3}.d-pixel-snake i:nth-child(9){--pos:4}.d-pixel-snake i:nth-child(8){--pos:5}.d-pixel-snake i:nth-child(7){--pos:6}.d-pixel-snake i:nth-child(4){--pos:7}.d-pixel-snake i:nth-child(5){visibility:hidden}
 @keyframes ml-pixels{from{opacity:1}to{opacity:.06}}
 .d-flip-tile .ml-object{perspective:70cqw}
-.d-flip-tile i{inset:0;background:linear-gradient(45deg,currentColor 50%,var(--highlight) 50%);border-radius:2cqw;animation:ml-flip calc(var(--t)*2) ease-in-out infinite}
+.d-flip-tile i{inset:0;background:linear-gradient(45deg,currentColor 50%,var(--highlight) 50%);border-radius:2cqw;animation:ml-flip 2s ease-in-out infinite}
 @keyframes ml-flip{0%{transform:rotateX(0) rotateY(0)}45%,50%{transform:rotateX(180deg) rotateY(0)}95%,100%{transform:rotateX(180deg) rotateY(180deg)}}
 
 /* Product context lives inside the same canvas as the isolated loop. */

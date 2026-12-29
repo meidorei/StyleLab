@@ -1,9 +1,8 @@
 /* Interactive motion studies. Playback starts with a user action. */
-const speed=a=>Number(a.view.style.getPropertyValue('--speed'))||1;
 function move(a,el,frames,ms=650,opts={}){
  if(typeof el==='string')el=a.find(el);
  if(!el||softMotion.matches)return;
- return el.animate(frames,{duration:ms*speed(a),easing:'cubic-bezier(.22,.75,.25,1)',...opts});
+ return el.animate(frames,{duration:ms,easing:'cubic-bezier(.22,.75,.25,1)',...opts});
 }
 function motion(id,view,perform,on={}){
  const play=(a,act='play',el=null,e=null)=>perform(a,act,el,e);
@@ -45,7 +44,7 @@ motion('ripple',()=>savedPlaceMap()+btn(ic('Bookmark')+'<b>收藏地点</b>','pl
  b.querySelector('b').textContent=a.s.n?'已收藏':'收藏地点';
  if(softMotion.matches){r.remove();return}
  move(a,r,[{transform:'translate(-50%,-50%) scale(0)',opacity:.6},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],920,{easing:'ease-out'});
- a.later(()=>r.remove(),930*speed(a))
+ a.later(()=>r.remove(),930)
 });
 function magnet(a,e){
  if(softMotion.matches)return;
@@ -60,7 +59,7 @@ motion('magnetic',()=>btn('<span class="mag-unit">'+ic('ArrowUpRight')+'<b>Pull 
 motion('stagger',()=>`${playButton('重播消息入场','RotateCcw')}<div class="in-stack">${['陆宁接受了邀请','配色方案等待评审','修改已自动保存'].map((label,i)=>'<div class="in-item"><i>'+ic(['Users','Palette','Check'][i])+'</i><b>'+label+'</b><small>'+[1,3,6][i]+' 分钟前</small></div>').join('')}</div>`,a=>{
  a.all('.in-item').forEach((el,i)=>{
   el.getAnimations().forEach(anim=>anim.cancel());
-  move(a,el,[{opacity:0,transform:'translate(12cqw,4cqw) scale(.86)'},{opacity:1,transform:'translate(0) scale(1)'}],570,{delay:i*155*speed(a),fill:'backwards'})
+  move(a,el,[{opacity:0,transform:'translate(12cqw,4cqw) scale(.86)'},{opacity:1,transform:'translate(0) scale(1)'}],570,{delay:i*155,fill:'backwards'})
  })
 });
 motion('morph',()=>{
@@ -122,7 +121,7 @@ motion('reveal',s=>`<div class="reveal-base">${revealFrame(s.n)}</div><div class
  const anim=move(a,top,[{clipPath:'circle(0% at 88% 80%)'},{clipPath:'circle(130% at 88% 80%)'}],960,{fill:'forwards',easing:'cubic-bezier(.7,0,.18,1)'});
  a.step(next);
  const done=()=>{base.innerHTML=revealFrame(next);top.replaceChildren();anim?.cancel()};
- if(anim)a.later(done,970*speed(a));else done();
+ if(anim)a.later(done,970);else done();
 });
 const lines=['Hello, World!','Design in motion.','试试逐字呈现。','Less, but better.'];
 motion('typing',()=>`<div class="type-card"><div class="between"><span class="type-lamps"></span>${playButton('开始打字')}</div><div class="console-line"><i>›</i> <span>Hello, World!</span><b></b></div></div>`,a=>{
@@ -132,16 +131,16 @@ motion('typing',()=>`<div class="type-card"><div class="between"><span class="ty
  a.step((a.s.n+1)%lines.length);if(softMotion.matches||!Intl.Segmenter)return stop();
  const chars=Array.from(new Intl.Segmenter('zh',{granularity:'grapheme'}).segment(lines[a.s.n]),part=>part.segment);
  a.s.busy=true;control.innerHTML=ic('SkipForward');control.setAttribute('aria-label','立即显示');line.textContent='';
- chars.forEach((c,i)=>a.later(()=>line.textContent+=c,i*90*speed(a)));
- a.later(stop,chars.length*90*speed(a))
+ chars.forEach((c,i)=>a.later(()=>line.textContent+=c,i*90));
+ a.later(stop,chars.length*90)
 });
 function interpolate(a,from,to,el,format,ms=800){
  a.cancel();
  const draw=progress=>{el.textContent=format(Math.round(from+(to-from)*(1-(1-progress)**3)))};
- const start=performance.now(),duration=ms*speed(a);
+ const start=performance.now();
  a.s.finishInterpolation=()=>{a.cancel();draw(1);delete a.s.finishInterpolation};
  function frame(){
-   const progress=softMotion.matches?1:Math.min(1,(performance.now()-start)/duration);
+   const progress=softMotion.matches?1:Math.min(1,(performance.now()-start)/ms);
    draw(progress);
    if(progress<1)a.later(frame,16);
    else delete a.s.finishInterpolation;
@@ -176,7 +175,7 @@ motion('shimmer',s=>{
  </article>`
 },a=>{
  a.cancel();a.root.classList.add('loading');a.find('.sk-body').setAttribute('aria-busy','true');
- a.later(()=>{a.root.classList.remove('loading');a.s.n=(a.s.n+1)%4;a.redraw()},1300*speed(a))
+ a.later(()=>{a.root.classList.remove('loading');a.s.n=(a.s.n+1)%4;a.redraw()},1300)
 });
 
 function particles(a,count,hearts){
@@ -190,7 +189,7 @@ function particles(a,count,hearts){
     ?[{translate:'0 0',rotate:dir+'rad',scale:0},{translate:Math.cos(dir)*r+'cqw '+Math.sin(dir)*r+'cqw',scale:1.3,opacity:1,offset:.58},{translate:Math.cos(dir)*r*1.3+'cqw '+Math.sin(dir)*r*1.3+'cqw',scale:.12,opacity:0}]
     :Array.from({length:21},(_,k)=>{const u=k/20;return{translate:u*r*2.6*Math.cos(dir)+'cqw '+(54*u*u-(.54+Math.abs(Math.sin(dir)))*u*55)+'cqw',rotate:(dir*2+k*.52)+'rad',opacity:Math.min(1,4-4*u)}});
   const d=hearts?600:850+random()*580;
-  move(a,span,fn,d,{easing:hearts?'ease-out':'linear'});a.later(()=>span.remove(),d*speed(a)+12);
+  move(a,span,fn,d,{easing:hearts?'ease-out':'linear'});a.later(()=>span.remove(),d+12);
  }
 }
 function clearBurst(a,target){
@@ -378,5 +377,5 @@ motion('loader',()=>`<div class="chat-wait">
   a.step(2);a.find('b').textContent='十点，老地方见！';
   button.setAttribute('aria-busy','false');
   status.textContent='已收到回复，点气泡重播';
- },1900*speed(a))
+ },1900)
 });

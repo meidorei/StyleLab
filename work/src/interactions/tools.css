@@ -79,9 +79,7 @@
 .tx-colors button i{width:100%;height:100%;border-radius:inherit}
 .tx-film button svg{width:100%;height:100%}
 .tx-sprite button[aria-pressed=true]{outline:.55cqw solid #f1e7ff;outline-offset:.35cqw}
-.sc .tx-sprite .tx-btn{font-size:3.3cqw;padding-inline:1.8cqw;font-variant-numeric:tabular-nums}
-.sc .tx-sprite [data-act=preview]{width:15cqw}
-.sc .tx-sprite [data-act=tempo]{width:20cqw}
+.sc .tx-sprite .tx-btn{width:100%;font-size:3.3cqw;padding-inline:1.8cqw}
 .d-palette-lab{background:#f7f3ee;color:#211f32;--tx-action:#211f32}
 .tx-sampler{margin:6.5cqw 8cqw}
 .tx-sampler .tx-chip{width:11cqw;height:11cqw;border-radius:3cqw;box-shadow:0 1.5cqw 3cqw #33223322}

@@ -1,6 +1,6 @@
 const {launch,prep,readArtwork}=require('./common.cjs');
 const assert=require('node:assert/strict');
-const {categories}=require('./expected.cjs');
+const {groups}=require('./expected.cjs');
 
 async function checkOrdering(p){
  const result=await p.evaluate(()=>{
@@ -41,7 +41,7 @@ async function checkOrdering(p){
    slots:order.every((x,i)=>x.category===featured[i].category),
    single:same(lamps,single)};
  });
- assert.deepEqual(result,{visual:categories.visual,motion:categories.motion,problems:[],unique:true,slots:true,single:true});
+ assert.deepEqual(result,{visual:groups.visual,motion:groups.motion,problems:[],unique:true,slots:true,single:true});
 }
 
 // Click real rendered controls and re-query after each redraw. State belongs to its card and edition.

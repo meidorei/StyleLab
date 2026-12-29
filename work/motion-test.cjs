@@ -1,11 +1,13 @@
 const {launch,prep,url}=require('./common.cjs');
 const assert=require('node:assert/strict');
+const expected=require('./expected.cjs');
 async function checkMotionDetails(p){
+ assert.equal(await p.locator('#gallery .motion-card .sample.live').count(),expected.categories.motion);
  const differences=await p.evaluate(()=>{
   const errors=[];
   // Reset clears cssText, leaving an empty style attribute. SVG instance IDs are local.
   const frame=el=>el.querySelector('.sc').outerHTML.replace(' style=""','').replaceAll(/scene\d+/g,'scene');
-  for(const card of document.querySelectorAll('#gallery .sample.live')){
+  for(const card of document.querySelectorAll('#gallery .motion-card .sample.live')){
    const id=card.dataset.scene;
    openDetail(id,null,false);
    const preview=document.querySelector('#detail .detail-box');
@@ -28,12 +30,13 @@ async function checkMotionDetails(p){
  assert.deepEqual(differences,[],'detail opens with the gallery artwork and resets to the same still');
 }
 async function checkPreviewLimit(b){
- // Keep every motion card on screen so leaving the viewport cannot mask a broken timeout.
- const p=await b.newPage({viewport:{width:1440,height:9400}});
+ // Keep every loop visible together without sizing the viewport to the full gallery.
+ const p=await b.newPage({viewport:{width:1440,height:3300}});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.clock.install({time:new Date('2026-01-01T12:00:00Z')});
  await p.clock.pauseAt(new Date('2026-01-01T12:00:10Z'));
  await p.goto(url);
+ const isolateLoops=await p.addStyleTag({content:'#gallery .demo-card:not(:has(.d-marquee,.d-wave,.ml-stage)){display:none}'});
  await p.locator('[data-cat=motion]').evaluate(e=>e.click());
  const loops=p.locator('#gallery :is(.d-marquee,.d-wave) button,#gallery .ml-stage');
  const countPlaying=()=>loops.evaluateAll(els=>els.filter(e=>e.closest('.sc').dataset.step==='1').length);
@@ -56,9 +59,9 @@ async function checkPreviewLimit(b){
  assert.equal(await wave.getAttribute('aria-label'),'播放波形');
  assert.equal(await p.locator('#gallery').evaluate(el=>el.getAnimations({subtree:true})
   .filter(a=>a.effect.getTiming().iterations===Infinity&&a.playState==='running').length),0);
- // Test viewport exit at normal desktop and phone sizes. Rasterizing all motion cards
- // in the tall timer fixture can otherwise delay the browser's resize event.
+ // Restore the entire category before testing viewport exit on desktop and phone.
  await p.clock.resume();
+ await isolateLoops.evaluate(el=>el.remove());
  await p.setViewportSize({width:1440,height:860});
  await wave.scrollIntoViewIfNeeded();
  assert.ok(await wave.evaluate(e=>{
@@ -169,8 +172,8 @@ async function checkPreviewLimit(b){
  assert.match(await sel('route-flight').getAttribute('aria-label'),/跟随/);
  await sel('loader').getByText('十点，老地方见！').waitFor({timeout:3000});
  await p.locator('[data-open=spring]').last().click();
- await p.locator('#detail [data-speed]').selectOption('0.25');
- await p.locator('[data-run]').click();const dur=await p.locator('#detail .spring-handle').evaluate(el=>el.getAnimations().map(a=>a.effect.getTiming().duration));assert.ok(dur.includes(3680));
+ assert.equal(await p.locator('#detail [data-speed],#detail .d-meta select').count(),0);
+ await p.locator('[data-run]').click();const dur=await p.locator('#detail .spring-handle').evaluate(el=>el.getAnimations().map(a=>a.effect.getTiming().duration));assert.ok(dur.includes(920));
  await p.locator('[data-reset-scene]').click();assert.equal(await p.locator('#detail .spring-state').innerText(),'ON');
  await p.keyboard.press('Escape');
  console.log('Motion OK',w,errors);

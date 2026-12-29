@@ -34,14 +34,14 @@ async function allFiles(p,site){
  const items=await p.evaluate(()=>{
   const records=[];
   for(const item of byId.values()){
-   const {id,category}=item,article=skillArticles[id],md=designBrief(item);
+   const {id,exampleType:category}=item,article=skillArticles[id],md=designBrief(item);
    if(Object.values(scenes).some(s=>md.includes(s[2]))||md.includes(item.tip))throw Error('Example in '+id);
    const el=document.createElement('div');
    el.innerHTML=skillMarkup(item);
    const headings=[...md.matchAll(/^## (.+)$/gm)].map(match=>match[1]);
    const menu=[...el.querySelectorAll('[data-skill-jump] option')].slice(2).map(o=>o.textContent);
    if(menu.join('\n')!==headings.join('\n')||el.querySelectorAll('[data-skill-section]').length!==headings.length)throw Error('Chapter menu '+id);
-   if(item.category==='motion'){
+   if(category==='motion'){
     if('cues' in article||/时序拆解|data-skill-(?:frame|cue|mode)|timing-stage/.test(el.innerHTML))throw Error('Unexpected embedded player '+id);
     const chapter=[...el.querySelectorAll('.skill-chapter')].find(c=>c.querySelector('h3').textContent==='动效参数');
     const rows=md.split('## 动效参数\n\n')[1].split('\n\n## ')[0].split('\n\n')[1].split('\n').map(line=>line.slice(2));
@@ -53,7 +53,7 @@ async function allFiles(p,site){
    });
    if(md!==article.markdown)throw Error('Copy differs from reader '+id);
    const trial=el.querySelector('.skill-trial')?.lastChild.textContent;
-   records.push({id,category,...article,trial,online,transfer:styleNotes.get(id)?.transfer,prompt:skillInstallPrompt(id),zip:el.querySelector('[data-skill-zip]').href,body:el.querySelector('article').textContent});
+   records.push({id,category,label:categoryLabel(item),...article,trial,online,transfer:styleNotes.get(id)?.transfer,prompt:skillInstallPrompt(id),zip:el.querySelector('[data-skill-zip]').href,body:el.querySelector('article').textContent});
   }
   return records;
  });
@@ -65,7 +65,7 @@ async function allFiles(p,site){
  assert.equal(points.size,expected.categories.motion);
  assert.equal([...points.values()].flat().length,217);
  const gallery='https://meidorei.github.io/StyleLab/';
- for(const {id,category,slug,markdown,zip,body,online,trial,prompt,transfer} of items){
+ for(const {id,category,label,slug,markdown,zip,body,online,trial,prompt,transfer} of items){
   const name='stylelab-'+slug;
   assert.equal(slug,id.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()));
   assert.equal(zip,new URL('skills/'+slug+'.zip',local).href);
@@ -159,10 +159,12 @@ async function allFiles(p,site){
    assert.ok(example&&!examples.has(example)&&body.includes(example),id+' migration example');
    examples.add(example);
    const html=await get('assets/example.html'),css=await get('assets/effect.css'),js=await get('assets/effect.js');
+   assert.ok(html.includes('<span>'+label+'</span>')&&JSON.parse(summary).startsWith(label+'。'),id+' gallery categories');
+   assert.doesNotMatch(html+css+js+markdown+skill,/data-speed|--speed\b|播放速度|倍速|调速播放|半速|慢放|把速度调到/,id+' removed speed controls');
    const encoded=trial.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
    if(category==='motion'){
     assert.doesNotMatch(html+js+css,/时序拆解|data-timing|data-cue|timing-stage|timing-panel|captureMotion|motionCues|const cues=/,id+' portable controls');
-    assert.ok(!html.includes(encoded)&&!html.includes('复现检查')&&html.includes('试一试')&&html.includes('data-speed'),id+' demo only');
+    assert.ok(!html.includes(encoded)&&!html.includes('复现检查')&&html.includes('试一试')&&html.includes('data-run'),id+' demo only');
     if(core.includes('## 播放与结果')){
      const rule='.ml-figure .ml-object{scale:';
      const scale=parseFloat(css.split('.d-'+id+' '+rule)[1]||css.split(rule)[1]);

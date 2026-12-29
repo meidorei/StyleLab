@@ -18,6 +18,7 @@ dialog::backdrop{background:rgba(19,18,28,.43);backdrop-filter:blur(6px)}
 .study-body:focus-visible,.skill-content:focus-visible{outline:2px solid transparent;outline-offset:-2px;box-shadow:inset 0 2px var(--primary)}
 .dialog-cat{gap:10px;font-size:16px;font-weight:660}
 .dialog-cat>.ico{color:var(--primary)}
+#detail:not(.study) .dialog-cat small{font-size:13px;font-weight:450;color:var(--muted)}
 .dialog-tools{gap:3px}
 .dialog-tools .sep{margin:0 10px}
 .dialog-tools .index{font:500 14px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--muted);min-width:65px;text-align:center}
@@ -26,21 +27,15 @@ dialog::backdrop{background:rgba(19,18,28,.43);backdrop-filter:blur(6px)}
 .detail-box{border-radius:17px;width:100%;margin:auto;overflow:hidden;box-shadow:0 6px 30px #22174b0a,0 0 0 1px #180c3b07}
 .demo-area .detail-box:has(+.d-meta){margin:0 auto}
 .d-meta{flex-wrap:wrap;width:100%;justify-content:space-between;gap:12px;font-size:13px;color:var(--body)}
-.d-meta button,.glass-control,.extra-control,.reset-link{display:flex;align-items:center;gap:7px;color:var(--body);font-weight:530;white-space:nowrap}
+.d-meta button,.glass-control,.reset-link{display:flex;align-items:center;gap:7px;color:var(--body);font-weight:530;white-space:nowrap}
 .d-meta button{padding:6px 0}
 .d-meta .ico,.reset-link .ico{width:16px;height:16px}
-.glass-control input,.extra-control input{accent-color:var(--primary);width:clamp(80px,10vw,180px)}
-.glass-control output,.extra-control output{min-width:45px;font-variant-numeric:tabular-nums}
+.glass-control input{accent-color:var(--primary);width:clamp(80px,10vw,180px)}
+.glass-control output{min-width:45px;font-variant-numeric:tabular-nums}
 .d-meta button[data-run]{gap:6px;color:var(--primary)}
 .d-meta button[data-run] .ico{fill:currentColor}
-.motion-demo .d-meta{container:play-controls / inline-size;gap:8px}
+.motion-demo .d-meta{gap:8px}
 .motion-demo .d-meta>button{min-height:38px;padding:6px 3px}
-@container play-controls (max-width:315px){
- .d-meta .extra-control>span:first-child{display:none}
-}
-@container play-controls (max-width:245px){
- .motion-demo .d-meta>button .ico{display:none}
-}
 .detail-panel{display:flex;flex-direction:column;align-items:stretch;gap:20px;min-width:0;padding:30px 28px}
 .detail-panel h2,.choice-title{font-size:26px;line-height:1.4;font-weight:740;letter-spacing:-.03em}
 .detail-panel .english,.choice-en{font-size:15px;color:var(--muted);margin-top:2px}
@@ -219,6 +214,7 @@ body:has(#detail[open].large) #detail{width:min(1500px,calc(100vw - 48px))}
  .dialog-tools .icon-button{width:35px}
  .dialog-cat{font-size:14px;gap:7px}
  .dialog-cat .ico{width:17px}
+ #detail:not(.study) .dialog-cat small{display:none}
  .dialog-top{padding:5px 9px 5px 16px;min-height:55px;gap:4px}
  .demo-area{padding:12px 12px 6px}
  .detail-box{border-radius:10px}
@@ -276,7 +272,7 @@ body:has(#detail[open].large) #detail{width:min(1500px,calc(100vw - 48px))}
  #detail.large .motion-demo :is(.motion-preference,.d-meta){grid-column:2;max-width:100%;gap:5px;justify-content:center}
  #detail.large .motion-demo .d-meta{flex-direction:column;align-items:stretch}
  #detail.large .motion-demo .motion-preference[hidden]~.d-meta{grid-row:1/3}
- #detail.large .motion-demo :is(.d-meta>button,.extra-control){justify-content:center}
+ #detail.large .motion-demo .d-meta>button{justify-content:center}
 }
 
 /* The preference is offered only when the system reduces motion. */

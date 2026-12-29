@@ -66,7 +66,6 @@ function kinetic(id,ms,poster,modes,draw,{levelAt,trace}={}){
  function play(a){
   stop(a);
   if(a.s.cover){a.s.played=true;labelCover(a)}
-  const length=ms*speed(a);
   a.step(1);
   const finish=()=>{
    stop(a);paint(a,1);a.step(2);
@@ -76,8 +75,8 @@ function kinetic(id,ms,poster,modes,draw,{levelAt,trace}={}){
   const start=performance.now();
   const tick=now=>{
    if(!a.root.isConnected)return stop(a);
-   if(now-start>=length||softMotion.matches||document.hidden||a.view.hidden)return finish();
-   paint(a,kClamp((now-start)/length));a.s.raf=requestAnimationFrame(tick);
+   if(now-start>=ms||softMotion.matches||document.hidden||a.view.hidden)return finish();
+   paint(a,kClamp((now-start)/ms));a.s.raf=requestAnimationFrame(tick);
   };
   tick(start);
  }

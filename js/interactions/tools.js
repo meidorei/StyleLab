@@ -741,12 +741,11 @@ function txPixelStop(a){
  txCancel(a);
  a.find('[data-act=preview]').textContent='预览';
 }
-function txPixelPlay(a,start=0){
- const s=a.s,from=s.n-Math.floor(start)%4;
+function txPixelPlay(a){
+ const s=a.s,from=s.n;
  a.find('[data-act=preview]').textContent='暂停';
- txAnimate(a,(12-start)*160/s.rate,t=>{
-  s.position=kMix(start,12,t);
-  const n=(from+Math.floor(s.position)+4)%4;
+ txAnimate(a,12*160,t=>{
+  const n=(from+Math.floor(t*12))%4;
   if(n!==s.n){a.step(n);txPixelPaint(a)}
  },()=>txPixelStop(a));
 }
@@ -754,16 +753,10 @@ demo('sprite-loop',()=>btn('<span class="tx-pixel-art"></span><i></i>','paint','
  `<div class="tx-sprite"><div class="between"><strong>12 × 12</strong><span>4 帧</span></div>
  <div class="tx-film">${fills(4,i=>btn('','frame-'+i,'第 '+(i+1)+' 帧','',i===0))}</div>
  <div class="tx-colors">${[1,2,3,4,0].map(i=>btn(i?'<i style="background:'+txPixelColors[i]+'"></i>':ic('Eraser'),'ink-'+i,['橡皮擦','杏橙','浅紫','薄荷','米白'][i],'',i===2)).join('')}</div>
- <div class="between">${txBtn('preview','预览','',null,'tx-main')}${txBtn('tempo','速度 1×')}</div></div>`,{
- mount(a){Object.assign(a.s,{frames:txPixelFrames(),pen:2,cell:0,rate:1});txPixelPaint(a)},
+ ${txBtn('preview','预览','',null,'tx-main')}</div>`,{
+ mount(a){Object.assign(a.s,{frames:txPixelFrames(),pen:2,cell:0});txPixelPaint(a)},
  action(a,k,el,e){
   const s=a.s;
-  if(k==='tempo'){
-   s.rate=s.rate===1 ? .5 : s.rate===.5 ? 2 : 1;
-   el.textContent='速度 '+s.rate+'×';
-   if(s.animation!=null)txPixelPlay(a,s.position);
-   return;
-  }
   if(k==='preview'){
    if(s.animation!=null)return txPixelStop(a);
    if(softMotion.matches){a.step((s.n+1)%4);txPixelPaint(a);return}

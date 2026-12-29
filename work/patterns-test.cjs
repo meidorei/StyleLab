@@ -173,7 +173,7 @@ async function narrowPage(p,{id,category}){
  await p.setViewportSize({width:320,height:760})
  const actual=await p.evaluate(()=>{
   const root=document.documentElement,canvas=document.querySelector('#canvas'),tools=document.querySelector('.tools')
-  const speed=tools.querySelector('[data-speed]'),sc=document.querySelector('.sc')
+  const sc=document.querySelector('.sc')
   const controls=[...document.querySelectorAll('button,select,input,textarea')].filter(el=>el.getBoundingClientRect().width)
   const toggle=document.querySelector('[data-motion-toggle]')
   const reduced=softMotion.matches
@@ -184,11 +184,12 @@ async function narrowPage(p,{id,category}){
    fits:root.scrollWidth<=innerWidth&&[canvas,tools,...document.querySelectorAll('header,h1,.measure,aside')].every(e=>e.scrollWidth<=e.clientWidth+1),
    ratio:Math.abs(sc.clientHeight-sc.clientWidth*.625)<1,
    controls:controls.every(e=>e.textContent.trim()||e.getAttribute('aria-label')||e.getAttribute('aria-labelledby')||e.labels?.length),
-   speed:speed?parseFloat(getComputedStyle(speed).fontSize)>0&&speed.offsetWidth>40:false,
+   speed:!!document.querySelector('[data-speed],[data-act=tempo],.tools select'),
+   play:!!tools.querySelector('[data-run]')?.offsetWidth,
    motion:reduced&&allowed&&softMotion.matches
   }
  })
- assert.deepEqual(actual,{fits:true,ratio:true,controls:true,speed:category==='motion',motion:true},id+' mobile controls')
+ assert.deepEqual(actual,{fits:true,ratio:true,controls:true,speed:false,play:category==='motion',motion:true},id+' mobile controls')
  await p.setViewportSize({width:960,height:920})
  const sizes=await p.evaluate(()=>{
   const field=document.querySelector('#example-width'),slider=document.querySelector('#example-range')
@@ -447,16 +448,14 @@ async function run(){
      }
      if(id==='spring'){
       const state=await local.evaluate(()=>{
-       const speed=document.querySelector('[data-speed]'),reset=document.querySelector('[data-reset]')
+       const reset=document.querySelector('[data-reset]')
        reset.click()
-       speed.value='0.25'
-       speed.dispatchEvent(new Event('change'))
        document.querySelector('[data-run]').click()
        const duration=document.querySelector('.spring-handle').getAnimations()[0].effect.getTiming().duration
        reset.click()
-       return [duration,speed.value,document.querySelector('.spring-state').textContent]
+       return [duration,document.querySelectorAll('.tools select').length,document.querySelector('.spring-state').textContent]
       })
-      assert.deepEqual(state,[3680,'1','ON'])
+      assert.deepEqual(state,[920,0,'ON'])
      }
      await Promise.all(pages.map(p=>p.emulateMedia({reducedMotion:'reduce'})))
     }else{

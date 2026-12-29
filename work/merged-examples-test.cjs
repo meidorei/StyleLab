@@ -74,7 +74,7 @@ async function migration(b){
  const ids=await p.locator('#gallery [data-card]').evaluateAll(els=>els.map(e=>e.dataset.card))
  assert.equal(ids.length,expected.total)
  assert.equal(new Set(ids).size,expected.total)
- assert.deepEqual(await p.locator('[data-view]').evaluateAll(els=>els.map(e=>e.dataset.view).sort()),['grid','list'])
+ assert.deepEqual(await p.locator('.view-controls [data-view]').evaluateAll(els=>els.map(e=>e.dataset.view).sort()),['grid','list'])
  for(const [old,id,word] of retired){
   assert.ok(!ids.includes(old)&&ids.includes(id),old)
   for(const key of [old,word]){
@@ -139,7 +139,10 @@ async function compact(b){
     assert.ok(await action(live).isVisible(),id+' preview action')
     assert.equal(await action(detail).isVisible(),false,id+' preview tools')
     await p.evaluate(id=>openDetail(id,null,false),id)
-    assert.ok(await action(detail,'#detail').isVisible(),id+' full action')
+    if(id==='sprite-loop'){
+     assert.equal(await action(detail,'#detail').count(),0,id+' no speed control')
+     assert.ok(await action(live,'#detail').isVisible(),id+' preview in full editor')
+    }else assert.ok(await action(detail,'#detail').isVisible(),id+' full action')
     await p.evaluate(()=>closeDetail(false))
    }
    const clipped=await p.evaluate(()=>{

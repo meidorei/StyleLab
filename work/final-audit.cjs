@@ -41,7 +41,7 @@ const assert=require('node:assert/strict');
  await p.keyboard.press('/');assert.ok(await p.locator('#query').evaluate(e=>e===document.activeElement));
  await p.fill('#query','<svg onload=alert(1)>');assert.equal(await p.locator('.demo-card').count(),0);
  await p.click('[data-do=reset]');assert.equal(await p.locator('.demo-card').count(),expected.total);
- for(const [cat,n] of Object.entries(expected.categories)){await p.click('[data-cat='+cat+']');assert.equal(await p.locator('.sample.live').count(),n);}
+ for(const [cat,n] of Object.entries(expected.filters)){await p.click('[data-cat='+cat+']');assert.equal(await p.locator('.sample.live').count(),n);}
  await p.locator('[data-open=spring]').first().click();
  await p.click('#detail [data-run]');
  assert.equal(await p.locator('#detail .spring-handle').evaluate(el=>el.getAnimations().length),0);

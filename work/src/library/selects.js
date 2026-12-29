@@ -85,8 +85,7 @@ if(!nativeMenus){
     }
     const anchor=field.closest('.lab-fx')||field;
     const rect=anchor.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=innerHeight;
-    const min=select.hasAttribute('data-speed')?112:178;
-    list.style.minWidth=Math.min(vw-20,Math.max(rect.width,min))+'px';
+    list.style.minWidth=Math.min(vw-20,Math.max(rect.width,178))+'px';
     list.style.maxHeight='';
     (dialog||document.body).append(list);
     list.hidden=false;

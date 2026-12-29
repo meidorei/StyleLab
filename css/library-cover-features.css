@@ -89,7 +89,6 @@
 /* Previews lead with the interaction. File operations, values and fine controls
    stay available in the full editor, including the downloadable examples. */
 #gallery .cover :is(.d-vector-player,.d-curve-lab,.d-path-editor) .tx-bar,
-#gallery .cover .d-sprite-loop [data-act=tempo],
 #gallery .cover .d-frame-cut :is([data-act=prev],[data-act=next]),
 #gallery .cover .d-snap-board :is([data-act=minus],[data-act=plus],output),
 #gallery .cover .d-orbit-view .tx-bar :is([data-act=minus],[data-act=plus],output){display:none}
@@ -108,7 +107,7 @@
 #gallery .cover .d-connector .tx-bar{left:75.625%;width:20.3125%;top:12.25%;bottom:31%;flex-direction:column;justify-content:space-between}
 #gallery .cover .d-connector .tx-btn{width:100%;height:12.8125cqw;padding:0;font-size:0;background:transparent;color:var(--tx-action)}
 #gallery .cover .d-connector .tx-btn .ico{display:none}
-#gallery .cover .d-sprite-loop [data-act=preview]{width:100%;background:#d7c6ff;color:#211c36}
+#gallery .cover .d-sprite-loop [data-act=preview]{background:#d7c6ff;color:#211c36}
 #gallery .cover .d-snap-board .tx-bar{justify-content:space-between}
 #gallery .cover .d-orbit-view .tx-bar{bottom:3cqw;left:auto;right:3cqw;transform:none;background:none;box-shadow:none;padding:0;width:max-content}
 #gallery .cover .d-orbit-view .tx-bar [data-act=home]{background:#fffffff0;box-shadow:0 .8cqw 1.6cqw #21463226}
@@ -227,9 +226,9 @@
 .motion-card .d-pendulum .ml-object{scale:1.38}
 .motion-card .d-pendulum i:first-child{animation-delay:calc(var(--cycle)*-.25)}
 .motion-card .d-pendulum i:last-child{animation-delay:calc(var(--cycle)*-.75)}
-.motion-card .d-nested-squares i{animation-delay:calc((var(--i)*-.13 - .61)*var(--t))}
-.motion-card .d-signal-return i{animation-delay:calc((var(--i)*-.2 - .22)*var(--t))}
-.motion-card .d-sand-turn i{animation-delay:calc(var(--t)*-.89)}
+.motion-card .d-nested-squares i{animation-delay:calc(var(--i)*-.13s - .61s)}
+.motion-card .d-signal-return i{animation-delay:calc(var(--i)*-.2s - .22s)}
+.motion-card .d-sand-turn i{animation-delay:-.89s}
 .motion-card .d-sand-turn i:first-child{animation-name:cover-sand}
 @keyframes cover-sand{
  0%,10%{clip-path:polygon(0 0,100% 0,51% 50%,51% 100%,100% 100%,100% 100%,0 100%,0 100%,49% 100%,49% 50%)}

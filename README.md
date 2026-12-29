@@ -25,7 +25,9 @@
 
 ## 探索图鉴
 
-图鉴收录 103 种视觉风格、54 个动效、18 种布局和 71 个交互示例。首页提供网格和列表两种视图。按用途筛选，或选取最多 3 个示例进行[风格对比](https://meidorei.github.io/StyleLab/#compare)。
+图鉴收录 246 个示例。按类别可找到 103 种视觉风格、88 个动效、18 种布局和 90 个交互示例。其中 53 个示例同时展示动效和交互，在「全部」里只出现一次。例如[墨滴开关](https://meidorei.github.io/StyleLab/#demo/ink-switch)既能在「动态效果 → 操作反馈」找到，也能在「交互体验 → 选择与开关」找到。
+
+首页提供网格和列表两种视图。按用途筛选，或选取最多 3 个示例进行[风格对比](https://meidorei.github.io/StyleLab/#compare)。
 
 在首页直接操作卡片里的元素。搜索「全息镭射」，在票面上移动指针看反光，再点一下盖上「已验票」。搜索「星级评价」，选好分数后点表情，星星会变成石子，分数保持不变。
 
@@ -36,7 +38,7 @@
 下面的链接直接进入各类示例的详情。
 
 - **[液态金属节拍器](https://meidorei.github.io/StyleLab/#demo/metal)**　跟着旋律点按测速，选好拍号后开始练习。观察滑块和选中键的银蓝反光，以及跟随每一拍亮起的指示灯。
-- **[弹簧回弹](https://meidorei.github.io/StyleLab/#demo/spring)**　把播放速度调到 0.25×，点一下开关，看圆钮如何越过终点再回落。
+- **[弹簧回弹](https://meidorei.github.io/StyleLab/#demo/spring)**　点一下开关，看圆钮如何越过终点再回落。
 - **[分屏布局](https://meidorei.github.io/StyleLab/#demo/split)**　把分隔线拖到最左侧，标题字号随之缩小，仍然排成两行。
 - **[滑动确认](https://meidorei.github.io/StyleLab/#demo/swipe-confirm)**　右滑至「松手确认」，再往回拖。松手时位移不足画布宽度的一半，滑块就会复位。
 
@@ -63,7 +65,7 @@
 - **[节点连线](https://meidorei.github.io/StyleLab/#demo/connector)**　点右侧的输出节点切换通路，再拖动中间的滤镜节点，观察连线如何跟着端口移动。
 - **[轨道相机](https://meidorei.github.io/StyleLab/#demo/orbit-view)**　拖动旋转、缩放查看部件。打开[零件拆解](https://meidorei.github.io/StyleLab/#demo/layers-3d)，拖动滑杆把键帽、轴体和底座分开。
 - **[矢量片段](https://meidorei.github.io/StyleLab/#demo/vector-player)**　点图形播放或暂停，拖动下方滑杆定位帧。详情里可以载入本地 JSON、反向播放和导出 SVG。支持的 Lottie 形状层和二维变换见[矢量片段 Skill](skills/vector-player.md)。
-- **[像素动画](https://meidorei.github.io/StyleLab/#demo/sprite-loop)**　在四帧里画出不同图案。用半速逐格检查，也可以在播放中切到双速。
+- **[像素动画](https://meidorei.github.io/StyleLab/#demo/sprite-loop)**　在四帧里画出不同图案，点「预览」连续播放三轮，暂停后可以逐帧修改。
 
 [![轨道相机里的灯塔和海岛，底部显示水平角、仰角、缩放和复位控件](docs/orbit-view.jpg)](https://meidorei.github.io/StyleLab/#demo/orbit-view)
 

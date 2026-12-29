@@ -4,7 +4,7 @@
 
 [StyleLab](https://meidorei.github.io/StyleLab/) 是面向设计师和前端开发者的中文交互式界面设计图鉴，帮助用户探索、对比和复用界面设计。
 
-- **图鉴**　收录 103 种视觉风格、54 个动效、18 种页面布局和 71 个交互示例。可按类别筛选、直接操作卡片，或选取最多 3 个示例进行对比。
+- **图鉴**　收录 246 个示例。分类筛选可找到 103 种视觉风格、88 个动效、18 种页面布局和 90 个交互示例，其中 53 个同时收录于动效和交互。可按类别筛选、直接操作卡片，或选取最多 3 个示例进行对比。
 - **风格指南与组合实验室**　指南用适合各风格的应用实例讲解设计细节。实验室让所有风格共用同一场景，切换时保留数据与操作状态。
 - **设计复用**　每个示例都配有中文 Skill。阅读器支持复制制作步骤、直接下载带源码的 ZIP 和复制安装提示词。
 
@@ -144,7 +144,7 @@ node work/build.cjs
 
 - **视觉风格卡片**　每张封面都要保留直接作用于主体的轻量互动，按[视觉风格卡片设计](#视觉风格卡片设计)验收。例如「多邻国练习」的封面点按即可点亮下一关，进入「应用实例」后再选答案、看解析、继续下一题。
 - **作用范围**　[app.js](work/src/app.js) 的 `connectExample` 负责画面空白处的默认动作。原生控件和 `[data-act]` 优先响应，避免一次点按触发两次。图鉴专用的逻辑和样式以 `#gallery` 为界。对比页也使用 `.cover`，选择器内的 `.mini` 是静态缩略图。
-- **动效详情**　首页、收藏和详情通过 [app.js](work/src/app.js) 的 `cardPreview` 共用 `.motion-card`。放大后保持同一构图、静帧和直接操作，重置恢复卡片初始画面。把调速、播放和重置留在画面外。加载动效直接展示主体，详情里不另做任务面板或结果页。
+- **动效详情**　带播放器的示例（`exampleType` 为 `motion`）在首页、收藏和详情通过 [app.js](work/src/app.js) 的 `cardPreview` 共用 `.motion-card`。放大后保持同一构图、静帧和直接操作，重置恢复卡片初始画面。按原时长播放，播放和重置控件留在画面外。加载动效直接展示主体，详情里不另做任务面板或结果页。
 - **双版本动效**　`kinetic` 用 `.kx-play` 承载整个画面。点按播放，之后每次点按都从头播放另一版。用可访问名称说明下一次动作。详情沿用卡片选中的版本，点「播放效果」重播当前版本。首页、收藏与详情都不生成 `.kx-mode`。时长、曲线与关键帧写入 Skill 的「动效参数」。
 - **交互工具**　`placeCoverAction` 将工具栏里的播放、试跑或镜像按钮移到绘图区域，保留原生键盘操作和可访问名称。`.cover-action` 的点击区域要避开控制柄和滑杆。像「节点连线」这样的多目标操作，把点击区域对准对应节点。
 - **手势和焦点**　复用 [scenes.js](work/src/scenes.js) 的 `dragStudy` 区分轻点与拖动。移动超过 4px 后，松手产生的点击不能再次触发动作。处理取消和指针捕获丢失。检查键盘焦点、触屏竖向滚动和减少动态效果，详见[手动验收](docs/handoff.md#手动验收)。
@@ -156,7 +156,7 @@ node work/build.cjs
 - 保持中文界面、图标按钮的可访问名称、可见焦点和减少动态效果支持。条目 ID 要稳定、唯一，收藏、对比、`#demo/<id>`、`#skill/<id>` 和实验室地址都依赖它。
 - **合并示例**时，在 [aliases.js](work/src/library/aliases.js) 的 `mergedExamples` 处维护旧 ID、保留 ID 和旧搜索词。旧链接、收藏和对比都指向保留项。实验室旧地址应保留原场景和操作选项。用 [merged-examples-test.cjs](work/merged-examples-test.cjs) 核对去重、回退导航和停用文件。
 - **修改图鉴**时，类别顺序见 [foundations.js](work/src/foundations.js) 的 `categories`，分组与详情顺序见 [app.js](work/src/app.js) 的 `filtered`、`galleryMarkup` 和 `openDetail`。按类别浏览时，组间跳转应保留封面状态，详情前后切换限于当前组。
-- **维护筛选**时，检查 [gallery.js](work/src/library/gallery.js) 的 `patternTopics`。「全部」和「视觉风格」共用浏览范围、风格类别和默认场景。动效、布局、交互各有 5 个主题，每个条目只归入本类的一个主题。[loaders.js](work/src/interactions/loaders.js) 中的 `loaderUsage` 会自动把加载器归入「加载与进度」。切入或离开这三类时重置筛选，点击空结果页的「清除搜索和筛选」时保留当前类别。
+- **维护筛选**时，检查 [gallery.js](work/src/library/gallery.js) 的 `patternTopics`。「全部」和「视觉风格」共用浏览范围、风格类别和默认场景。动效、布局、交互各有 5 个主题，每个条目在每个所属类别中只归入一个主题。`main` 指定在「全部」中的主分类，`also` 让同一 ID 也能从另一类找到。动效看运动和时序，交互看操作和反馈。`category` 用于分组，`exampleType` 保留原有控件和 Skill 格式。调整收录范围时核对 `expected.cjs` 的 `groups`、`filters` 和 `shared`。[loaders.js](work/src/interactions/loaders.js) 中的 `loaderUsage` 会自动把加载器归入「加载与进度」。切入或离开这三类时重置筛选，点击空结果页的「清除搜索和筛选」时保留当前类别。
 - **调整响应式布局**时，对比页选满 3 项后，在 671–900px 宽度下检查前两项和后两项的切换，在 670px 及以下检查「说明与 Skill」和「回到预览」。实验室的 `placeLabOptions` 在 900px 及以下将 `#lab-options` 移到预览后方，跨断点调整宽度时应保留场景和键盘焦点。
 - **新增视觉风格**时，参考 [products.js](work/src/library/products.js) 等风格表，按 `stylesFor` 的格式填写 `id|中文名|英文名|默认场景|材质|五个色值|设计说明`。五色依次为背景、表面、文字、主色、辅助色，以空格分隔，使用不带 `#` 的六位十六进制值。场景与类别见 [registry.js](work/src/library/registry.js)。
 - 以 `spotify` 为例，它属于 `brand` 类别，默认场景为 `sound`，材质为 `stage`。[materials.js](work/src/library/materials.js) 把材质写入 `data-look`，并把五色转换成 `--ground`、`--sheet`、`--pen`、`--signal`、`--second`。调整造型时查看 [materials.css](work/src/library/materials.css) 和 [studio/variants.css](work/src/studio/variants.css)。
@@ -207,7 +207,7 @@ node work/build.cjs
 | 下拉菜单的原生与兼容路径、快捷键和草稿保留 | `node work/selects-test.cjs` | 桌面用暂存目录，触屏用根目录预览 |
 | 封面交互、样式差异与整页联动 | `node work/cover-interactions-test.cjs`、`node work/cover-variants-test.cjs`、`node work/covers-test.cjs` | 暂存目录 |
 | 双版本动效点按、拖动、键盘与详情联动，创作工具、文件操作和仓库搜索 | `node work/creative-test.cjs` | 暂存目录 |
-| 动效播放、参数、调速、重置和减少动态效果 | `node work/motion-player-test.cjs` | 暂存目录 |
+| 动效播放、时序参数、重置和减少动态效果 | `node work/motion-player-test.cjs` | 暂存目录 |
 | 合并条目的旧地址、搜索、收藏和对比 | `node work/merged-examples-test.cjs` | 暂存目录 |
 | 风格分类、色板对比度、场景初始布局 | `node work/studio-matrix.cjs` | 暂存目录 |
 | 交互后的溢出、选中态和纯色背景文字对比度 | `node work/states-test.cjs` 或 `node work/states-test.cjs --all-scenes` | 暂存目录 |

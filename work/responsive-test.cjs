@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const {launch,prep,url}=require('./common.cjs');
-const {categories}=require('./expected.cjs');
+const {filters}=require('./expected.cjs');
 
 async function checkTopics(p){
  const cards=()=>p.locator('#gallery [data-card]').evaluateAll(rows=>rows.map(el=>el.dataset.card));
@@ -9,7 +9,7 @@ async function checkTopics(p){
  for(const cat of ['motion','layout','ux']){
   await p.click('[data-cat='+cat+']');
   const topics=p.locator('#refine [data-topic]'),all=await cards(),seen=[];
-  assert.equal(all.length,categories[cat]);
+  assert.equal(all.length,filters[cat]);
   assert.equal(await topics.count(),6);
   for(let i=1;i<6;i++){
    await topics.nth(i).click();
@@ -27,7 +27,7 @@ async function checkTopics(p){
  assert.ok(await p.isDisabled('[data-start=random]'));
  await p.click('#no-result [data-do=reset]');
  assert.equal(await active(),'ux');
- assert.equal((await cards()).length,categories.ux);
+ assert.equal((await cards()).length,filters.ux);
  await p.click('[data-cat=visual]');
  assert.equal(await p.locator('#refine [data-filter]').count(),3);
 }
