@@ -14,8 +14,8 @@ function cinemaRidge(){
 function coverScreen(id,n,s){
   const [title,,shots,captions]=shorts[n],frame=s.frame||0;
   const bili=id==='bili',twitch=id==='twitch';
-  const act=bili?'caption':twitch?'cheer':'frame';
-  const label=bili?'显示弹幕':twitch?'为镜头喝彩':title+'，'+captions[frame]+'，下一镜，左右键切换镜头';
+  const act=bili?'caption':'frame';
+  const label=bili?'显示弹幕':title+'，'+captions[frame]+'，下一镜，左右键切换镜头';
   let mark='';
   if(id==='netflix')mark='<i>'+ic('Play','filled')+' 下一镜</i>';
   if(id==='youtube')mark='<i>'+ic('Play','filled')+'</i>';
@@ -25,15 +25,19 @@ function coverScreen(id,n,s){
     mark='<i>弹</i>'+(s.muted?'':`<span class="mc-bullet">${line}<b>${reply}</b></span>`);
   }
   if(twitch){
-    mark='<span class="mc-live">LIVE</span><i>'+ic('Heart',s.cheer?'filled':'')+'</i>'+
+    const tv=instances.get(id),[,name,,photo]=tv.parts[n],cheered=instanceState(id).log.some(m=>m.cover===n);
+    mark='<span class="mc-live">LIVE</span><span class="mc-local">模拟放映</span><i>'+ic('Heart',cheered?'filled':'')+'</i>'+
       '<span class="mc-live-chat"><span><b>mori</b>　这束光绝了</span><span><b>Yuna</b>　刚刚好！</span>'+
-      (s.cheer?'<span class="mc-shout"><b>我</b>　好镜头！</span>':'')+'</span>';
+      (cheered?'<span class="mc-shout"><b>我</b>　好镜头！</span>':'')+'</span>';
+    const reaction=btn(tv.still(photo,'mc-wide')+mark,'cheer','为镜头喝彩，仅在本页模拟','mc-inline mc-go',cheered);
+    const part=coverEdition('<strong>'+name+'</strong><small>浮光摄影</small>','next','切换节目，当前为'+name,'mc-change');
+    return '<div class="mc-feature">'+reaction+part+'</div>';
   }
   if(id==='steam'){
     const previews=[1,2].map(i=>artwork(shots[(frame+i)%shots.length])).join('');
     mark=`<span class="mc-shots">${previews}</span>`;
   }
-  const image=btn(artwork(shots[frame],'mc-wide')+mark,act,label,'mc-inline mc-go',bili?!s.muted:twitch?!!s.cheer:null);
+  const image=btn(artwork(shots[frame],'mc-wide')+mark,act,label,'mc-inline mc-go',bili?!s.muted:null);
   const next=coverEdition('<strong>'+title+'</strong>','next','换一部短片，当前为'+title,'mc-change');
   return `<div class="mc-feature" style="--played:${(frame+1)/shots.length*100}%">${image}${next}</div>`;
 }

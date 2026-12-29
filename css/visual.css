@@ -420,14 +420,13 @@
 .sc .iso-tools{top:15.5cqw;padding-bottom:11cqw;align-items:center}
 .d-isometric>svg{pointer-events:none}
 .d-hand{background:repeating-linear-gradient(transparent 0 6cqw,#868fbd35 6cqw 6.28cqw),#fff9e7;color:#302e37;display:grid;place-items:center}
-.sketch-wrap{font-family:KaiTi,"STKaiti",var(--serif);rotate:-4deg;display:flex;flex-direction:column;gap:3cqw;width:61%}
-.sketch-wrap>b{font-size:6cqw;background:linear-gradient(transparent 55%,#ffda60ad 55% 90%,transparent 90%) no-repeat;width:fit-content;margin-bottom:1cqw}
-.sketch-wrap button{font-size:5cqw;gap:3cqw;justify-content:flex-start}
-.sketch-wrap i{position:relative;width:6cqw;height:6cqw;border:.53cqw solid;border-radius:33% 14% 26% 12%;rotate:3deg}
-.sketch-wrap i .ico{position:absolute;color:#315bb2;width:9cqw;height:9cqw;left:-1cqw;top:-3.3cqw;stroke-width:3}
-.sketch-wrap span{position:relative}
-.sketch-wrap .marked span:after{content:"";position:absolute;top:46%;left:-5%;width:110%;height:.6cqw;background:#3465bb;rotate:-4deg;border-radius:50%}
-.sketch-smile{position:absolute;width:19cqw;right:-5cqw;bottom:4cqw}
+.sc .wed-flip{position:relative;width:82%;height:96%;--classic:var(--serif)}
+.wed-thumb{position:absolute;left:10%;width:47%;padding:.9cqw;background:#fffdf6;box-shadow:0 .5cqw 1.3cqw #64461e30,1cqw 2cqw 4cqw #64461e21;rotate:-6deg;transform-origin:left}
+.wed-thumb:before{content:"";position:absolute;left:26%;top:-3%;z-index:1;width:45%;height:7%;background:#ffdb5fb3;rotate:12deg}
+.wed-scribble{display:grid;justify-items:center;position:absolute;right:2%;top:13%;rotate:5deg;font:700 6cqw/1.25 "KaiTi","STKaiti",var(--serif);color:#204b9c}
+.wed-scribble b{background:linear-gradient(transparent 53%,#ffdc5e 54% 95%,transparent 96%);margin-block:2cqw 0;rotate:-9deg}
+.wed-scribble svg:first-child{width:13cqw;rotate:7deg}
+.wed-scribble svg:last-child{width:27cqw;translate:-11cqw -1cqw}
 .d-holo{background:linear-gradient(116deg,#aab4ce,#e6ecf6,#b4b1c6);display:grid;place-items:center;--hx:32%;--hy:18%;--tilt:6deg}
 .d-holo[data-step="1"]{--hx:70%;--hy:38%;--tilt:-6deg}
 .sc .foil-card{width:72%;padding:4cqw 5cqw;flex-direction:column;height:41cqw;align-items:flex-start;justify-content:space-between;border-radius:3cqw;touch-action:pan-y pinch-zoom;rotate:var(--tilt);transition:rotate .3s cubic-bezier(.22,.75,.25,1),transform .16s,box-shadow .22s;border:.26cqw solid white;box-shadow:0 3cqw 4cqw #5c516f4d,inset 0 .4cqw 1cqw #fff7;position:relative;overflow:clip}
@@ -512,7 +511,8 @@
 .sc .mx{cursor:grab;touch-action:none;position:absolute;border:.63cqw solid #161316}
 .d-maximal.dragging .mx{cursor:grabbing}
 .mx.one{width:33cqw;height:18cqw;right:7cqw;top:9cqw;font:italic 900 8cqw var(--serif);background:#e6fa43;border-radius:50%;rotate:19deg}
-.mx.two{width:25cqw;height:25cqw;right:6cqw;bottom:14cqw;font:22cqw/1 Arial;background:#e3b3ff;border-radius:50%;rotate:9deg}
+.sc .mx.two{width:27cqw;height:27cqw;right:5cqw;bottom:13cqw;border:0;border-radius:50%;rotate:9deg}
+.mx.two svg{width:100%;height:100%;display:block;pointer-events:none}
 .mx.three{width:38cqw;height:11cqw;right:22cqw;bottom:8cqw;font:italic 1000 6cqw/1 Arial;letter-spacing:-.05em;background:white;rotate:-17deg}
 .d-luxury{--metal:#dcb77f;color:var(--metal);background:radial-gradient(ellipse at 75% 55%,color-mix(in srgb,var(--metal) 38%,#141516),#141516 60%)}
 .d-luxury[data-step="1"]{--metal:#ccced2}.d-luxury[data-step="2"]{--metal:#dc9888}
@@ -625,10 +625,10 @@
 .y-disc::before,.y-disc span{rotate:calc(var(--spin,0deg) + var(--track-angle,0deg));transition:rotate .5s}
 .d-y2k.dragging .y-disc::before,.d-y2k.dragging .y-disc span{transition:none}
 .y-disc span{position:relative;width:15cqw;height:15cqw;display:grid;place-items:center;background:#f9ccf9;border-radius:50%;box-shadow:0 0 0 .55cqw #fff8;color:#715d91;font-size:8cqw}
-.d-y2k[data-step="1"]{background:linear-gradient(150deg,#c1fcff,#81a2fc)}
-.d-y2k[data-step="1"] .y-disc{--track-angle:75deg;filter:hue-rotate(115deg)}
-.d-y2k[data-step="2"]{background:linear-gradient(90deg,#ffeafd,#eea2ff)}
-.d-y2k[data-step="2"] .y-disc{--track-angle:180deg;filter:hue-rotate(-55deg)}
+.d-y2k[data-step="1"]{--track-angle:75deg;--track-hue:115deg;background:linear-gradient(150deg,#c1fcff,#81a2fc)}
+.d-y2k[data-step="2"]{--track-angle:180deg;--track-hue:-55deg;background:linear-gradient(90deg,#ffeafd,#eea2ff)}
+/* Keep the track colour when the shared button hover applies its filter. */
+.sc.d-y2k button.y-disc[data-act]{filter:hue-rotate(var(--track-hue,0deg))}
 .d-y2k>i,.d-y2k>em{pointer-events:none;position:absolute;top:3cqw;left:32cqw;color:white;text-shadow:.55cqw .55cqw #8574b1;font:12cqw/1 Arial}
 .d-y2k>em{top:auto;bottom:4cqw;left:45cqw}
 

@@ -203,6 +203,7 @@
 #gallery .mc-prompt-box .mc-change{padding:0;border:0;background:none;color:#342e2b}
 #gallery .mc-prompt-box .mc-change strong{font:500 6cqw/1.2 var(--classic);letter-spacing:0}
 #gallery .mc-prompt-box>div{gap:2.2cqw}
+.mc-bot>.invite-mark{display:block;margin:0 auto 2cqw;width:9cqw;height:9cqw;fill:#cf6947}
 #gallery .mc[data-design=raycast] .mc-window{padding:3cqw;background:radial-gradient(ellipse at 5% 90%,#bc3c2f,transparent 70%),linear-gradient(120deg,#602c3c,#302448)}
 #gallery [data-design=raycast] .mc-commands{background:linear-gradient(115deg,#272526f7,#212025f7);padding:1cqw 2cqw;border-radius:4cqw;box-shadow:inset 0 0 0 .35cqw #ffffff24,0 1cqw 3cqw #16070a44}
 #gallery [data-design=raycast] .mc-change strong{margin-right:auto;padding:0;color:#d9d8db}

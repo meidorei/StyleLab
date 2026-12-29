@@ -8,6 +8,8 @@ const instanceSteps=require('./instance-steps.cjs')
 const root=path.dirname(fileURLToPath(url))
 const args=process.argv.slice(2)
 const pixels=args.includes('--pixels')
+const activePixels=args.includes('--active-pixels')
+if(activePixels)assert.ok(pixels,'Use --active-pixels with --pixels')
 const samples=require('./src/skills/previews/measurements.json')
 const out=path.join(__dirname,'qa',pixels?'theme-page-pixels':'theme-page-states')
 const sharp=pixels&&require(path.join(modules,'sharp'))
@@ -84,6 +86,9 @@ async function inspect({id,scene,width,source,active,sample,steps}){
   document.activeElement.blur()
  }
  await document.fonts.ready
+ // The guide changes its container width after mount. Let ResizeObserver
+ // align editor lines and restore the reading position before measuring.
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
  const shell=stage().firstElementChild
  if(!shell||(shell.dataset.design||shell.dataset.skin)!==id)throw Error(id+' wrong scene')
  const app=find('.pd-app,.task-page')
@@ -110,6 +115,7 @@ async function inspect({id,scene,width,source,active,sample,steps}){
   result.push([node.tagName,node.getAttribute('class'),round(r.x-box.x),round(r.y-box.y),round(r.width),round(r.height),
    c.color,c.backgroundColor,c.backgroundImage.replace(/url\("[^"]+"\)/g,'image'),c.borderTop,c.borderRadius,c.boxShadow,
    c.fontFamily,c.fontSize,c.fontWeight,c.letterSpacing,c.lineHeight,c.backdropFilter,
+   node.matches('button:disabled')?[c.opacity,c.cursor]:null,
    node.getAttribute('aria-pressed'),node.childElementCount?null:node.textContent.trim()])
  }
  return result
@@ -148,6 +154,181 @@ async function checkAttachments(){
  }
  if(document.querySelector('.chat-form textarea').value!==draft.value)throw Error('Draft not restored')
 }
+// The dedicated writing conversation keeps the follow-up draft during note
+// edits and revision changes. Intercept both copy paths inside this document.
+async function checkWriting(page){
+ const press=op=>page.locator('[data-choice="'+op+'"]').click()
+ const draft=page.locator('textarea[data-adjust=prompt]'),letter=page.locator('.invite-letter')
+ const short=await letter.innerText()
+ await draft.fill('请再改得亲切一些')
+ await press('edit')
+ await page.locator('[data-adjust=note1]').fill('旧车站候车厅')
+ await press('cancel')
+ assert.equal(await letter.innerText(),short)
+ await press('version:0')
+ assert.ok((await letter.innerText()).length>short.length)
+ await press('version:2')
+ assert.equal(await draft.inputValue(),'请再改得亲切一些')
+ const content=()=>letter.evaluate(el=>[...el.querySelectorAll('h2,p')].map(n=>n.innerText.trim()).join('\n\n'))
+ const chosen=await content()
+ assert.ok(chosen.includes('梧桐里社区小院')&&!chosen.includes('旧车站候车厅'))
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedLetter=text}}})
+  document.execCommand=()=>false
+ })
+ await press('copy')
+ assert.equal(await page.evaluate(()=>window.copiedLetter),chosen)
+ await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('Copy unavailable')}})
+ await press('version:1')
+ const compact=await content()
+ assert.notEqual(compact,chosen)
+ await press('copy')
+ assert.equal(await page.locator('.invite-manual textarea').inputValue(),compact)
+ assert.equal(await draft.inputValue(),'请再改得亲切一些')
+}
+async function checkMarkdown(page){
+ const press=op=>page.locator('[data-choice="'+op+'"]').click()
+ const source=page.locator('textarea[data-adjust=source]'),preview=page.locator('.vsc-reader')
+ if(!await source.isVisible())await press('preview')
+ await press('file:0')
+ const document='# 取景笔记\n\n## 海面\n\n记下**潮汐**的时间。\n\n- 雨声\n- 远景'
+ await source.fill(document)
+ await press('preview')
+ assert.equal(await preview.locator('h1').innerText(),'取景笔记')
+ assert.equal(await preview.locator('h2').innerText(),'海面')
+ assert.equal(await preview.locator('strong').innerText(),'潮汐')
+ assert.deepEqual(await preview.locator('ul li').allInnerTexts(),['雨声','远景'])
+ await press('preview')
+ await press('file:2')
+ assert.notEqual(await source.inputValue(),document)
+ await press('file:0')
+ assert.equal(await source.inputValue(),document)
+ await press('new')
+ const pages=['# 暖冬旅记','![薄雾](alpine.webp)','![动身以前](terra.webp)']
+ for(let i=1;i<=15;i++)pages.push('- 核对第 '+i+' 张底片的曝光')
+ await page.keyboard.insertText(pages.join('\n\n')+'\n- **末班车 19:30**')
+ const current=async text=>{
+  const row=preview.locator('.is-current')
+  assert.equal(await row.innerText(),text)
+  const [area,line]=await Promise.all([preview.boundingBox(),row.boundingBox()])
+  assert.ok(line.y>=area.y-1&&line.y+line.height<=area.y+area.height+1,'edited paragraph outside preview: '+text)
+ }
+ await press('preview')
+ await current('末班车 19:30')
+ await press('preview')
+ await source.press('Control+Home')
+ await source.press('End')
+ await page.keyboard.insertText(' · 初稿')
+ await press('preview')
+ await current('暖冬旅记 · 初稿')
+ await preview.press('End')
+ await page.waitForFunction(()=>{
+  const e=document.querySelector('.vsc-reader')
+  return e.scrollTop+e.clientHeight>=e.scrollHeight-1
+ })
+ const position=await preview.evaluate(e=>e.scrollTop)
+ assert.ok(position>0)
+ await press('preview')
+ await press('preview')
+ assert.ok(Math.abs(await preview.evaluate(e=>e.scrollTop)-position)<=1,'unedited preview lost the reading position')
+}
+async function checkScreening(page){
+ const press=op=>page.locator('[data-choice="'+op+'"]').click()
+ const seek=page.locator('[data-adjust=position]'),message=page.locator('[data-adjust=message]')
+ const start=Number(await seek.inputValue())
+ await press('play')
+ await page.waitForFunction(at=>Number(document.querySelector('[data-adjust=position]').value)>at+.05,start)
+ await press('play')
+ await seek.fill('9')
+ assert.match(await page.locator('.tw-time').first().innerText(),/00:09/)
+ await message.fill('车轮带起的水花很好看')
+ await message.press('Enter')
+ const line=page.locator('.tw-log .tw-mine').filter({hasText:'车轮带起的水花很好看'})
+ await line.waitFor()
+ assert.equal(await message.inputValue(),'')
+ await seek.fill('27')
+ await line.locator('[data-choice^="replay:"]').click()
+ assert.equal(Number(await seek.inputValue()),9)
+}
+// A centered preview can pass a compact comparison while leaving the title
+// or editing controls in the middle of a real phone or desktop window.
+async function checkWorkspace(page,id){
+ const previous=page.viewportSize()
+ const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+ try{
+  for(const [width,height] of [[1440,960],[390,844],[320,640],[768,1024]]){
+   await page.setViewportSize({width,height})
+   await page.reload()
+   await settle()
+   const box=await page.locator('[data-case]').boundingBox()
+   const key=id+' '+width+'x'+height
+   assert.ok(box.y<=1&&box.height>=height-1,key+' usable height')
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,key+' page width')
+   if(id==='claude'){
+    const top=async()=>(await page.locator('.invite-head').boundingBox()).y
+    const y=await top()
+    assert.ok(y>=0&&y<60,key+' title pinned near the top')
+    const press=op=>page.locator('[data-choice="'+op+'"]').click()
+    for(const op of ['send','suggest:1','send','version:0']){
+     await press(op)
+     await settle()
+     assert.ok(Math.abs(await top()+await page.evaluate(()=>scrollY)-y)<=1,key+' moving title on '+op)
+    }
+   }else{
+    const bar=await page.locator(id==='vscode'?'.vsc-status':'.tw-compose').boundingBox()
+    assert.ok(Math.abs(bar.y+bar.height-height)<2,key+' bottom controls')
+    if(id==='twitch'&&width===1440){
+     assert.equal(await page.locator('.tw-program button:visible').count(),4,key+' available chapters')
+     await page.locator('[data-choice=program]').click()
+     await page.setViewportSize({width:390,height:844})
+     await settle()
+     await page.setViewportSize({width,height})
+     await settle()
+     assert.equal(await page.locator('.tw-program').isVisible(),false,key+' manual collapse')
+    }
+    if(id==='vscode'){
+     const editor=page.locator('[data-adjust=source]')
+     await editor.fill('# 车站\n\n'+Array.from({length:36},(_,i)=>'路线 '+(i+1)).join('\n'))
+     await editor.press('Control+End')
+     const short=width===390?360:width===320?285:620
+     await page.setViewportSize({width,height:short})
+     await settle()
+     assert.ok(await editor.evaluate(el=>document.activeElement===el),key+' lost editor focus')
+     const area=await editor.boundingBox()
+     const current=page.locator('.vsc-line.is-current'),line=await current.boundingBox()
+     assert.match(await current.innerText(),/路线 36/)
+     assert.ok(line.y>=area.y-1&&line.y+line.height<=area.y+area.height+1,key+' caret row outside editor')
+     if(width===1440){
+      await page.setViewportSize({width,height})
+      await settle()
+      for(const count of [36,71]){
+       const rows=Array.from({length:count},(_,i)=>'路标 '+(i+1)+'，过河后向西走。')
+       rows[0]='# 归途'
+       if(count===71){
+        rows[7]='![第一束光](alpine.webp)'
+        rows[20]='## 林间小径'
+        rows[37]='![沙漠里的拱形建筑](terra.webp)'
+        rows[57]='## 归途安排'
+       }
+       await editor.fill(rows.join('\n'))
+       await settle()
+       await editor.press('Control+Home')
+       await settle()
+       await editor.press('Control+End')
+       await page.keyboard.insertText(' **末班车 21:30**')
+       await settle()
+       const preview=page.locator('.vsc-reader')
+       const paragraph=preview.locator('.is-current')
+       assert.match(await paragraph.innerText(),/末班车 21:30/)
+       const [box,tail]=await Promise.all([preview.boundingBox(),paragraph.boundingBox()])
+       assert.ok(tail.y>=box.y-1&&tail.y+tail.height<=box.y+box.height+1,count+' lines, last line clipped in split preview')
+      }
+     }
+    }
+   }
+  }
+ }finally{await page.setViewportSize(previous)}
+}
 // A full-height home page must also work outside the guide's compact frame.
 async function checkLandingPage(page,id){
  const viewport=page.viewportSize()
@@ -170,6 +351,44 @@ async function checkLandingPage(page,id){
 async function checkPortableActions(page,id,scene){
  if(await page.locator('[data-case]').count()){
   assert.equal(await page.locator('.pd-app').getAttribute('data-case'),id)
+  if(id==='arc'){
+   const press=key=>page.locator('[data-choice="'+key+'"]').click()
+   await press('tab:2')
+   assert.equal(await page.locator('.arc-panes article').count(),2)
+   const gear=page.locator('.arc-gear')
+   assert.equal(await gear.locator('button').count(),3)
+   assert.match(await gear.locator('output').innerText(),/2\s*\/\s*3/)
+   assert.ok(await gear.evaluate(el=>{
+    const pane=el.closest('article').getBoundingClientRect()
+    return [...el.children].every(node=>{
+     const r=node.getBoundingClientRect()
+     return r.bottom<=pane.bottom+1&&r.right<=pane.right+1
+    })
+   }),'split packing list exceeds its pane')
+   await press('pack:0')
+   await press('split')
+   assert.match(await page.locator('.arc-panes h2').innerText(),/窗边民宿/)
+   await press('tab:1')
+   assert.equal(await gear.locator('button[aria-pressed=true]').count(),3)
+  }
+  if(id==='contrast'){
+   // Start from the bottom at the widest leading and largest text.
+   const reading=page.locator('.focus-paragraph')
+   const bookmark=await reading.innerText()
+   for(const key of ['forward','next','resume']){
+    await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight))
+    await page.locator('[data-choice="'+key+'"]').click()
+    assert.ok(await reading.evaluate(el=>{
+     const line=el.querySelector('p')
+     const top=el.closest('section').getBoundingClientRect().top
+     return top>=0&&top<=32&&el.querySelector('b').getBoundingClientRect().top>=0&&
+      line.getBoundingClientRect().top+parseFloat(getComputedStyle(line).lineHeight)<=innerHeight
+    }),'reading position after '+key)
+   }
+   assert.equal(await reading.innerText(),bookmark)
+  }
+  if(id==='vscode')await checkMarkdown(page)
+  if(id==='twitch')await checkScreening(page)
   const slider=page.locator('[data-adjust][type=range]').first()
   if(await slider.count()){
    const before=await slider.inputValue()
@@ -204,10 +423,24 @@ async function checkPortableActions(page,id,scene){
  const op=key=>page.locator('[data-op="'+key+'"],[data-choice="'+key+'"]').first().click()
  if(scene==='canvas'){
   const [download]=await Promise.all([page.waitForEvent('download'),op('export')])
-  assert.equal(download.suggestedFilename(),'StyleLab-'+id+'-poster.svg')
+  assert.equal(download.suggestedFilename(),id==='spectrum'?'Swell-RGB.svg':'StyleLab-'+id+'-poster.svg')
   const body=fs.readFileSync(await download.path(),'utf8')
   assert.doesNotMatch(body,/file:\/\//i)
   assert.equal(await page.evaluate(text=>new DOMParser().parseFromString(text,'image/svg+xml').documentElement.localName,body),'svg')
+  if(id==='spectrum'){
+   const [print,preview]=await page.evaluate(text=>{
+    const file=new DOMParser().parseFromString(text,'image/svg+xml')
+    const colors=nodes=>Array.from(nodes,svg=>Array.from(svg.querySelectorAll('[data-ink]'),e=>[e.getAttribute('data-ink'),e.getAttribute('fill')]))
+    return [colors(file.querySelectorAll('svg>svg')),colors(document.querySelectorAll('.ai-boards svg'))]
+   },body)
+   assert.equal(print.length,3)
+   assert.ok(print.every(board=>board.length>0))
+   assert.deepEqual(print,preview)
+  }
+  if(id==='figma'){
+   assert.doesNotMatch(body,/fg-selection|data-transform|data-corner/)
+   assert.equal(body,await page.locator('svg[data-print]').evaluate(node=>new XMLSerializer().serializeToString(node)))
+  }
  }else if(scene==='tasks'){
   await page.locator('[data-task=add]').click()
   const input=page.locator('.task-form input')
@@ -241,16 +474,23 @@ async function comparePixels(source,page,id,width){
  assert.equal(clip.x,0)
  assert.equal(clip.y,0)
  const region={x:0,y:0,width,height:Math.floor(clip.height)}
- // Compare like-for-like compositor layers. Gradients dither differently on a
- // fixed dialog and a scrolling document, even with identical computed styles.
- const viewport=page.viewportSize()
- const capture=async p=>sharp(await p.screenshot({clip:region,caret:'hide'})).removeAlpha().raw().toBuffer()
- await page.setViewportSize(source.viewportSize())
- const layer=await page.addStyleTag({content:stageCSS('main',width)+'main > :is(.product-shell,.task-product){min-height:'+viewport.height+'px}'})
- const [guide,local]=await Promise.all([capture(source),capture(page)]).finally(async()=>{
-  await layer.evaluate(node=>node.remove())
-  await page.setViewportSize(viewport)
- })
+ // Capture the whole local page at its original viewport. Expanding the window
+ // first would change vh-based spacing after the geometry check above.
+ const capture=async (p,fullPage)=>{
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+  return sharp(await p.screenshot({clip:region,fullPage,caret:'hide'})).removeAlpha().raw().toBuffer()
+ }
+ // Use matching fixed layers on both sides so gradient dithering is identical.
+ // Only the backing document grows to expose the entire fixed page to capture.
+ const offset=await page.evaluate(()=>window.scrollY)
+ const layer=await page.addStyleTag({content:stageCSS('main',width)+'html,body{min-height:'+region.height+'px}'})
+ // Navigation can scroll the host document to a selection near its end.
+ // Align the fixed frame with the clip, then restore the reader's position.
+ await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
+ const [guide,local]=await Promise.all([capture(source,false),capture(page,true)]).finally(()=>layer.evaluate((node,top)=>{
+  node.remove()
+  scrollTo({top,behavior:'instant'})
+ },offset))
  assert.equal(guide.length,region.width*region.height*3,id+' guide pixels')
  assert.equal(local.length,guide.length,id+' page pixels')
  let delta=0
@@ -291,17 +531,44 @@ async function test(){
      await page.goto(start)
      if(width===869&&['bauhaus','mesh'].includes(id))await checkLandingPage(page,id)
      const reference=Object.values(samples[id]).find(m=>m.width===width)
-     for(const active of [false,true]){
-      const state={id,width,scene:all[id],active,steps:instanceSteps[id]}
-      const [guide,local]=await Promise.all([source.evaluate(inspect,{...state,source:true,sample:reference}),page.evaluate(inspect,state)])
-      assert.ok(guide.length>10,id)
-      assert.equal(local.length,guide.length,id+' visible elements')
-      for(const [i,sample] of guide.entries())assert.deepEqual(local[i],sample,id+' '+(active?'active':'initial')+' '+sample.slice(0,2))
-      checked+=guide.length
-      if(!active&&pixels)delta+=await comparePixels(source,page,id,width)
+     const ferry=id==='liquid'&&width===869
+     const state={id,width,scene:all[id],steps:instanceSteps[id]}
+     const compare=async (sample,room)=>{
+      for(const active of [false,true]){
+       const [guide,local]=await Promise.all([
+        source.evaluate(inspect,{...state,active,source:true,sample}),
+        page.evaluate(inspect,{...state,active})
+       ])
+       assert.ok(guide.length>10,id)
+       if(ferry)assert.equal(guide[0][5],room,'ferry frame')
+       assert.equal(local.length,guide.length,id+' visible elements')
+       for(const [i,node] of guide.entries())assert.deepEqual(local[i],node,id+' '+(active?'active':'initial')+' '+node.slice(0,2))
+       checked+=guide.length
+       if(pixels&&(!active||activePixels))delta+=await comparePixels(source,page,id,width)
+      }
      }
-     if(all[id]==='chat')await page.evaluate(checkAttachments)
+     if(ferry||id==='hand'){
+      // The guide has an outer toolbar. These products size their content to the
+      // space below it. Verify the uncapped reference, then give the guide and
+      // standalone page the same room for both the full and short compositions.
+      const initial=await source.evaluate(inspect,{...state,source:true,sample:reference,active:false})
+      const full=initial[0][5]
+      assert.ok(full>510,id+' full frame')
+      if(ferry)assert.ok(Number.isInteger(full),'full ferry frame')
+      try{
+       for(const height of [Math.floor(full),360]){
+        await page.setViewportSize({width,height})
+        await page.goto(start)
+        const frame=await source.addStyleTag({content:'#detail.study .study-stage{--study-room:'+height+'px!important}'})
+        try{await compare(ferry&&height===full?reference:null,height)}
+        finally{await frame.evaluate(el=>el.remove())}
+       }
+      }finally{await page.setViewportSize({width,height:360})}
+     }else await compare(reference)
+     if(id==='claude')await checkWriting(page)
+     else if(all[id]==='chat')await page.evaluate(checkAttachments)
      if(width===353)await checkPortableActions(page,id,all[id])
+     if(width===869&&['claude','twitch','vscode'].includes(id))await checkWorkspace(page,id)
     }catch(e){
      errors.push([id,width,e.message,e.actual,e.expected])
      if(errors.length<5)console.error(errors.at(-1))

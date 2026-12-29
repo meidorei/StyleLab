@@ -133,7 +133,7 @@
 [data-design=tiktok] .mc-movie .mc-go{grid-column:2;grid-row:1/3;height:12cqw;width:12cqw;border-radius:50%;color:white;background:#000a;font-size:0;box-shadow:1cqw .3cqw 0 var(--second),-1cqw -.3cqw 0 var(--signal)}
 [data-design=tiktok] .mc-movie .mc-go .ico{width:6cqw;height:6cqw}
 [data-design=bili] .mc-movie:before{content:"好喜欢这一幕";position:absolute;top:29%;right:10%;font-weight:600;color:white;font-size:3.7cqw;text-shadow:0 .2cqw .8cqw #000}
-[data-design=twitch] .mc-movie:before{content:"本地放映";position:absolute;top:11%;left:24%;font-size:2.6cqw;font-weight:600;padding:.6cqw 1.4cqw;background:var(--second);color:white;border-radius:1cqw}
+[data-design=twitch] .mc-movie .mc-go{background:#7935de;color:white}
 [data-design=filmnoir] .mc-window{border-block:4.5cqw solid #111}
 [data-design=steam] .mc-window{box-shadow:inset 0 0 0 1.6cqw #43627d}
 [data-design=netflix] .mc-top b .ico{color:#ff6171}
@@ -169,7 +169,6 @@
 [data-design=insta] .mc-post .pd-avatar{outline:.65cqw solid var(--signal);outline-offset:.4cqw}
 [data-design=reddit] .mc-post .mc-go{background:var(--wash);color:var(--pen)}
 [data-design=reddit] .mc-post .mc-go .ico{color:var(--accent-ink)}
-[data-design=notepaper] .mc-doc>div:last-child{background:repeating-linear-gradient(transparent 0 5cqw,color-mix(in srgb,var(--pen) 14%,transparent) 5cqw calc(5cqw + 1px))}
 [data-design=notion] .mc-doc>div:first-child{border-radius:0}
 [data-design=arc] .mc-doc>div:last-child{background:var(--layer);padding-inline:2cqw;border-radius:var(--mr);box-shadow:0 1cqw 1.8cqw #31215322}
 [data-design=webcore] .mc-doc strong{font-family:var(--code);border-bottom:1px solid;width:100%;padding-bottom:1cqw}
@@ -391,4 +390,3 @@
 #gallery [data-design=craft] .mc-print svg{rotate:-5deg;filter:drop-shadow(1cqw 1.3cqw 1.1cqw #66441535);height:91%}
 #gallery [data-design=halftone] .mc-specimen i{border-radius:0}
 #gallery [data-design=notpretty] .mc-canvas strong{rotate:-6deg}
-#gallery [data-design=spectrum] .mc-canvas .mc-print{background:var(--stock)}

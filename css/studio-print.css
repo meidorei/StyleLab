@@ -652,15 +652,10 @@ button.pd-volume:hover .pd-cover{transform:translateY(-4px) rotate(-1deg)}
 [data-design=brutal] .art-0 strong{font:1000 clamp(33px,5.5cqw,70px)/.94 Arial;letter-spacing:-.075em}
 @container product (max-width:680px){[data-design=swiss] .art-0 .forum-type{font-size:clamp(29px,10cqw,55px)}}
 [data-design=swiss] .pd-app .pd-poster.art-0>.pd-between,[data-design=swiss] .pd-app .pd-poster.art-0>.pd-between span{color:#171717}
-/* Photo essays leave room for the specific kind of reading or proofing. */
-.pd-journal .journal-tones{align-self:flex-start}
+/* Photo essays leave room for the specific kind of reading. */
 [data-design=mono] .pd-journal:not(.is-reading) .pd-story{padding:clamp(14px,3cqw,35px);background:#101010;color:#fafafa;--dim:#e7e7e7;--pen:#fff;--signal:#fff;--sheet:#151515;--on-signal:#101010;--rule:#838383;--tint-ink:#fff;--selection:#3f3f3f}
 [data-design=mono] .pd-journal:not(.is-reading) .pd-story h2{font-weight:500;font-size:clamp(39px,7.5cqw,92px);letter-spacing:-.08em;line-height:.93}
 [data-design=mono] .pd-journal .pd-photo .lab-art{filter:grayscale(1) contrast(.77)}
-[data-design=risograph] .pd-journal[data-print="1"] .pd-photo .lab-art{filter:grayscale(1) sepia(1) hue-rotate(177deg) saturate(4)}
-[data-design=risograph] .pd-journal[data-print="2"] .pd-photo .lab-art{filter:grayscale(1) sepia(1) hue-rotate(302deg) saturate(4)}
-[data-design=risograph] .pd-journal[data-print="3"] .pd-photo .lab-art:before{filter:none;mix-blend-mode:normal}
-[data-design=risograph] .pd-journal[data-print="3"] .pd-photo .lab-art:after{display:none}
 [data-design=romance] .pd-story .pd-eyebrow{border-bottom:1px dotted var(--dim);padding-bottom:8px}
 [data-design=japan-edit] .pd-journal .pd-photo figcaption{border-top:1px solid var(--signal);padding-top:8px}
 [data-design=editorial] .pd-journal:not(.is-reading) .pd-story h2{font-style:normal;line-height:.94;font-weight:470;letter-spacing:-.075em}

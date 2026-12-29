@@ -11,6 +11,6 @@ arc|Arc 浏览器|Arc|notes|arc|dddafa fcfbff 292140 6541bb ffbe94|柔和渐层�
 discord|Discord 社区|Discord|chat|channel|202127 313338 f1f1f4 8895ff 57e3a5|深色频道栏、彩色头像与淡色时间标记形成三层阅读节奏，连续消息共享群组。
 red|小红书笔记|RED|feed|tiles|ffffff fffafa 24201f d61334 ffdce1|图片优先的双列笔记让用户先看封面，再从短标题和作者进入详情。
 reddit|Reddit 话题|Reddit|feed|forum|f2f4f5 ffffff 182326 d13704 b4d7f8|强调话题名和讨论层级，橙色表态按钮与灰底胶囊操作集中在正文下方。
-twitch|Twitch 直播间|Twitch|cinema|stage|0e0e10 1d1d22 f1f1f7 b28afa 9154ed|紫色互动按钮、深灰信息面板和高对比画面保持直播舞台的重心。
+twitch|Twitch 直播间|Twitch|cinema|stage|0e0e10 1d1d22 f1f1f7 b28afa 9154ed|暗场托住直播画面，深灰聊天栏用彩色昵称分清发言人，亮紫色回应当前操作。
 weibo|微博广场|Weibo|feed|article|f4f1ef ffffff 29211d c65305 ffbb26|头像旁突出作者与时间，橙色标记热度，回复动作在每条动态下方对齐。
 `);

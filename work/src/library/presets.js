@@ -50,7 +50,7 @@ const sceneSamples={
   chat:{count:3,start:{discord:1}},
   report:{count:3,start:{'finance-terminal':1,midnight:1,'linear-eng':2}},
   guide:{count:3,start:{}},
-  home:{count:3,start:{apple:1,vision:1,wellness:0}},
+  home:{count:3,start:{apple:1,vision:0,wellness:0}},
   tickets:{count:3,start:{vintage:2}},
   wallet:{count:3,start:{'bloom-glass':1}},
   quiz:{count:4,start:{'corporate-flat':1,playful:3}},

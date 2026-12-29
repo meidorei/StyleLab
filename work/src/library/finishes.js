@@ -1,7 +1,7 @@
 stylesFor('object',`
 bloom-glass|极光玻璃|Aurora Glass|wallet|glass|b2e0e7 eafafd 13334d 1b6090 58d1b9|青色玻璃、淡紫反射和极细的白边围绕卡片形成轻快的空间。
 metal|液态金属|Liquid Metal|alloy|chrome|a6b3bc e7edef 141f27 264e67 e1fbff|窄亮带与蓝灰色反射交替，控件边缘用双层明暗线表现抛光金属的光泽。
-notepaper|手作笔记本|Craft Notebook|notes|sketch|e2d6c4 fffcf0 393024 845038 b98d54|暖白横线纸、深色手写题头和装订边保留随手记录的感觉。
+notepaper|手作笔记本|Craft Notebook|notes|sketch|e2d6c4 fffcf0 393024 845038 b98d54|沿彩签翻开烘焙手账。打孔边和红线定下页心，蓝色批注紧挨对应的配方与做法。
 `);
 stylesFor('tech',`
 oled|纯黑深夜|OLED Noir|sound|night|000000 101011 ffffff e7f58c e7e7e7|保留大面积纯黑，用极少量亮面板和荧光色控制视觉焦点。
@@ -22,7 +22,7 @@ romance|浪漫手写|Romantic Script|journal|script|f8e6e9 fff6f1 542637 a33a61 
 stylesFor('colour',`
 sunset|日落暖调|Sunset Warm|twilight|mesh|ffd7ad fff6e4 50281c b34426 ff9664|橙红晕染到杏色和浅粉的过渡让图片与文字共享黄昏色温。
 candy|糖果流行|Candy Pop|sweets|toy|fbd6f3 fff8ef 461435 f74b95 ffac78|用莓果粉、奶黄粗字和有厚度的亮面按钮为独立乐队排一张夏日音乐节海报。
-playful|圆润玩趣|Playful Rounded|quiz|round|feebd2 fffff6 38204b 8944d8 fcb32d|圆润的答题按钮、明快的橙紫对比和短距离反馈适合轻松练习。
+playful|圆润玩趣|Playful Rounded|quiz|round|feebd2 fffff6 38204b 8944d8 fcb32d|用厚底圆键和短促回弹回应点按，明快的橙紫对比让表情和选中状态一眼可辨。
 neon-arcade|霓虹街机|Neon Arcade|quiz|pixel|100925 221239 f4ebff f751c0 31edef|霓虹蓝和洋红错位勾出像素边，问题区保留大块纯色以提高阅读清晰度。
 `);
 stylesFor('retro',`

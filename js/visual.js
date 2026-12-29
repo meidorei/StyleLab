@@ -57,9 +57,10 @@ const balanceSeries=[
  {amount:28672.25,rate:18.2,start:88,end:8}
 ];
 const formatBalance=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-function chart(s){
- const path=trendPaths[s.n],gr='graph'+s.uid;
- return sv('350 100',`<defs><linearGradient id="${gr}" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="M0 15H340M0 45H340M0 75H340" stroke="currentColor" stroke-dasharray="2 5" opacity=".22"/><path d="${path}V100H0Z" fill="url(#${gr})"/><path class="trend" d="${path}" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round" vector-effect="none"/><circle cx="340" cy="${balanceSeries[s.n].end}" fill="currentColor" r="4"/><circle cx="340" cy="${balanceSeries[s.n].end}" fill="currentColor" opacity=".22" r="9"/>`,'money-plot');
+function chart(s,points){
+ const y=p=>89-p.height*81,end=y(points.at(-1)),gr='graph'+s.uid;
+ const path='M'+points.map((p,j)=>340*j/(points.length-1)+' '+y(p)).join('L');
+ return sv('350 100',`<defs><linearGradient id="${gr}" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="M0 15H340M0 45H340M0 75H340" stroke="currentColor" stroke-dasharray="2 5" opacity=".22"/><path d="${path}V100H0Z" fill="url(#${gr})"/><path class="trend" d="${path}" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round" vector-effect="none"/><circle cx="340" cy="${end}" fill="currentColor" r="4"/><circle cx="340" cy="${end}" fill="currentColor" opacity=".22" r="9"/>`,'money-plot');
 }
 const weekDays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 function balanceTick(period,n){
@@ -67,13 +68,14 @@ function balanceTick(period,n){
  return period===1?weekDays[n]:String(n+1).padStart(2,'0');
 }
 demo('dark',s=>{
- const max=[96,6,29][s.n],labels=[[0,24,48,72,96],[0,2,4,6],[0,7,14,21,29]][s.n];
+ const model=instances.get('dark'),{points}=model.ledger(s.n),amount=points.at(-1).total,rate=((amount/points[0].total-1)*100).toFixed(1);
+ const max=points.length-1,labels=[[0,3,6],[0,2,4,6],[0,7,14,21,29]][s.n];
  return `<div class="market"><div class="between"><div class="row balance-title">${ic('Wallet')} Total balance</div>${segs(['1D','1W','1M'],s.n)}</div>
-   <div class="row balance-number">$${formatBalance(balanceSeries[s.n].amount)}<span>${ic('ArrowUpRight')}${balanceSeries[s.n].rate}%</span></div>
-   <div class="market-chart">${chart(s)}<input type="range" min="0" max="${max}" value="${max}" aria-label="余额曲线读数"></div>
-   <div class="between hours">${labels.map(i=>'<span>'+balanceTick(s.n,i)+'</span>').join('')}</div>
+   <div class="row balance-number">$${model.money(amount)}<span>${ic('ArrowUpRight')}${rate}%</span></div>
+   <div class="market-chart">${chart(s,points)}<input type="range" min="0" max="${max}" value="${s.probe??max}" aria-label="余额曲线读数"></div>
+   <div class="between hours">${labels.map(i=>'<span>'+points[i].label+'</span>').join('')}</div>
  </div>`;
-});
+},{count:3,action(a){delete a.s.probe;return false}});
 demo('clay',s=>{
  const days=['Today','Tue','Wed','Thu'],weather=['Sun showers','Partly cloudy','Light rain','Cloudy'];
  const c=[24,26,22,23][s.n];
@@ -462,7 +464,15 @@ demo('isometric',s=>{
  a.find('b').textContent='0'+n;
  move(a,'svg g:last-child',{opacity:[.45,1]},150);
 }));
-demo('hand',s=>`<div class="sketch-wrap"><b>✳ 今日小事</b>${['画一张速写','喝杯热咖啡','出门走走'].map((t,i)=>btn('<i>'+((s.done||[0]).includes(i)?ic('Check'):'')+'</i><span>'+t+'</span>','task-'+i,'',(s.done||[0]).includes(i)?'marked':'',(s.done||[0]).includes(i))).join('')}${sv('60 60','<g stroke="#345eae" stroke-width="2.6" stroke-linecap="round"><path d="M25 12Q6 12 12 33C21 61 57 40 47 19Q36 3 22 15M20 30Q27 42 40 25M22 22v3M35 18l1 4M49 7l5-6M54 12l5-2"/></g>','sketch-smile')}</div>`,{action(a,act){const list=a.s.done??=[0],i=+act.slice(5);a.s.done=list.includes(i)?list.filter(k=>k!==i):[...list,i];a.redraw()}});
+demo('hand',s=>{
+ const studio=instances.get('hand'),v=s.n?1:2;
+ const note=sv('120 55','<path stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" d="M115 16Q92 66 6 6L28 5M6 6L13 25"/>');
+ return btn(`<span class="wed-thumb">${studio.art(v)}</span><span class="wed-scribble">${studio.sign}<b>${s.n?'添个邮包':'红邮包！'}</b>${note}</span>`,
+  'next',s.n?'《鲸鱼邮差》铅笔稿，翻到定稿':'《鲸鱼邮差》定稿，翻到铅笔稿','wed-flip');
+},{action(a){
+ a.step(1-a.s.n);a.redraw();
+ move(a,'.wed-thumb',{transform:['perspective(500px) rotateY(-26deg)','perspective(500px) rotateY(0)']},260);
+}});
 const foilLabel=checked=>checked?'还原镭射票面':'模拟验票，切换镭射角度';
 const foilGesture=dragStudy({
  target:'.foil-card',
@@ -547,8 +557,8 @@ function liftSticker(a,el){
  a.s.layer=(a.s.layer||3)+1;
  el.style.zIndex=a.s.layer;
 }
-demo('maximal',()=>`<b>OUT<br>LOUD!</b>`+['YES!','✳','FRESH'].map((label,i)=>
- btn(label,'pick-'+i,'置顶'+['YES','星形','FRESH'][i]+'贴纸，可拖动或用方向键移动','mx '+['one','two','three'][i])).join(''),dragStudy({
+demo('maximal',()=>`<b>OUT<br>LOUD!</b>`+['YES!',`<svg viewBox="-76 -76 152 152" aria-hidden="true" fill="#17151b" stroke="#17151b" stroke-width="5" paint-order="stroke fill">${instances.get('maximal').flower()}</svg>`,'FRESH'].map((label,i)=>
+ btn(label,'pick-'+i,'置顶'+['YES','星花','FRESH'][i]+'贴纸，可拖动或用方向键移动','mx '+['one','two','three'][i])).join(''),dragStudy({
  target:'.mx',
  press(a,e,act,el){
   liftSticker(a,el);move(a,el,{scale:[1,1.2,1]},400);
@@ -682,23 +692,18 @@ demos.get('glass').on={
  },
  pointerleave(a){for(const k of ['--light-x','--light-y','--drag-angle'])a.root.style.removeProperty(k)}
 };
-function showBalance(a){
- const plot=a.find('.market-chart'),line=a.find('.trend'),slider=a.find('input');
+function showBalance(a,event){
+ const plot=a.find('.market-chart'),slider=a.find('input');
  const t=a.s.n,n=+slider.value,x=n/slider.max*340;
- let lo=0,hi=line.getTotalLength();
- for(let i=0;i<14;i++){const mid=(lo+hi)/2;if(line.getPointAtLength(mid).x<x)lo=mid;else hi=mid}
- const point=line.getPointAtLength(x===340?line.getTotalLength():lo);
- const {amount,rate,start,end}=balanceSeries[t];
- const initial=amount/(1+rate/100);
- const price=amount-(amount-initial)*(point.y-end)/(start-end);
- const value='$'+formatBalance(price);
- const label=(t===2?'Day ':'')+balanceTick(t,n);
+ const model=instances.get('dark'),point=model.ledger(t).points[n],y=89-point.height*81;
+ const value='$'+model.money(point.total),label=t===2?'Day '+point.label.slice(-2):point.label;
+ if(event?.type==='input'||event?.type==='click')a.s.probe=n;
  if(!a.find('.price-probe'))plot.insertAdjacentHTML('beforeend','<span class="price-probe" aria-hidden="true"><b><small></small><span></span></b></span>');
  const probe=a.find('.price-probe');
  plot.style.setProperty('--at',x/350*100+'%');
- probe.style.top=point.y+'%';
+ probe.style.top=y+'%';
  probe.dataset.align=x<85?'left':x>258?'right':'center';
- probe.classList.toggle('below',point.y<46);
+ probe.classList.toggle('below',y<46);
  a.find('.price-probe small').textContent=label;
  a.find('.price-probe b span').textContent=value;
  slider.setAttribute('aria-valuetext',label+' '+value);
@@ -708,6 +713,7 @@ function hideBalance(a){
 }
 demos.get('dark').on={
  input:showBalance,
+ click(a,e){if(e.target.matches('input'))showBalance(a,e)},
  focusin(a,e){if(e.target.matches('input'))showBalance(a)},
  focusout(a){a.find('.price-probe')?.remove()},
  pointerdown(a,e){

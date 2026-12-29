@@ -33,7 +33,6 @@ function exhibitCover(item,s){
   const key=item.design.scene,model=exhibits.get(key),local=s.local||{};
   const state={...model.create(),i:s.n,cover:true,...local};
   model.choose?.(state);
-  if(key==='botany'&&!s.linked){state.i=s.n===2?1:0;state.info=s.n===1}
   const cover=instances.get(item.id)?.cover?.(s.n,state);
   const art=cover?'<span class="ex-art" data-art="'+key+'">'+cover.html.replaceAll('XID','ex'+(++exhibitSerial))+'</span>':key==='payment'?billingCover(s.n):key==='sweets'?
     '<span class="ex-art" data-art="sweets"><span class="soda-cover"><b>POP<br>WAVE!</b>'+festivalStar(s.n)+'<i>夏日音乐节　08 / '+(16+s.n)+'</i></span></span>':exhibitPicture(key,state);
@@ -41,21 +40,30 @@ function exhibitCover(item,s){
   const pin=key==='album'&&!s.linked?btn('','pin','换图钉并扫亮相框','ex-pin-key'):'';
   const modes=s.linked?[]:key==='focus'?focusNames:key==='payment'?['六月支出','六月收入']:[];
   const picks=modes.map((label,i)=>btn(key==='payment'?label.slice(2):'','pick-'+i,label+'模式','ex-mode ex-mode-'+i,i===s.n)).join('');
-  const hint=key==='sweets'?'切换音乐节日期，8 月 '+(16+s.n)+' 日':key==='payment'?'查看下一组账单':key==='botany'?'查看花笺与下一朵花':key==='album'?'翻到下一张照片':model.label(state);
+  const hint=key==='sweets'?'切换音乐节日期，8 月 '+(16+s.n)+' 日':key==='payment'?'查看下一组账单':key==='album'?'翻到下一张照片':model.label(state);
   return `<div class="mc ex-cover" data-mini="${key}"><div class="mc-window">
     ${btn(art,'next',cover?.label||hint,'mc-change mc-go ex-picture')}${pin}${picks}${link}${s.linked?'':cover?.controls||''}</div></div>`;
 }
-function shiftLens(api,x){
-  api.s.local.x=x;
-  api.find('.lens-photo').style.setProperty('--at',instances.get('liquid').center(x));
+const ferryCoverDrag=dragStudy({
+  target:'#gallery .d-liquid .ex-picture',
+  move(api,d){instances.get('liquid').pull(api.root,d.px,d.py)},
+  finish(api,d,cancel){
+    if(instances.get('liquid').release(api.root,d.px,d.py,cancel))turnExhibit(api,'optics','next');
+  }
+}).on;
+function ferryCoverKey(api,e){
+  if(api.s.linked||api.s.drag||e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  turnExhibit(api,'optics','next');
 }
 function turnExhibit(api,key,act){
-  const s=api.s,local=s.local??={},count=exhibits.get(key).count;
+  const s=api.s,local=s.local??={},count=demos.get(api.view.dataset.scene).count;
   const previous=s.n;
   if(act.startsWith('pick-'))api.step(+act.slice(5));
   else if(act==='pin')local.pin=local.pin?0:1;
   else api.step((s.n+(act==='prev'?-1:1)+count)%count);
   api.redraw();
+  if(key==='optics')move(api,'.ferry-route',{transform:['rotateY(-68deg)','rotateY(4deg)','none']},350);
   if(previous!==s.n&&key==='radio')move(api,'.ex-radio-pointer',{translate:[(radioStations[previous][0]-radioStations[s.n][0])*2.4+'px 0','0 0']},350);
   if(key==='album')move(api,'.ex-shine',{translate:['-110% 0','110% 0']},670);
   if(key==='press')move(api,'.ex-imprint',{translate:['-21px 7px','12px -2px','0 0']},330);

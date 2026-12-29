@@ -48,6 +48,8 @@ function collect({id,selectors,source}){
 }
 async function pressButton(page,id,width){
  const key=page.locator('#open')
+ // A complete page preview can push the component exercise below the viewport.
+ await key.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
  const state=()=>key.evaluate(el=>{
   const {x,y,width,height}=el.getBoundingClientRect()
   return {x,y,width,height,depth:getComputedStyle(el).boxShadow}
@@ -173,9 +175,12 @@ function lines(alt){
 const linear=v=>v<=10?v/3294.6:((v/255+.055)/1.055)**2.4
 const lum=([r,g,b])=>.05+.2126*linear(r)+.7152*linear(g)+.0722*linear(b)
 async function sample(page,id,width,alt){
- await page.evaluate(()=>{document.activeElement.blur();window.scrollTo(0,0)})
+ await page.evaluate(()=>{
+  document.activeElement.blur()
+  document.querySelector('.sl-theme').scrollIntoView({block:'center',behavior:'instant'})
+ })
  const {clip,data}=await page.evaluate(lines,alt)
- assert.ok(clip.y+clip.height<=page.viewportSize().height,id+' screenshot')
+ assert.ok(clip.y>=0&&clip.y+clip.height<=page.viewportSize().height,id+' screenshot')
  const shot=await page.screenshot({clip,animations:'disabled',scale:'css'})
  const {data:pixels,info}=await sharp(shot).removeAlpha().raw().toBuffer({resolveWithObject:true})
  for(const {text,x,y,w,h,ink,limit} of data){

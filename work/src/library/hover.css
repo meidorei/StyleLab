@@ -237,6 +237,7 @@
  #gallery .d-memphis:hover .mem-cone{translate:2.6cqw -1.3cqw}
  #gallery .d-memphis:hover .mem-dot{translate:0 -2cqw}
  #gallery .d-maximal:not(.dragging) .mx:hover{scale:1.08;box-shadow:.8cqw .9cqw #161316}
+ #gallery .d-maximal:not(.dragging) .mx.two:hover{box-shadow:none;filter:drop-shadow(.8cqw .9cqw #161316)}
  #gallery .bottle i{transition:translate .35s cubic-bezier(.2,.75,.22,1),filter .3s}
  #gallery .bottle:hover i{translate:0 -1.9cqw;filter:brightness(1.2)}
  #gallery .bottle[aria-pressed=true]:hover i{translate:0 .55cqw}

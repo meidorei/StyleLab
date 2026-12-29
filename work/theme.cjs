@@ -213,7 +213,7 @@ function scale({id,scene}){
  const levels=wide.type.map(([name,size,weight,line],i)=>{
   const [other,smallSize,smallWeight,smallLine]=mobile.type[i]
   assert.equal(name,other,id+' typography')
-  const role=titles.has(id)?name:typeNames[scene][i]||name
+  const role=titles.has(id)||id==='y2k'?name:typeNames[scene][i]||name
   const height=span(line.split(' ')[0],smallLine.split(' ')[0])
   return role+'约 '+range(size,smallSize)+'，字重 '+span(weight,smallWeight)+(height==='默认行高'?'':'，行高 '+height)
  })
@@ -362,6 +362,14 @@ function assets(style,title,themes){
  const links=[
   '- 核对实例时打开[独立整页](assets/page.html)，也可直接阅读[布局与样式](assets/page.css)和[数据与交互](assets/page.js)。这三个文件和同目录的 WebP 即可离线运行。在 page.js 开头查看色板，按目标业务替换示例数据与交互逻辑。',
   ...(sheets.length?['- '+sheets.join('、')+' 采用 2×2 拼图，按左上、右上、左下、右下取图。缺少目标图片时可用包内素材占位，说明待替换位置。改用单图时更新 artwork() 中的资源与替代文字，并把 .lab-art:before 的宽高改为 100%，左边和顶边归零。']:[]),
+  ...(id==='swiss-edit'?['- form、ridge、tide、line、still、city 六张 WebP 各对应一个建筑项目。每张按左上、右上、左下、右下依次排入场址、立面、入口和室内。换片时一并核对 projects 中的取景笔记、项目索引缩图和 .foto-print 的取景边界。']:[]),
+  ...(id==='wellness'?['- ryokan.webp 的四格依次是晨光、午后、入夜与私汤近景。替换时前三幅保持同一机位和画幅，切换时间时便能直接比较光线。同步核对私汤位置、平面图和房型说明。']:[]),
+  ...(id==='twitch'?['- 雨夜骑行从 habitat.webp 左下角开始。rain.webp 按左上、右上、左下、右下排入前轮水花、林荫路背影、俯视路口与窗前单车。换片时同步检查节目单、切镜时间和聊天里提到的画面。']:[]),
+  ...(id==='arc'?['- pack.webp 是「出发之前」的独幅器材照。替换时沿横幅中线安排清单中的物件，核对单页裁切。手机分屏时优先给拍摄建议、清单及已装数量留出空间。']:[]),
+  ...(id==='vision'?['- lounge.webp 是一张 3∶2 的客厅照片。按原图宽高计算，书桌、窗边和沙发的灯分别靠近 (32%, 40%)、(64%, 31%) 和 (52%, 59%)。换图时一起移动光晕和选择点，核对宽屏、竖屏裁切后灯位仍与家具对应，底栏不会挡住灯。']:[]),
+  ...(id==='hand'?['- whale.webp 的四格按左上、右上、左下、右下依次放初稿、修订稿、定稿和样书，单格宽高比为 3∶4。换图时保留同一机位和地标，让读者能比较主角大小、颜色与细节。对照新版图把批注移到改动处，核对封面与内页都能看清。']:[]),
+  ...(id==='notepaper'?['- loaf.webp 为方形照片。换图时让成品和切面同时落在画面内，配方中写到的糖霜、柠檬皮应与实物对应。检查小屏裁切，给食材、用量和手写记录留下整行宽度。']:[]),
+  ...(id==='aero'?['- meadow.webp 是宽高比 2∶1 的桌面背景。远山约在画面高度的三分之二处，中央天空留白。替换时沿用同一幅地景比较不同时刻，把天气窗口移到四角，逐一检查亮云和草地上的文字对比。']:[]),
   '- 对照[宽屏原图](assets/preview.webp)与[窄屏原图](assets/mobile.webp)检查构图、材质和主次变化。[标注与组件](assets/example.html)上半部说明字阶和间距，下半部可以试用组件和切换配色。',
   '- 在 Web 项目中可复用[组件 CSS](assets/theme.css)，将变量和 .sl-* 选择器映射到实际组件。'+
    (art?'还原原背景时把[背景图](assets/backdrop.webp)放在样式旁，在 .sl-theme 上设置 --sl-art 为 url(backdrop.webp)。只交付 CSS 时使用内置渐变。':''),

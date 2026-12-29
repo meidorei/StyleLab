@@ -10,10 +10,12 @@ function coverPrompts(item,n,active){
       ${prompts.map((q,i)=>send(`<span>${signs[i]}</span>${active&&i===n?result:q}${i===n&&active?ic('Check'):i===n?'<kbd>↵</kbd>':ic('ArrowUpRight')}`,i)).join('')}</div>`;
   }
   if(id==='claude'){
-    const spokes=fills(18,i=>`<path transform="rotate(${20*i+(i%2?3:0)} 24 24)" d="M22 25L${21+i%3} ${1+i%4}h${3+i%3}L26 24Z"/>`);
-    const submit=send(chatSeeds[n]+ic(active?'Undo2':'ArrowUp'),n);
-    return `<div class="mc-welcome mc-prompt-box"><div>${sv('48 48',spokes)}${next(active?result:title)}</div>
-      ${submit}<div>${prompts.map((q,i)=>i===n?'':send(q,i)).join('')}</div></div>`;
+    const ask=invitePrompts.map((q,i)=>i?q.slice(0,-1):'写一封社区放映会邀请函');
+    const submit=btn(ask[n]+ic(active?'Undo2':'ArrowUp'),'preview',active?inviteOpenings[n]+' 返回问题':ask[n],'mc-go',active);
+    const suggest=['拟邀请函','缩短篇幅','语气亲切些'].map((q,i)=>i===n?'':btn(q,'prompt-'+i,ask[i])).join('');
+    const change=coverEdition('<strong>'+(active?inviteOpenings[n]:'今天想写点什么？')+'</strong>','next','换一个写作要求','mc-change');
+    return `<div class="mc-welcome mc-prompt-box"><div>${inviteMark()}${change}</div>
+      ${submit}<div>${suggest}</div></div>`;
   }
   const intro=ic('Asterisk');
   return `<div class="mc-welcome">${intro}${next(active?result:title)}
@@ -89,13 +91,27 @@ function coverPromptKeys(api,e){
 }
 
 const coverChecklist=[['拍下日出','记录色温'],['电池 × 2','35 毫米镜头'],['调整栏宽','写好图注']];
+function coverBaking(item,n,tins){
+  const labels=['主料','糖与蛋','糖霜'],recipe=instances.get('notepaper');
+  const tabs=labels.map((label,i)=>btn(label,coverPick(item,i),'查看'+label,'',n===i)).join('');
+  const slice=[0,2,6][n];
+  const rows=recipe.ingredients.slice(slice,slice+2).map(([name,g])=>
+    '<span>'+name+'<b>'+g*tins+' g</b></span>').join('');
+  const quantity=btn((tins===1?'一模':'两模')+' '+ic('ChevronsUpDown'),'preview',
+    tins===1?'一模，换算成两模':'两模，换算成一模','mc-go');
+  return `<div class="bake-index">${tabs}</div>
+    <div class="bake-page">
+     <div><strong>柠檬磅蛋糕</strong>${quantity}</div>
+     ${btn('','next','翻到'+labels[(n+1)%3],'bake-snap mc-change')}
+     <div class="bake-grams" aria-live="polite">${rows}</div>
+    </div>`;
+}
 function coverNotebook(item,n,state){
-  const id=item.id,s=state.local||{},travel=instances.get('arc'),paper=instances.get('notepaper');
-  const docs=id==='arc'?travel.pages.map(([name,,body])=>[name,name,body]):
-    id==='notepaper'?paper.tabs.map((name,i)=>[name,paper.titles[i],'']):noteSeeds;
+  const id=item.id,s=state.local||{},travel=instances.get('arc');
+  const docs=id==='arc'?travel.pages.map(([name,,body])=>[name,name,body]):noteSeeds;
   const [topic,title,body]=docs[n];
   const code=['vscode','brutal-mono'].includes(id);
-  const checklist=id==='notion'||id==='notepaper';
+  const checklist=id==='notion';
   const tabs=id==='safari',pin=id==='arc';
   const file=code||id==='webcore'?ic('FileCode'):ic('FileText');
   const nav=docs.map(([name],i)=>{
@@ -106,7 +122,7 @@ function coverNotebook(item,n,state){
   const short=body.split(/[，。、]/)[0];
   let label=topic,text='',action='',cls='';
   if(checklist){
-    const tasks=id==='notepaper'?paper.items[n].slice(0,2):coverChecklist[n];
+    const tasks=coverChecklist[n];
     const checked=state.checked?.[n]||[];
     const count=checked.filter(Boolean).length;
     label=topic+'　'+count+'/'+tasks.length;
@@ -154,7 +170,7 @@ function coverNotebook(item,n,state){
     return `<div class="mc-notepad">${swap('<span>'+symbols[n]+'　'+topic+'</span>')}${page}${action}
       <progress value="${(state.checked?.[n]||[]).filter(Boolean).length}" max="2" aria-label="清单进度"></progress></div>`;
   }
-  const chrome=tabs?swap('<i></i><span>fieldnotes.local</span>'):pin?swap('<i></i> 阅读空间'):'';
+  const chrome=tabs?swap('<i></i><span>fieldnotes.local</span>'):pin?swap('<i></i> 旅行空间'):'';
   const thumbnail=tabs?`<span class="mc-tab-photo" aria-hidden="true">${scenePhoto([0,3,1][n])}</span>`:'';
   const heading=`${thumbnail}<small>${label}</small><strong>${title}</strong>${text?'<span class="mc-excerpt">'+text+'</span>':''}`;
   return chrome+`<div class="mc-doc${cls}"><div>${index.join('')}</div><div>

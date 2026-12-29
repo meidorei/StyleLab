@@ -6,7 +6,7 @@ const instanceSteps=require('./instance-steps.cjs');
 const assert=require('node:assert/strict');
 const sharp=require(path.join(modules,'sharp'));
 
-function collectLines({id,active,sequence}){
+async function collectLines({id,active,sequence}){
   sessions.clear();
   openDetail(id,null,false);
   const stage=$('.study-stage',detail);
@@ -52,7 +52,12 @@ function collectLines({id,active,sequence}){
       button.click();
     }
   }
+  // Some applications move focus to the result in a microtask. Measure only
+  // after that scroll settles so the sampled pixels and line boxes line up.
+  await document.fonts.ready;
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   $('.study-body',detail).scrollTop=0;
+  await new Promise(resolve=>requestAnimationFrame(resolve));
   const frame=stage.getBoundingClientRect();
   const x=Math.floor(frame.left),y=Math.floor(frame.top);
   const clip={x,y,width:Math.ceil(frame.right)-x,height:Math.ceil(frame.bottom)-y};
@@ -118,13 +123,20 @@ function checkLine(line,pixels){
     await readArtwork(p);await p.mouse.move(2,2);
     // Preserve computed foreground color and text metrics while capturing just the painted background.
     await p.addStyleTag({content:'.study-stage,.study-stage *{-webkit-text-fill-color:transparent!important;caret-color:transparent!important}'});
-    const ids=await p.evaluate(()=>[...designs.keys()]);
-    assert.equal(ids.length,categories.visual);
+    const styles=await p.evaluate(()=>[...designs.keys()]);
+    assert.equal(styles.length,categories.visual);
+    const requested=process.argv.slice(2).filter(id=>id!=='--active');
+    for(const id of requested)assert.ok(styles.includes(id),'Unknown style '+id);
+    const ids=requested.length?requested:styles;
     for(const width of [1440,390]){
-      await p.setViewportSize({width,height:2300});
+      // Include the full length of editorial and portfolio pages in the text sampling area.
+      await p.setViewportSize({width,height:3900});
       let checked=0;
-      for(const id of ids){
-        const {lines,clip}=await p.evaluate(collectLines,{id,active,sequence:instanceSteps[id]});
+      const cases=ids.map(id=>[id,instanceSteps[id]]);
+      // Also measure the repeat check on a ticket already admitted.
+      if(active&&ids.includes('holo'))cases.push(['holo',instanceSteps.holo+' gate:0 admit']);
+      for(const [id,sequence] of cases){
+        const {lines,clip}=await p.evaluate(collectLines,{id,active,sequence});
         assert.ok(lines.length,id+' has no visible text');
         const screenshot=await p.screenshot({clip,animations:'disabled',scale:'css'});
         const pixels=await sharp(screenshot).removeAlpha().raw().toBuffer({resolveWithObject:true});

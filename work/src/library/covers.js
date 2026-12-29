@@ -33,11 +33,7 @@ function coverPoster(item,n,s){
   return posterSVG({title:'FORMA',shape:n,turn,scale,visible:true,palette:s.palette??n},item,true);
 }
 function coverVector(n){
-  const petals=['#ff6041','#ff9e35','#ffce57','#34cb83','#09b0ec','#1676f3','#9748fc','#f34aa2'];
-  const path=['M50 50C-1 3 82-21 65 24Q61 36 50 50','M50 50V0A50 50 0 0 1 100 50Z',
-    'M50 50V0Q100 0 50 50','M50 50Q0 0 50 0A25 25 0 0 1 50 50'][n];
-  const count=n===1?4:8;
-  const design=fills(count,i=>`<path transform="rotate(${i*360/count} 50 50)" d="${path}" fill="${petals[i*8/count]}" fill-opacity=".94"/>`);
+  const design=instances.get('figma').vector(n);
   const corners=fills(4,()=>'<i data-transform="scale"></i>');
   return btn(sv('100 100',design)+corners,'next','点按换图形，拖动或方向键移动，拖角点或按加减键缩放，Home 复位','mc-inline mc-vector mc-go mc-change');
 }
@@ -81,12 +77,17 @@ function moveVectorKey(api,e){
   e.preventDefault();
   positionVector(api,x+offset[0],y+offset[1],size+offset[2]);
 }
+function coverBrandColors(item,n){
+  const app=instances.get('spectrum'),colors=app.palettes[n];
+  const art=btn(app.art(0,colors)+app.art(2,colors),'next','下一组颜色，当前为'+app.themes[n],'mc-inline mc-go mc-change mc-ai-art');
+  const groups=app.palettes.map((p,i)=>btn(app.strip(p),coverPick(item,i),'切换到'+app.themes[i]+'色组','',n===i)).join('');
+  return `<div class="mc-ai" data-theme="${n}">${art}<div><b>色组</b>${groups}</div></div>`;
+}
 function coverCanvas(item,n,s){
   if(item.id==='figma')return coverVector(n);
   const [paper,ink,figure,detail]=posterPalette(item)[s.palette??n];
   const title=posterChoices[n],names=['ECLIPSE','STAIRS','ORBIT','BLOOM'];
-  const heading=item.id==='spectrum'?`<small>属性</small><strong>${title} ▾</strong>`:
-    `<small>FORMA　/　0${n+1}</small><strong>${title}</strong><span>${names[n]}</span>`;
+  const heading=`<small>FORMA　/　0${n+1}</small><strong>${title}</strong><span>${names[n]}</span>`;
   const next=coverEdition(heading,'next','下一幅海报，当前为'+title,'mc-change');
   const frame=btn(coverPoster(item,n,s),'preview','轻点旋转，方向键调整角度和大小','mc-print mc-go');
   const effect=btn(s.effect?'填色':'线稿','effect','','mc-effect',!!s.effect);
@@ -115,12 +116,14 @@ function miniProduct(item,offset,preview){
   }
   switch(scene){
     case 'journal':{
+      if(id==='risograph')return coverHills(offset,preview);
       const v=journalIssue(item.id==='japan-edit').fieldNotes[n],photo=scenePhoto(v[4]),issue='Nº 0'+(n+1);
       const head=top('Fieldnotes','Compass',change(issue+' '+ic('ArrowRight'),'下一篇手记',issue+'　/　'+v[3]));
-      if(preview)return (['risograph','swiss-edit'].includes(id)?head:'')+coverJournal(item,n,preview);
+      if(preview)return (id==='swiss-edit'?head:'')+coverJournal(item,n,preview);
       return head+`<div class="mc-spread"><div>${name(v[0],v[1])}${open('阅读 '+ic('ArrowUpRight'))}</div>${photo}</div>`;
     }
     case 'books':{
+      if(id==='academic')return top('自然史图谱','BookOpen',change(folio,'下一卷'))+coverAtlas(item,n,preview);
       const book=readerBooks[n],head=top('拾页','BookOpen',change(ic('ArrowRight'),'换一本书'));
       if(preview){
         const single=['china','douban'].includes(id);
@@ -153,6 +156,11 @@ function miniProduct(item,offset,preview){
     }
     case 'cinema':{
       if(preview)return coverCinema(item,n,preview);
+      if(id==='twitch'){
+        const tv=instances.get(id),[,title,kind,img]=tv.parts[n];
+        return tv.still(img,'mc-wide')+top('浮光摄影','Radio',change(ic('SkipForward'),'切换节目'))+
+          `<div class="mc-movie"><small>${kind} · 模拟放映</small>${name(title)}${open(ic('Play','filled')+' 放映')}</div>`;
+      }
       const short=shorts[n];
       return artwork(short[2][0],'mc-wide')+top('浮光','Film',change(ic('SkipForward'),'切换短片'))+
         `<div class="mc-movie"><small>0${n+1}　/　${short[1]}</small>${name(short[0])}${open(ic('Play','filled')+' 放映')}</div>
@@ -184,6 +192,7 @@ function miniProduct(item,offset,preview){
         ${preview?toggle(type,active?'返回动态':'读评论，'+subject)+coverReactions(item,n,preview):type+open(ic('MessageCircle')+' 看讨论')}</div></div>`;
     }
     case 'notes':{
+      if(id==='notepaper')return coverBaking(item,n,preview?.tins||1);
       const [topic,title,body]=noteSeeds[n],code=['vscode','terminal','webcore'].includes(id),browser=['arc','safari'].includes(id);
       const head=top(code?'Workspace':browser?'阅读空间':'手记',code?'SquareTerminal':browser?'Globe':'BookOpen',change(ic('FolderOpen'),'切换文档'));
       if(active)return head+`<div class="mc-document" data-wide="${!!s.wide}">
@@ -202,23 +211,26 @@ function miniProduct(item,offset,preview){
         const ownHeader=ai||!active&&['slack','discord','weui','telegram'].includes(id);
         return (ownHeader?'':head)+coverChat(item,n,preview);
       }
+      if(id==='claude')return top('放映会邀请函','FileText',change(ic('RefreshCcw'),'切换写法'))+
+        `<div class="mc-bot">${inviteMark()}${name(inviteOpenings[n])}${open('会话实验室'+ic('ArrowUpRight'))}</div>`;
       return head+(ai?`<div class="mc-bot">${ic('Sparkles')}${name(assistantHeadlines[id])}
          ${open(chatSeeds[n]+ic('ArrowUp'),'向设计助手提问，'+chatSeeds[n])}</div>`:
        `<div class="mc-threads"><div>${authorBadge(n)}<span>${channel?'<b>'+user+'</b>':''}${question}</span></div>
          <div>${open(answer+ic('ArrowUpRight'),'打开与'+user+'的会话')}</div></div>`);
     }
     case 'report':{
+      if(preview&&id==='midnight')return pulseCover(preview);
       const vals=series(active?1:0,n),daily=s.day!=null;
       if(preview&&id==='hud')return coverMeter(n,s);
       const total=toMetric(n,daily?vals[s.day]:vals.reduce((a,b)=>a+b)/(n===2?vals.length:1));
       const interval=daily?reportDate(vals.length,s.day)+' · '+dayChange(s.day,vals):'近 '+vals.length+' 天'+(n===2?'均值':'合计');
-      if(preview&&['finance-terminal','midnight','linear-eng'].includes(id)){
+      if(preview&&['finance-terminal','linear-eng'].includes(id)){
         const stock=id==='finance-terminal',log=id==='linear-eng';
         const day=s.day??vals.length-1,span=daily?reportDate(vals.length,day):'近 '+vals.length+' 天';
         const i=daily?day-(vals.length-3):offset,quote=tradingRows[i];
-        const title=stock?'自选行情':log?'构建记录':'服务心跳';
-        const read=stock?quote[1].toFixed(2):log?buildCaption(daily?day:offset+1):'832 ms';
-        const unit=stock?quote[0]:log?'CI':['API','MQ','IDX','IMG','SYN','DB'][(day+3)%6];
+        const title=stock?'自选行情':'构建记录';
+        const read=stock?quote[1].toFixed(2):buildCaption(daily?day:offset+1);
+        const unit=stock?quote[0]:'CI';
         const head=change('','下一项',title+'　'+(offset+1)+' / 3');
         return (log?head:'<div class="mc-top">'+coverMetricTitle(id,n,s)+head+'</div>')+
           '<div class="mc-data">'+toggle(name(read)+'<span>'+span+' · '+unit+'</span>',daily?'回到区间汇总':'切换最近 7 / 14 天')+'</div>'+coverMetrics(item,n,s,vals);
@@ -263,17 +275,37 @@ function miniProduct(item,offset,preview){
         `<div class="mc-travel">${name(guides[n][0],line)}${open(ic('Navigation'),'查看路线')}</div>`;
     }
     case 'home':{
+      if(id==='pixel8')return pocketCover(n);
+      if(id==='wellness'){
+        const ryokan=instances.get(id);
+        const picture=btn(ryokan.photo(n),'next',ryokan.next(n),'mc-change mc-ryokan-view'+(preview?' mc-go':''));
+        const logo=preview?ryokan.mark:btn(ryokan.mark,'visit','在组合实验室查看有机柔和','mc-go');
+        return picture+'<div class="mc-ryokan-hours"><span>'+logo+'</span>'+ryokan.hours.map(([label],i)=>
+          btn(label,'pick-'+i,'查看'+label+'的庭院私汤客房','',i===n)).join('')+'</div>';
+      }
       const room=preview?.rooms?.[n]||coverRoom({},n,id);
       if(id==='jelly'&&preview)return jellyLamp(n,room);
-      const header=preview&&id==='wellness'?top('一日光线','Sun',change('','切换时段',['清晨　07:30','午后　14:00','入眠　22:30'][preview.n])):preview&&(id==='apple'||id==='vision')?change('','切换房间',roomNames[n]+' ﹀'):top('栖居','House',change(roomNames[n]+ic('ChevronDown'),'切换房间',roomNames[n]));
+      if(id==='skeuo-dark'){
+        const title='预演　'+cueLabel(n+1);
+        const controls=preview?coverLight(id,n,room):
+          '<div class="mc-cue-still"><span class="lamp-dimmer" aria-hidden="true" style="--turn:'+cueLevel(room)*2.8+'deg"><i></i><b></b></span>'+
+          open(cueLevel(room)+'% '+ic('ArrowUpRight'),'在实验室调节灯光')+'</div>';
+        return top('幕间','Lightbulb',change(title+ic('ChevronDown'),'切换预演幕次，当前 '+cueLabel(n+1),title+' ﹀'))+
+          `<div class="mc-house"><div ${lampStage(room,'mc-lamp')}>${lightMeter()}
+            ${preview?btn('','preview','预演灯光开关','mc-hit mc-go',room.power):''}</div>${controls}</div>`;
+      }
+      const spot=id==='vision'&&instances.get(id).spots[n][0];
+      const header=spot?change(spot+ic('ChevronDown'),'切换灯位，当前'+spot,spot+' ﹀'):
+        preview&&id==='apple'?change('','切换房间',roomNames[n]+' ﹀'):top('栖居','House',change(roomNames[n]+ic('ChevronDown'),'切换房间',roomNames[n]));
       return header+
-        `<div class="mc-house"><div ${lampStage(room,'mc-lamp')}>${id==='skeuo-dark'?lightMeter():'<div class="lamp-model"><i></i><span></span></div>'}
+        `<div class="mc-house"><div ${lampStage(room,'mc-lamp')}><div class="lamp-model"><i></i><span></span></div>
           ${preview?btn('','preview','灯光开关','mc-hit mc-go',room.power):''}</div>
           ${preview?coverLight(id,n,room):
             '<div>'+ic(room.power?'Sun':'Power')+name(room.power?room.level+'%':'已关闭')+open(ic('SlidersHorizontal')+' 调整')+'</div>'}</div>`;
     }
     case 'quiz':{
       if(preview)return coverLesson(id,n,preview);
+      if(id==='duo')return coverLesson(id,n)+open(ic('ArrowUpRight'),'在实验室中打开设计练习');
       const head=top('设计小课','GraduationCap',change(folio+ic('ArrowRight'),'下一题'));
       const theme=['认识风格','巧用布局','文字与背景','撤销与反馈'][n];
       return head+`<div class="mc-learn"><div>${name(theme)}${open('去答题 '+ic('ArrowRight'))}</div>${quizArt(id,n)}</div>`;
@@ -292,6 +324,7 @@ function miniProduct(item,offset,preview){
       ).join('')}${open(ic('Plus')+' 新建任务')}</div>`;
     }
     case 'canvas':{
+      if(id==='spectrum')return coverBrandColors(item,n);
       if(preview)return coverCanvas(item,n,s);
       const poster=posterSVG({title:'FORMA',shape:n,turn:n*12,scale:95,visible:true,palette:n},item);
       return top('Forma','PenTool',change(ic('Shuffle'),'切换海报'))+
@@ -315,9 +348,7 @@ function bindCoverControls(api){
 }
 function coverRoom(state,n,id){
   state.rooms??={};
-  const room=state.rooms[n]??=roomPreset(n);
-  if(id==='wellness'&&!room.part)Object.assign(room,{level:lightScenes.wellness[n][1],hue:lightScenes.wellness[n][2],power:true,part:true});
-  return room;
+  return state.rooms[n]??=id==='vision'?instances.get(id).cover(n):roomPreset(n);
 }
 function setCoverLight(api,room,value){
   const lamp=api.find('.mc-lamp'),label=api.find('[data-act=brightness]');
@@ -360,7 +391,6 @@ function adjustCover(api,e){
   if(!key)return;
   const item=byId.get(api.view.dataset.scene),n=previewIndex(item,api.s.n);
   const value=Number(range.value),s=api.s.local??={};
-  if(key==='lens')return shiftLens(api,value);
   switch(key){
     case 'level':
       s.level=value;
@@ -404,10 +434,21 @@ function transformCoverPoster(api,turn,scale){
   api.find('[data-act=size] output').textContent=s.scale+'%';
 }
 function coverKeys(api,e){
+  if(api.view.dataset.scene==='liquid')return ferryCoverKey(api,e);
+  if(api.view.dataset.scene==='pixel8'&&['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();e.stopPropagation();
+    api.step((api.s.n+(e.key==='ArrowLeft'?2:1))%3);api.redraw();return;
+  }
   if(api.view.dataset.scene==='contrast'&&['ArrowDown','ArrowUp'].includes(e.key)){
     e.preventDefault();e.stopPropagation();coverAction(api,e.key==='ArrowUp'?'above':'preview',e.target,e);return;
   }
   if(e.target.matches('.mc-vector'))return moveVectorKey(api,e);
+  if(api.view.dataset.scene==='spectrum'&&['ArrowUp','ArrowDown','Home','End'].includes(e.key)){
+    const item=byId.get('spectrum'),n=previewIndex(item,api.s.n);
+    const i={ArrowUp:(n+3)%4,ArrowDown:(n+1)%4,Home:0,End:3}[e.key];
+    e.preventDefault();e.stopPropagation();
+    api.step(coverOffset(item,i));api.redraw(coverPick(item,i));return;
+  }
   if(e.target.closest('.mc-commands,.mc-prompt-box'))return coverPromptKeys(api,e);
   if(e.target.matches('.mc-jelly .mc-hit')){
     const room=coverRoom(api.s,previewIndex(byId.get('jelly'),api.s.n));
@@ -447,8 +488,8 @@ function coverKeys(api,e){
 }
 // One set of switches resets on changing content. Marks belong to the selected item.
 const coverSwitches={
-  effect:'effect',zoom:'zoom',grid:'grid',plate:'ink',postcard:'back',admit:'admit','ticket-tool':'admit',
-  tint:'tint',dusk:'dusk',story:'story',caption:'muted',cheer:'cheer','song-note':'notes',
+  effect:'effect',zoom:'zoom',grid:'grid',plate:'ink','layer-ink':'ink',postcard:'back',admit:'admit','ticket-tool':'admit',
+  tint:'tint',dusk:'dusk',story:'story',caption:'muted','song-note':'notes',
   layout:'wide',contacts:'fold',concentrate:'focus','type-size':'large',format:'format',illustrate:'picture',
   comments:'comments',variant:'alt',mean:'mean',units:'units'
 };
@@ -458,6 +499,13 @@ function coverAction(api,act,el,e){
   if(e?.detail&&api.s.swallow){api.s.swallow=false;return}
   const state=api.s,item=byId.get(api.view.dataset.scene),scene=item.design.scene;
   const n=previewIndex(item,state.n);
+  if(item.id==='notepaper'&&act==='preview'){
+    state.tins=state.tins===2?1:2;api.redraw();
+    move(api,'.bake-grams b',{opacity:[.45,1]},160);return;
+  }
+  if(item.id==='pixel8'&&act==='sleeve'){
+    api.step((state.n+1)%3);api.redraw();return;
+  }
   if(act==='visit'){
     const task=Number(el.dataset.previewTask);
     if(task&&!labState.tasks.some(t=>t.id===task)){notify('这条任务已移除，可在工作台查看现有任务');return}
@@ -467,6 +515,7 @@ function coverAction(api,act,el,e){
   if(exhibits.has(scene))return turnExhibit(api,scene,act);
   const s=state.local??={};
   let focus;
+  if(item.id==='midnight'&&(act==='next'||act==='preview'||act==='earlier'||act.startsWith('day-')))return changePulseCover(api,act);
   if(item.id==='contrast'&&['preview','chapter','above'].includes(act)){
     const count=bookChapters[n][0].length-1;
     s.focus=((s.focus||0)+(act==='above'?count-1:1))%count;
@@ -518,9 +567,6 @@ function coverAction(api,act,el,e){
   }
   if(act==='read-book'){act='preview';focus='preview'}
   if(scene==='home'){
-    if(item.id==='wellness'&&act.startsWith('lighting-')){
-      const i=+act.slice(9);api.step(i);coverRoom(state,i,item.id);api.redraw(act);return;
-    }
     if(changeLight(coverRoom(state,n,item.id),item.id,act,n)===false)return false;
   }else if(act==='preview'){
     if(scene==='canvas')s.turn=((s.turn??n*12)+45)%360;
@@ -535,6 +581,7 @@ function coverAction(api,act,el,e){
     const stubs=state.stubs??={};
     stubs[state.n]=!stubs[state.n];
   }
+  else if(item.id==='twitch'&&act==='cheer')s.cheer=instances.get(item.id).coverCheer(instanceState(item.id),n);
   else if(coverSwitches[act]){
     const key=coverSwitches[act];
     s[key]=!s[key];
@@ -560,7 +607,7 @@ function coverAction(api,act,el,e){
     const ratings=state.ratings??={},stars=+act.slice(6);
     ratings[n]=ratings[n]===stars?0:stars;
   }
-  else if(act==='chapter')s.chapter=((s.chapter||0)+1)%bookChapters[n].length;
+  else if(act==='chapter')s.chapter=((s.chapter||0)+1)%(item.id==='academic'?atlasVolumes[n].details.length+1:bookChapters[n].length);
   else if(act==='time')s.time=((s.time??1)+1)%ticketTimes.length;
   else if(act==='more'||act==='less'){
     s.qty=(s.qty||1)+(act==='more'?1:-1);
@@ -647,15 +694,20 @@ for(const item of samples){
   if(item.category!=='visual')continue;
   if(!item.design)throw Error('No full preview for '+item.id);
   if(item.design.original)continue;
-  demo(item.id,s=>exhibits.has(item.design.scene)?exhibitCover(item,s):`<div class="skin mc" ${paintStyle(item)} data-mini="${item.design.scene}"><div class="mc-window">${miniProduct(item,s.n,s.live&&!s.linked?s:null)}</div></div>`,{
-    count:sceneSamples[item.design.scene].count,
+  demo(item.id,s=>exhibits.has(item.design.scene)?exhibitCover(item,s):`<div class="skin mc" ${paintStyle(item)} data-mini="${item.design.scene}"><div class="mc-window">${miniProduct(item,s.n,s.live&&(!s.linked||item.id==='notepaper')?s:null)}</div></div>`,{
+    // The ferry switches between two ports, independently of the lab's optics scene.
+    count:item.id==='liquid'?2:sceneSamples[item.design.scene].count,
     mount(api){
       mountCoverLinks(api);
+      if(item.id==='pixel8'&&!api.s.linked&&api.s.live){
+        const i=instanceState('pixel8').i;
+        if(i){api.step(i);api.redraw()}
+      }
       if(!api.s.linked)bindCoverControls(api);
     },
     after:bindCoverControls,
     action:coverAction,
-    on:{...(item.id==='jelly'?jellyDimmer:item.id==='figma'?{...vectorDrag,pointerdown:startVectorDrag}:{}),keydown:coverKeys,input:adjustCover,click(api,e){
+    on:{...(item.id==='jelly'?jellyDimmer:item.id==='liquid'?ferryCoverDrag:item.id==='figma'?{...vectorDrag,pointerdown:startVectorDrag}:{}),keydown:coverKeys,input:adjustCover,click(api,e){
       // A tap on the final point doesn't change the range's initial value.
       if(e.target.dataset.adjustCover==='day'&&api.s.local?.day==null)adjustCover(api,e);
     }}

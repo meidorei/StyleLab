@@ -52,6 +52,421 @@ function caseArrows(e,fn){
 }
 function caseDrawing(html){return html.replaceAll('XID','instanceArt')}
 
+// Instance: figma
+defineInstance('figma',{
+ title:'海报图层编排',icon:'Layers',tip:'在图层或画布上选择标题与图形，拖动移位，拖白角柄缩放。选择旋转工具后拖动图形，方向键可微调。预览与 SVG 只保留可见图层。',
+ typeSamples:['.fg-tree>strong,[data-choice="pane:1"]','.fg-board-name'],
+ names:['花瓣','四色圆','风车','花环'],
+ fonts:['Arial, Microsoft YaHei, sans-serif','Consolas, Microsoft YaHei, monospace','Georgia, SimSun, serif'],
+ papers:['#ffffff','#2455bc','#ffd4e0','#20212c'],
+ colors:[
+  ['#ff6041','#ff9e35','#ffce57','#34cb83','#09b0ec','#1676f3','#9748fc','#f34aa2'],
+  ['#ff868d','#ff8993','#fb4d54','#ef143d','#a60133','#e22861','#fb588e','#ff67af'],
+  ['#24ebc5','#99ee56','#e9fa49','#6bbbe2','#3673ff','#4858ee','#7a55ee','#497cfc'],
+  ['#ffb950','#ffa12b','#f77613','#d62920','#ec3f6c','#e547a9','#f8207a','#fe7862']
+ ],
+ start(){
+  return {doc:{shape:0,turn:0,w:288,x:56,y:72,title:'FORMA',type:0,size:78,tx:24,ty:403,
+   fill:0,paper:0,ink:0,visible:[true,true],front:1},
+   layer:0,pane:0,proof:false,rotate:false,undo:[],redo:[]};
+ },
+ adopt(s,m,view,index){
+  const {size=40,x=0,y=0}=m.local||{},w=caseLimit(Math.round(size*7.2),56,352);
+  const d={...s.doc,shape:index,turn:0,w,x:Math.round(200+x*4-w/2),y:Math.round(216+y*4-w/2),fill:0,visible:[true,s.doc.visible[1]]};
+  this.constrain(d);
+  if(JSON.stringify(d)!==JSON.stringify(s.doc))this.record(s,s.doc);
+  Object.assign(s,{doc:d,layer:0,rotate:false,proof:false,pane:0});
+ },
+ record(s,doc){
+  s.undo.push({doc:structuredClone(doc),layer:s.layer});
+  if(s.undo.length>64)s.undo.shift();
+  s.redo=[];
+ },
+ vector(n,palette=0){
+  const path=['M50 50C-1 3 82-21 65 24Q61 36 50 50','M50 50V0A50 50 0 0 1 100 50Z',
+   'M50 50V0Q100 0 50 50','M50 50Q0 0 50 0A25 25 0 0 1 50 50'][n];
+  const count=n===1?4:8,colors=this.colors[palette];
+  return Array.from({length:count},(_,i)=>`<path transform="rotate(${i*360/count} 50 50)" d="${path}" fill="${colors[i*8/count]}" fill-opacity=".94"/>`).join('');
+ },
+ // The canvas and exported SVG share line breaks, including mixed CJK and Latin titles.
+ lettering(d){
+  const font=this.fonts[d.type],ctx=document.createElement('canvas').getContext('2d');
+  const title=d.title.trim()||'FORMA';
+  // Keep closing marks with the preceding word and opening marks with the next.
+  const group=parts=>{
+   const chunks=[];
+   for(const {segment} of parts){
+    const j=chunks.length-1;
+    if(j>=0&&(/^[\s\p{Pe}\p{Pf}、。，：；！？…％,.!?%:;]/u.test(segment)||/[\p{Ps}\p{Pi}]\s*$/u.test(chunks[j])))chunks[j]+=segment;
+    else chunks.push(segment);
+   }
+   return chunks;
+  };
+  this.words??=new Intl.Segmenter('zh',{granularity:'word'});
+  this.glyphs??=new Intl.Segmenter('zh',{granularity:'grapheme'});
+  const words=group(this.words.segment(title));
+  const width=str=>ctx.measureText(str.trimEnd()).width;
+  for(let px=d.size;px>=8;px--){
+   ctx.font=`bold ${px}px ${font}`;
+   const lines=[''];
+   for(const word of words){
+    const parts=width(word)>346?group(this.glyphs.segment(word)):[word];
+    for(const part of parts){
+     const j=lines.length-1,text=lines[j]+part;
+     if(lines[j]&&width(text)>346)lines.push(part.trimStart());
+     else lines[j]=text;
+    }
+   }
+   const h=Math.ceil(px*1.14*lines.length);
+   if(h<=100||px===8){
+    const w=Math.ceil(Math.max(...lines.map(width)))+4;
+    if(w>350&&px>8)continue;
+    return {lines,w,h,px,font};
+   }
+  }
+ },
+ constrain(d,t=this.lettering(d)){
+  d.x=caseLimit(Math.round(d.x),0,400-d.w);
+  d.y=caseLimit(Math.round(d.y),0,510-d.w);
+  d.tx=caseLimit(Math.round(d.tx),0,400-t.w);
+  d.ty=caseLimit(Math.round(d.ty),0,510-t.h);
+ },
+ boxes(d,t){
+  return [[d.x,d.y,d.w,d.w],[d.tx,d.ty,t.w,t.h],[0,0,400,510]];
+ },
+ bounds([x,y,w,h]){
+  return `left:${x/4}%;top:${y/5.1}%;width:${w/4}%;height:${h/5.1}%`;
+ },
+ name(d,i){
+  return [this.names[d.shape],d.title.trim()||'FORMA','海报'][i];
+ },
+ artwork(d,t){
+  const base=[1,3].includes(d.paper)?'#ffffff':'#17171e',ink=[base,'#db1743','#443bea','#15151c','#ffffff'][d.ink];
+  const shape=`<g transform="translate(${d.x+d.w/2} ${d.y+d.w/2}) rotate(${d.turn}) scale(${d.w/100}) translate(-50 -50)">${this.vector(d.shape,d.fill)}</g>`;
+  const title=`<g font-family="${t.font}" font-size="${t.px}" font-weight="700" fill="${ink}">${t.lines.map((line,i)=>
+   `<text x="${d.tx}" y="${d.ty+(i*1.14+.9)*t.px}">${esc(line.trimEnd())}</text>`).join('')}</g>`;
+  const layers=[shape,title];
+  return `<svg xmlns="http://www.w3.org/2000/svg" data-print="" width="400" height="510" viewBox="0 0 400 510" role="img" aria-label="${esc(this.name(d,1))} 海报">
+   <rect width="400" height="510" fill="${this.papers[d.paper]}"/>
+   <g fill="${base}" font-family="Consolas,monospace" font-size="14" font-weight="700"><text x="24" y="38">VECTOR STUDIES</text>
+    <text x="376" y="38" text-anchor="end">Nº 0${d.shape+1}</text><path d="M24 52H376M24 400H376" stroke="${base}" stroke-width="2"/></g>
+   ${[1-d.front,d.front].map(i=>d.visible[i]?layers[i]:'').join('')}</svg>`;
+ },
+ layers(s){
+  const d=s.doc;
+  return [2,d.front,1-d.front].map(i=>{
+   const name=this.name(d,i),show=d.visible[i];
+   return `<div class="fg-layer" data-current="${s.layer===i}" data-hidden="${show===false}">
+    ${action('layer:'+i,ic(['Shapes','Type','Hash'][i])+`<span class="fg-layer-name">${esc(name)}</span>`,s.layer===i,'','选择'+['图形','文字','画框'][i]+'图层，'+name)}
+    ${i<2?action('visible:'+i,ic(show?'Eye':'EyeOff'),show,'',(show?'隐藏':'显示')+name):''}</div>`;
+  }).join('');
+ },
+ fields(s,t){
+  const {doc:d,layer:i}=s;
+  const group=(title,content)=>`<section><strong>${title}</strong>${content}</section>`;
+  const number=(key,name,label,value,min,max)=>`<label><span>${name}</span><input type="number" aria-label="${label}" data-adjust="${key}" value="${value}" min="${min}" max="${max}"></label>`;
+  const paints=(key,colors,names)=>`<div class="fg-fills">${colors.map((c,j)=>action(key+':'+j,`<i style="background:${c}"></i>`,d[key]===j,'',names[j])).join('')}</div>`;
+  const name=this.name(d,i),box=this.boxes(d,t)[i];
+  if(i===2)return group('画框','<p>400 × 510 px</p>')+group('填充',paints('paper',this.papers,['白纸','蓝纸','粉纸','黑纸']));
+  if(!d.visible[i])return group('此图层已隐藏',action('restore',ic('Eye')+'显示图层',null,'fg-restore','重新显示'+name));
+  const type=i?group('文字',`<input type="text" aria-label="海报标题" data-adjust="title" placeholder="FORMA" maxlength="96" value="${esc(d.title)}">
+    <div class="fg-types">${choices(['黑体','等宽','宋体'],d.type,'type')}</div>
+    <div class="fg-duo">${number('size','T','最大字号',d.size,12,86)}<output class="fg-size">${t.px} px</output></div>`):'';
+  const position=group('位置',`<div class="fg-duo">${number(i?'tx':'x','X','横坐标',box[0],0,400-box[2])}${number(i?'ty':'y','Y','纵坐标',box[1],0,510-box[3])}</div>
+   <div class="fg-align">${['居左','水平居中','居右','顶对齐','垂直居中','底对齐'].map((a,n)=>action('align:'+n,`<svg viewBox="0 0 20 20" aria-hidden="true"><g transform="rotate(${n>=3?90:0} 10 10)"><path d="M${[3,10,17][n%3]} 2v16" stroke="currentColor"/><path d="M${[3,4,5][n%3]} 6h12m-${[12,10,8][n%3]} 7h8" fill="none" stroke="currentColor" stroke-width="3.5"/></g></svg>`,null,'',a)).join('')}</div>`);
+  const size=i?'':group('尺寸与旋转',`<div class="fg-duo">${number('w','W','等比缩放边长',d.w,56,352)}${number('turn','∠','旋转角度',d.turn,-180,180)}</div>`);
+  const shape=i?'':group('图形',`<div class="fg-shapes">${this.names.map((a,j)=>action('shape:'+j,`<svg aria-hidden="true" viewBox="0 0 100 100">${this.vector(j,d.fill)}</svg>`,d.shape===j,'',a)).join('')}</div>`);
+  const fill=i?paints('ink',[[1,3].includes(d.paper)?'#fff':'#17171e','#db1743','#443bea','#15151c','#fff'],['跟随纸色','红色','紫色','黑色','白色']):
+   paints('fill',this.colors.map(c=>'linear-gradient(115deg,'+c[0]+' 33%,'+c[3]+' 33% 66%,'+c[6]+' 66%)'),['原色','玫瑰','湖水','晚霞']);
+  return type+position+size+shape+group('填充',fill);
+ },
+ render(s){
+  const d=s.doc,t=this.lettering(d);
+  const logo=`<svg class="fg-logo" aria-hidden="true" viewBox="0 0 20 30"><path fill="#f24e1e" d="M10 0H5a5 5 0 0 0 0 10h5Z"/><path fill="#ff7262" d="M10 0h5a5 5 0 0 1 0 10h-5Z"/><path fill="#a259ff" d="M10 10H5a5 5 0 1 0 0 10h5Z"/><path fill="#0acf83" d="M10 20H5a5 5 0 1 0 5 5Z"/><circle cx="15" cy="15" r="5" fill="#1abcfe"/></svg>`;
+  return `<header>${logo}<h2>Forma <span> / </span> 海报</h2>
+    ${action('undo',ic('Undo2'),null,'','撤销',!s.undo.length)}
+    ${action('redo',ic('Redo2'),null,'','重做',!s.redo.length)}
+    ${action('proof',ic('Play'),s.proof,'','预览成品')}
+    ${action('export',ic('Download')+'<span>导出 SVG</span>',null,'fg-export','导出 SVG')}</header>
+   <aside class="fg-tree" aria-label="海报图层"><strong>图层</strong><div>${this.layers(s)}</div></aside>
+   <div class="fg-work">
+    <div class="fg-stage"><div class="fg-paper" role="group" tabindex="0" aria-label="海报画板，方向键移动选区，Shift 加速，加减键缩放">
+     <span class="fg-board-name">海报</span>${this.artwork(d,t)}
+     <span class="fg-objects">${[0,1].map(i=>action('object:'+i,'',s.layer===i,'','选择'+this.name(d,i))).join('')}</span>
+     <span class="fg-selection" aria-hidden="true"></span>
+    </div></div>
+    <div class="fg-dock" role="group" aria-label="编排工具">
+     ${action('move',ic('MousePointer2','filled'),true,'','移动 V')}
+     ${action('rotate',ic('RotateCw'),s.rotate,'','旋转图形 R')}
+     ${action('text',ic('Type'),null,'','编辑标题 T')}
+     ${action('order',ic('ArrowUpDown'),null,'','切换图层前后顺序')}
+     ${action('pane:1',ic('Layers')+'图层',s.pane===1,'fg-tab')}
+     ${action('pane:2',ic('SlidersHorizontal')+'属性',s.pane===2,'fg-tab')}
+     ${action('edit',ic('ArrowLeft')+'返回编辑')}
+    </div>
+   </div>
+   <aside class="fg-properties" aria-label="设计属性"><div class="fg-heading"><strong>设计</strong><span></span></div><div class="fg-fields">${this.fields(s,t)}</div></aside>`;
+ },
+ bind(s,r){
+  const find=q=>$(q,r),button=key=>find('[data-choice="'+key+'"]'),field=key=>find('[data-adjust="'+key+'"]');
+  const board=find('.fg-paper'),selection=find('.fg-selection'),fields=find('.fg-fields');
+  const compact=()=>!!button('pane:1').getClientRects().length;
+  const pressed=(key,on)=>button(key).setAttribute('aria-pressed',on);
+  const label=(key,name)=>{button(key).title=name;button(key).setAttribute('aria-label',name)};
+  const focus=node=>{
+   if(!node?.getClientRects().length)return;
+   node.focus({preventScroll:true});
+   if(node.dataset.adjust==='title'&&!compact())selection.scrollIntoView({block:'nearest',behavior:'instant'});
+   node.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+  };
+  const snap=()=>structuredClone(s.doc);
+  let editing=null;
+  const record=before=>{
+   if(JSON.stringify(before)!==JSON.stringify(s.doc))this.record(s,before);
+  };
+  const draw=()=>{
+   const d=s.doc,t=this.lettering(d),i=s.layer;
+   this.constrain(d,t);
+   const boxes=this.boxes(d,t),[x,y,w,h]=boxes[i];
+   r.dataset.proof=s.proof;r.dataset.pane=s.pane;r.dataset.rotate=s.rotate;
+   find('svg[data-print]').outerHTML=this.artwork(d,t);
+   find('.fg-board-name').textContent=s.proof?'成品预览':'海报';
+   for(const k of [0,1]){
+    const hit=button('object:'+k);
+    hit.style.cssText=this.bounds(boxes[k])+';z-index:'+(d.front===k?2:1);
+    hit.hidden=s.proof||!d.visible[k];hit.tabIndex=-1;
+    pressed('object:'+k,i===k);label('object:'+k,'选择'+this.name(d,k));
+   }
+   selection.hidden=s.proof||d.visible[i]===false;
+   selection.style.cssText=this.bounds(boxes[i])+';--fg-tag:'+((caseLimit(x+w/2,63,337)-x)*100/w)+'%';
+   selection.classList.toggle('fg-above',y+h>444);
+   const corners=i===0?Array.from({length:4},(_,j)=>`<i data-transform="scale" data-corner="${j}"></i>`).join(''):'';
+   selection.innerHTML=selection.hidden?'':corners+`<b>${s.rotate?d.turn+'°':w+' × '+h}</b>`;
+   const title=this.name(d,i);
+   find('.fg-heading span').textContent=title;
+   find('.fg-heading span').title=title;
+   for(const k of ['undo','redo'])button(k).disabled=s.proof||!s[k].length;
+   button('rotate').disabled=!d.visible[0];
+   button('order').disabled=i===2;
+   label('order',d.front===i?'下移一层':'上移一层');
+   pressed('move',!s.rotate);pressed('rotate',s.rotate);pressed('proof',s.proof);
+   label('proof',s.proof?'退出预览':'预览成品');
+   button('proof').innerHTML=ic(s.proof?'X':'Play');
+   for(const j of [1,2])pressed('pane:'+j,j===s.pane);
+   for(const el of $$('[data-adjust]',fields)){
+    const k=el.dataset.adjust;
+    if(k==='title')continue;
+    if(el!==editing)el.value=d[k];
+    if(k==='x'||k==='tx')el.max=400-w;
+    if(k==='y'||k==='ty')el.max=510-h;
+   }
+   if(find('.fg-size'))find('.fg-size').textContent=t.px+' px';
+   if(button('layer:1')){
+    find('[data-choice="layer:1"] .fg-layer-name').textContent=this.name(d,1);
+    label('layer:1','选择文字图层，'+this.name(d,1));
+    label('visible:1',(d.visible[1]?'隐藏':'显示')+this.name(d,1));
+   }
+  };
+  const refresh=(key,keyboard=false)=>{
+   const d=s.doc;
+   editing=null;
+   find('.fg-tree>div').innerHTML=this.layers(s);
+   fields.innerHTML=this.fields(s,this.lettering(d));
+   draw();
+   for(const el of $$('button[aria-label]',r))el.title=el.getAttribute('aria-label');
+   if(typeof syncAnnotations==='function')syncAnnotations();
+   if(!key)return;
+   let next=button(key)||field(key);
+   if(!next?.getClientRects().length||next.disabled)next=board;
+   if(key==='title'||keyboard)focus(next);
+   else next.focus({preventScroll:true});
+  };
+  const select=i=>{s.layer=i;s.rotate=false};
+  const move=(dx,dy)=>{
+   const d=s.doc;
+   if(s.layer){d.tx+=dx;d.ty+=dy}else{d.x+=dx;d.y+=dy}
+  };
+  const scale=(from,w)=>{
+   const d=s.doc;
+   d.w=caseLimit(Math.round(w),56,352);
+   d.x=from.x+(from.w-d.w)/2;
+   d.y=from.y+(from.w-d.w)/2;
+  };
+  const degrees=n=>Math.round((n+540)%360)-180;
+  const undo=k=>{
+   const other=k==='undo'?'redo':'undo',prev=s[k].pop();
+   if(!prev)return;
+   s[other].push({doc:s.doc,layer:s.layer});
+   s.doc=prev.doc;select(prev.layer);
+   refresh(s[k].length?k:other,true);
+  };
+  // After a resize drag, a browser can dispatch a complete tap without a click.
+  // Consume only a single-finger release on the same tool, leaving panning native.
+  const dock=find('.fg-dock');
+  let tap=null;
+  dock.addEventListener('touchstart',e=>{
+   const target=e.target.closest('button:enabled'),t=e.touches[0];
+   tap=target&&e.touches.length===1?{target,id:t.identifier,x:t.clientX,y:t.clientY,start:e.timeStamp}:null;
+  },{passive:true});
+  const moved=t=>t.identifier!==tap.id||Math.hypot(t.clientX-tap.x,t.clientY-tap.y)>4;
+  dock.addEventListener('touchmove',e=>{
+   if(tap&&(e.touches.length!==1||moved(e.touches[0])))tap.moved=true;
+  },{passive:true});
+  dock.addEventListener('touchcancel',()=>{tap=null});
+  dock.addEventListener('touchend',e=>{
+   if(!tap||!e.cancelable){tap=null;return}
+   e.preventDefault();
+   const t=e.changedTouches[0];
+   if(!e.touches.length&&!tap.moved&&!moved(t)&&e.timeStamp-tap.start<500&&
+    tap.target.contains(document.elementFromPoint(t.clientX,t.clientY)))tap.target.click();
+   tap=null;
+  },{passive:false});
+  r.onclick=e=>{
+   const target=e.target.closest('button[data-choice]');
+   if(!target||target.disabled)return;
+   const key=target.dataset.choice,[op,val]=key.split(':'),n=Number(val),d=s.doc;
+   const keyboard=!e.detail&&target!==tap?.target;
+   let next=key;
+   if(op==='export'){savePrint(r);return}
+   if(op==='undo'||op==='redo'){undo(op);return}
+   if(op==='object'&&e.detail)return;
+   if(op==='object'||op==='layer')select(n);
+   if(op==='pane')s.pane=s.pane===n?0:n;
+   if(op==='proof'||op==='edit'){
+    s.proof=!s.proof;
+    if(op==='edit')next='proof';
+   }
+   if(op==='text'){
+    select(1);
+    s.pane=2;
+    next='title';
+   }
+   if(op==='move')s.rotate=false;
+   if(op==='rotate'){select(0);s.rotate=true}
+   const before=snap();
+   if(op==='text')d.visible[1]=true;
+   if(op==='visible'||op==='restore'){
+    if(op==='visible')select(n);
+    d.visible[s.layer]=!d.visible[s.layer];s.rotate=false;
+    if(op==='restore')next='visible:'+s.layer;
+   }
+   if(op==='order')d.front=1-d.front;
+   if(['type','shape','paper','fill','ink'].includes(op))d[op]=n;
+   if(op==='align'){
+    const [x,y,w,h]=this.boxes(d,this.lettering(d))[s.layer];
+    move(n<3?(400-w)*n/2-x:0,n>=3?(510-h)*(n-3)/2-y:0);
+   }
+   this.constrain(d);record(before);
+   refresh(next,keyboard);
+   if(op==='pane'&&s.pane&&compact()){
+    const panel=find(s.pane===1?'.fg-tree':'.fg-properties');
+    if(keyboard)focus(s.pane===1?button('layer:'+s.layer):$('input,button',fields));
+    else panel.scrollIntoView({block:'nearest',behavior:'instant'});
+   }
+   if(op==='proof'&&s.proof&&keyboard)focus(button('edit'));
+  };
+  r.oninput=e=>{
+   const el=e.target,k=el.dataset.adjust;
+   if(!k||s.proof)return;
+   const before=snap();
+   if(k==='title')s.doc.title=el.value;
+   else if(Number.isFinite(el.valueAsNumber))s.doc[k]=caseLimit(Math.round(el.valueAsNumber),+el.min,+el.max);
+   else return;
+   this.constrain(s.doc);
+   if(editing!==el){record(before);editing=el}
+   draw();
+   if(k==='title'&&!compact())focus(el);
+  };
+  r.addEventListener('focusout',e=>{
+   const el=e.target;
+   if(el.dataset.adjust)el.value=s.doc[el.dataset.adjust];
+   editing=null;
+  });
+  r.onkeydown=e=>{
+   const el=e.target,d=s.doc,i=s.layer;
+   if(e.isComposing||e.altKey)return;
+   if(e.key==='Escape'&&(s.proof||(s.pane&&compact())||s.rotate||el.dataset.adjust)){
+    e.preventDefault();e.stopPropagation();
+    if(s.proof){s.proof=false;refresh('proof',true)}
+    else if(s.pane&&compact()){const tab=s.pane;s.pane=0;refresh('pane:'+tab,true)}
+    else{s.rotate=false;refresh('board',true)}
+    return;
+   }
+   if(s.proof)return;
+   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
+    e.preventDefault();e.stopPropagation();undo(e.shiftKey?'redo':'undo');return;
+   }
+   if(el.dataset.adjust){
+    if(e.key==='Enter'){e.preventDefault();focus(board)}
+    return;
+   }
+   if(e.ctrlKey||e.metaKey)return;
+   const tool={v:'move',r:'rotate',t:'text'}[e.key.toLowerCase()];
+   if(tool){e.preventDefault();button(tool).click();return}
+   if(el!==board&&!el.closest('.fg-layer')&&!el.closest('.fg-dock'))return;
+   if(el===board&&e.key==='Enter'){e.preventDefault();select((i+1)%3);refresh('board',true);return}
+   const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+   const offset=arrows[e.key],z={'+':1,'=':1,'-':-1}[e.key];
+   if(!d.visible[i]||(!offset&&!z))return;
+   e.stopPropagation();e.preventDefault();
+   const before=snap(),step=e.shiftKey?10:1;
+   if(z&&i)d.size=caseLimit(d.size+step*z,12,86);
+   else if(z)scale(before,d.w+step*z*2);
+   else if(s.rotate)d.turn=degrees(d.turn+(offset[0]||offset[1])*step);
+   else move(offset[0]*step,offset[1]*step);
+   this.constrain(d);record(before);draw();
+  };
+  caseDrag(r,'.fg-paper',{
+   start:(g,e)=>{
+    if(s.proof)return;
+    const hit=e.target.closest('[data-choice^="object:"]');
+    g.scale=!!e.target.closest('[data-transform=scale]');
+    const i=hit?Number(hit.dataset.choice.split(':')[1]):g.scale?0:2;
+    if(s.layer!==i){select(i);refresh()}
+    board.focus({preventScroll:true});
+    if(i===2)return;
+    const d=g.before=snap(),unit=g.box.width/400;
+    g.cx=g.box.left+(d.x+d.w/2)*unit;
+    g.cy=g.box.top+(d.y+d.w/2)*unit;
+    g.angle=Math.atan2(g.y-g.cy,g.x-g.cx);
+    g.radius=Math.max(1,Math.hypot(g.x-g.cx,g.y-g.cy));
+   },
+   move:(g,e)=>{
+    if(!g.before)return;
+    const d=g.before,unit=400/g.box.width;
+    Object.assign(s.doc,d);
+    if(g.scale)scale(d,d.w*Math.hypot(e.clientX-g.cx,e.clientY-g.cy)/g.radius);
+    else if(s.rotate)s.doc.turn=degrees(d.turn+(Math.atan2(e.clientY-g.cy,e.clientX-g.cx)-g.angle)*180/Math.PI);
+    else move(g.dx*unit,g.dy*unit);
+    draw();
+   },
+   end:(g,cancel)=>{
+    if(!g.before||!g.moved)return;
+    if(cancel)s.doc=g.before;
+    else record(g.before);
+    draw();
+    if(typeof syncAnnotations==='function')syncAnnotations();
+   }
+  });
+  refresh();
+  const reveal=()=>{
+   const el=document.activeElement;
+   if(!r.contains(el))return;
+   if(!el.getClientRects().length)focus(board);
+   else if(el.dataset.adjust)focus(el);
+  };
+  const resize=new ResizeObserver(reveal);
+  resize.observe(r);
+  window.addEventListener('resize',reveal);
+  window.visualViewport?.addEventListener('resize',reveal);
+  return ()=>{
+   resize.disconnect();
+   window.removeEventListener('resize',reveal);
+   window.visualViewport?.removeEventListener('resize',reveal);
+  };
+ }
+});
+
 // Instance: minimal|headphones
 defineInstance('minimal',{
  title:'Air 01 耳机选购',icon:'Headphones',tip:'切换颜色，核对整机和规格。加入后可更换款式或移出购物袋。',
@@ -241,27 +656,320 @@ defineInstance('terminal',{
 });
 
 // Instance: pop
+function popPlate(scene,frame){
+ // Two small cuts (480 × 300) and a full-height reveal (536 × 620).
+ // Each frame owns its inks so the index, the strip and one-up views can use the same drawings.
+ const ink='#171327',paper='#fffbe9',red='#ff3f5a',wine='#bc134b',gold='#ffe53f',pink='#ff8bc4',sky='#4bc3ff',blue='#1462d9',mint='#59f6da';
+ const id='soda-'+scene+'-'+frame+'-',dots=`url(#${id}dots)`;
+ const path=(d,fill=ink,width=0,stroke=ink)=>`<path fill="${fill}" d="${d}"${width?` stroke="${stroke}" stroke-width="${width}"`:''}/>`;
+ const ring=(x,y,r,c=paper,w=4)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"${w?` stroke="${ink}" stroke-width="${w}"`:''}/>`;
+ const group=(x,y,s,deg,html)=>`<g transform="translate(${x} ${y}) rotate(${deg}) scale(${s})">${html}</g>`;
+ const pen=(d,w=4,c=ink)=>path(d,'none',w,c);
+ const spot=(x,y,s,c=paper)=>group(x,y,s,0,path('M0 -29 Q3 -4 19 0 Q4 3 0 27 Q-4 4 -20 0 Q-3 -5 0 -29Z',c,2.5));
+ const bolt=path('M-5 -30H19L3 -6L19 -9L-18 33L-5 6L-21 10Z',gold,4);
+ const soap=(x,y,r)=>group(x,y,r/30,0,ring(0,0,30,'none',3)+pen('M-22 -6Q-17 -20 -5 -21',6,paper)+ring(16,16,3,paper,0));
+ const cloud=(x,y,s)=>group(x,y,s,0,path('M0 0Q0 -33 30 -32C28 -77 107 -86 113 -43Q163 -64 177 -28Q200 -38 212 -9L243 -4L148 2L180 7L-40 9Z',paper,4)+path('M3 -2Q19 -25 50 -20Q48 -42 78 -45Q57 -30 64 -18Q87 -22 101 -10L167 -7Z',dots));
+ function talk(x,y,w,h,lines,tail,sz){
+  // Cut a small arc facing the speaker so the tail never crosses the text.
+  const [dx,dy]=tail.split(' ').map(Number),angle=Math.atan2(dy/h,dx/w);
+  const point=a=>[w*Math.cos(a),h*Math.sin(a)].join(' ');
+  return group(x,y,1,0,path(`M${point(angle+.19)}A${w} ${h} 0 1 1 ${point(angle-.19)}L${tail}Z`,paper,5)+
+   lines.map((line,i)=>`<text x="0" y="${sz*(.34+(i-(lines.length-1)*.5)*1.18)}" text-anchor="middle" fill="${ink}" font-size="${sz}" font-weight="900">${line}</text>`).join(''));
+ }
+ // Draw the letters as outlines to keep the notches, lean and counters at every size.
+ const glyphs={
+  W:'M0 1L20 -2L22 37L35 5L50 3L50 36L66 0L84 -2L56 64L35 68L36 41L22 67L5 70Z',
+  O:'M34 -4C81 -11 69 62 28 67C-14 72 -3 2 34 -4ZM32 16C18 22 15 52 29 47C42 43 49 10 32 16Z',
+  P:'M7 0Q66 -14 57 21Q53 44 25 43L21 67L-2 69ZM27 14L25 29Q37 29 38 19Q39 13 27 14Z',
+  A:'M-6 69L28 1L51 -3L60 65L38 69L37 56L20 59L15 67ZM26 42L37 41L35 19Z',
+  Y:'M-6 1L17 -2L24 22L45 -4L66 -3L33 40L28 67L6 70L14 40Z',
+  K:'M4 1L27 -3L24 25L46 -2L70 -3L38 32L54 63L30 69L20 42L16 66L-4 68Z',
+  '!':'M9 1L32 -4L16 40L3 42ZM7 48Q28 46 18 62Q14 70 0 66L0 56Z'
+ };
+ function shout(word,x,y,scale,deg,fill=paper){
+  let u=0;
+  const art=[...word].map(ch=>{
+   const tx=u;
+   u+=({W:82,O:64,P:56,A:60,Y:58,K:61,'!':30})[ch];
+   return `<path transform="translate(${tx} 0)" d="${glyphs[ch]}"/>`;
+  }).join('');
+  return group(x,y,scale,deg,`<g fill-rule="evenodd" stroke="${ink}" stroke-width="7" stroke-linejoin="miter"><g fill="${ink}" transform="translate(2 6)">${art}</g><g fill="${fill}" style="paint-order:stroke">${art}</g></g>`);
+ }
+ const cap=path('M-54 -3L-48 21L-37 18L-28 25L-18 20L-9 27L1 22L10 26L20 19L30 23L38 17L47 18L54 -2Z',red,5)+
+  pen('M-43 3L-37 18M-27 9L-24 21M-11 12L-9 25M7 11L8 24M24 8L23 20M40 3L38 15',3)+
+  path('M-54 -3C-52 -29 47 -35 54 -2C54 21 -52 23 -54 -3Z',gold,5)+
+  path('M-45 -5C-41 -25 42 -22 45 -3C40 13 -40 16 -45 -5Z',red,2.5)+group(0,-3,'.95 .36',20,bolt);
+ const bottle=(open=false)=>path('M-35 3Q-50 -9 -40 -19L40 -19Q51 -9 36 2L43 91C46 126 84 127 85 183L87 328Q83 367 0 366Q-79 366 -86 331L-83 181C-83 132 -48 127 -43 91Z',mint,7)+
+   path('M-35 71Q-18 57 0 72T37 69C33 127 74 125 75 177V326Q64 356 0 355Q-67 355 -75 326L-74 166C-69 133 -31 121 -35 71Z',sky,4)+
+   path('M25 -2L35 94C37 123 77 131 77 177V323Q69 346 17 351C78 258 67 166 35 134Q21 124 25 -2Z',blue)+
+   path('M-83 163Q6 192 84 152V285Q12 323 -85 293Z',red,6)+path('M48 166L80 158V284L44 297Z',dots)+
+   group(0,233,1.8,9,ring(0,0,35,gold,3)+ring(0,0,29,wine,2)+bolt)+
+   pen('M-21 12L-24 77M-32 111Q-54 140 -55 151M-61 185V243M-57 312L-52 326',10,paper)+
+   pen('M-33 7Q1 15 36 3M-27 21Q0 24 33 16M-62 166Q-12 185 54 168',3)+
+   soap(-3,123,12)+soap(12,94,7)+soap(-26,140,6)+soap(1,55,9)+soap(15,33,5)+
+   (open?path('M-41 -17C-46 -33 42 -33 42 -17C43 -4 -37 -4 -41 -17Z',ink,5):group(0,-20,1,0,cap));
+ const cat=(mood=0)=>{
+  const eye=(x,flip)=>group(x,0,flip+' 1',0,
+   ring(0,-8,57,red,6)+ring(0,-9,51,gold,4)+ring(0,-9,41,paper,5)+
+   path('M-39 -19Q-18 -58 38 -23Q23 -56 -10 -49Q-34 -44 -39 -19Z',mint)+
+   (mood===2?pen('M-24 -5Q-5 -34 20 -6',9):group(mood===0?-11*flip:-3,-8,1,0,
+    path('M-17 3C-17 -37 16 -37 18 -4C20 29 -16 37 -17 3Z')+ring(-5,-10,6,paper,0)+ring(5,7,3,paper,0)))+
+   pen('M-40 -32L-32 -41M-23 -48L-18 -50',4,paper));
+  return path('M-118 -37L-125 -125L-73 -97L-44 -79Q-11 -91 15 -83L5 -102L39 -85L60 -91L58 -77L117 -128Q126 -107 117 -31Q147 19 122 47L133 51L103 61L116 67Q-14 142 -115 65L-100 60L-135 49L-120 43Q-146 5 -118 -37Z',ink,5)+
+   path('M-113 -102L-67 -71L-110 -56ZM104 -99L99 -53L72 -69Z',pink)+
+   path('M-102 -80L-87 -70L-102 -65ZM97 -84L93 -62L86 -67Z',wine)+
+   path('M-126 26L-114 -24L-99 19L-107 40L-79 66L-112 51L-104 49Z M-58 -74Q-27 -85 -9 -80L-31 -71Z M79 71L111 44L117 18L120 37L107 51L115 49Z',blue)+
+   path('M-126 -25L125 -30L131 -4L-132 3Z',red,4)+
+   path('M-9 36Q-57 28 -49 57Q-40 91 2 86Q39 86 45 56Q50 27 -9 36Z',paper)+
+   path('M-15 -16Q-1 -32 16 -19L17 -4H-16Z',gold,3)+eye(-61,1)+eye(60,-1)+
+   path('M-9 34Q-9 28 8 32Q13 34 0 42Q-9 37 -9 34Z')+
+   (mood===1?ring(0,60,12,ink,2)+path('M-8 66Q-4 58 8 63Q3 72 -8 66Z',red):
+    pen('M-21 48Q-7 58 0 43Q7 58 20 47',5)+(mood===2?path('M-13 54Q-1 82 14 53Z',red,4):''))+
+   pen('M-136 44L-158 37M-128 60L-157 67M126 37L151 32M119 53L153 62',5)+
+   pen('M-84 54L-77 47M-73 56L-66 49M65 53L71 46M76 54L82 47',4,pink);
+ };
+
+ const scarf=path('M57 96C108 70 145 107 191 74L173 104L203 112Q146 141 73 113Z',red,6)+
+   path('M130 98Q151 97 168 91Q149 104 130 98Z',paper)+
+   path('M-90 65Q-15 101 85 68Q120 79 85 100Q19 143 -89 105Q-105 83 -90 65Z',red,6)+
+   path('M-87 76Q-43 97 43 89Q12 107 -67 93L-44 105L-83 98Z',wine)+pen('M5 113Q52 109 77 93',4,paper);
+ const paw=path('M-43 19Q-43 -26 -20 -21Q-2 -42 14 -24Q42 -29 39 15Q27 38 1 34Q-33 37 -43 19Z',ink,3)+pen('M-15 -7L-13 -16M14 -6L15 -14',4,sky);
+ const flight=path('M-83 79Q-148 107 -136 155Q-123 171 -109 156L-89 137L-87 169L-123 196Q-131 230 -91 221L-40 205L-7 216L4 260Q32 278 42 247L47 196Q88 164 73 130L113 146Q150 144 137 107L78 80Z',ink,5)+
+  pen('M-77 171Q-172 200 -179 148Q-181 112 -210 117',23)+
+  pen('M-120 185Q-169 185 -174 153M-106 127L-97 117M15 239L13 211',4,blue)+
+  path('M-69 143Q-64 114 -7 118Q37 123 30 161Q20 209 -44 187Q-76 181 -69 143Z',paper)+
+  group(0,0,1,0,scarf+cat(1));
+ function block(x,y,w,h,color,rows,cols){
+  const windows=fills(rows,j=>fills(cols,i=>`<rect x="${5+i*(w-7)/cols}" y="${7+j*(h-9)/rows}" width="${(w-9)/cols*.59}" height="${(h-9)/rows*.55}" fill="${(i+2*j)%4===1?paper:ink}"/>`));
+  return group(x,y,1,0,`<rect width="${w}" height="${h}" fill="${color}" stroke="${ink}" stroke-width="4"/>`+
+   path(`M${w} 0l12 10v${h}l-12 -10Z`,blue,4)+windows);
+ }
+ const tram=path('M-83 -44Q-88 -61 -46 -61H65Q107 -61 109 -38V31Q109 55 71 55H-68Q-96 55 -95 38V-30Z',red,6)+
+  path('M-91 -37Q-87 -48 -75 -47H95Q106 -44 107 -33V9H-93Z',gold,4)+
+  path('M-78 -36H-56V-2H-81ZM-46 -36H-21V-2H-46ZM-10 -36H16V-2H-10ZM26 -36H48V-2H26ZM60 -36H94L97 -2H60Z',sky,4)+
+  path('M63 -33H76L65 -9H63ZM-43 -32H-34L-43 -11Z',paper)+
+  pen('M51 -51V48M-95 37H43M-66 -62L-34 -84L-9 -62M-59 -84H-21',5)+
+  ring(77,29,12,paper)+ring(-60,56,9,ink)+ring(26,56,9,ink)+group(-8,25,.44,10,bolt);
+ // A city lifted on a crown cap. The checkered red tower and the little tram recur in episode one.
+ const city=path('M-185 7L-151 75L-129 62L-93 119L-75 97L-48 143L-24 125L0 172L36 102L55 123L97 77L112 84L161 44L190 4Z',ink,6)+
+  path('M-149 42L-99 63L-92 96ZM-67 82L-25 63L-42 118ZM-10 101L20 88L-3 145ZM50 66L94 56L58 102ZM111 57L150 29L122 58Z',blue)+
+  path('M-198 4Q-163 -73 21 -67Q183 -63 201 -7L194 24L165 23L150 47L121 43L96 63L69 56L42 75L16 65L-15 76L-43 65L-72 68L-93 53L-121 57L-135 39L-167 41L-172 27L-192 26Z',red,6)+
+  path('M-195 1C-193 -68 188 -90 200 -6C196 57 -162 86 -195 1Z',gold,6)+
+  pen('M-157 26L-153 40M-130 36L-121 52M-95 45L-89 56M-55 50L-46 63M-25 51L-17 71M12 49L18 63M38 48L43 70M67 44L74 57M97 37L97 56M124 29L122 41M152 20L153 39M174 11L172 21',4)+
+  block(-153,-87,37,80,pink,4,2)+block(-108,-127,45,122,gold,7,3)+block(-73,-102,69,97,red,5,4)+block(23,-145,48,139,mint,7,3)+block(69,-100,42,92,sky,5,3)+block(110,-115,24,110,paper,6,1)+
+  pen('M-99 -133V-150H-85V-133M124 -116V-135M-139 -88V-104M44 -145V-165M70 -119V-137',4)+
+  path('M-64 4Q-24 -85 -16 -196H6Q14 -96 50 5H17Q-10 -67 -37 6Z',red,5)+
+  path('M-56 -30L38 -31L29 -56H-47ZM-32 -101H16L10 -125H-26ZM-22 -164H9V-180H-20Z',paper,4)+
+  pen('M-4 -192V-227M-33 -147H21M-42 -73H32',5)+ring(-4,-223,8,red)+
+  path('M-24 -204H14L21 -185H-30Z',gold,4)+
+  block(-109,-58,44,65,paper,3,3)+block(44,-83,38,89,gold,5,2)+block(81,-47,49,57,red,3,3)+
+  cloud(-119,-17,.28)+cloud(141,-31,.22)+
+  group(13,1,.52,5,tram);
+ const burst='M-198 -14L-121 -34L-155 -86L-68 -62L-63 -109L-17 -73L13 -122L43 -69L119 -106L105 -49L178 -61L142 -16L209 3L134 26L161 67L87 53L93 100L27 64L-7 118L-39 74L-98 108L-101 58L-181 79L-144 30L-214 17L-144 -4Z';
+ const blast=(word,color)=>group(3,7,1,0,path(burst,ink,7))+path(burst,color,7)+shout(word,word==='WOW!'?-117:-98,-31,1,0);
+ const sun=(x,y,count)=>group(x,y,1,0,fills(count,i=>group(0,0,1,i*360/count,path('M-8 -76L-70 -900H67Z',gold))));
+
+ const cloudbank=cloud(-66,255,1.13)+cloud(322,388,1.24)+cloud(16,410,.53);
+ const coin=ring(0,0,51,ink,5)+ring(-6,-6,50,gold,5)+ring(-6,-6,39,red,4)+group(-6,-6,1,8,bolt);
+ const tray=path('M-102 37V-79Q-102 -92 -87 -92H91Q104 -92 104 -79V37Z',red,7)+
+   path('M-86 -68H87V19H-86Z',ink,4)+path('M-76 -59H76L60 -28H-76Z',blue)+
+   pen('M-106 29H107',6)+pen('M-91 -82H41',4,paper);
+ const strip=[
+  [
+   // 03. A wish, a release, a very literal answer.
+   ()=>base(gold)+group(400,27,1,-13,path('M-127 -51H159V333H-156Z',pink)+path('M-127 -51H159V333H-156Z',dots))+
+    group(367,194,1.11,-9,scarf+cat(0))+group(126,145,1.14,-12,bottle())+
+    group(299,288,.94,1,paw)+group(435,289,1,0,paw)+
+    pen('M49 126L29 115M45 139L18 141M208 93L218 74M221 106L238 94',6)+
+    talk(119,49,100,34,['捎我一程？'],'104 54',29)+soap(49,177,17)+soap(82,164,8)+soap(85,272,12)+spot(222,180,.86)+
+    group(18,285,.7,-66,path('M0 3L34 0L29 11L12 12V18L24 17L20 25L11 26L8 39L-3 40ZM39 2L49 1L43 39H32ZM56 3L86 1L83 10L64 30L81 28L79 37L47 39L48 31L69 12L53 13ZM93 3L121 1L120 9L100 29L115 28L114 37L83 39L84 31L105 11L89 13Z'))+ring(81,203,4,ink,0)+ring(89,193,3,ink,0),
+   ()=>base(red)+sun(148,231,17)+group(224,156,1,-33,
+    path('M-93 100Q-129 52 -72 57Q-111 -7 -51 -5L-41 -39L-21 -19Q15 -128 17 -38Q55 -88 53 -31L44 29Q98 -6 77 36Q120 13 106 62Q89 82 96 99Z',paper,5)+
+    path('M-60 80Q-98 65 -53 62L-41 25L-25 46L11 -38L21 19Q55 -10 37 48L62 39L68 81Z',sky)+
+    group(0,104,1.38,-4,bottle(true)))+
+    pen('M239 63L275 30M276 88L310 62M308 132L399 91M356 122L422 96',5)+
+    group(354,61,1.53,-25,cap)+group(32,57,.88,-9,shout('PAK!',0,0,1,0))+
+    spot(399,157,.94)+spot(94,181,1.2)+soap(223,58,13)+soap(432,198,18)+soap(104,153,8)+soap(365,230,9),
+   ()=>base(sky)+path('M-15 349L268 199L551 347V636H-15Z',blue)+cloudbank+
+    group(305,310,.98,-8,city)+
+    pen('M175 415l-12 63M190 410L186 444M398 401L385 481M415 392L410 429M273 503L268 523',4)+
+    group(146,106,.61,-12,blast('WOW!',gold))+cloud(-112,582,.93)+cloud(362,602,.93)+
+    group(144,451,.56,15,flight)+group(53,506,.21,19,bottle(true))+
+    soap(417,67,39)+soap(485,107,15)+soap(61,365,22)+soap(253,569,9)+soap(480,446,23)+
+    spot(357,93,1.1,gold)+spot(56,173,.64)+spot(225,445,.67)+
+    talk(393,534,120,66,['只捎我','就行啊！'],'-165 -39',31)
+  ],
+  [
+   // 02. The machine sells miniature weather.
+   ()=>base(sky)+group(121,215,1.14,9,scarf+cat(0))+
+    group(408,172,1,6,path('M-94 -194H155V174H-94Z',red,6)+path('M-73 -137H52V-17H-73Z',gold,5)+group(-11,-75,1.49,0,bolt)+
+     path('M-72 13H59V99H-72Z',paper,5)+path('M-54 39H45V68H-54Z',ink))+
+    group(306,208,.85,-7,coin)+group(252,242,.82,-26,paw)+talk(144,50,126,36,['一块钱的风！'],'53 59',28),
+   ()=>base(gold)+sun(229,108,14)+group(239,100,1.69,0,tray)+
+    group(365,113,.78,78,bottle())+group(132,208,.95,-8,shout('POP!',0,0,1.08,0,red))+spot(61,200,1.14)+spot(415,234,1),
+   ()=>base(pink)+cloud(-42,447,1.7)+cloud(392,212,1)+
+    group(144,113,1.61,8,bottle())+group(124,290,.99,0,
+     path('M-40 0Q-56 -28 -21 -28Q-12 -59 14 -33Q47 -36 42 -4Z',ink)+group(3,23,.77,4,bolt))+
+    group(380,449,1.25,-10,scarf+cat(1))+group(226,529,1.36,0,paw)+
+    talk(374,121,129,82,['这瓶里……','在打雷？'],'51 147',32)+soap(37,135,22)+soap(45,172,9)+spot(42,349,1.1)+spot(318,240,1)
+  ],
+  [
+   // 01. A missed tram. A fare from the sky.
+   ()=>base(sky)+cloud(-30,118,1)+cloud(315,202,1)+pen('M176 165L241 148M209 130L241 122M208 182L231 176M139 274L498 189',5)+
+    group(76,254,1.08,-7,cat(1))+group(338,128,1.13,-14,tram)+
+    talk(111,51,92,36,['等等我！'],'16 67',28),
+   ()=>base(pink)+path('M11 294H482V325H11Z')+group(238,186,1.05,6,scarf+cat(1))+
+    group(215,51,.73,-8,coin)+pen('M167 25L149 4M155 50L134 47M261 39L294 22M265 62L312 58',6)+
+    spot(390,80,1,gold)+spot(72,104,1.23,gold)+group(19,207,.56,-15,shout('PAK!',0,0,1,0,gold)),
+   ()=>base(red)+sun(246,240,21)+group(144,228,1.76,-19,coin)+group(167,108,.7,-14,blast('YAY!',sky))+
+    group(362,431,1.26,9,scarf+cat(2))+pen('M292 555Q120 562 130 331',74)+pen('M162 462Q135 427 130 363',5,blue)+group(126,321,1.34,-9,paw)+
+    spot(441,148,1.51)+spot(352,171,.72)+spot(50,289,.7)+
+    talk(117,518,104,71,['天上掉','车费啦！'],'147 23',30)
+  ],
+  [
+   ()=>base(sky)+cloud(-87,172,1.11)+cloud(239,117,1.42)+cloud(258,264,1.25)+
+    group(309,165,1.29,-11,tram)+group(91,279,.81,7,scarf+cat(1))+
+    talk(116,70,104,55,['请投币，','一片云。'],'123 75',28)+spot(400,225,.79)
+  ]
+ ];
+ function base(color){
+  return `<rect width="100%" height="100%" fill="${color}"/><rect width="100%" height="100%" fill="${dots}"/>`;
+ }
+ return sv(frame===2?'536 620':'480 300',`<defs><pattern id="${id}dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4.5" cy="4.5" r="2.19" fill="${ink}" opacity=".35"/></pattern></defs><g stroke-linejoin="round" stroke-linecap="round">${strip[scene][frame]()}</g>`);
+}
+
+const popRest=new WeakMap();
 defineInstance('pop',{
- title:'三格漫画贺卡',icon:'Shapes',tip:'选一句祝福为朋友写漫画，横拖调整每格的气泡，连读看节奏再修改。',
- start:()=>({i:0,words:[0,1,2],scale:[98,87,96],read:false,theme:0,drafts:{},captions:['许愿','吹蜡烛','生日快乐']}),
- adopt(s,m){if(m.n!=null)s.words[0]=m.n%3},
+ title:'汽水失重日 · 三格漫画连载',icon:'Shapes',tip:'点画格单独读，用左右方向键翻格。打开目录，接着读上次那一格。',
+ typeSamples:['.pop-mast button','.pop-mast small'],
+ stories:[
+  ['汽水失重日','WOW!','乌豆盯着咕嘟冒泡的汽水，问它“捎我一程？”','嘭！瓶盖从喷出的汽水里斜冲上天。','哇！整座城市连同电车都飘了起来。乌豆大喊“只捎我就行啊！”'],
+  ['一瓶雷雨','POP!','乌豆把金币投进贩卖机。“一块钱的风！”','咚！取货口滚出一瓶蓝色汽水。','小黑猫把瓶子举过头顶。“这瓶里……在打雷？”'],
+  ['天降零钱','YAY!','乌豆在街边喊“等等我！”末班电车开走了。','啪！一枚金币砸在风镜上。','乌豆捧起这枚闪电金币。“天上掉车费啦！”']
+ ],
+ start:()=>({i:0,last:[-1,-1,-1],finished:[false,false,false],zoom:[false,false,false],menu:false,preview:false}),
+ adopt(s,m){
+  if(m.n==null)return;
+  s.i=m.n%3;s.last[s.i]=0;s.zoom[s.i]=false;s.menu=s.preview=false;
+ },
+ mark(s,n){
+  s.last[s.i]=n;
+  if(n===2)s.finished[s.i]=true;
+ },
+ overview(s){
+  const i=s.i;
+  const panels=[0,1,2].map(j=>action('panel:'+j,popPlate(i,j),null,'pop-cell','第 '+(j+1)+' 格，'+this.stories[i][j+2]+' 点按单格阅读。'));
+  return `<div class="pop-strip">${panels.join('')}</div>
+   <div class="pop-nav">
+    ${i<2?action('chapter:'+(i+1),ic('ArrowLeft')+'上一话<span>'+this.stories[i+1][0]+'</span>'):''}
+    ${i?action('chapter:'+(i-1),'下一话<span>'+this.stories[i-1][0]+'</span>'+ic('ArrowRight')):action('preview','下期预告<span>云上末班车</span>'+ic('ArrowRight'))}
+   </div>`;
+ },
  render(s){
-  return `<header class="case-row"><h2>POP!　<small>三格贺卡</small></h2>${action('read',s.read?'返回编辑':'连读 ▶',s.read)}</header>
-   <div class="pop-strip" data-reading="${s.read}">${s.words.map((k,j)=>action('panel:'+j,`<span style="--big:${s.scale[j]/100}">${sv('360 240','<path d="'+burstPath(180,120,[74,66,81][k],113,[11,8,14][k],.12)+'" transform="translate(-89 0) scale(1.5 1)" fill="'+['#ffef59','#ff9dc8','#61e8ec'][k]+'" stroke="#1c1224" stroke-width="5"/>')}<b>${esc(s.captions[j]||['WOW!','POP!','YAY!'][k])}</b></span><i>0${j+1}</i>`,s.i===j,'drag-x','第 '+(j+1)+' 格，切换气泡',s.read)).join('')}</div>
-   <div class="case-row pop-words">${s.read?'<b>三格连读</b>':'<input aria-label="第 '+(s.i+1)+' 格短句" data-adjust="caption" maxlength="4" placeholder="输入短句" value="'+esc(s.captions[s.i]||'')+'">'}${action('theme',['生日快乐','毕业快乐','周末快乐'][s.theme]+' ↻')}</div>
-   ${s.read?'':`<label class="case-row">第 ${s.i+1} 格　爆炸框${slider('size','爆炸框大小',s.scale[s.i],65,118)}<output>${s.scale[s.i]}%</output></label>`}`;
+  const i=s.i,at=s.last[i],zoom=s.zoom[i],title=s.preview?'云上末班车':this.stories[i][0];
+  const head=`<header class="pop-mast">
+   <small>${s.preview?'下期预告':'第 <b>0'+(3-i)+'</b> 话'}</small>
+   <h2>${title}</h2>
+   <button type="button" data-choice="index" aria-expanded="${s.menu}">${s.menu?ic('X')+'收起':ic('List')+'目录'}</button>
+  </header>`;
+  if(s.menu)return head+`<section class="pop-index" aria-label="连载目录">
+   ${this.stories.map(([name,word],j)=>{
+    const last=s.last[j],status=last<0?'未读':last===2?'已读':'读到第 '+(last+1)+' 格';
+    return `<button type="button" data-choice="chapter:${j}"${i===j&&!s.preview?' aria-current="page"':''}>
+     <span>${popPlate(j,0)}</span><span><small>第 0${3-j} 话　${word}</small><b>${name}</b></span>
+     <span>${s.finished[j]&&last<2?ic('Check')+'<span class="sr">已读，</span>':''}${status}</span>${ic('ChevronRight')}
+    </button>`;
+   }).join('')}
+  </section>`;
+  if(s.preview)return head+`<div class="pop-future">
+   <div role="img" aria-label="云上的电车终于来了。司机告诉乌豆，请投币，一片云。">${popPlate(3,0)}</div>
+   <p>乌豆翻遍口袋。能用瓶盖补票吗？</p>
+  </div><div class="pop-nav">${action('back',ic('ArrowLeft')+'返回本话')}</div>`;
+  if(!zoom)return head+this.overview(s);
+  const prev=action('step:'+(at-1),ic('ArrowLeft')+'上一格',null,'','',at===0);
+  const next=at===2?(i?action('chapter:'+(i-1),'下一话'+ic('ArrowRight')):action('preview','下期预告'+ic('ArrowRight'))):action('step:'+(at+1),'下一格'+ic('ArrowRight'));
+  return head+`<div class="pop-one" data-shot="${at}">${action('whole',popPlate(i,at),null,'pop-cell',this.stories[i][at+2]+' 点按回到整话。')}</div>
+   <div class="pop-nav">${prev}<button type="button" data-choice="spread" aria-label="回到整话，第 ${at+1} 格，共 3 格">${ic('Grid2X2')} ${at+1} / 3</button>${next}</div>`;
  },
  act(s,op,n,r){
-  if(op==='theme'){s.drafts[s.theme]=s.captions;s.theme=(s.theme+1)%3;s.captions=s.drafts[s.theme]||[['许愿','吹蜡烛','生日快乐'],['毕业啦','去远方','再见面'],['收工','出发','看海去']][s.theme];return}
-  if(op==='read')s.read=!s.read;else{s.i=n;s.words[n]=(s.words[n]+1)%3}},
- adjust(s,k,v,r){
-  if(k==='caption'){s.captions[s.i]=v;$$('.pop-strip b',r)[s.i].textContent=v||['WOW!','POP!','YAY!'][s.words[s.i]];return}
-  s.scale[s.i]=v;$('.pop-strip button:nth-child('+(s.i+1)+') span',r).style.setProperty('--big',v/100);$('output',r).textContent=v+'%'},
- bind(s,r){caseDrag(r,'.pop-strip button:not(:disabled)',{
-  start:d=>{d.i=+d.node.dataset.choice.slice(-1);d.old=s.scale[d.i]},
-  move:d=>{s.i=d.i;this.adjust(s,'size',caseLimit(Math.round(d.old+d.dx*.3),65,118),r)},
-  end:(d,c)=>{if(d.moved){if(c)s.scale[d.i]=d.old;caseRedraw(r,this,s,'panel:'+d.i)}}
- })}
+  if(op==='step'||op==='panel'){this.mark(s,n);s.zoom[s.i]=true}
+  if(op==='whole'||op==='spread')s.zoom[s.i]=false;
+  if(op==='index')s.menu=!s.menu;
+  if(op==='chapter'){
+   if(!s.menu)this.mark(s,2);
+   s.i=n;s.menu=s.preview=false;
+   if(s.last[n]===-1)this.mark(s,0);
+  }
+  if(op==='preview'){this.mark(s,2);s.preview=true}
+  if(op==='back')s.preview=false;
+  const focus=s.menu?'chapter:'+s.i:s.preview?'index':s.zoom[s.i]?'whole':'panel:'+s.last[s.i];
+  queueMicrotask(()=>this.reveal(r,$('[data-choice="'+focus+'"]',r)));
+  return focus;
+ },
+ reveal(r,target){
+  if(!r.isConnected||!target)return;
+  const body=r.closest('.study-body'),view=body?.getBoundingClientRect()||{top:0,height:innerHeight};
+  const head=$('.pop-mast',r),pos=target.getBoundingClientRect(),frame=r.getBoundingClientRect();
+  // On a very short phone the page can fit the drawing or the sticky title, but not both.
+  head.classList.toggle('pop-inline',target.matches('.pop-cell:focus-visible')&&pos.height+head.offsetHeight>view.height&&pos.height<=view.height);
+  const inset=8;
+  const pinned=getComputedStyle(head).position==='sticky'&&!head.contains(target)?head.offsetHeight:0;
+  const room=view.height-2*inset-pinned;
+  // Keep the masthead when it fits. A short viewport may only fit the selected drawing.
+  let y=frame.top;
+  if(pos.height>room)y=pos.top-pinned+(pos.height-room)/2;
+  else if(pinned&&target.closest('.pop-strip'))y=pos.top-pinned;
+  else if(pos.bottom-y>room+pinned)y=pos.bottom-room-pinned;
+  (body||window).scrollBy({top:y-view.top-inset,behavior:'instant'});
+  popRest.set(r,body?.scrollTop??scrollY);
+ },
+ key(s,e,r){
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  const hit=key=>$('[data-choice="'+key+'"]',r)?.click(),delta={ArrowRight:1,ArrowLeft:-1}[e.key];
+  const i=s.i;
+  if(e.key==='Escape'&&(s.menu||s.preview||s.zoom[i]))hit(s.menu?'index':s.preview?'back':'whole');
+  else if(s.menu&&['ArrowDown','ArrowUp'].includes(e.key)){
+   const k=Number(e.target.dataset.choice.split(':')[1]??i);
+   const row=$$('[data-choice^="chapter:"]',r)[(k+(e.key==='ArrowUp'?2:1))%3];
+   row.focus({preventScroll:true});this.reveal(r,row);
+  }else if(!s.preview&&!s.menu&&delta&&e.target.matches('.pop-cell')){
+   const n=s.zoom[i]?s.last[i]:Number(e.target.dataset.choice.split(':')[1]);
+   const next=caseLimit(n+delta,0,2);
+   if(s.zoom[i]&&next!==n)hit('step:'+next);
+   else if(!s.zoom[i]){
+    const cell=$$('.pop-cell',r)[next];
+    this.mark(s,next);cell.focus({preventScroll:true});this.reveal(r,cell);
+   }
+  }else return;
+  e.preventDefault();e.stopPropagation();return true;
+ },
+ bind(s,r){
+  // The selected cover may have replaced the default chapter before the first mount.
+  if(s.last[s.i]===-1)this.mark(s,0);
+  // The guide and the portable page have different scroll hosts. Never scroll while tracking.
+  const body=r.closest('.study-body'),host=body||window;
+  const track=()=>{
+   const y=body?.scrollTop??scrollY;
+   if(popRest.get(r)===y)return;
+   popRest.delete(r);
+   const strip=$('.pop-strip',r);
+   if(!strip||strip.children[0].offsetWidth<.8*r.clientWidth)return;
+   const rect=body?.getBoundingClientRect()||{top:0,bottom:innerHeight};
+   const top=rect.top+$('.pop-mast',r).offsetHeight;
+   const boxes=[...strip.children].map(el=>el.getBoundingClientRect());
+   if(boxes[0].top>top+12||boxes[2].bottom<top)return;
+   if(boxes[0].top>=top-3&&boxes[2].bottom<=rect.bottom)return;
+   const at=boxes.findIndex(b=>b.bottom>top+(rect.bottom-top)*.35);
+   this.mark(s,boxes[0].top>=top-3?0:boxes[2].bottom<=rect.bottom||at<0?2:at);
+  };
+  host.addEventListener('scroll',track,{passive:true});
+  if(!s.menu&&!s.preview&&!s.zoom[s.i]&&s.last[s.i]>0)
+   queueMicrotask(()=>{
+    if(!r.isConnected||body?.scrollTop)return;
+    this.reveal(r,$$('.pop-cell',r)[s.last[s.i]]);
+   });
+  return ()=>host.removeEventListener('scroll',track);
+ }
 });
 
 // Instance: aurora
@@ -348,22 +1056,32 @@ defineInstance('isometric',{
 
 // Instance: holo
 defineInstance('holo',{
- title:'演出入场核验',icon:'Ticket',tip:'对照场次、票号和持票人核验入场。重复核验会提示拦截，可撤销误记。',
- start:()=>({i:0,shine:24,found:[false,false],used:[false,false],duplicate:false}),
- adopt(s,m){if(m.n===1)s.found[0]=s.used[0]=true},
+ title:'Holo Pass 南门入场核验台',icon:'Ticket',tip:'对照场次、票号和持票人确认入场。再次核验会拦截重复放行，撤销只影响当前票。',
+ typeSamples:['.foil-info p','.foil-log small'],
+ tickets:[['主场','16:00','A–08','林同学'],['夜场','20:30','B–16','江同学']],
+ start:()=>({i:0,shine:24,found:[false,false],used:[false,false],duplicate:false,revoked:false}),
+ adopt(s,m){if(m.n===1){s.i=0;s.found[0]=s.used[0]=true;s.duplicate=s.revoked=false}},
  render(s){
-  const i=s.i,used=s.used[i];
+  const i=s.i,used=s.used[i],[gate,time,code,name]=this.tickets[i];
+  const log=this.tickets.filter((_,j)=>s.used[j]).map(t=>t[2]).join('　');
+  const result=used?s.duplicate?'重复核验 · 已拦截':'已入场 · 请勿重复放行':s.revoked?'误记已撤销 · 尚未入场':'场次匹配 · 尚未入场';
   return `<div class="pass-stack"><button class="foil-live drag-x" data-choice="tilt" aria-label="倾斜票面，寻找核验纹样" style="--glint:${s.shine}%;--lean:${(s.shine-50)*.21}deg">
    <span class="case-row"><b>Holo Pass</b>${ic('Aperture')}</span><span class="foil-orbit">${fills(16,j=>'<i style="rotate:'+j*11.25+'deg"></i>')}<strong>${used?'已入场':s.found[i]?'✓':'✦'}</strong></span>
-   <span class="case-row"><small>STUDIO 03　/　${i?'夜场':'主场'}</small><b>${i?'B–16':'A–08'}</b></span></button></div>
-   <div class="foil-desk"><h2>入场核验</h2><div class="case-row">${choices(['主场','夜场'],i,'gate')}</div>
-   <div class="foil-info"><b>镜像现场　·　${i?'20:30':'16:00'}</b><p>${i?'B–16　江同学':'A–08　林同学'}　／　南门</p></div>
-   <p role="status">${used?s.duplicate?'重复核验 · 已拦截':'已入场 · 请勿重复放行':'场次匹配 · 尚未入场'}</p>
-   ${action('admit',used?'再次核验':'确认入场',used)}${used?action('undo','撤销误记'):''}
-   <small>记录　${s.used.map((v,j)=>v?['A–08','B–16'][j]:'').filter(Boolean).join('　')||'暂无'}</small></div>`;
+   <span class="case-row"><small>STUDIO 03　/　${gate}</small><b>${code}</b></span></button></div>
+   <div class="foil-desk"><h2>南门入场核验</h2><div class="case-row foil-gates" role="group" aria-label="演出场次">${choices(this.tickets.map(t=>t[0]),i,'gate')}</div>
+   <div class="foil-info"><b>镜像现场　·　${time}</b><p>${code}　${name}</p></div>
+   <div class="foil-result"><p role="status">${result}</p>
+    ${action('admit',used?'再次核验':'确认入场')}
+    <div class="case-row foil-log"><small>记录　${log||'暂无'}</small>${used?action('undo','撤销误记',null,'','撤销误记 '+code):''}</div>
+   </div></div>`;
  },
  tilt(s,x){const a=s.shine;s.shine=caseLimit(x);if(Math.min(a,x)<=69&&Math.max(a,x)>=61)s.found[s.i]=true},
- act(s,op,n){if(op==='gate'){s.i=n;s.shine=24;s.duplicate=false}if(op==='tilt')this.tilt(s,s.shine<80?s.shine+21:0);if(op==='admit'){s.duplicate=s.used[s.i];s.used[s.i]=true}if(op==='undo'){s.used[s.i]=s.duplicate=false;return 'admit'}},
+ act(s,op,n){
+  if(op==='gate'&&n!==s.i){s.i=n;s.shine=24;s.duplicate=s.revoked=false}
+  if(op==='tilt')this.tilt(s,s.shine<80?s.shine+21:0);
+  if(op==='admit'){s.duplicate=s.used[s.i];s.used[s.i]=true;s.revoked=false}
+  if(op==='undo'){s.used[s.i]=s.duplicate=false;s.revoked=true;return 'admit'}
+ },
  key(s,e,r){if(e.target.dataset.choice==='tilt')return caseArrows(e,d=>{this.tilt(s,s.shine+d*8);caseRedraw(r,this,s,'tilt')})},
  bind(s,r){caseDrag(r,'.foil-live',{start:d=>{d.x0=s.shine;d.found=s.found[s.i]},move:d=>{this.tilt(s,d.u);d.node.style.setProperty('--glint',s.shine+'%');d.node.style.setProperty('--lean',(s.shine-50)*.21+'deg');if(s.found[s.i]&&!s.used[s.i])$('strong',d.node).textContent='✓'},end:(d,c)=>{if(!d.moved)return;if(c){s.shine=d.x0;s.found[s.i]=d.found}caseRedraw(r,this,s,'tilt')}})}
 });
@@ -419,61 +1137,269 @@ defineInstance('luxury',{
  act(s,op,n){if(op==='pick')s.i=n;if(op.startsWith('cap')){s.open=!s.open;return 'cap'}if(op==='strip')toggleChoice(s.notes,s.i);if(op==='remove'){toggleChoice(s.notes,n);return 'cap'}}
 });
 
-// Instance: aero
+// Instance: aero|meadow
 defineInstance('aero',{
- title:'杭州出行天气',icon:'CloudSun',tip:'查看两天的逐时降雨，选定出门时间。切换日期后仍能查看原计划。',
- start:()=>({wet:false,x:26,popped:[],clean:false,hour:1,plan:null}),
- adopt(s,m){if(m.n!=null)s.wet=!!m.n},
+ title:'晴窗 · 桌面天气',icon:'CloudSun',tip:'轻点天气球切换晴雨，拖动小窗或用方向键摆放。切换时刻和显示模式，再比较两个版本。',
+ typeSamples:['.sky-edition p','.sky-brand small'],
+ hours:[
+  ['08:00','morning','CloudSun',23,'晴间多云',10,'东风 2 级',68],
+  ['12:00','noon','Sun',27,'晴',5,'东南风 2 级',51],
+  ['15:00','rain','CloudRain',21,'阵雨',80,'北风 3 级',89],
+  ['18:00','dusk','Sunset',24,'雨后转晴',20,'西风 2 级',72],
+  ['21:00','night','Moon',19,'晴',5,'微风 1 级',64]
+ ],
+ start:()=>({hour:0,clear:0,full:false,x:94,y:16}),
+ adopt(s,m){
+  if(m.n!=null){s.hour=m.n?2:0;s.clear=0;s.full=false}
+ },
+ weatherLayer(sky){
+  if(sky!=='rain'&&sky!=='night')return '';
+  const rain=sky==='rain';
+  const marks=fills(23,i=>{
+   const x=(i*67+22)%217+15,y=(i*37+23)%163+4,dy=9+i%5*5;
+   return rain?`<path d="M${x} ${y}l-${dy/3} ${dy}" opacity="${.18+i%4*.09}"/>`:
+    `<circle cx="${x}" cy="${y}" r="${.5+i%3*.22}" opacity="${.25+i%4*.15}"/>`;
+  });
+  return `<svg class="sky-air" width="100%" height="100%"><defs><pattern id="sky-${sky}" width="237" height="197" patternUnits="userSpaceOnUse">
+   <g ${rain?'stroke="white" stroke-linecap="round"':'fill="white"'}>${marks}</g>
+   </pattern></defs><rect width="100%" height="100%" fill="url(#sky-${sky})"/></svg>`;
+ },
  render(s){
-  const drops=[[11,34,8],[78,40,12],[60,21,5],[25,61,5],[84,16,6],[50,48,9],[67,62,4]];
-  return `<div class="sky-wall" data-wet="${s.wet}" style="--cloud:${s.x}%;--dim:${s.x/230}">
-   <div class="sky-ridge"></div><button class="sky-puff drag-x" data-choice="cloud" aria-label="拖动云层调节遮光"></button>
-   <button data-choice="sky" class="sky-ball" aria-label="切换今天和明天" aria-pressed="${s.wet}">${ic(s.wet?'CloudRain':'CloudSun')}</button>
-   ${drops.map(([x,y,w],i)=>s.popped.includes(i)?'':`<button class="sky-drop" aria-label="戳破气泡 ${i+1}" data-choice="bubble:${i}" style="left:${x}%;top:${y}%;width:${w}%"></button>`).join('')}
-   <div class="sky-caption"><h2>杭州　${s.wet?'21°':'26°'}</h2><small>${s.wet?'明天 · 阵雨':'今天 · 晴间多云'}</small></div>
-   <div class="sky-dock">${s.clean?'':action('restore','恢复气泡')}${action('preview',s.clean?'查看逐时':'收起逐时',s.clean)}</div></div>
-   ${s.clean?'':`<section class="sky-hours"><div>${(s.wet?[65,80,48,20]:[12,8,15,24]).map((v,j)=>action('hour:'+j,(8+3*j)+':00 '+ic(v>=45?'CloudRain':'CloudSun')+v+'%',s.hour===j)).join('')}</div>
-    <div class="case-row"><p>${s.plan?'出行提醒　'+s.plan:'逐时降雨概率'}</p>${action('plan','设为出行时间')}</div></section>`}`;
+  const [time,sky,icon,temp,weather,rain,wind,humidity]=this.hours[s.hour];
+  const next=this.hours[sky==='rain'?s.clear:2];
+  const ball=action('sky',ic(icon),null,'sky-ball','切换到'+next[0]+'的'+next[4]);
+  const readout=`<span class="sky-place">杭州<time>${time}</time></span>
+   <span class="sky-number">${temp}°</span><span class="sky-weather">${weather}</span>`;
+  return `<header class="sky-header"><div class="sky-brand"><span>${ic('CloudSun')}</span><h2>晴窗</h2><small>桌面天气</small></div>
+   <button type="button" data-sky-compare>版本对比${ic('ChevronDown')}</button></header>
+   <section class="sky-demo" aria-label="杭州天气桌面演示" data-sky="${sky}">
+    <div class="sky-wall">
+     <div class="sky-land" aria-hidden="true">${this.weatherLayer(sky)}<i></i><i></i><i></i></div>
+     ${s.full?`<div class="sky-full">${ball}<div class="sky-report">${readout}</div>
+      <div class="sky-conditions"><span>降雨概率 ${rain}%</span><span>${wind}</span><span>湿度 ${humidity}%</span></div></div>`:
+     `<div class="sky-agenda" role="img" aria-label="工作窗口示例，显示三项日程">
+       <div>${ic('CalendarDays')}今日日程<time>6 月 18 日</time></div>
+       <section>${[['09:30','设计组晨会'],['14:00','样册校对'],['17:30','去印厂取样']].map(([t,label])=>`<span><time>${t}</time>${label}</span>`).join('')}</section>
+      </div>
+      <div class="sky-field"><div class="sky-window drag-plane" style="--x:${s.x}%;--y:${s.y}%">
+       ${ball}${action('move',readout+'<span class="sky-chance">降雨 '+rain+'%</span>'+ic('Move'),null,'sky-move','杭州 '+time+'，'+temp+' 度，'+weather+'，降雨概率 '+rain+'%。拖动或用方向键移动小窗，点按切换角落')}
+      </div></div>`}
+    </div>
+    <div class="sky-panel">
+     <div class="sky-modes" role="group" aria-label="显示模式">
+      ${action('mode:0',ic('PanelsTopLeft')+'常驻小窗',!s.full)}${action('mode:1',ic('Maximize')+'整屏模式',s.full)}
+     </div>
+     <div class="sky-hours" role="group" aria-label="选择预报时刻">${this.hours.map(([t,,sym,deg,desc],i)=>
+      action('hour:'+i,ic(sym)+'<time>'+t+'</time>',s.hour===i,'',t+' '+desc+' '+deg+' 度')).join('')}</div>
+    </div>
+   </section>
+   <div class="sky-guide" role="status">${this.hint(s)}</div>
+   <section class="sky-versions"><h3 tabindex="-1">版本对比</h3>
+    <div class="sky-lineup">${['轻巧版','全景版'].map((name,i)=>`<div class="sky-edition">
+     <div class="sky-screen" aria-hidden="true"><div>${i?ic('Moon')+'<b>19°</b>':'<i></i><span>'+ic('CloudSun')+'23°</span>'}</div></div>
+     <h4>${name}</h4><small>Windows ${i?'11':'10 / 11'}</small>
+     <p>${i?'保留常驻小窗。切到整屏，抬眼就能看到风力和湿度。':'开会或写文档时，在桌面一角看气温和降雨概率。'}</p>
+     ${action('try:'+i,'试用'+(i?'整屏':'小窗')+ic('ArrowUp'))}
+    </div>`).join('')}</div>
+   </section>`;
  },
- act(s,op,n){
-  if(op==='sky')s.wet=!s.wet;if(op==='cloud')s.x=(s.x+20)%100;
-  if(op==='bubble'){s.popped.push(n);return 'sky'}
-  if(op==='hour')s.hour=n;
-  if(op==='plan')s.plan=(s.wet?'明天 ':'今天 ')+(8+3*s.hour)+':00';
-  if(op==='restore')s.popped=[];if(op==='preview')s.clean=!s.clean;
+ act(s,op,n,r){
+  if(op==='sky'||op==='hour'){
+   s.hour=op==='hour'?n:s.hour===2?s.clear:2;
+   if(s.hour!==2)s.clear=s.hour;
+  }
+  if(op==='move'){
+   // Clockwise from the nearest corner, including after free placement.
+   const right=s.x>=50,bottom=s.y>=50;
+   s.x=bottom?0:100;s.y=right?100:0;
+  }
+  if(op==='mode'||op==='try'){
+   s.full=!!n;
+   if(op==='try'){
+    queueMicrotask(()=>{
+     if(!r.isConnected)return;
+     // In a short viewport keep the selected mode and its preview together.
+     const body=r.closest('.study-body'),frame=body?.getBoundingClientRect()||{top:0,bottom:innerHeight};
+     const panel=$('.sky-modes [aria-pressed=true]',r).getBoundingClientRect();
+     const start=r.getBoundingClientRect().top-frame.top-(body?8:0);
+     (body||window).scrollBy({top:Math.max(start,panel.bottom-frame.bottom+6),behavior:'instant'});
+    });
+    return 'mode:'+n;
+   }
+  }
  },
- shade(s,r,x){s.x=caseLimit(x);const bg=$('.sky-wall',r);bg.style.setProperty('--cloud',s.x+'%');bg.style.setProperty('--dim',s.x/230)},
- key(s,e,r){if(e.target.dataset.choice==='cloud')return caseArrows(e,d=>this.shade(s,r,s.x+d*6))},
- bind(s,r){caseDrag(r,'.sky-puff',{start:d=>d.base=s.x,move:d=>this.shade(s,r,d.base+d.dx/r.clientWidth*155),end:(d,c)=>{if(c)this.shade(s,r,d.base)}})}
+ hint(s){
+  return s.full?ic('Maximize')+'整屏查看风力和湿度，切回小窗保留原位。':ic('Move')+'拖动天气窗调整位置，轻点读数可换角落。';
+ },
+ reveal(s,r,target){
+  if(target!==document.activeElement||!target.matches(':focus-visible'))return;
+  const body=r.closest('.study-body'),frame=body?.getBoundingClientRect()||{top:0,bottom:innerHeight};
+  const min=frame.top+8,max=frame.bottom-8,room=max-min;
+  let {top,bottom}=target.getBoundingClientRect();
+  const hint=$('.sky-guide',r);
+  const panel=target.closest('.sky-panel');
+  if(panel)top=$('.sky-window,.sky-report',r).getBoundingClientRect().top;
+  const summary=panel&&bottom-top>room;
+  if(summary){
+   // Preserve the user's window position when the controls and readout cannot fit together.
+   bottom=hint.getBoundingClientRect().bottom;
+   top=bottom-room;
+  }
+  const dy=bottom>max?bottom-max:top<min?top-min:0;
+  if(Math.abs(dy)>.5)(body||window).scrollBy({top:dy,behavior:'instant'});
+  if(!summary){hint.innerHTML=this.hint(s);return}
+  const [time,,icon,temp,weather,rain,wind,humidity]=this.hours[s.hour];
+  // Check the text after scrolling. The glass rim can be clipped while the row is still legible.
+  const row=$('.sky-conditions span',r);
+  let clipped=false;
+  if(row){
+   const range=document.createRange();
+   range.selectNodeContents(row);
+   const line=range.getBoundingClientRect();
+   clipped=line.top<frame.top-.5||line.bottom>frame.bottom+.5;
+  }
+  const reading=weather+' '+temp+'°',chance='降雨 '+rain+'%';
+  const fields=clipped?[reading,chance,wind,'湿度 '+humidity+'%']:[time,reading];
+  if(!row)fields.push(chance);
+  hint.innerHTML=ic(icon)+fields.map(text=>'<span>'+text+'</span>').join(' ');
+  const overflow=hint.getBoundingClientRect().bottom-max;
+  if(overflow>.5)(body||window).scrollBy({top:overflow,behavior:'instant'});
+ },
+ place(s,r,x,y){
+  const node=$('.sky-window',r);
+  if(!node)return;
+  s.x=caseLimit(x);s.y=caseLimit(y);
+  node.style.setProperty('--x',s.x+'%');node.style.setProperty('--y',s.y+'%');
+  if(typeof positionMarker==='function'&&node.querySelector('[data-marked]'))positionMarker(r.closest('.study-stage'));
+ },
+ key(s,e,r){
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  const key=e.target.dataset.choice;
+  if(key==='move'){
+   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+   if(!delta)return;
+   const step=e.shiftKey?20:5;
+   this.place(s,r,s.x+delta[0]*step,s.y+delta[1]*step);
+   this.reveal(s,r,e.target);
+  }else if(key?.startsWith('hour:')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+   const count=this.hours.length;
+   const next=e.key==='Home'?0:e.key==='End'?count-1:(s.hour+(e.key==='ArrowRight'?1:-1)+count)%count;
+   $('[data-choice="hour:'+next+'"]',r).click();
+  }else return;
+  e.preventDefault();e.stopPropagation();return true;
+ },
+ bind(s,r){
+  r.addEventListener('focusin',e=>{
+   if(e.target.closest('.sky-window,.sky-panel'))queueMicrotask(()=>this.reveal(s,r,e.target));
+  });
+  r.addEventListener('click',e=>{
+   if(!e.target.closest('[data-sky-compare]'))return;
+   $('.sky-versions h3',r).focus({preventScroll:true});
+   $('.sky-versions',r).scrollIntoView({block:'start'});
+  });
+  // A quick touch after a drag may lose its native click. Handle the tap on release instead.
+  r.addEventListener('touchstart',e=>{
+   if(e.cancelable&&e.target.closest('.sky-window'))e.preventDefault();
+  },{passive:false});
+  caseDrag(r,'.sky-window',{
+   start:(d,e)=>{
+    d.started=e.timeStamp;
+    const field=d.node.parentElement.getBoundingClientRect();
+    d.base=[s.x,s.y];d.w=Math.max(1,field.width-d.box.width);d.h=Math.max(1,field.height-d.box.height);
+   },
+   move:d=>this.place(s,r,d.base[0]+100*d.dx/d.w,d.base[1]+100*d.dy/d.h),
+   end:(d,cancelled,e)=>{
+    if(cancelled){this.place(s,r,...d.base);return}
+    if(d.moved||e.pointerType!=='touch'||e.timeStamp-d.started>=500)return;
+    if(d.target.matches('button')&&d.target.contains(document.elementFromPoint(e.clientX,e.clientY)))d.target.click();
+   }
+  });
+ }
 });
 
 // Instance: paper
 defineInstance('paper',{
- title:'山谷灯箱定制',icon:'Layers',tip:'平移纸层，选尺寸和灯色。保存后切换到另一版，回来核对构图与报价。',
+ title:'山谷灯箱定制与双版比照',icon:'Layers',tip:'横拖纸层，轻点屋窗试灯。日暮和星夜各自保留草稿，切换纸签可对照构图、规格和报价。',
+ modes:['日暮','星夜'],layers:['远山','山腰','松林'],hues:['暖光','冷光'],prices:[129,189,259],
  frame:()=>({x:[0,0,0],lit:true,size:1,hue:0}),
- start(){return {i:0,j:0,frame:this.frame(),saved:[]}},
- adopt(s,m,el){if(m.n!=null)s.i=m.n%2;const p=+el.style.getPropertyValue('--pan');if(p)s.frame.x=[-p*2,p*2,p*4]},
+ start(){
+  const drafts=[this.frame(),this.frame()];
+  return {i:0,j:0,frame:drafts[0],drafts,layer:[0,0],saved:[]};
+ },
+ select(s,n){
+  if(s.i===n)return;
+  s.layer[s.i]=s.j;s.i=n;s.frame=s.drafts[n];s.j=s.layer[n];
+ },
+ adopt(s,m){
+  if(m.n!=null)this.select(s,m.n%2);
+  if(m.shift!=null&&s.shift!==m.shift){
+   s.shift=m.shift;
+   s.frame.x=[-2,2,4].map(d=>Math.round(m.shift/35*d*5)/5);
+  }
+ },
+ scene(f,i,mini=false){
+  const props='--lit:'+(f.lit?['#fff69d','#a7f8ff'][f.hue]:'var(--p4)')+';'+f.x.map((v,k)=>'--x'+k+':'+v+'%').join(';');
+  return `<span class="cut-land canvas-graphic ${mini?'cut-thumb':'cut-box drag-x'}" data-dark="${i}" style="${props}">${paperValley()}${mini?'':action('lit','',f.lit,'cut-window','屋窗灯光')}</span>`;
+ },
+ saved(s,n){return s.saved[n]===JSON.stringify(s.drafts[n])},
+ status(s,n){return this.saved(s,n)?'已保存':s.saved[n]?'已修改':'草稿'},
+ spec(f){return 20+f.size*10+' cm · '+this.hues[f.hue]+(f.lit?'':' · 灯灭')},
+ comparison(s,n){
+  const f=s.drafts[n];
+  return action('mode:'+n,`${this.scene(f,n,true)}<span><b>${this.modes[n]}</b><small>${this.status(s,n)}</small><span>${this.spec(f)}</span></span><strong>¥${this.prices[f.size]}</strong>`,n===s.i,'cut-mode');
+ },
+ saveLabel(s){return this.saved(s,s.i)?this.modes[s.i]+'已保存':(s.saved[s.i]?'更新':'保存')+this.modes[s.i]},
  render(s){
-  return `<div class="case-row"><h2>山谷灯箱</h2><small>五层剪纸　·　¥ ${[129,189,259][s.frame.size]}</small></div>
-   <div class="cut-box canvas-graphic drag-x" data-dark="${s.i}" style="--lit:${s.frame.lit?['#fff69d','#a7f8ff'][s.frame.hue]:'var(--p4)'};${s.frame.x.map((v,i)=>'--x'+i+':'+v+'%').join(';')}">
-   ${paperValley()}${action('lit','',s.frame.lit,'cut-window','屋窗灯光')}</div>
-   <div class="cut-controls case-row"><div>${choices(['日暮','星夜'],s.i,'mode')}</div>${action('litKey',s.frame.lit?'熄灯':'点灯') }${action('save',s.saved[s.i]===JSON.stringify(s.frame)?'已保存 ✓':'保存构图')}</div>
-   <div class="cut-depth case-wrap">${choices(['远山','山腰','松林'],s.j,'layer')}${slider('pan','横移当前层',s.frame.x[s.j],-5,5,.2)}${action('reset','复位')}</div>
-   <div class="cut-config case-wrap">${choices(['20 cm','30 cm','40 cm'],s.frame.size,'size')}${choices(['暖光','冷光'],s.frame.hue,'hue')}</div>`;
+  const f=s.frame,last=s.saved[s.i]&&JSON.parse(s.saved[s.i]);
+  return `<header class="case-row"><h2>山谷灯箱</h2><small>五层剪纸　·　<strong>¥ ${this.prices[f.size]}</strong></small></header>
+   <div class="cut-view">${this.scene(f,s.i)}
+    <div class="cut-depth">
+     <div role="group" aria-label="横移纸层">${choices(this.layers,s.j,'layer')}</div>
+     ${slider('pan','横移'+this.layers[s.j],f.x[s.j],-5,5,.2)}
+     ${action('reset','居中',null,'','将'+this.layers[s.j]+'居中')}${action('litKey',f.lit?'熄灯':'点灯')}
+    </div>
+   </div>
+   <div class="cut-controls">
+    <div class="cut-compare" role="group" aria-label="比照两版灯箱">${this.comparison(s,0)}${this.comparison(s,1)}</div>
+    <div class="cut-config">
+     <div role="group" aria-label="尺寸">${choices(['20 cm','30 cm','40 cm'],f.size,'size')}</div>
+     <div role="group" aria-label="灯色">${choices(this.hues,f.hue,'hue')}</div>
+    </div>
+    <div class="cut-save" role="status" data-saved="${this.saved(s,s.i)}">
+     ${last?action('restore','还原',null,'','还原已保存的'+this.modes[s.i]+'，'+this.spec(last)+'，¥'+this.prices[last.size]):''}
+     <button type="button" data-choice="save" aria-disabled="${this.saved(s,s.i)}">${this.saveLabel(s)}</button>
+    </div>
+   </div>`;
  },
  act(s,op,n){
-  if(op==='mode'){s.i=n;s.frame=s.saved[n]?JSON.parse(s.saved[n]):this.frame()}
+  if(op==='mode')this.select(s,n);
   if(op==='layer')s.j=n;
   if(op==='size'||op==='hue'){s.frame[op]=n;if(op==='hue')s.frame.lit=true}
   if(op==='lit'||op==='litKey')s.frame.lit=!s.frame.lit;
-  if(op==='save')s.saved[s.i]=JSON.stringify(s.frame);
-  if(op==='reset')s.frame=this.frame();
+  if(op==='save'&&!this.saved(s,s.i))s.saved[s.i]=JSON.stringify(s.frame);
+  if(op==='reset')s.frame.x[s.j]=0;
+  if(op==='restore'&&s.saved[s.i]){s.frame=s.drafts[s.i]=JSON.parse(s.saved[s.i]);return 'mode:'+s.i}
  },
- adjust(s,k,x,r){s.frame.x[s.j]=x;$('.cut-box',r).style.setProperty('--x'+s.j,x+'%');$('[data-choice=save]',r).textContent='保存构图'},
+ adjust(s,k,x,r){
+  const value=Math.round(x*5)/5;
+  s.frame.x[s.j]=value;
+  const mode=$('.cut-mode[aria-pressed=true]',r);
+  for(const box of [$('.cut-box',r),$('.cut-thumb',mode)])box.style.setProperty('--x'+s.j,value+'%');
+  $('small',mode).textContent=this.status(s,s.i);
+  const save=$('[data-choice=save]',r);
+  save.textContent=this.saveLabel(s);
+  save.parentElement.dataset.saved=this.saved(s,s.i);
+  save.setAttribute('aria-disabled',this.saved(s,s.i));
+  $('[data-adjust=pan]',r).value=value;
+ },
  bind(s,r){caseDrag(r,'.cut-box',{
-  start:d=>{d.i=caseLimit(Math.floor(((d.y-d.box.y)/d.box.height-.26)*5),0,2);d.base=s.frame.x[d.i]},
-  move:d=>{s.j=d.i;this.adjust(s,'pan',caseLimit(d.base+d.dx/d.box.width*85,-5,5),r)},
-  end:(d,c)=>{if(d.moved){if(c)s.frame.x[d.i]=d.base;caseRedraw(r,this,s)}}
+  start:d=>{d.j=s.j;d.i=caseLimit(Math.floor(((d.y-d.box.y)/d.box.height-.26)*5),0,2);d.base=s.frame.x[d.i]},
+  move:d=>{
+   s.j=d.i;
+   $$('.cut-depth [data-choice^="layer:"]',r).forEach((button,i)=>button.setAttribute('aria-pressed',s.j===i));
+   this.adjust(s,'pan',caseLimit(d.base+d.dx/d.box.width*100,-5,5),r);
+  },
+  end:(d,c)=>{if(d.moved){if(c){s.frame.x[d.i]=d.base;s.j=d.j}caseRedraw(r,this,s)}}
  })}
 });
 
@@ -554,97 +1480,274 @@ defineInstance('german',{
  },end:(d,c)=>{if(c)this.adjust(s,'f',d.old,r)}})}
 });
 
-// Instance: liquid|travel habitat
+// Instance: liquid|travel
 defineInstance('liquid',{
- title:'透镜选片台',icon:'Aperture',tip:'拖动透镜，调整倍率，按住对照查看原图。把喜欢的照片加入选集，点缩略图可回看或移出。',
- start:()=>({x:51,zoom:1.6,i:0,selected:[]}),
- photos:[1,2,3,12],names:['白帆','拱门','茶山','庭院'],
- adopt(s,m){if(m.local?.x!=null)s.x=+m.local.x;s.i=m.n%3},
- center(x){return (23+x*.54)+'%'},
- cover(i,s){return {html:this.art(s),label:this.names[i]+'，换一张照片',controls:coverRange('lens','横拖透镜',100,s.x)}},
- art(s){
-  const pic=artwork(this.photos[s.i],'',false,'',s.i===0?[42,50]:[50,50]);
-  return `<span class="lens-photo" style="--at:${this.center(s.x)};--z:${s.zoom}">${pic}
-   <span class="focus-lens">${pic}</span><span class="focus-prism">${pic}</span><span class="focus-ring"></span></span>`;
+ title:'海湾渡轮班次查询',icon:'Ship',tip:'轻点、横滑或按左右键翻转船票换向。班次为示例时刻，行程仅在本页保留，不会购票。',
+ typeSamples:['.ferry-port','.ferry-caption'],
+ ports:['南湾码头','白沙码头'],
+ periods:['上午','下午','傍晚'],
+ start:()=>({i:0,at:[0,0],saved:null,mode:''}),
+ adopt(s,m){s.i=m.n;s.mode=''},
+ sailing(i,n){
+  const time=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+  const minutes=[570,750,1050][Math.floor(n/4)]+n%4*30+i*10;
+  return {from:time(minutes),to:time(minutes+25),cutoff:time(minutes-5),gate:(i?'B':'A')+(i===n%2?2:1)};
+ },
+ coast(){return artwork(1,'ferry-coast',false,'',[34,50])},
+ // Encode the inward normal of the glass lip in the red and green channels.
+ // The field is computed once, independently of the photograph or ticket size.
+ refraction(){
+  if(this.field)return this.field;
+  const canvas=document.createElement('canvas');
+  canvas.width=300;canvas.height=150;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return '';
+  const map=ctx.createImageData(300,150);
+  for(let y=0,k=0;y<150;y++)for(let x=0;x<300;x++){
+   const u=x-150,v=y-75;
+   let dx=Math.sign(u)*Math.max(0,Math.abs(u)-124),dy=Math.sign(v)*Math.max(0,Math.abs(v)-49);
+   let depth=26-Math.hypot(dx,dy);
+   const a=x-220,b=y<75?y:y-150,notch=Math.hypot(a,b)-9;
+   if(notch<depth){dx=-a;dy=-b;depth=notch}
+   const bend=Math.pow(caseLimit(1-depth/13,0,1),2)*24/Math.max(1,Math.hypot(dx,dy));
+   map.data[k++]=128-255*dx*bend/120;
+   map.data[k++]=128-255*dy*bend/60;
+   map.data[k++]=0;map.data[k++]=255;
+  }
+  ctx.putImageData(map,0,0);
+  this.field=canvas.toDataURL();
+  return this.field;
+ },
+ boat(){
+  return `<svg class="ferry-boat" viewBox="0 0 140 76" fill="currentColor" aria-hidden="true">
+   <path d="M64 3v16H49l-11 14H18v16h63l17-5 17-2-6-9H96L84 19H70v-6l14-4zM54 24h10v7H48zm16 0h11l6 7H70zM26 38h7v6h-7zm12 0h7v6h-7zm12 0h7v6h-7zm12 0h7v6h-7zm12 0h7v6h-7zm12 0h7v5h-7z" fill-rule="evenodd"/>
+   <path d="M6 54h76l18-5 36-4-14 15q-4 5-15 5H23q-6 0-10-4zM1 69h59v4H1zm66 0h38v4H67z"/>
+  </svg>`;
+ },
+ route(i,n=0){
+  const {from,gate}=this.sailing(i,n),map=this.refraction();
+  return `<span class="ferry-route">
+   <span class="ferry-pane" aria-hidden="true">
+    <span class="ferry-lens"${map?' style="filter:url(#XID-bend)"':''}></span>
+    <svg class="ferry-edge" viewBox="0 0 300 150" fill="none">
+     <defs>
+      <filter id="XID-bend" x="0" y="0" width="100%" height="100%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+       <feImage width="1" height="1" href="${map}" preserveAspectRatio="none" result="bend"/>
+       <feDisplacementMap xChannelSelector="R" yChannelSelector="G" in="SourceGraphic" in2="bend" scale=".4"/>
+      </filter>
+      <linearGradient id="XID-rim" gradientTransform="rotate(57,.5,.5)">
+       <stop stop-color="white"/><stop offset=".2" stop-color="white"/><stop offset=".44" stop-color="#c5eaf9" stop-opacity=".36"/>
+       <stop offset=".54" stop-color="#072352" stop-opacity=".48"/><stop offset=".72" stop-color="#bfedff"/><stop offset="1" stop-color="white"/>
+      </linearGradient>
+     </defs>
+     <path d="M29 1.5H211a9 9 0 0 0 18 0H271Q298.5 1.5 298.5 29V121Q298.5 148.5 271 148.5H229a9 9 0 0 0-18 0H29Q1.5 148.5 1.5 121V29Q1.5 1.5 29 1.5Z" stroke="url(#XID-rim)" stroke-width="2.4"/>
+     <path d="M220 20V130" stroke="#f8feffb8" stroke-width="1.6" stroke-dasharray="3 5" stroke-linecap="round"/>
+    </svg>
+   </span>
+   <span class="ferry-face">
+    <span class="ferry-ports"><span class="ferry-port">${this.ports[i]}</span>
+     <span class="ferry-switch">${ic('MoveRight')}</span><span class="ferry-port">${this.ports[1-i]}</span></span>
+    <span class="ferry-number"><time>${from}</time>${this.boat()}</span>
+   </span>
+   <span class="ferry-gate"><b>${gate}</b></span>
+  </span>`;
+ },
+ label(i,n=0){
+  const {from,gate}=this.sailing(i,n);
+  return `${this.ports[i]}到${this.ports[1-i]}，${from} 出发，${gate} 登船口，切换方向`;
+ },
+ cover(i){return {html:`<span class="ferry-cover">${this.coast()}${this.route(i)}</span>`,label:this.label(i)}},
+ schedule(s,i,n){
+  const period=Math.floor(n/4),{cutoff}=this.sailing(i,n),saved=s.saved?.i===i&&s.saved.n===n;
+  const rows=Array.from({length:4},(_,idx)=>{
+   const k=period*4+idx,{from,to,gate}=this.sailing(i,k);
+   const next=k?'':'下一班';
+   return action('sail:'+k,`<time>${from}</time><time>${to}</time><b>${gate}</b><span>${next}${k===n?ic('Check'):''}</span>`,
+    k===n,'ferry-row',`${next}${from} 出发，${to} 到达，${gate} 登船口`);
+  }).join('');
+  const primary=saved?action('trip',ic('CalendarCheck')+'查看行程',null,'ferry-primary'):
+   action('save',s.saved?'更新行程':ic('Plus')+'加入行程',null,'ferry-primary');
+  const extra=s.saved&&!saved?action('trip',ic('CalendarCheck')+'我的行程'):`<span class="ferry-caption">${ic('Clock')}航程 25 分钟</span>`;
+  return `<div class="ferry-top"><h3>今日班次</h3>${extra}</div>
+   <div class="ferry-periods" role="group" aria-label="出发时段">${choices(this.periods,period,'period')}</div>
+   <div class="ferry-sailing" role="group" aria-label="${this.periods[period]}班次">
+    <div class="ferry-head"><span>出发</span><span>到达</span><span>登船口</span></div>${rows}
+   </div>
+   <div class="ferry-actions"><span class="ferry-caption" role="status"><time>${cutoff}</time> 停止登船</span>${primary}</div>`;
+ },
+ trip(s,i,n){
+  const {from,to,gate,cutoff}=this.sailing(i,n);
+  return `<div class="ferry-top"><h3 role="status">${ic('CircleCheck')}${s.receipt||'我的行程'}</h3>${action('close',ic('X'),null,'','返回班次查询')}</div>
+   <div class="ferry-sailing ferry-itinerary">
+    <div><time>${cutoff}</time><strong>停止登船</strong></div>
+    <div><time>${from}</time><strong>${this.ports[i]}出发</strong><span class="ferry-caption">${gate} 登船口</span></div>
+    <div><time>${to}</time><strong>抵达${this.ports[1-i]}</strong><span class="ferry-caption">${ic('Ship')}航程 25 分钟</span></div>
+   </div>
+   <div class="ferry-actions">${action('remove','移出行程')}${action('schedule','改选班次',null,'ferry-primary')}</div>`;
  },
  render(s){
-  const picked=s.selected.includes(s.i);
-  return `<div class="lens-bench">
-   <button class="drag-x" data-choice="slide" aria-label="${this.names[s.i]}，左右移动透镜">${this.art(s)}</button>
-   <header><h2>选片</h2><small>0${s.i+1} / 04</small></header>
-   <div class="lens-tray lens-glass">${choices(this.names,s.i,'sheet')}</div>
-   <div class="lens-tools">
-    <div class="lens-controls lens-glass">
-     ${action('zoom',s.zoom.toFixed(1)+'×',null,'lens-rim','切换倍率，当前 '+s.zoom.toFixed(1)+' 倍')}
-     ${slider('zoom','放大倍率',s.zoom,1.2,2.4,.1)}
-     ${action('hold','按住对照')}
-    </div>
-    <div class="lens-picks lens-glass">
-     <output>选集 ${s.selected.length}</output>
-     ${s.selected.map(j=>action('saved:'+j,artwork(this.photos[j]),j===s.i,'','查看选片 '+this.names[j])).join('')}
-     ${action('pick',ic(picked?'Check':'Plus')+(picked?'移出选集':'加入选集'),picked)}
-    </div>
+  const trip=s.mode==='trip',i=trip?s.saved.i:s.i,n=trip?s.saved.n:s.at[i];
+  return `<div class="ferry-board">${this.coast()}
+   <header><h2>${ic('Waves')}海湾渡轮</h2></header>
+   <div class="ferry-dock">
+    ${action('reverse',caseDrawing(this.route(i,n))+'<span class="ferry-flip">'+ic('ArrowRightLeft')+'换向</span>',null,'drag-x',this.label(i,n))}
    </div>
+   <div class="ferry-panel">${trip?this.trip(s,i,n):this.schedule(s,i,n)}</div>
   </div>`;
  },
- act(s,op,n){
-  if(op==='zoom')s.zoom=s.zoom<1.6?1.6:s.zoom<2?2:s.zoom<2.4?2.4:1.2;
-  if(op==='pick')toggleChoice(s.selected,s.i);
-  if(op==='sheet'||op==='saved')s.i=n;
-  if(op==='slide')s.x=s.x>=86?14:s.x+18;
+ reveal(r){
+  const active=document.activeElement;
+  if(!r.contains(active))return;
+  const body=r.closest('.study-body');
+  const frame=body?.getBoundingClientRect()||{top:0,bottom:innerHeight};
+  const box=(active.closest('.ferry-top')||active).getBoundingClientRect();
+  const top=box.top-frame.top-8,bottom=box.bottom-frame.bottom+8;
+  if(top<0||bottom>0)(body||window).scrollBy({top:top<0?top:bottom,behavior:'instant'});
  },
- adjust(s,key,v,r){
-  s.zoom=v;
-  $('.lens-photo',r).style.setProperty('--z',v);
-  const label=$('.lens-rim',r);
-  label.textContent=v.toFixed(1)+'×';
-  label.setAttribute('aria-label','切换倍率，当前 '+v.toFixed(1)+' 倍');
+ act(s,op,n,r){
+  // Let mountInstance restore focus before checking the bounds of the new control.
+  if(['save','trip','schedule','close','remove'].includes(op))queueMicrotask(()=>this.reveal(r));
+  if(op==='reverse'){
+   s.i=1-(s.mode==='trip'?s.saved.i:s.i);
+   if(!softMotion.matches)queueMicrotask(()=>$('.ferry-route',r)?.animate({transform:['rotateY(-68deg)','rotateY(4deg)','none']},{duration:350,easing:'ease-out'}));
+   s.mode='';return 'reverse';
+  }
+  if(op==='period'){
+   if(Math.floor(s.at[s.i]/4)!==n)s.at[s.i]=4*n;
+   return;
+  }
+  if(op==='schedule'){
+   s.i=s.saved.i;s.at[s.i]=s.saved.n;
+   s.mode='';return 'sail:'+s.at[s.i];
+  }
+  if(op==='sail'){s.at[s.i]=n;return}
+  if(op==='close'){s.mode='';return 'trip'}
+  if(op==='remove'){s.mode='';s.saved=null;return 'save'}
+  if(op==='save'||op==='trip'){
+   s.receipt=op==='trip'?'':s.saved?'行程已更新':'已加入行程';
+   if(op==='save')s.saved={i:s.i,n:s.at[s.i]};
+   s.mode='trip';return 'close';
+  }
  },
- shift(s,r,x){s.x=caseLimit(x);$('.lens-photo',r).style.setProperty('--at',this.center(s.x))},
- key(s,e,r){if(e.target.dataset.choice==='slide')return caseArrows(e,d=>this.shift(s,r,s.x+d*5))},
+ pull(r,dx,dy){
+  if(softMotion.matches)return;
+  const delta=Math.abs(dx)>Math.abs(dy)?caseLimit(dx*.35,-24,24):0;
+  $('.ferry-route',r).style.setProperty('--pull',delta+'px');
+ },
+ release(r,dx,dy,cancel){
+  $('.ferry-route',r).style.removeProperty('--pull');
+  return !cancel&&Math.abs(dx)>=20&&Math.abs(dx)>Math.abs(dy);
+ },
+ key(s,e,r){
+  if(e.altKey||e.ctrlKey||e.metaKey)return false;
+  const k=e.target.dataset.choice;
+  if(k==='reverse'&&['ArrowLeft','ArrowRight'].includes(e.key))e.target.click();
+  else if(e.key==='Escape'&&s.mode)$('[data-choice="close"]',r).click();
+  else if(k?.startsWith('period:')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+   const period=(+k.slice(7)+(e.key==='ArrowLeft'?2:1))%3;
+   $('[data-choice="period:'+period+'"]',r).click();
+  }else if(k?.startsWith('sail:')&&['ArrowUp','ArrowDown'].includes(e.key)){
+   const rows=$$('.ferry-row',r);
+   rows[caseLimit(rows.indexOf(e.target)+(e.key==='ArrowUp'?-1:1),0,rows.length-1)].focus();
+  }else return false;
+  e.preventDefault();e.stopPropagation();return true;
+ },
  bind(s,r){
-  caseDrag(r,'.drag-x',{start:d=>d.old=s.x,move:d=>this.shift(s,r,d.old+100*d.dx/(.54*d.box.width)),end:(d,c)=>{if(c)this.shift(s,r,d.old)}});
-  const show=plain=>$('.lens-bench',r).classList.toggle('is-plain',plain);
-  r.addEventListener('pointerdown',e=>{if(e.target.dataset.choice==='hold'&&e.isPrimary&&e.button===0){e.target.setPointerCapture(e.pointerId);show(true)}});
-  r.addEventListener('keydown',e=>{if(e.target.dataset.choice==='hold'&&[' ','Enter'].includes(e.key)){e.preventDefault();show(true)}});
-  for(const ev of ['keyup','pointerup','pointercancel','focusout','lostpointercapture'])r.addEventListener(ev,e=>{if(e.target.dataset.choice==='hold')show(false)});
+  caseDrag(r,'[data-choice="reverse"]',{
+   move:d=>this.pull(r,d.dx,d.dy),
+   end:(d,c)=>{if(d.moved&&this.release(r,d.dx,d.dy,c))d.node.click()}
+  });
  }
 });
 
 // Instance: m3
 defineInstance('m3',{
- title:'花瓣专注钟',icon:'Timer',tip:'选专注或休息，在花瓣盘上读剩余时间。暂停后可改时长或提前结束，记录留在下方。',
- start:()=>({i:0,durations:[25,5,15],left:1500,until:0,log:[]}),
- adopt(s,m){if(m.n!=null){s.i=m.n%3;s.left=s.durations[s.i]*60}},
- clock(t){return [Math.floor(t/60),t%60].map(v=>String(v).padStart(2,'0')).join(':')},
- render(s){
-  const m=s.durations[s.i],active=s.until>0;
-  return `<div class="petal-clock" data-mode="${s.i}"><div class="petal-modes">${['专注','短休','长休'].map((v,i)=>action('mode:'+i,v,i===s.i,'','',active)).join('')}</div>
-   <div class="petal-face">${sv('320 320',fills(12,k=>`<circle cx="160" cy="57" r="47" fill="var(--petal)" transform="rotate(${k*30} 160 160)"/>`)+'<circle cx="160" cy="160" r="108" fill="var(--petal)"/><circle class="petal-track" cx="160" cy="160" r="103" stroke="currentColor" stroke-width="5" transform="rotate(-90 160 160)" pathLength="100" stroke-dasharray="'+(100-s.left/m/60*100)+' 100"/>')}
-    <h2>${this.clock(s.left)}</h2><small>${active?'计时中':s.left===m*60?'准备开始':'已暂停'}</small></div>
-    <div class="petal-actions case-wrap">${action('start',active?'Ⅱ　暂停':s.left<m*60?'▶　继续':'▶　开始',active)}
-     ${active?'':action('tune','调时',!!s.tune)+(s.left<m*60?action('finish','结束'):'')}</div>
-    ${!active&&s.tune?`<div class="case-row">${action('less','−',null,'','减一分钟',m===1)}<b>${m} 分钟</b>${action('more','＋',null,'','加一分钟',m===60)}</div>`:''}
-    <output>${s.log.length?'最近完成　'+s.log.slice(-3).join('　'):'本次尚无记录'}</output></div>`;
+ title:'花瓣专注钟',icon:'Timer',tip:'选专注或休息，开始倒计时。暂停后可以调时、继续或结束。点最近记录，按原定时长再做一轮。',
+ names:['专注','短休','长休'],
+ start:()=>({i:0,durations:[25,5,15],left:1500,until:0,fraction:0,paused:false,done:false,tune:false,log:[]}),
+ adopt(s,m){if(m.n!=null&&!s.paused&&!s.until)this.prepare(s,m.n%3)},
+ prepare(s,i){
+  s.i=i;s.left=s.durations[i]*60;s.fraction=0;s.tune=false;s.done=false;
  },
- finish(s){s.log.push(['专注','短休','长休'][s.i]+' '+this.clock(s.durations[s.i]*60-s.left));s.left=s.durations[s.i]*60;s.until=0;s.tune=false},
+ clock(t){return [Math.floor(t/60),t%60].map(v=>String(v).padStart(2,'0')).join(':')},
+ dial(s){
+  const shape=s.i===0?fills(12,k=>`<circle cx="160" cy="57" r="47" transform="rotate(${k*30} 160 160)"/>`)+'<circle cx="160" cy="160" r="108"/>':
+   s.i===1?'<rect x="17" y="20" width="286" height="280" rx="79"/>':'<ellipse cx="160" cy="160" rx="158" ry="100"/>';
+  const route=['M160 46a114 114 0 1 1 0 228a114 114 0 1 1 0-228',
+   'M160 42h64a57 57 0 0 1 57 57v122a57 57 0 0 1-57 57H96a57 57 0 0 1-57-57V99a57 57 0 0 1 57-57Z',
+   'M160 80a136 80 0 1 1 0 160a136 80 0 1 1 0-160'][s.i];
+  return sv('320 320',`<g fill="var(--petal)">${shape}</g>${s.until||s.paused||s.done?`<g stroke="currentColor" stroke-width="5" stroke-linecap="round">
+   <path d="${route}" opacity=".12"/><path class="petal-track" d="${route}" pathLength="100" stroke-dasharray="${this.progress(s)} 100"/></g>`:''}`);
+ },
+ progress(s){return 100-100*s.left/(s.durations[s.i]*60)},
+ render(s){
+  const m=s.durations[s.i],active=s.until>0,busy=active||s.paused,latest=s.log[0];
+  const status=active?'计时中':s.paused?'已暂停':s.done?(latest.elapsed===m*60?'已完成':'提前结束')+' · 实际用时':'准备开始';
+  const label=active?'暂停':s.paused?'继续':s.done?'再做 '+m+' 分钟':'开始';
+  const records=s.log.map(({i,elapsed,minutes},j)=>{
+   const text=this.names[i]+' '+this.clock(elapsed);
+   return action('again:'+j,text+ic('RotateCcw'),null,'',text+'，按原定 '+minutes+' 分钟再做一轮');
+  }).join('');
+  return `<div class="petal-clock" data-mode="${s.i}"><div class="petal-modes">${this.names.map((v,i)=>action('mode:'+i,(i===s.i?ic('Check'):'')+v,i===s.i,'','',busy)).join('')}</div>
+   <div class="petal-face">${this.dial(s)}<h2 role="timer">${this.clock(s.done?latest.elapsed:s.left)}</h2><small role="status">${status}</small></div>
+   <div class="petal-actions case-wrap">${action('start',(active?ic('Pause','filled'):ic('Play','filled'))+label)}
+    ${active?'':action('tune','调时',s.tune)+(s.paused?action('finish','结束'):'')}</div>
+   <div class="petal-extra">${s.tune?`<div class="case-row">${action('less',ic('Minus'),null,'','减一分钟',s.left<=60)}<b>本轮 ${m} 分钟</b>${action('more',ic('Plus'),null,'','加一分钟',m===60)}</div>`:
+    !busy&&records?`<output aria-label="最近计时"><span>最近计时</span>${records}</output>`:''}</div></div>`;
+ },
+ // Keep subsecond progress through pauses. Only the display rounds up.
+ sync(s){
+  const remaining=Math.max(0,s.until-Date.now());
+  s.left=Math.ceil(remaining/1000);s.fraction=s.left*1000-remaining;
+  if(!remaining)this.finish(s);
+ },
+ finish(s){
+  const minutes=s.durations[s.i];
+  s.log.unshift({i:s.i,minutes,elapsed:minutes*60-s.left});
+  s.log.length=Math.min(3,s.log.length);
+  s.until=0;s.paused=false;s.tune=false;s.done=true;
+ },
  act(s,op,n){
-  if(op==='mode'&&n!==s.i){s.i=n;s.left=s.durations[n]*60;s.tune=false}
-  if(op==='start'){s.tune=false;s.until=s.until?0:Date.now()+s.left*1000}
-  if(op==='tune')s.tune=!s.tune;
-  if(op==='less'||op==='more'){s.durations[s.i]+=op==='less'?-1:1;s.left=s.durations[s.i]*60}
+  if(op==='mode')this.prepare(s,n);
+  if(op==='again'){
+   const {i,minutes}=s.log[n];
+   s.durations[i]=minutes;this.prepare(s,i);op='start';
+  }
+  if(op==='start'){
+   if(s.until){
+    this.sync(s);s.until=0;s.paused=!s.done;
+   }else{
+    if(s.done)this.prepare(s,s.i);
+    s.tune=false;s.paused=false;s.until=Date.now()+s.left*1000-s.fraction;
+   }
+   return 'start';
+  }
+  if(op==='tune'){
+   if(s.done)this.prepare(s,s.i);
+   s.tune=!s.tune;
+  }
+  if(op==='less'||op==='more'){
+   const change=op==='less'?-1:1;
+   s.durations[s.i]+=change;s.left+=60*change;
+   if(s.left<=60&&op==='less')return 'more';
+   if(s.durations[s.i]===60&&op==='more')return 'less';
+  }
   if(op==='finish'){this.finish(s);return 'start'}
  },
  bind(s,r){
   const timer=setInterval(()=>{
    if(!s.until)return;
-   const left=Math.max(0,Math.ceil((s.until-Date.now())/1000));
-   if(s.left===left)return;
-   s.left=left;
-   if(!left){this.finish(s);caseRedraw(r,this,s);return}
-   $('h2',r).textContent=this.clock(left);$('.petal-track',r).setAttribute('stroke-dasharray',(100-left/s.durations[s.i]/60*100)+' 100');
+   const before=s.left;
+   this.sync(s);
+   if(s.done){caseRedraw(r,this,s,r.contains(document.activeElement)?'start':'');return}
+   if(s.left===before)return;
+   $('h2',r).textContent=this.clock(s.left);
+   $('.petal-track',r).setAttribute('stroke-dasharray',this.progress(s)+' 100');
   },200);
-  return ()=>{clearInterval(timer);s.until=0};
+  return ()=>{
+   clearInterval(timer);
+   if(s.until){this.sync(s);s.until=0;s.paused=!s.done}
+  };
  }
 });
 
@@ -923,24 +2026,512 @@ defineInstance('acid',{
 });
 
 // Instance: nouveau
+// The same ironwork, panes and plant portraits appear on the map and the cover.
+function floraPaint(){
+ const colors={
+  water:'98e0cd 60c6b4 2d9386 28746b',sky:'fef2bc a8ebd5 59bcab 326d64',
+  orchid:'fff0c5 f2bfa3 d3818f 86415b',sand:'fff1ac f6c66d e7984e b7523e',
+  gold:'ffeba3 e7b560 ac6e34',patina:'7da87b 418465 134f48',lawn:'f3edc5 e3e5b7 c2d598',
+  petal:'fff2b6 ffcc95 f8746a c44557',iris:'fff6ce f8d8c2 ea8e94 b45176',
+  pad:'c9d783 85b664 398263',reed:'91c76f 438866 205748'
+ };
+ return `<defs>${Object.entries(colors).map(([name,c])=>{
+   const stops=c.split(' ').map((v,k,all)=>`<stop offset="${k/(all.length-1)}" stop-color="#${v}"/>`).join('');
+   return `<linearGradient id="XID-${name}" x2=".16" y2="1">${stops}</linearGradient>`;
+  }).join('')}
+  <pattern id="XID-glint" patternUnits="userSpaceOnUse" width="81" height="80" patternTransform="rotate(32)">
+   <path fill="#fffae1" opacity=".29" d="M6 0H17V80H6ZM22 0H25V80H22Z"/>
+  </pattern>
+  <pattern id="XID-hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(27)">
+   <path stroke="#385b43" stroke-width=".85" opacity=".19" d="M1 0V5"/>
+  </pattern>
+  <pattern id="XID-ripple" patternUnits="userSpaceOnUse" width="92" height="41">
+   <path fill="none" stroke="#f4f4c9" stroke-width="2" opacity=".74" d="M4 4H48M52 17H84M19 27H35M9 33H53"/>
+  </pattern>
+  <radialGradient id="XID-light"><stop stop-color="#ffea86"/><stop offset="1" stop-color="#ffec97" stop-opacity="0"/></radialGradient>
+ </defs>`;
+}
+function floraPair(fragment,width=0){
+ return fragment+`<g transform="translate(${width}) scale(-1 1)">${fragment}</g>`;
+}
+// Distinct silhouettes matter at both thumbnail and specimen scale.
+function floraBloom(i){
+ if(i===0){
+  const outside=`<path fill="url(#XID-petal)" d="M0 1C-22 1-44-10-71-33C-31-34-17-29 0 1Z"/>
+   <path fill="#f38171" d="M-1-2Q-46-6-51-55Q-11-37-1-2Z"/>
+   <path fill="url(#XID-petal)" d="M1-7Q-38-21-27-70Q8-41 1-7Z"/>`;
+  const inside=`<path fill="url(#XID-petal)" d="M1-3Q-34-10-33-45Q-11-33 1-3Z"/>
+   <path d="M-9-10Q-43-15-55-27M-6-10Q-21-20-29-37M-13-37L-24-61" fill="none" stroke="#bc5352" stroke-width="1.3"/>
+   <path fill="url(#XID-petal)" d="M0 3Q-39 9-62-15Q-30-19 0 3Z"/>`;
+  return `<g stroke="#783638" stroke-width="2.2" stroke-linejoin="round">
+   ${floraPair(outside)}<path fill="url(#XID-petal)" d="M0-1C-24-35-12-56 0-83C12-56 24-35 0-1Z"/>
+   <path d="M0-12V-60" stroke-width="1.3"/>${floraPair(inside)}
+   ${fills(7,n=>`<path transform="rotate(${(n-3)*17})" stroke="#9f562b" fill="#ffda54" stroke-width="1.5" d="M0 0Q-9-22 0-27Q9-22 0 0Z"/>`)}
+   ${floraPair('<path fill="#f6ad83" d="M2 4Q-20 10-36-16Q-15-17 2 4Z"/>')}
+   <path fill="url(#XID-petal)" d="M0 10Q-20 4 0-21Q20 4 0 10Z"/>
+  </g>`;
+ }
+ if(i===1){
+  const petal=`<path fill="url(#XID-iris)" d="M-2 1C-29-6-74-51-54-65C-41-76-26-73-16-68C0-59 3-40-2 1Z"/>
+   <path fill="#efac94" d="M0-2Q-3 19-33 29C-54 36-66 18-50 8Q-30-6 0-2Z"/>
+   <path fill="url(#XID-iris)" d="M0-1C-14 16-45 20-60 5C-85-19-63-59-35-52Q-5-49 0-1Z"/>
+   <path stroke="#ba5b76" stroke-width="1.5" fill="none" d="M-4-4Q-22-24-54-30M-5-4Q-17-28-45-43M-5-5Q-33-8-57-17M-18-49L-34-65"/>
+   <path fill="#b43e65" stroke-width="1.2" d="M-2-2C-18-15-28 1-19 12Q-7 23-2-2Z"/>`;
+  return `<g stroke="#6e354a" stroke-width="2.3">
+   ${floraPair(petal)}
+   <path fill="url(#XID-iris)" d="M0-5Q-38-51-4-64C13-69 34-43 0-5Z"/>
+   <path fill="#cf4e6b" d="M0 1C-6 15-21 9-16 28Q-12 41 0 34Q15 41 17 24Q20 12 0 1Z"/>
+   <path fill="#ffd05e" d="M-11-4Q0-21 11-4Q3 3 6 19Q0 13-6 19Q-2 4-11-4Z"/>
+   ${floraPair(fills(4,n=>`<circle cx="${17+n*5}" cy="${-7-n*n*.9}" r="1.7" fill="#aa385c" stroke="none"/>`))}
+  </g>`;
+ }
+ return `<g stroke="#8e4326" stroke-width="2">
+  ${fills(11,j=>`<path transform="rotate(${(j-5)*15}) scale(${j%2?.88:1})" fill="url(#XID-sand)" d="M0 4C-17-4-22-54-8-56Q-5-67 5-61Q17-62 14-40Q11-13 0 4Z"/>`)}
+  <path fill="#de6f33" d="M-38-11Q2 26 38-11Q26 21 0 23Q-28 20-38-11Z"/>
+  ${fills(9,j=>`<g transform="rotate(${(j-4)*15})"><path stroke="#9c4120" fill="none" d="M0 0V-25"/><circle fill="#ffe57b" cy="-26" r="4.3"/></g>`)}
+ </g>`;
+}
+function floraPads(){
+ const pad=`<path fill="url(#XID-pad)" d="M8-7C30-16 80-22 94 4S19 36 7 11L40 1Z"/>
+  <path fill="none" stroke="#f0e49c" stroke-width="1.4" d="M90 2L43 1L70-10M38 18L43 1L81 13M54 17L43 1"/>`;
+ return `<g stroke="#205647" stroke-width="2.6" stroke-linejoin="round">
+  ${floraPair(pad)}
+  <path fill="url(#XID-reed)" d="M-76 12C-32 2-17 19 9 12L-2 20L24 13Q49 32 1 34Q-74 33-76 12Z"/>
+  <path fill="none" stroke="#decb72" d="M-64 16Q-39 22-23 19M-22 25H3"/>
+ </g>`;
+}
+function floraCactus(){
+ return `<g stroke="#29563f" stroke-width="2.4">
+  ${[[-53,-13,-34,20,36],[-73,-67,-26,17,28],[-3,-30,-5,28,58],[39,-6,42,29,49],[65,-69,12,21,35]].map(([x,y,r,w,h])=>`<g transform="translate(${x} ${y}) rotate(${r})">
+    <ellipse rx="${w}" ry="${h}" fill="url(#XID-pad)"/>
+    <path d="M0 ${-h*.86}Q${-1.36*w} 0 0 ${h*.94}" stroke="#e5eb99" fill="none"/>
+    ${fills(8,n=>`<path d="M0 1l-3-3m3 3 3-4M0 1V5" transform="translate(${(n%3-1)*w*.45} ${(Math.floor(n/3)-1)*h*.44})" stroke-width="1.6" stroke-linecap="round"/>`)}
+   </g>`).join('')}
+ </g>`;
+}
+function floraBotanical(i){
+ const orchid=`<g fill="url(#XID-reed)" stroke="#194f40" stroke-width="3">
+  <path d="M-19 39Q-26-19-98-6Q-55 4-60 18Q-34 20-19 39ZM-19 39Q-65-4-106 33Q-74 16-19 39ZM-12 43Q15-17 105 13Q65 6 43 27Q24 40-12 43Z"/>
+  <path d="M-21 42C-99-11-40-143 69-73" stroke="#28644b" fill="none" stroke-width="5"/>
+  <path d="M-19 43Q-3-42 94-37Q44 5-19 43Z"/>
+  <path stroke="#9eac5f" fill="none" d="M-18 43Q10-8 75-30M-17 39Q-56 7-82 27"/>
+  <path fill="#e7818a" d="M67-73Q94-78 89-57Q67-51 67-73Z"/>
+ </g>`;
+ const bloom=floraBloom(i);
+ if(i===1)return `${orchid}<g transform="translate(-56 -53) rotate(-28) scale(.62)">${bloom}</g><g transform="translate(16 -51) rotate(7) scale(.96)">${bloom}</g>`;
+ if(i===2)return `${floraCactus()}<g transform="translate(-76 -88) rotate(-18) scale(.37)">${bloom}</g><g transform="translate(-5 -92) rotate(4) scale(.69)">${bloom}</g><g transform="translate(71 -103) rotate(14) scale(.44)">${bloom}</g>`;
+ return `<g stroke="#225e43" stroke-width="3" fill="url(#XID-pad)">
+  <path d="M-10 12Q-68 2-89-88Q-26-60-10 12ZM-3 23C-40-12 37-86 101-56Q51-50-3 23Z"/>
+  <path d="M-11 17Q-90-6-104-62M8 22Q42-17 80-46" fill="none" stroke="#869448"/>
+  <path d="M59 7Q84-21 78-64" fill="none"/><path fill="#f99778" d="M78-61Q52-82 74-103Q96-84 78-61Z"/>
+ </g>${floraPads()}<g transform="translate(-9 -5) scale(1.14)">${bloom}</g>`;
+}
+function floraHouse(i){
+ const glass='url(#XID-'+['sky','orchid','sand'][i]+')';
+ const front=`<path fill="url(#XID-gold)" d="M20 196H340V207H20Z"/><path fill="#e6cb86" d="M159 202H201L223 216H137Z"/>
+  <path d="M149 208H211M146 212H215" stroke="#946735" stroke-width="1.6"/>`;
+ const doors=`<path fill="url(#XID-gold)" d="M151 202V164Q151 143 180 129Q209 143 209 164V202Z"/>
+  <path fill="#19564e" d="M157 202V166Q157 147 180 137Q203 147 203 166V202Z"/>
+  <path fill="${glass}" stroke="#eac376" stroke-width="2.3" d="M162 196V167Q162 154 180 143Q198 154 198 167V196ZM180 144V197M163 167H198"/>
+  <path stroke="#206354" d="M164 167Q176 163 180 151Q184 163 196 167M172 170V193M188 170V193"/>
+  <path d="M175 179V185M185 179V185" stroke="#ffe28d" stroke-linecap="round"/>`;
+ const spire=`<path d="M180 3V42" stroke="#153e34" stroke-width="3.8"/>
+  <path fill="#f3b249" d="M180 1Q195 15 180 24Q165 15 180 1ZM163 30Q180 25 180 18Q180 25 197 30Z"/>`;
+ const panes=floraPair(`<path fill="${glass}" d="M23 119H146V197H23Z"/>
+   ${fills(5,k=>`<path fill="none" stroke-width="2.3" d="M${24+k*24} 194V150q12-29 24 0v44"/>`)}
+   <path fill="url(#XID-patina)" d="M23 194V171Q31 162 42 183Q44 162 32 145Q54 149 60 176Q58 154 77 142Q76 164 66 178Q83 168 86 175Q79 151 104 144Q93 169 98 178Q120 147 137 158Q124 169 132 192Z"/>
+   <path fill="url(#XID-glint)" stroke="none" d="M25 119H146V197H25Z"/>
+   <path stroke-width="2" d="M21 160H141M21 181H141M21 190H141"/>
+   ${fills(6,k=>`<path fill="#4a9071" d="M${21+k*24} 124h6v71h-6Z"/>`)}
+   <path fill="url(#XID-gold)" d="M18 192H146V199H18Z"/>`,360);
+ const roof0=`<path fill="url(#XID-sky)" d="M17 120Q61 79 84 60H276L343 120Z"/>
+   ${floraPair('<path d="M37 118L83 76M59 120L107 72M71 99H43M49 86H87M30 106H77"/>',360)}
+   <path fill="${glass}" d="M56 117C56 63 119 27 180 27S304 63 304 117Z"/>
+   <path fill="url(#XID-glint)" stroke="none" d="M57 117C57 63 119 27 180 27S303 63 303 117Z"/>
+   ${floraPair(fills(5,n=>`<path d="M${61+n*24} 116C${62+n*24} 63 ${126+n*10} 27 180 27" stroke-width="${n%2?2:4}"/>`),360)}
+   <path stroke-width="2" d="M74 74Q180 50 286 74M92 56Q180 35 268 56M61 96Q180 73 299 96M180 31V108"/>
+   ${floraPair(`<path fill="url(#XID-patina)" d="M14 114H66Q108 121 146 89L151 99Q117 128 64 127H14Z"/>
+    <path stroke="#ffdd80" stroke-width="2" d="M16 118H67Q116 125 148 94"/>
+    ${fills(5,j=>`<circle cx="${26+j*22}" cy="${120-Math.max(0,j-3)*4}" r="4" fill="#ffdc75"/>`)}`,360)}
+   ${spire}`;
+ const roof1=`${floraPair(`<path fill="url(#XID-orchid)" d="M12 126L77 56L136 119Z"/>
+    <path d="M33 120L77 57L58 119M77 57L102 117M77 57V121M42 96H107M30 107H113"/>
+    <path fill="url(#XID-patina)" d="M9 119H136V129H9ZM62 70Q77 57 77 36Q77 57 92 70Z"/>
+    <circle cx="77" cy="47" r="5" fill="#e2bb61"/>
+    <path stroke="#f6d884" d="M14 123H129"/>`,360)}
+   <path fill="url(#XID-orchid)" d="M85 127L180 24L275 127Z"/>
+   <path fill="url(#XID-glint)" d="M85 127L180 24L275 127Z"/>
+   ${floraPair(`<path d="M110 124L180 26L142 120M127 85H179M108 104H179M146 65H180M180 25V123"/>
+    <path fill="#78a576" d="M79 126L180 19V29L91 128ZM95 120H128V130H95Z"/>
+    <path fill="url(#XID-patina)" d="M110 195V117Q115 90 134 83Q153 111 153 124V195Z"/>
+    <path fill="#ffd89b" d="M118 177V119Q118 103 132 94Q143 105 144 121V177Z"/>
+    <path d="M131 95V174M116 143H145M116 162H145"/>`,360)}
+   ${spire}`;
+ const roof2=`<path fill="url(#XID-sand)" d="M8 121L58 72L102 76L132 48L180 30L228 48L258 76L302 72L352 121Z"/>
+   <path fill="url(#XID-glint)" d="M8 121L58 72L102 76L132 48L180 30L228 48L258 76L302 72L352 121Z"/>
+   ${floraPair(`<path fill="#ffc765" d="M17 121L57 74L66 121ZM65 121L102 75L111 121ZM107 77L133 49L154 70Z"/>
+    <path d="M132 49L115 123M58 73L32 122M137 50L159 113M180 31L139 123M96 79L149 96M180 33L134 60M58 73L112 121M32 100H101M102 76H178"/>
+    <path fill="url(#XID-patina)" d="M9 117H130V127H9Z"/>
+    <path d="M14 122H125" stroke="#f9d178" stroke-width="2"/>`,360)}
+   <path d="M180 11V85M136 51L122 33M224 51L238 33M157 39L148 13M203 39L212 13" stroke="#89572b"/>
+   <circle cx="180" cy="39" r="19" fill="#fddd7b" stroke="#884d27"/>
+   <path fill="#bd6a3d" stroke-width="2" d="M180 20L184 34L198 39L184 44L180 58L176 44L162 39L176 34Z"/>`;
+ const porch=[
+  'M118 199V128C118 105 164 100 180 66C196 100 242 105 242 128V199Z',
+  'M130 198V101L180 51L230 101V198Z',
+  'M123 199V119L180 68L237 119V199Z'
+ ][i];
+ return `<g stroke="#184e44" stroke-width="3" stroke-linejoin="round" fill="none">
+  <ellipse cx="184" cy="207" rx="181" ry="15" fill="#346340" opacity=".33" stroke="none"/>
+  ${front}${panes}${[roof0,roof1,roof2][i]}
+  ${floraPair('<path fill="#aac978" stroke-width="2" d="M13 132Q35 132 38 152Q28 137 13 139Z"/><path stroke="#d8ae5f" stroke-width="1.6" d="M23 132V170M72 129V170M96 129V170"/>',360)}
+  <path fill="url(#XID-patina)" d="${porch}"/>
+  <path fill="${glass}" d="${porch}" transform="translate(14.4 18) scale(.92 .89)" stroke="#efd484" stroke-width="2"/>
+  <path d="M136 121H224M136 152H224M136 171H224M142 114V195M218 114V195"/>
+  <circle cx="180" cy="${i===1?102:113}" r="${i===1?27:23}" fill="#fff1b3" stroke-width="4"/>
+  <g transform="translate(180 ${i===1?110:121}) scale(.27)">${floraBloom(i)}</g>
+  ${doors}
+  ${floraPair(`<path fill="#e2bc6a" d="M122 125H130V197H122ZM113 198H140V203H113ZM115 122H136V129H115Z"/>
+   <path fill="#19664d" d="M13 201Q6 180 33 177Q38 152 58 180Q69 161 83 184Q89 172 102 183Q119 176 119 201Z"/>
+   <path fill="#70a365" stroke-width="1.5" d="M16 191Q15 174 38 181Q30 162 48 170Q50 181 52 185Q73 160 77 183Q68 185 60 192ZM80 185Q115 173 109 191Z"/>
+   <path d="M57 197Q51 175 71 171M21 194Q14 180 4 188" stroke="#eac772"/>
+   ${fills(6,n=>`<circle cx="${13+16*n}" cy="${187+(n%4)*3}" r="${n%2?3.6:4.5}" fill="${i===2?'#ffc848':'#ff9980'}" stroke="#773c30" stroke-width="1.2"/>`)}`,360)}
+ </g>`;
+}
+function floraFoliage(){
+ return `<g fill="none" stroke="#164b42" stroke-width="3" stroke-linejoin="round">
+  <path fill="#17584c" d="M-20 430C137 347 129 276 40 229C-14 199 58 102 17 59C112 139-32 202 140 241C194 267 191 332 122 410Z"/>
+  <path fill="url(#XID-pad)" d="M64 362C-22 295-16 256 15 225Q55 250 64 362ZM51 199Q75 149 53 101Q121 142 51 199ZM74 184Q72 120 126 103Q115 156 74 184ZM105 380Q94 273 24 248Q108 246 105 380Z"/>
+  <path fill="url(#XID-patina)" d="M29 237Q22 185 99 179Q105 227 29 237ZM45 215C-13 206-15 146 9 124Q43 134 45 215ZM95 356Q165 270 145 232C192 256 172 353 95 356Z"/>
+  <path stroke="#e7c163" stroke-width="2.7" d="M-8 386C183 218-20 268 70 143Q112 86 81 57M3 388Q14 281 91 185M17 343Q17 280 12 263M111 341Q162 281 147 235"/>
+  <path fill="#ebc266" d="M36 222Q10 179 24 156Q53 185 36 222ZM72 144Q43 119 68 89Q80 112 72 144ZM39 297Q30 260 67 255Q63 282 39 297Z"/>
+  <path d="M-11 326C65 232 23 148 15 95Q14 65 47 46M32 219Q95 152 114 99M37 267Q56 233 135 227M84 196Q117 169 129 127"/>
+ </g>`;
+}
+function floraCover(i){
+ const water='M-12 358Q178 280 319 299T651 351V405H-12Z';
+ const sky=['#c4e5ce','#efd5bd','#f8d8a3'][i];
+ const garden=`<path fill="#318562" d="M0 305V159C19 118 75 118 91 157Q116 135 133 175C139 155 159 158 169 176Q193 139 243 185L321 332Z"/>
+  <path fill="#8dbd73" d="M0 293V197Q34 140 78 192Q133 171 138 221Q193 195 236 283Z"/>
+  <path fill="#517c58" d="M107 224Q83 179 114 135Q131 160 121 176Q137 149 148 169Q123 193 126 224Z"/>
+  <path fill="#ebf5c2" d="M-30 113Q29 101 47 115Q83 101 118 118Q156 113 179 126Q108 124-24 129Z"/>`;
+ const sprig=floraBotanical(i);
+ const leaves=floraPair(floraFoliage(),640);
+ return `<svg class="flora-map" viewBox="0 0 640 400" aria-hidden="true">
+  ${floraPaint()}<path fill="${sky}" d="M0 0H640V400H0Z"/>
+  <circle cx="320" cy="185" r="167" fill="#fdf1ba" stroke="#c99455" stroke-width="3"/>
+  <circle cx="320" cy="185" r="158" fill="none" stroke="#d49250" stroke-width="1.5"/>
+  ${floraPair(garden,640)}
+  <path fill="url(#XID-lawn)" d="M0 270Q180 244 320 271Q460 247 640 267V400H0Z"/>
+  ${i===0?`<path fill="url(#XID-water)" d="${water}"/><path fill="url(#XID-ripple)" d="${water}"/>`:
+   '<path fill="#a6bc69" d="M0 280Q206 365 320 328Q477 280 640 289V400H0Z"/><path fill="#e1bb77" d="M276 280Q387 341 170 401H462Q363 324 364 280Z"/>'}
+  <g transform="translate(91 28) scale(1.27)">${floraHouse(i)}</g>
+  ${leaves}
+  <path fill="#114d42" stroke="#d7ae65" stroke-width="3" d="M-10 357Q98 304 202 353T419 353Q563 295 650 357V414H-10Z"/>
+  <g transform="translate(97 352) rotate(-6) scale(.82)">${sprig}</g>
+  <g transform="translate(545 357) rotate(10) scale(-.72 .72)">${sprig}</g>
+  ${floraPair('<path d="M13 395Q103 391 179 357T293 327M47 410C163 369 156 338 260 353" stroke="#cd9b48" fill="none" stroke-width="2"/><path fill="#f7cb6c" d="M146 364Q175 327 205 334Q179 361 146 364Z"/>',640)}
+ </svg>`;
+}
+function floraTree(n){
+ const dark=['#366e51','#639458','#2e735f'][n%3],light=['#98bf6c','#d2d974','#78b988'][n%3];
+ return `<g stroke="#386844" stroke-width="2" stroke-linejoin="round">
+   <ellipse fill="#447546" opacity=".32" stroke="none" rx="42" ry="11" cy="34" cx="10"/>
+   <path fill="#806a37" d="M-5 3L-6 36H6L3 6Z"/>
+   <path fill="${dark}" d="M-24 24C-53 20-45-13-31-15Q-37-37-12-36C0-56 30-36 27-24Q57-8 36 15C29 31-4 31-24 24Z"/>
+   <path fill="${light}" d="M-36 6Q-52-10-26-19Q-30-38-9-33Q11-49 21-26Q38-25 34-9Q18-22 14-5Q-7-21-12-1Q-26-7-36 6Z"/>
+   <path stroke="#c5d781" stroke-width="1.9" fill="none" d="M1 27L-5-20M-1 15L24-5M0 18L-18 6"/>
+  </g>`;
+}
+// One season table controls both the plant beds and the visitor's month picker.
+function floraInSeason(site,month){return month>=site.start&&month<=site.end}
+function floraFrond(){
+ return `<g stroke="#245743" stroke-width="2" fill="url(#XID-pad)" stroke-linejoin="round">
+  <path fill="none" stroke-width="4" d="M0 0Q-3-83-58-116"/>
+  ${fills(6,n=>`<path transform="translate(${-12-n*n*1.48} ${-25-14*n}) rotate(${-n*4}) scale(${1.2-n*.1})" d="M7 5Q15-17 34-21Q30-3 7 5ZM7 5Q-14 10-29-9Q-10-15 7 5Z"/>`)}
+ </g>`;
+}
+function floraAgave(){
+ const blade='<path d="M0 22C-20 6-19-55 0-124Q22-21 0 22Z" fill="url(#XID-reed)" stroke="#30583f" stroke-width="3"/><path d="M0 20V-110" stroke="#d9ce77" stroke-width="2"/>';
+ return [-75,69,-51,44,-25,19,0].map((a,i)=>`<g transform="rotate(${a}) scale(${.76+i*.045})">${blade}</g>`).join('');
+}
+function floraGrove(month){
+ const [lotus,orchid,cactus]=floraSites.map(site=>floraInSeason(site,month));
+ const bank=`<path d="M-1000-1600H420V-67C369 27 297 86 209 147S7 237-37 362L-1000 494Z" fill="url(#XID-pad)" stroke="#538954" stroke-width="4"/>
+  <path d="M-240-32C-20-195 355-105 331-21C310 54 224 0 133 103Q42 151-241 192Z" fill="#659a64"/>
+  <path d="M-190-1330H421V-64Q309-92 239-65C129-28 78 76 4 62Z" fill="#3e7453"/>
+  <path fill="#1e5541" d="M-200-860H421V-296C333-99 224-222 157-113Q81-54 28-33Z"/>
+  <path fill="#709653" d="M-70-95C115-246 226-204 276-144Q91-108-70-95ZM121-182Q282-312 396-162Q241-240 121-182Z"/>
+  <path stroke="#ddb65e" fill="none" stroke-width="3" d="M77-108Q240-223 345-171Q399-122 350-112Q317-119 354-147"/>
+  <path fill="#164d3e" d="M-179 1178C65 784 218 823 332 865Q127 894 42 1184Z"/>
+  <path fill="#6d9d52" d="M-40 781Q176 781 228 847Q39 850-40 781Z"/>
+  <g transform="translate(201 37) scale(.85)">${floraTree(1)}</g>
+  <g transform="translate(79 -4) scale(1.24)">${floraTree(2)}</g>
+  <g transform="translate(134 61) scale(.85)">${floraTree(0)}</g>
+  <path d="M-660 362C-335 98 7 365 115 507C165 580 257 552 316 599Q454 727 327 1205H-660Z" fill="url(#XID-pad)" stroke="#648850" stroke-width="4"/>
+  <path d="M-140 292C-19 353 14 554 195 581Q373 610 298 784L-165 957Z" fill="#528e5a"/>
+  <path d="M-208 433Q0 478 117 586Q228 687 322 663C254 735 32 634-12 611Z" fill="#396e56"/>
+  <path d="M-180 1755V564Q96 528 226 681Q392 828 353 976T301 1775Z" fill="url(#XID-patina)"/>
+  <path d="M-60 201C165 122 223 289 355 230Q257 308 158 254Q59 201-60 259Z" fill="#9bbc6e"/>
+  <path d="M51 229C120 175 192 268 312 238Q250 265 216 251M-34 410Q26 508 113 487Q-9 532-34 410Z" fill="none" stroke="#678d50" stroke-width="3"/>
+  <path d="M254 506Q338 541 384 499Q373 516 369 543C337 508 294 568 254 506Z" fill="#98bc66" stroke="#749e53" stroke-width="2"/>
+  <path d="M302 436C330 396 324 324 361 324Q375 334 365 357Q339 431 302 436Z" fill="#719e53"/>
+  <path d="M306 428Q345 388 350 349M288 543Q349 498 371 532" fill="none" stroke="#f4d979" stroke-width="3"/>
+  <g transform="translate(35 512) scale(.86)">${floraTree(0)}</g>
+  <g transform="translate(29 585) scale(.58)">${floraTree(1)}</g>
+  <g transform="translate(256 615) scale(.61)">${floraTree(2)}</g>
+  <path d="M322 674C378 729 293 833 85 756M-68 87C-53 178 35 264 211 243Q308 233 322 157" stroke="#e6c880" stroke-width="3.5" fill="none"/>
+  <g transform="translate(-23 205) rotate(-20) scale(.78)">${floraFrond()}</g>`;
+ const pond='M64 134C74 75 232 103 292 63Q414 27 564 80C631 104 729 68 778 136C817 208 742 244 623 212C520 184 466 169 357 190Q239 238 139 226C78 214 28 174 64 134Z';
+ const bridge=`<g transform="translate(600 144)" stroke="#854e29" stroke-width="3" stroke-linejoin="round" fill="none">
+  <path fill="#e5ad59" d="M3 47Q88-9 169 47V58Q88 12 3 58Z"/>
+  <path d="M0 25Q84-30 172 25M0 36Q84-16 172 36M3 58V66M169 58V65"/>
+  ${fills(7,i=>`<path d="M${3+27*i} ${19-i*(6-i)*3}v27" stroke-width="5" stroke-linecap="round"/>`)}
+ </g>`;
+ return `<path d="M-600-600H1440V1280H-600Z" fill="#ecedc2"/>
+  <path d="M-600-600H1440V1280H-600Z" fill="url(#XID-hatch)" opacity=".5"/>
+  ${floraPair(bank,840)}
+  <path fill="url(#XID-water)" d="${pond}" stroke="#b5ad66" stroke-width="8"/>
+  <path fill="url(#XID-ripple)" d="${pond}"/>
+  <g transform="translate(162 174) scale(.78)">${floraPads()}${lotus?'<g transform="scale(.69)">'+floraBloom(0)+'</g>':''}</g>
+  <g transform="translate(127 205) scale(.34)">${floraPads()}</g>
+  <g transform="translate(664 196) scale(.54)">${floraPads()}</g>
+  ${bridge}
+  <g transform="translate(130 643) scale(.62)">${orchid?floraBotanical(1):[-56,-8,36,81].map((a,n)=>`<g transform="rotate(${a}) scale(${.73+n*.07})">${floraFrond()}</g>`).join('')}</g>
+  <g transform="translate(706 644) scale(.59)">${cactus?floraBotanical(2):floraAgave()}</g>`;
+}
+function floraEdges(){
+ const corner=`<g stroke-linejoin="round" fill="#205843" stroke="#174e41" stroke-width="3">
+   <path d="M-135-51C115-164 218-177 332-1Q224-74 112-8C71 18 6 72 26 194C-24 115-167 148-135-51Z"/>
+   <path fill="#629452" d="M96-30Q160-160 288-43C203-79 164-19 96-30ZM-9 71Q24-34 93-8Q56 50-9 71Z"/>
+   <path d="M-71-44C59 52 178-113 284-52Q106-77 76 41Q88-13-71-44ZM-76 53Q-19 151-47 314Q95 36-76 53Z"/>
+   <path fill="#92ad61" d="M-2-41Q48-29 58 85Q17 57-2-41ZM42-22Q78-18 119 27Q66 28 42-22Z"/>
+   <path fill="none" stroke="#ddb963" d="M-2 235C-37 76 1 7 110-53Q230-123 334-1M-14 127Q27 54 41-15Q90-45 242-11M18 53Q80-61 160-61M23 118Q74 58 119 72Q156 93 122 101C65 95 93 31 169 46"/>
+   <path fill="#eab963" d="M8 113Q22 66 68 65Q45 93 8 113ZM82-37Q112-8 160-22Q133-45 82-37ZM126 96Q96 84 128 79L136 90Z"/>
+  </g>`;
+ const ferns=`<path d="M-198 610C-48 474 1 658 192 686C276 694 275 780 321 841Q201 736 108 745Q-89 749-198 610Z" fill="#174f3d"/>
+  <path d="M-2 626C86 753 212 538 343 715Q225 611 116 695Q20 765-26 690ZM91 710Q211 796 364 749Q295 845 91 710Z" fill="#659358" stroke="#2f6442" stroke-width="4"/>
+  <path d="M-32 669C172 774 285 611 289 698Q279 734 251 706" stroke="#ebbc60" stroke-width="3" fill="none"/>
+  <g transform="translate(9 684) rotate(-18) scale(1.3)">${floraFrond()}</g>`;
+ const surrounds=`<path fill="#245d47" d="M-1550-1300H-45C-171-676-215-62-47 162C-22 211-131 291-46 395C8 466-84 555-55 653L-91 1571H-1550Z"/>
+  <path fill="#35755b" d="M-499-42C-493 160-141 103-198 470Q-186 526-76 540C-95 441-61 255-81 237Q-211 3-499-42Z"/>
+  <g fill="#154d40" stroke="#174937" stroke-width="3">
+   <path d="M-842 355C-519 89-109 306-226 610Q-280 285-842 355ZM-145 542C-300 338-113 22-213-52Q-67 10-149 322T-145 542Z"/>
+   <path d="M-628 897C-591 565-225 384-150 504Q-363 519-313 728Q-501 705-628 897ZM-130 734Q-145 443-10 384C-31 503-123 574-130 734Z"/>
+   <path fill="#73a05f" d="M-265 186Q-192 185-173 276Q-247 253-265 186ZM-171 430Q-110 350-132 286Q-196 316-171 430ZM-384 608Q-399 470-256 412Q-299 538-384 608Z"/>
+  </g>
+  <g stroke="#deb65d" stroke-width="3" fill="none">
+   <path d="M-682 306C-148 207-279 588-139 604M-180 105C-57 308-307 420-131 560M-363 39C-159 160-24 400-229 438Q-266 448-278 405Q-273 357-229 399"/>
+   <path fill="#e8ba65" d="M-75 338Q-126 232-57 169Q-91 253-75 338ZM-223 325Q-200 272-155 259Q-172 309-223 325Z"/>
+  </g>`;
+ return floraPair(surrounds+corner+ferns,840);
+}
+// Each walk has one geometry and one duration in either direction. Vertex 3 is the south gate.
+const floraWalks=[
+ [0,1,3,'M420 236C391 307 319 266 309 348S279 426 148 433'],
+ [0,2,4,'M420 236C466 316 516 261 528 350S566 422 692 433'],
+ [1,2,5,'M148 433Q273 466 315 479C379 498 482 463 542 458Q604 454 692 433'],
+ [0,3,6,'M420 236C370 309 405 324 426 367C470 448 372 494 420 597'],
+ [1,3,4,'M148 433C101 481 179 533 224 545C315 569 359 505 420 597'],
+ [2,3,5,'M692 433C758 496 666 537 612 545C505 561 478 518 420 597']
+];
+const floraSites=[
+ {name:'睡莲馆',flower:'睡莲',start:6,end:9,x:420,y:236,scale:1.05,
+  bloom:'从东侧木桥望向池心，看粉色睡莲浮在一圈圆叶间。',rest:'睡莲不在花期，沿池边木栈道看王莲的巨型浮叶。'},
+ {name:'兰花馆',flower:'蝴蝶兰',start:2,end:5,x:148,y:433,scale:.79,
+  bloom:'穿过尖拱花廊，粉白色蝴蝶兰沿树干垂下。',rest:'蝴蝶兰不在花期，可到雾林步道看附生蕨。'},
+ {name:'沙生馆',flower:'仙人掌花',start:5,end:7,x:692,y:433,scale:.79,
+  bloom:'沿岩石坡道上行，看橙黄小花开在扁平的掌片边缘。',rest:'仙人掌不在花期，西侧岩坡可近看龙舌兰的莲座。'}
+];
+function floraRoute(plan){
+ let from=3;
+ return plan.map(to=>{
+  const line=floraWalks.find(([a,b])=>a===from&&b===to||b===from&&a===to);
+  const leg={from,to,time:line[2],d:line[3],reverse:from>to};
+  from=to;
+  return leg;
+ });
+}
+function floraMap(s,legs){
+ const trails=floraWalks.map(([,,,d])=>`<path d="${d}"/>`).join('');
+ // Draw the east-west crossing above the north-south walk, with a pale edge on each side.
+ const arrows=['ahead','back'].map((name,n)=>`<marker id="XID-${name}" markerWidth="28" markerHeight="28" refX="14" refY="14" markerUnits="userSpaceOnUse" orient="auto">
+   <circle cx="14" cy="14" r="13" fill="#07533f"/><path transform="rotate(${n*180} 14 14)" d="M10 6L19 14L10 22" fill="none" stroke="#ffdf83" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></marker>`).join('');
+ const ink=legs.map(({d,reverse,from,to})=>`<g data-leg="${from}-${to}">
+   <path d="${d}" stroke="#fff5c5" stroke-width="30"/>
+   <path d="${d}" stroke="#076447" stroke-width="15" marker-mid="url(#XID-${reverse?'back':'ahead'})"/>
+  </g>`).join('');
+ const arch=floraPair(`<path fill="#174e40" d="M-54 25V-40H-39V25Z"/>
+   <path fill="#fcda76" d="M-61-39L-47-60L-32-39ZM-60 24H-33V33H-60Z"/>
+   <path d="M-41-28Q-27-47 0-47V-34Q-20-35-41-17Z" fill="#518858"/>
+   <path stroke-width="4" d="M-36 15V-21M-24 15V-27M-12 15V-33M-34-9L-12-19"/>`);
+ const buildings=floraSites.map(({x,y,scale},i)=>
+  `<g transform="translate(${x} ${y-12}) scale(${scale}) translate(-180 -204)" data-house="${i}">
+    ${i===s.i?'<ellipse cx="180" cy="117" rx="238" ry="173" fill="url(#XID-light)"/>':''}
+    ${floraHouse(i)}
+   </g>`).join('');
+ return `<svg class="flora-map" viewBox="0 0 840 680" aria-hidden="true">
+  ${floraPaint()}<defs>${arrows}</defs>${floraGrove(s.month)}
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <g stroke="#b59454" stroke-width="34">${trails}</g><g stroke="#fff1c3" stroke-width="27">${trails}</g>
+   <g stroke="#c7ac71" stroke-width="3" stroke-dasharray="4 10">${trails}</g>
+   <g class="flora-trail">${ink}</g>
+  </g>
+  ${buildings}${floraEdges()}
+  <g transform="translate(420 594)" stroke="#194b37" stroke-width="3" fill="none" stroke-linejoin="round">${arch}</g>
+ </svg>`.replaceAll('XID','flora-park');
+}
+function floraCrest(){
+ const side=`<path d="M1 46C26 41 31 9 8 16Q-1 19 6 25" fill="none"/>
+  <path fill="#78a059" d="M26 44Q5 45 3 30Q26 28 26 44Z"/>
+  <path fill="#fbe6a6" d="M27 34Q13 27 15 7Q30 20 27 34Z"/>`;
+ return `<svg viewBox="0 0 54 52" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+  ${floraPair(side,54)}<path fill="#e89952" d="M27 3Q11 24 27 34Q43 24 27 3Z"/><path d="M27 27V50"/>
+ </svg>`;
+}
+function floraRule(){
+ const side=`<path d="M1 16C40 11 66 19 96 16Q125 5 132 25C119 15 109 11 98 19T77 25"/>
+  <path fill="currentColor" d="M36 14Q60-3 81 15Q48 6 36 14ZM102 14Q110 1 125 4Q112 6 102 14Z"/><circle fill="currentColor" cx="76" cy="24" r="2"/>`;
+ return `<svg class="flora-rule" viewBox="0 0 280 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+  ${floraPair(side,280)}<path fill="#d8a051" d="M140 1Q129 15 140 25Q151 15 140 1Z"/>
+ </svg>`;
+}
 defineInstance('nouveau',{
- title:'花木辨识手册',icon:'Flower2',tip:'切换月份，按叶形和花瓣辨认植物。翻看花笺，选两份标本对照。',
- species:[['水仙','早春','清雅','二月'],['鸢尾','初夏','信念','五月'],['金百合','盛夏','祝福','七月'],['秋菊','深秋','长久','十月'],['山茶','冬日','坚韧','十二月']],
- start:()=>({i:1,open:false,pressed:[]}),
- adopt(s,m){s.i=m.n===2?2:1;s.open=m.n===1},
- render(s){
-  const i=s.i,[name,season,meaning,month]=this.species[i],base=[2,0,1,1,0][i];
-  const features=['带形长叶 · 六瓣围合，中央有副冠','剑形叶 · 外轮花被下垂，内轮直立','披针形叶 · 六片花被向外舒展','裂叶有锯齿 · 多枚小花聚成花盘','厚叶有光泽 · 花瓣层叠，叶缘细齿'];
-  const flower=flowerFrame({i:base}).replace(bloomNames[base]+'　花笺',s.open?month+' · '+meaning:name+'　花笺').replaceAll(['#9a5a78','#c88026','#eac661'][base],['#fae18b','#aa7eab','#d99432','#e8ac30','#be495a'][i]);
-  return `<div class="herb-window canvas-graphic">${flower}
-   ${this.species.map((v,j)=>`<button data-choice="month:${j}" style="left:${[8,22,50,78,92][j]}%;top:${[56,22,11,22,56][j]}%" aria-pressed="${j===i}">${v[3]}${s.pressed.includes(j)?' ✓':''}</button>`).join('')}
-   ${action('info','',s.open,'herb-bud','翻看'+name+'花笺')}</div>
-   <div class="herb-sheet"><div><small>FLORA　·　${season}</small><h2>${name}</h2></div>${action('infoKey',s.open?'合上花笺':'查看花笺',s.open)}
-   ${action('press',s.pressed.includes(i)?'取回标本':'压入册中',s.pressed.includes(i))}</div>
-   <p class="herb-trait">${month}　${features[i]}</p>
-   <div class="herb-index case-wrap">${s.pressed.map(j=>action('saved:'+j,'<b>'+this.species[j][0]+' · '+this.species[j][3]+'</b><span>'+features[j]+'</span>')).join('')||'收藏后可对照叶形和花瓣'}</div>`;
+ title:'云汀植物园 · 温室导览',icon:'Flower2',tip:'点温室看花期，按月份找当季花木。把想去的馆加入路线，再调整顺序。园区、花历与步行时间均为示例。',
+ typeSamples:['.flora-description,.flora-stop b','.flora-season,.flora-total'],
+ start:()=>({i:0,month:6,plan:[],panel:'visit'}),
+ adopt(s,m){s.i=m.n;s.panel='visit'},
+ cover(i){
+  const name=floraSites[i].name;
+  return {html:`<span class="flora-cover" data-house="${i}">${floraCover(i)}<span>${name}</span></span>`,
+   label:`云汀植物园，当前${name}，查看${floraSites[(i+1)%3].name}`};
  },
- act(s,op,n){if(op==='month'||op==='saved'){s.i=n;s.open=op==='saved'}if(op==='info'||op==='infoKey')s.open=!s.open;if(op==='press')toggleChoice(s.pressed,s.i)}
+ season(site){return `${site.flower} · ${site.start}–${site.end} 月`},
+ scene(s,legs){
+  return `<div class="flora-scene"><div class="flora-plot" role="group" aria-label="点选温室">
+   ${floraMap(s,legs)}
+   ${floraSites.map(({name,x,y,scale},i)=>{
+    const n=s.plan.indexOf(i)+1;
+    return `<button type="button" class="flora-house" data-choice="house:${i}" aria-pressed="${s.i===i}" aria-label="${name}${floraInSeason(floraSites[i],s.month)?'，正值花期':''}${n?'，路线第 '+n+' 站':''}" style="left:${x/8.4}%;top:${y/6.8}%;width:${scale*41}%;height:${scale*30}%">
+     <span>${n?'<b>'+n+'</b>':''}${name}</span></button>`;
+   }).join('')}
+   <span class="flora-gate">南门入口</span>
+  </div></div>`;
+ },
+ visit(s,total){
+  const site=floraSites[s.i],bloom=floraInSeason(site,s.month),n=s.plan.indexOf(s.i)+1;
+  const plant=`<svg viewBox="-115 -141 230 192" class="flora-plant" aria-hidden="true">${floraPaint()}${floraBotanical(s.i)}</svg>`.replaceAll('XID','flora-plant');
+  return `<div class="flora-info" aria-live="polite">
+    ${plant}
+    <div class="flora-name"><h2>${site.name}</h2>
+     <p class="flora-season">${this.season(site)}</p>
+    </div>
+    ${floraRule()}
+    <p class="flora-description"><b>${bloom?'正值花期':'本月看点'}</b>${bloom?site.bloom:site.rest}</p>
+   </div>
+   <div class="flora-actions">
+    ${action('toggle',n?ic('Check')+'第 '+n+' 站 · 移出':ic('Plus')+'加入路线',!!n,'flora-primary',n?'从路线移出'+site.name:'将'+site.name+'加入路线')}
+    ${action('route',ic('Route')+(total?'路线 · '+total+' 分钟':'我的路线'),null,'flora-link')}
+   </div>`;
+ },
+ back(primary=false){
+  return `<div class="flora-actions">${action('back',ic('ArrowLeft')+'<span>返回温室</span>',null,primary?'flora-primary':'flora-link','返回温室')}</div>`;
+ },
+ calendar(s){
+  const site=floraSites[s.i];
+  return `<div class="flora-info"><h2>观赏月历</h2>
+    <p class="flora-season">${site.name} · ${this.season(site)}</p>
+    <div class="flora-months" role="group" aria-label="选择月份">${fills(12,i=>{
+     const m=i+1,active=floraInSeason(site,m);
+     return action('month:'+m,m+'月',s.month===m,active?'in-bloom':'',m+' 月'+(active?'，'+site.flower+'观赏期':''));
+    })}</div>
+   </div>
+   ${this.back()}`;
+ },
+ route(legs,total){
+  const rows=legs.map(({to,time},n)=>{
+   const {name}=floraSites[to];
+   return `<li class="flora-stop">
+    <span>${n+1}</span><b>${name}</b><small>${time} 分</small>
+    ${action('up:'+n,ic('ArrowUp'),null,'','前移'+name,n===0)}
+    ${action('down:'+n,ic('ArrowDown'),null,'','后移'+name,n===legs.length-1)}
+    ${action('remove:'+n,ic('X'),null,'','移除'+name)}
+   </li>`;
+  }).join('');
+  return `<div class="flora-info">
+    <h2>游览路线</h2>
+    <p class="flora-total" role="status">南门出发 · 步行约 ${total} 分钟</p>
+    ${rows?'<ol class="flora-stops">'+rows+'</ol>':'<p class="flora-description">还没有安排停靠点。点地图上的温室，加入想去的地方。</p>'}
+   </div>
+   ${this.back(true)}`;
+ },
+ render(s){
+  const legs=floraRoute(s.plan),total=legs.reduce((sum,l)=>sum+l.time,0);
+  return `<header class="flora-header">
+    <b>${floraCrest()}云汀植物园</b>${floraRule()}
+    <div class="flora-date" role="group" aria-label="观赏月份">
+     ${action('prev',ic('ChevronLeft'),null,'','上个月')}
+     ${action('calendar',s.month+' 月'+ic('ChevronDown'),null,'','查看观赏月历，当前 '+s.month+' 月')}
+     ${action('next',ic('ChevronRight'),null,'','下个月')}
+    </div>
+   </header>
+   ${this.scene(s,legs)}
+   <section class="flora-panel" data-view="${s.panel}">
+    ${s.panel==='calendar'?this.calendar(s):s.panel==='route'?this.route(legs,total):this.visit(s,total)}
+   </section>`;
+ },
+ act(s,op,n,root){
+  if(op==='house'){s.i=n;s.panel='visit';return}
+  if(op==='prev'||op==='next'){s.month=(s.month+(op==='prev'?10:0))%12+1;return}
+  if(op==='calendar'||op==='route'){
+   if(op===s.panel){s.panel='visit';return}
+   s.panel=op;
+   // In landscape the month grid can open entirely below the map.
+   if(op==='calendar')queueMicrotask(()=>$('.flora-months',root)?.scrollIntoView({block:'nearest',behavior:'instant'}));
+   return op==='calendar'?'month:'+s.month:'back';
+  }
+  if(op==='month'||op==='back'){
+   if(op==='month'){
+    s.month=n;
+    // Touch users need the new reading. Keyboard users return to the month button.
+    queueMicrotask(()=>{
+     if($('.flora-date [data-choice=calendar]:focus:not(:focus-visible)',root))
+      $('.flora-description',root)?.scrollIntoView({block:'nearest',behavior:'instant'});
+    });
+   }
+   const focus=s.panel;
+   s.panel='visit';return focus;
+  }
+  if(op==='toggle')toggleChoice(s.plan,s.i);
+  if(op==='remove'){
+   s.plan.splice(n,1);
+   return s.plan.length?'remove:'+Math.min(n,s.plan.length-1):'back';
+  }
+  if(op==='up'||op==='down'){
+   const target=n+(op==='up'?-1:1);
+   [s.plan[n],s.plan[target]]=[s.plan[target],s.plan[n]];
+   return (target===0?'down':target===s.plan.length-1?'up':op)+':'+target;
+  }
+ },
+ key(s,e,root){
+  if(s.panel!=='visit'&&e.key==='Escape'){
+   e.preventDefault();e.stopPropagation();$('[data-choice=back]',root).click();return true;
+  }
+ },
+ bind(s,root){
+  // The house's focus ring follows its nameplate. A tap should leave the map in place.
+  const reveal=({target})=>queueMicrotask(()=>{
+   if(target!==document.activeElement||!target.matches(':focus-visible'))return;
+   const pane=root.closest('.study-body');
+   const frame=pane?.getBoundingClientRect()||{top:0,bottom:innerHeight};
+   const ring=target.matches('.flora-house')?target.firstElementChild:target;
+   const {top,bottom}=ring.getBoundingClientRect();
+   const dy=Math.min(0,top-frame.top-8)||Math.max(0,bottom-frame.bottom+8);
+   if(dy)(pane||window).scrollBy({top:Math.sign(dy)*Math.ceil(Math.abs(dy)),behavior:'instant'});
+  });
+  root.addEventListener('focusin',reveal);
+  return ()=>root.removeEventListener('focusin',reveal);
+ }
 });
 
 // Instance: cyber-grid
@@ -994,46 +2585,274 @@ defineInstance('cyber-grid',{
 
 // Instance: grey
 defineInstance('grey',{
- title:'GX 收音机拆解图鉴',icon:'Layers',tip:'点机身上的部件查看放大样本。钉住两处并排比较，再点样本取消固定。',
- parts:[['外壳','铝合金','细砂喷砂'],['扬声网','不锈钢','微孔冲压'],['音量旋钮','铝合金','滚花车削'],['指示槽','树脂','哑光注塑'],['固定螺钉','碳钢','表面发黑']],
- start:()=>({i:1,pins:[]}),
- adopt(s,m){if(m.n!=null)s.i=m.n%5},
- render(s){
-  const i=s.i;
-  return `<header class="case-row"><h2>GX–0${i+1}</h2><small>FORM　/　MATERIAL　　1∶1</small></header>
-   <div class="gx-cut"><div class="gx-case">
-    ${this.parts.map(([name],j)=>action('part:'+j,'<i class="gx-surface gx-'+j+'"></i><b>0'+(j+1)+'</b>',i===j,'gx-zone z-'+j,name)).join('')}
-   </div></div>
-   <div class="gx-detail"><div class="gx-loupe"><i class="gx-surface gx-${i}"></i></div>
-    <div><small>0${i+1}　/　05</small><h3>${this.parts[i][0]}</h3><p>${this.parts[i][1]} · ${this.parts[i][2]}</p></div>
-    ${action('pin',s.pins.includes(i)?'取消固定':'＋ 固定比较',s.pins.includes(i))}
-   </div>
-   ${s.pins.length?'<div class="gx-pins">'+s.pins.map(j=>action('remove:'+j,'<i class="gx-surface gx-'+j+'"></i><span>'+this.parts[j].join('<br>')+'</span> ×',null,'','取消固定'+this.parts[j][0])).join('')+'</div>':''}`;
+ title:'GX 收音机 · 部件与表面工艺对照图鉴',icon:'Layers',tip:'点整机上的部件或编号看近景。固定两处并排比较，加入第三件时可选要替换的一件。',
+ typeSamples:['.gx-detail p','.gx-detail small'],
+ // The last two coordinates place a 68-unit sample on the full-size front elevation.
+ parts:[
+  ['外壳','铝合金','喷砂氧化','细砂打散反光，折边留下一道亮线。',301,22],
+  ['扬声网','不锈钢','微孔冲压','密孔通声，实边用来压合网罩。',421,98],
+  ['音量旋钮','铝合金','滚花车削','外圈直纹增加摩擦，指尖不易打滑。',634,153],
+  ['指示槽','树脂','哑光注塑','槽壁少反光，橙色指针更显眼。',552,70],
+  ['固定螺钉','碳钢','表面发黑','暗面减弱反光，方便对准一字槽。',36,34]
+ ],
+ start:()=>({i:1,pins:[],replacing:false}),
+ cover(i){
+  const label='查看收音机下一处材质，当前为 0'+(i+1)+' '+this.parts[i][0];
+  const html=`<span class="ex-machine part-${i}"><span class="ex-panel"><i class="ex-holes"></i><i class="ex-screw"></i><i class="ex-dial"></i><i class="ex-slot"></i></span>
+   <span class="ex-serial">GX–01　/　<b class="gx-unit">0${i+1}</b></span></span>`;
+  return {html,label};
  },
- act(s,op,n){if(op==='part')s.i=n;if(op==='pin'){toggleChoice(s.pins,s.i);if(s.pins.length>2)s.pins.shift()}if(op==='remove'){toggleChoice(s.pins,n);return 'pin'}}
+ adopt(s,m){if(m.n!=null){s.i=m.n%5;s.replacing=false}},
+ // Reuse the plate itself in every loupe, without the orange selection outlines.
+ plate(){
+  const repeat=(n,fn)=>Array.from({length:n},(_,j)=>fn(j)).join('');
+  const gradient=(id,palette,axis='x2="0" y2="1"')=>`<linearGradient id="gx-${id}" ${axis}>${palette.split(' ').map((c,i,a)=>'<stop offset="'+i/(a.length-1)+'" stop-color="#'+c+'"/>').join('')}</linearGradient>`;
+  const tooth=`<g id="gx-tooth"><path fill="#161818" d="M-2.15-83L-1.8-69H1.8L2.15-83Z"/><path fill="#f9f9f5" d="M-2.1-82.8L-1.7-69H.6L.75-82.8Z"/><path fill="#8c8e88" d="M.7-83L.55-69H1.7L2-83Z"/></g>`;
+  return `<svg aria-hidden="true" viewBox="0 0 760 340" class="gx-plate">
+   <defs>
+    ${gradient('base','bebfbc 92938f 72736f 646662')}
+    ${gradient('edge','ffffff ebece7 bbbcb9 82847f')}
+    ${gradient('skin','e3e4df cdcec9 c2c3be cfd0cb bbbcb8','x2="1" y2=".62"')}
+    ${gradient('mesh','a7a8a4 d4d5d0 b1b3ae c0c1bd','x2="1" y2=".55"')}
+    ${gradient('black','060706 181817 262725 323430')}
+    ${gradient('slot','3b3d39 252725 111211')}
+    ${gradient('bolt','5a5b57 444641 2b2d2a 191918','x2=".72" y2="1"')}
+    ${gradient('rim','50514d ecece6 656863 b4b5b0 383935','x2="1" y2=".3"')}
+    ${gradient('dial','edecea ddded9 babdb8 a6a8a4','x2=".67" y2="1"')}
+    ${gradient('needle','ff994c fa6115 dc3d00','x2=".66" y2="1"')}
+    <filter id="gx-depth" x="-40%" y="-40%" width="180%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <clipPath id="gx-disc"><circle r="66.8"/></clipPath>
+    <pattern id="gx-grain" patternUnits="userSpaceOnUse" width="65" height="65">
+     <filter id="gx-sand" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".88" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+     <path fill="#fff" filter="url(#gx-sand)" d="M0 0h65v65H0z"/>
+    </pattern>
+    <pattern id="gx-holes" x="48" y="84" width="10" height="10" patternUnits="userSpaceOnUse">
+     <circle cx="5" cy="5.25" r="3.75" fill="#eee"/>
+     <circle cx="5" cy="4.85" r="3.62" fill="#767871"/>
+     <circle cx="5" cy="5" r="3.12" fill="#090a09"/>
+     <path d="M2.25 6A2.78 2.78 0 0 1 7.75 6" fill="none" stroke="#353734" stroke-width=".7"/>
+    </pattern>
+    ${tooth}
+    <g id="gx-panel">
+     <rect y="7" width="760" height="333" rx="31" fill="url(#gx-base)"/>
+     <rect y="4" width="760" height="326" rx="31" fill="#5c5e59"/>
+     <rect width="760" height="328" rx="31" fill="url(#gx-edge)" stroke="#a8a9a4"/>
+     <rect x="2.5" y="3" width="755" height="321.5" rx="29" fill="url(#gx-skin)"/>
+     <rect x="3" y="3" width="754" height="320" rx="28" fill="url(#gx-grain)" opacity=".24"/>
+     <path d="M17 5.5Q24 1.5 32 1.5H728Q741 1.5 747 9" stroke="#fffffc" fill="none" stroke-width="1.7"/>
+     <g transform="translate(36 34)">
+      <circle cy=".9" r="12.8" fill="#ebede8"/><circle r="12.8" fill="#131412"/>
+      <circle r="11.2" fill="url(#gx-bolt)" stroke="#6c6e69" stroke-width=".7"/>
+      <g transform="rotate(32)"><rect x="-10" y="-1.2" width="20" height="4.2" rx=".6" fill="#767872"/>
+       <rect x="-10" y="-2.2" width="20" height="4.15" rx=".5" fill="#101110"/><path d="M-10-1.7H10" stroke="#000"/></g>
+     </g>
+     <g font-family="Consolas,monospace" fill="#343633" font-weight="700">
+      <text x="77" y="45" font-size="23" letter-spacing="-1">GX</text>
+      <text x="121" y="44" font-size="13" letter-spacing="1.6">FM RECEIVER</text>
+     </g>
+     <rect x="39.5" y="76.5" width="407" height="219" rx="15" fill="#ecede8"/>
+     <rect x="39.5" y="74" width="407" height="219" rx="15" fill="#595b57"/>
+     <rect x="41" y="76" width="404" height="216" rx="14" fill="url(#gx-mesh)"/>
+     <rect x="41" y="76" width="404" height="216" rx="14" fill="url(#gx-grain)" opacity=".2"/>
+     <rect x="48" y="84" width="390" height="200" rx="9" fill="url(#gx-holes)"/>
+     <g transform="translate(491 46)">
+      <rect y="1.5" width="212" height="52" rx="9" fill="#f3f4ef"/>
+      <rect y="-1" width="212" height="52" rx="9" fill="#5d5e5a"/>
+      <rect x="1" y="1" width="210" height="49" rx="8" fill="url(#gx-black)"/>
+      <rect x="5" y="4" width="202" height="43" rx="6" fill="url(#gx-grain)" opacity=".11"/>
+      <g transform="translate(16 11)">
+       ${repeat(41,j=>'<path d="M'+(j*4.5)+' 0v'+(j%8?j%2?4:6:9)+'" stroke="#dcddd8" stroke-width="1"/>')}
+       ${repeat(6,j=>'<text x="'+j*36+'" y="27" font-family="Consolas,monospace" text-anchor="middle" font-weight="bold" font-size="12" fill="#dedfd9">'+(88+4*j)+'</text>')}
+      </g>
+      <rect x="60" y="1" width="6" height="49" fill="url(#gx-needle)"/><path stroke="#ffa36c" d="M60 2v47"/>
+      <path d="M7 3H205Q210 3 210 8V14L2 28V8Q2 3 7 3" fill="#fff" opacity=".06"/>
+     </g>
+     <g transform="translate(597 211)">
+      ${repeat(41,j=>'<path d="M0-101v'+(j%5?4:9)+'" transform="rotate('+(j*6.5-130)+')" stroke="#393b38" stroke-width="'+(j%5?1:1.8)+'"/>')}
+      <path d="M-72 79h12M60 79h12m-6-6v12" fill="none" stroke="#383a35" stroke-width="2"/>
+      <circle r="83" cx="3" cy="9" fill="#151612" opacity=".61" filter="url(#gx-depth)"/>
+      <circle cy="4" r="85.5" fill="url(#gx-slot)"/><circle r="85" fill="#252722"/>
+      <circle r="83" fill="#686b67"/>
+      ${repeat(120,j=>'<use href="#gx-tooth" transform="rotate('+j*3+')"/>')}
+      <circle r="83.5" fill="none" stroke="url(#gx-rim)" stroke-width="1.1"/>
+      <circle r="69.8" fill="url(#gx-rim)" stroke="#656762"/>
+      <circle r="67.5" fill="url(#gx-dial)" stroke="#fcfcf8"/>
+      <g clip-path="url(#gx-disc)"><g filter="url(#gx-depth)" transform="rotate(15)">
+       <path fill="#313531" opacity=".46" d="M0 0L-99-40L-45-100L-16-92ZM0 0L100 30L72 80L54 94Z"/>
+       <path fill="#fff" d="M0 0L5-89L36-85ZM0 0L-42 94L-87 63Z"/>
+       <path fill="#fff" opacity=".52" d="M0 0L84-27L90-2ZM0 0L21 90L-14 90Z"/>
+      </g></g>
+      ${repeat(53,j=>'<circle r="'+(j*1.25+1)+'" fill="none" stroke="#5e615c" stroke-width=".34" opacity=".33"/>')}
+      <circle r="66.5" fill="url(#gx-grain)" opacity=".09"/>
+      <rect x="-3.35" y="-66.8" width="6.7" height="28" rx=".8" fill="url(#gx-needle)" transform="rotate(31)"/>
+     </g>
+    </g>
+   </defs>
+   <use href="#gx-panel"/>
+  </svg>`;
+ },
+ sample(s,j){
+  const [name,metal,process,note,x,y]=this.parts[j],fixed=s.pins.includes(j),active=j===s.i;
+  const key=fixed&&!active?(s.replacing?'replace:':'remove:')+j:'pin';
+  const label=fixed?s.replacing?'替换此件':'取消固定':s.replacing?'取消替换':'＋ 固定比较';
+  return `<article class="gx-detail" data-active="${active}" data-part="${j}">
+   <div class="gx-loupe"><svg viewBox="${x-34} ${y-34} 68 68" role="img" aria-label="${name}的${process}近景"><use href="#gx-panel"/></svg></div>
+   <div class="gx-caption"><h3><span>0${j+1}</span>${name}</h3><small>${metal} · ${process}</small><p>${note}</p></div>
+   ${action(key,label,null,'',label.replace('＋ ','')+'，'+name)}
+  </article>`;
+ },
+ render(s){
+  const samples=s.pins.includes(s.i)?s.pins:s.pins.length===2?[s.i,...s.pins]:[...s.pins,s.i];
+  return `<header class="gx-head"><h2>GX–01</h2><span>收音机　/　部件与表面工艺</span></header>
+   <div class="gx-cut"><div class="gx-case">
+    ${this.plate()}
+    ${this.parts.map(([name],j)=>action('part:'+j,'<i></i><b>0'+(j+1)+'</b>',s.i===j,'gx-zone z-'+j,'0'+(j+1)+' '+name)).join('')}
+   </div></div>
+   <section class="gx-samples" data-count="${samples.length}" data-replacing="${s.replacing}" aria-label="工艺近景" aria-live="polite">
+    ${samples.map(j=>this.sample(s,j)).join('')}
+   </section>`;
+ },
+ act(s,op,n,r){
+  if(op==='part'){s.i=n;s.replacing=false}
+  if(op==='pin'){
+   if(s.pins.length===2&&!s.pins.includes(s.i))s.replacing=!s.replacing;
+   else toggleChoice(s.pins,s.i);
+  }
+  if(op==='replace'){s.pins[s.pins.indexOf(n)]=s.i;s.replacing=false}
+  if(op==='remove')toggleChoice(s.pins,n);
+  if(op!=='part'){
+   requestAnimationFrame(()=>{if(r.contains(document.activeElement))document.activeElement.scrollIntoView({block:'nearest'})});
+   return s.replacing?'replace:'+s.pins[0]:'pin';
+  }
+ },
+ key(s,e,r){
+  if(e.key==='Escape'&&s.replacing){
+   e.stopPropagation();e.preventDefault();$('[data-choice=pin]',r).click();return true;
+  }
+  if(!e.target.matches('.gx-zone'))return false;
+  const k={ArrowDown:1,ArrowUp:-1,ArrowRight:1,ArrowLeft:-1}[e.key];
+  if(k&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+   e.preventDefault();e.stopPropagation();
+   const next=(Number(e.target.dataset.choice.split(':')[1])+k+5)%5;
+   $('[data-choice="part:'+next+'"]',r).click();
+   document.activeElement.scrollIntoView({block:'nearest'});return true;
+  }
+ }
 });
 
-// Instance: swiss-edit|travel habitat
+// Instance: swiss-edit|travel habitat form ridge tide line still city
 defineInstance('swiss-edit',{
- title:'建筑摄影编排台',icon:'Camera',tip:'按底部编号换照片，点击画面换裁切方向。横移滑标调整留白，每张照片分别记住构图。',
- start:()=>({i:0,frames:spreads.map(()=>({crop:0,margin:6})),select:[],proof:false}),
- adopt(s,m){if(m.n!=null)s.i=m.n%spreads.length},
- render(s){
-  const [name,caption,index]=spreads[s.i],f=s.frames[s.i],list=spreads.map((_,j)=>j).filter(j=>!s.proof||s.select.includes(j));
-  return `<div class="form-work" data-crop="${f.crop}" style="--margin:${f.margin}%">
-    <button class="form-photo" data-choice="crop" aria-label="切换裁切方向">${scenePhoto(index,'',true)}</button>
-    <h2>${name}.</h2><small>Fotografie　/　${caption}</small><b>0${s.i+1}</b></div>
-    <div class="form-order case-row">${list.map(j=>action('frame:'+j,'0'+(j+1)+(s.select.includes(j)?' •':''),s.i===j)).join('')}</div>
-    <div class="form-tools case-wrap"><label>留白${slider('margin','画面留白',f.margin,0,19)}<output>${f.margin}%</output></label>
-     ${action('choose',s.select.includes(s.i)?'取消入选':'＋ 入选',s.select.includes(s.i))}${action('proof',s.proof?'全部底片':'入选集 '+s.select.length,s.proof,'','',!s.select.length)}</div>`;
+ title:'Fotografie 建筑摄影作品集',icon:'Camera',tip:'从项目索引按建筑类型或地点选一组作品，向下读到室内。委托和用图草稿按项目分别保留在本页。',
+ typeSamples:['.foto-shot p','.foto-meta small'],
+ // In cover order. Each contact sheet follows the walk from site to interior.
+ projects:[
+  ['马拉喀什','美术馆',2025,
+   ['退到荒坡上，才看得清圆厅比围墙高出多少。','沙色长墙横跨荒野，圆厅从右侧升起'],
+   ['斜影划过墙角','仰拍一座厚重的拱门，弧形外墙衬着蓝天'],
+   ['拱洞里的方门','透过阴影下的拱门望向中庭尽头的方形门洞'],
+   ['等到天光落上长凳，墙面的弧度也显了出来。','圆厅顶部开口，斜射的阳光照亮木凳的一端']],
+  ['采尔马特','山舍',2025,
+   ['日出时，山谷还在阴影里。木屋的方窗先亮了起来。','雪峰与雾谷前，深色木屋立在山坡上'],
+   ['映着雪峰的山墙','山墙的方窗倒映远处金色雪峰'],
+   ['岩石旁的门廊','浅木门内收，门廊靠着一块巨石'],
+   ['从窗外移到桌边，玻璃上的倒影成了眼前的雪山。','方窗框住雪峰，窗下的木桌上摆着两只杯子']],
+  ['芒通','海滨别墅',2024,
+   ['从高处向下拍，海平线退出了画面。白帆正驶过岬角。','橙色别墅坐落在岬角的伞松下，远处一叶白帆'],
+   ['伞松投下的影子','深绿色百叶窗嵌在有树影的赭色外墙上'],
+   ['石阶尽头的拱门','沿着海边石阶走向绿色木门'],
+   ['推开露台的门，等海风把白纱吹进客厅，再按快门。','白色窗纱在皮椅旁扬起，远处可见伞松与海面']],
+  ['杭州','茶厂',2024,
+   ['沿着茶垄绕到对面，整条屋脊才从山坡后露出来。','狭长的木结构茶厂横卧在晨雾下的茶园里'],
+   ['沿坡伸展的长檐','茶垄上方，木格移门沿着长檐一字排开'],
+   ['山墙下的移门','石径通向山墙正中敞开的木门'],
+   ['把机位降到竹匾的高度。桌上摊开的新茶背后，正是采茶的山坡。','盛着茶叶的竹匾摆满两排长桌，木格窗外是茶园']],
+  ['京都','庭院客舍',2023,
+   ['从树荫下望过去，落地窗里的一盏纸灯格外清楚。','苔庭深处，整面玻璃后亮着一盏纸灯'],
+   ['清水混凝土墙','树影洒在混凝土上，玻璃映着树冠'],
+   ['穿过苔庭','石板路沿混凝土墙通向窄木门'],
+   ['坐在沙发上回望，第一张照片里的树干刚好贴着窗框。','纸灯旁的沙发和矮桌面向铺满青苔的庭院']],
+  ['上海','独立影院',2023,
+   ['雨停后我留在路口，等一辆单车骑进玻璃窗的倒影。','黄衣骑手掠过雨后的街口，旧厂房底层透出青绿灯光'],
+   ['沿街的玻璃转角','红砖建筑转角处的雨棚下是一整面玻璃窗'],
+   ['红雨棚下','两扇玻璃门向外敞开，里面是弧形接待台'],
+   ['试映时只开了壁灯。从银幕这一侧看，放映窗的一束光落在最后一排上方。','空放映厅里，光束从成排的红色座椅上方穿过']]
+ ],
+ start:()=>({i:0,letter:-1,drafts:{}}),
+ adopt(s,m){if(m.n!=null){s.i=m.n%spreads.length;s.letter=-1}},
+ draft(s){
+  const title=spreads[s.i][1],key=s.i+'-'+s.letter;
+  return s.drafts[key]??(s.letter===0?
+   '林序，你好！\n\n我们想邀请你拍摄位于＿＿的＿＿，计划在＿＿拍摄，照片用于＿＿。参考你的《'+title+'》，这次希望重点记录＿＿。请问档期和报价如何？':
+   '林序，你好！\n\n我们想在＿＿刊登《'+title+'》中的第＿＿幅作品。预计于＿＿发布，使用范围为＿＿。请告知授权条件、费用和署名方式。');
  },
- adjust(s,k,v,r){s.frames[s.i].margin=v;$('.form-work',r).style.setProperty('--margin',v+'%');$('output',r).textContent=v+'%'},
- act(s,op,n){
-  if(op==='crop')s.frames[s.i].crop=1-s.frames[s.i].crop;
-  if(op==='frame')s.i=n;
-  if(op==='choose'){toggleChoice(s.select,s.i);if(!s.select.length)s.proof=false}
-  if(op==='proof')s.proof=!s.proof;
-  if(s.proof&&!s.select.includes(s.i))s.i=s.select[0];
+ render(s){
+  const [name,title]=spreads[s.i],[city,type,year,...notes]=this.projects[s.i];
+  const shot=j=>{
+   const place=['场址','立面','入口','室内'][j],[note,description]=notes[j];
+   return `<figure class="foto-shot foto-shot-${j}">
+     <figcaption><b>0${j+1}</b><strong>${place}</strong><p>${note}</p></figcaption>
+     <span class="foto-print" style="background-position:${j%2*100}% ${j>1?100:0}%" role="img" aria-label="${description}"></span></figure>`;
+  };
+  const rows=spreads.map(([label,,image],j)=>{
+   const [location,kind,date]=this.projects[j];
+   return `<button type="button" data-choice="project:${j}"${j===s.i?' aria-current="true"':''}>
+    <b>0${j+1}</b>${scenePhoto(image)}<strong>${label}.</strong><span>${kind}</span><span>${location}</span><time>${date}</time>${ic('ArrowUpRight')}</button>`;
+  }).join('');
+  const draft=s.letter>=0?this.draft(s):'';
+  return `<header class="foto-head"><b>Fotografie</b><span>林序　建筑摄影</span>
+    <button type="button" data-foto="index">项目索引 ${ic('ArrowDown')}</button>
+    <button type="button" data-foto="contact">委托联系 ${ic('ArrowDown')}</button></header>
+   <article class="foto-series" style="--photo:var(--media-${name.toLowerCase()})">
+    <div class="foto-title"><h2 tabindex="-1">${name}.</h2>
+      <div class="foto-meta"><strong>${title}</strong><small>${city}　/　${type}　/　${year}</small></div></div>
+    ${shot(0)}<div class="foto-pair">${shot(1)}${shot(2)}</div>${shot(3)}
+   </article>
+   <section class="foto-index"><h3 tabindex="-1">项目索引</h3>${rows}</section>
+   <section class="foto-contact"><h3 tabindex="-1">委托联系</h3>
+    <div><strong>林序　建筑摄影师</strong><p>承接竣工摄影和建筑专题拍摄，也可洽谈单幅作品的刊载授权。</p>
+     <p>studio@linxu.example <small>示例邮箱</small></p>
+     <div class="foto-letters">${choices(['拟拍摄委托信','拟用图申请'],s.letter,'letter')}</div>
+     ${s.letter<0?'':`<div class="foto-draft"><label>以《${title}》为参考 · 本地草稿<textarea data-adjust="draft" rows="5">${esc(draft)}</textarea></label>
+      <div><button type="button" data-foto="copy"${draft.trim()?'':' disabled'}>复制正文</button>
+      ${action('hide','收起')}<output></output></div></div>`}</div></section>`;
+ },
+ adjust(s,k,v,r){
+  s.drafts[s.i+'-'+s.letter]=v;
+  $('[data-foto=copy]',r).disabled=!v.trim();
+  $('output',r).textContent='';
+ },
+ act(s,op,n,r){
+  if(op==='project'){s.i=n;s.letter=-1}
+  if(op==='letter')s.letter=n;
+  if(op==='hide'){const previous=s.letter;s.letter=-1;return 'letter:'+previous}
+  queueMicrotask(()=>{
+   if(!r.isConnected)return;
+   const first=op==='project';
+   const target=$(first?'h2':'textarea',r);
+   if(!target)return;
+   target.focus({preventScroll:true});
+   $(first?'.foto-head':'.foto-contact',r).scrollIntoView({block:'start'});
+  });
+ },
+ bind(s,r){
+  r.addEventListener('click',async event=>{
+   const target=event.target.closest('[data-foto]')?.dataset.foto;
+   if(!target)return;
+   if(target==='copy'){
+    const text=$('textarea',r),status=$('output',r),value=text.value;
+    try{
+     await navigator.clipboard.writeText(value);
+     if(text.value===value)status.textContent='正文已复制';
+    }catch{
+     if(!text.isConnected||text.value!==value)return;
+     text.select();status.textContent='已选中正文，请手动复制';
+    }
+    return;
+   }
+   const heading=$('.foto-'+target+' h3',r);
+   heading.focus({preventScroll:true});
+   heading.scrollIntoView({block:'start'});
+  });
  }
 });
 
@@ -1247,46 +3066,112 @@ defineInstance('flat',{
 
 // Instance: dark
 defineInstance('dark',{
- title:'工作室资产总览',icon:'Wallet',tip:'在资金曲线上选一个时刻，查看账户构成与关联流水。固定基准后选择另一个点可以比较净变化。',
- start:()=>({i:0,p:6,anchor:null,detail:-1}),
- adopt(s,m){s.i=m.n;s.p=m.probe==null?6:Math.round(m.probe*6/[96,6,29][m.n]);s.anchor=null},
- render(s){
-  const labels=[['00:00','04:00','08:00','12:00','16:00','20:00','24:00'],['06.24','06.25','06.26','06.27','06.28','06.29','06.30'],['06.01','06.06','06.11','06.16','06.21','06.26','06.30']][s.i];
-  const accounts=['经营账户','项目专款','备用金'],parts=[.56,.29,.15],colors=['#5be1b7','#879bff','#e7ba73'];
-  const items=[['销售入账','线上商店',0],['软件订阅','工作室许可',0],['设计稿酬','山野书店',1],['设备租赁','光影器材',2],['项目尾款','夏日音乐节',1],['场地费用','河岸影棚',0],['照片授权','旅行月刊',0]];
-  const delta=[[925,-421,1260,-316,920,-452,1120],[520,680,-750,380,-690,1190,620],[320,-820,756,1040,600,-520,3040]][s.i];
-  const order=[[0,1,2,3,4,5,6],[0,2,5,4,1,6,2],[6,3,0,2,4,5,2]][s.i];
-  const end=[24860.50,23218.42,28672.25][s.i],data=delta.map((_,j)=>end-delta.slice(j+1).reduce((t,a)=>t+a,0)),value=data[s.p];
-  const min=Math.min(...data),scale=104/(Math.max(...data)-min),dots=data.map((v,i)=>[6+i*58,124-(v-min)*scale]);
-  const money=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),sign=v=>(v<0?'−':'+')+money(Math.abs(v));
-  const pockets=parts.map((k,i)=>Math.round(k*end*100)/100-delta.reduce((t,v,j)=>t+(j>s.p&&items[order[j]][2]===i?v:0),0));
-  pockets[2]=value-pockets[0]-pockets[1];
-  const ref=s.anchor??0,change=value-data[ref];
-  return `<header class="case-row"><h2>工作室资产</h2><div>${choices(['1 天','1 周','1 月'],s.i,'period')}</div></header>
-   <div class="track-main"><section>
-    <small>账户总额　/　USD</small><strong class="track-money">$${money(value)}</strong>
-    <div class="track-foot case-row"><span>较 ${labels[ref]}　<b>${sign(change)}</b></span>${action('hold',s.anchor===null?'固定基准':'取消对照',s.anchor!==null)}</div>
-    <div class="track-line"><svg viewBox="0 0 360 145" preserveAspectRatio="none" aria-hidden="true">
-     <defs><linearGradient id="accountFog" x2="0" y2="1"><stop stop-color="#4be7b8" stop-opacity=".32"/><stop offset="1" stop-color="#4be7b8" stop-opacity="0"/></linearGradient></defs>
-     <path d="M0 26H360M0 71H360M0 116H360" stroke="#364044" stroke-dasharray="2 3"/>
-     <path d="M${dots.join(' L')}V145H6Z" fill="url(#accountFog)"/>
-     <polyline points="${dots.join(' ')}" fill="none" stroke="#57e5bb" stroke-width="2" vector-effect="non-scaling-stroke"/>
-     <path d="M${dots[s.p][0]} 0V145" stroke="#90f3d9" stroke-opacity=".6" stroke-dasharray="2 2"/></svg>
-     ${dots.map(([x,y],j)=>`<button style="left:${x/3.6}%;top:${y/1.45}%" data-choice="point:${j}" aria-pressed="${j===s.p}" aria-label="${labels[j]} 余额 ${money(data[j])}"><i></i></button>`).join('')}</div>
-     <div class="case-row track-time">${[0,3,6].map(j=>j===s.p?`<b>${labels[j]}</b>`:`<small>${labels[j]}</small>`).join('')}</div></section>
-    <aside><b>资金分布</b><div class="track-bar">${pockets.map((p,i)=>`<i style="width:${p/value*100}%;background:${colors[i]}"></i>`).join('')}</div>
-     ${pockets.map((p,i)=>`<div class="case-row"><span style="--dot:${colors[i]}">${accounts[i]}</span><b>${money(p)}</b></div>`).join('')}</aside></div>
-   <section class="track-history"><div class="case-row"><b>关联流水</b><small>截至 ${labels[s.p]}</small></div>
-    ${delta.slice(0,s.p+1).reverse().slice(0,3).map((v,k)=>{
-      const j=s.p-k,[name,payer,acct]=items[order[j]];
-      return action('entry:'+j,`<small>${labels[j]}</small><b>${name}</b><span>${accounts[acct]}</span><strong>${sign(v)}</strong>${ic(s.detail===j?'ChevronUp':'ChevronDown')}`,s.detail===j,v>0?'credit':'')+(s.detail===j?`<p>${payer} · ${accounts[acct]}　${v>0?'已入账':'已支付'}　交易后总额 $${money(data[j])}</p>`:'');
-    }).join('')}</section>`;
+ title:'工作室资产与区间对账',icon:'Wallet',tip:'点选曲线查看三个账户的合计。固定基准再选另一点，展开区间流水，逐笔核对收支与交易后的余额。',
+ // June opening balances and postings are integer cents. Each point is an inclusive cutoff.
+ accounts:['经营账户','项目专款','备用金'],
+ opening:[1322500,803625,331500],
+ postings:[
+  [2,'09:25',2,-82000,'设备租赁','光影器材'],
+  [4,'11:20',0,75600,'销售入账','线上商店'],
+  [6,'15:40',1,104000,'项目预付款','山野书店'],
+  [8,'10:35',0,-148000,'工作室租金','河岸空间'],
+  [10,'14:50',1,-64000,'打样费用','新页印务'],
+  [11,'16:10',0,82000,'版权许可','旅行月刊'],
+  [13,'10:05',1,96000,'项目预付款','夏日音乐节'],
+  [15,'09:20',0,-24000,'快递费用','工作室月结'],
+  [16,'13:55',1,-178000,'制作费用','山野书店 · 夏季展陈'],
+  [19,'17:20',1,60000,'设计稿酬','湖畔剧场'],
+  [20,'10:15',0,-81583,'材料采购','彩纸仓库'],
+  [21,'14:30',2,20000,'押金退回','光影器材'],
+  [23,'11:10',0,-190800,'印刷费用','新页印务'],
+  [24,'16:40',0,52000,'销售入账','线上商店'],
+  [25,'10:40',1,68000,'设计稿酬','山野书店'],
+  [26,'12:30',0,-75000,'场地费用','河岸影棚'],
+  [27,'14:25',1,38000,'项目尾款','湖畔剧场'],
+  [28,'09:10',0,-69000,'软件订阅','工作室许可'],
+  [29,'11:35',0,119000,'照片授权','旅行月刊'],
+  [30,'03:20',0,-42100,'云存储费','工作室年度续费'],
+  [30,'06:10',1,126000,'插画结款','山野书店'],
+  [30,'09:45',2,-31600,'设备租赁','光影器材'],
+  [30,'14:38',1,426283,'项目尾款','夏日音乐节'],
+  [30,'18:20',0,-45200,'场地费用','河岸影棚'],
+  [30,'20:50',0,112000,'照片授权','山川画报'],
+  [30,'23:45',1,62000,'设计稿酬','湖畔剧场']
+ ],
+ money(cents){return (cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})},
+ ledger(period){
+  const date=d=>'06.'+String(d).padStart(2,'0'),pockets=this.opening.slice(),sum=()=>pockets.reduce((a,b)=>a+b,0);
+  const rows=this.postings.map(([day,time,account,amount,name,payer],id)=>{
+   pockets[account]+=amount;
+   return {id,day,time,date:date(day),account,amount,name,payer,pockets:pockets.slice(),total:sum()};
+  });
+  const points=Array.from({length:period===2?30:7},(_,j)=>{
+   const day=period===0?30:j+(period===1?24:1),time=period===0?String(j*4).padStart(2,'0')+':00':'24:00';
+   const count=rows.filter(row=>row.day<day||row.day===day&&row.time<=time).length;
+   const balances=rows[count-1]?.pockets||this.opening;
+   return {label:period===0?time:date(day),count,balances,total:balances.reduce((a,b)=>a+b,0)};
+  });
+  const low=Math.min(...points.map(p=>p.total)),span=Math.max(...points.map(p=>p.total))-low||1;
+  for(const p of points)p.height=(p.total-low)/span;
+  return {points,rows};
  },
- act(s,k,n){
-  if(k==='period'){s.i=n;s.p=6;s.anchor=null}
+ start:()=>({i:0,p:6,anchor:null,detail:-1,all:false}),
+ adopt(s,m){this.act(s,'period',m.n);if(m.probe!=null)s.p=m.probe},
+ render(s){
+  const {points,rows}=this.ledger(s.i),last=points.length-1,ref=s.anchor??0,p=points[s.p],base=points[ref];
+  const reverse=s.p<ref,change=p.total-base.total,first=reverse?p:base,end=reverse?base:p;
+  const entries=rows.slice(first.count,end.count).reverse(),colors=['#5be1b7','#879bff','#e7ba73'];
+  const money=v=>this.money(v),sign=v=>(v<0?'−':v>0?'+':'')+money(Math.abs(v));
+  const dots=points.map(({height},i)=>[6+i*348/last,124-height*104]);
+  const axis=j=>j===s.p?`<b>${points[j].label}</b>`:`<small>${points[j].label}</small>`;
+  return `<header class="case-row"><h2>工作室资产</h2><div role="group" aria-label="统计周期">${choices(['1 天','1 周','1 月'],s.i,'period')}</div></header>
+   <div class="track-main"><section>
+    <small>账户总额　/　USD　·　${s.i===0?'06.30 ':''}${p.label}</small><strong class="track-money">$${money(p.total)}</strong>
+    <div class="track-foot case-row"><span role="status">${base.label} → ${p.label} <b class="${change<0?'debit':''}">${sign(change)}</b></span>${action('hold',s.anchor===null?'固定基准':'取消对照',s.anchor!==null)}</div>
+    <div class="track-line${s.i===2?' track-month':''}" role="group" aria-label="余额曲线，使用方向键逐点查看">
+     <svg viewBox="0 0 360 145" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="accountFog" x2="0" y2="1"><stop stop-color="#4be7b8" stop-opacity=".32"/><stop offset="1" stop-color="#4be7b8" stop-opacity="0"/></linearGradient></defs>
+      <path d="M0 26H360M0 71H360M0 116H360" stroke="#364044" stroke-dasharray="2 3"/>
+      <path d="M${dots.join(' L')}V145H6Z" fill="url(#accountFog)"/>
+      <polyline points="${dots.join(' ')}" fill="none" stroke="#57e5bb" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      ${s.anchor!==null?`<path d="M${dots[ref][0]} 0V145" stroke="#b1a5ff" stroke-dasharray="4 3"/>`:''}
+      <path d="M${dots[s.p][0]} 0V145" stroke="#90f3d9" stroke-opacity=".6" stroke-dasharray="2 2"/></svg>
+     ${dots.map(([x,y],j)=>`<button style="left:${x/3.6}%;width:${348/last/3.6}%;--y:${y/1.45}%" class="${j===s.anchor?'track-anchor':''}" data-choice="point:${j}" tabindex="${j===s.p?0:-1}" aria-pressed="${j===s.p}" aria-label="${points[j].label} 余额 ${money(points[j].total)}${j===s.anchor?'，基准':''}"><i></i></button>`).join('')}</div>
+     <div class="case-row track-time">${axis(0)}${s.i===2?`<div>${action('prev',ic('ChevronLeft')+'前一天',null,'','前一天',!s.p)}${action('next','后一天'+ic('ChevronRight'),null,'','后一天',s.p===last)}</div>`:axis(3)}${axis(last)}</div></section>
+    <aside><b>资金分布</b><div class="track-bar">${p.balances.map((v,i)=>`<i style="width:${v/p.total*100}%;background:${colors[i]}"></i>`).join('')}</div>
+     ${p.balances.map((v,i)=>`<div class="case-row"><span style="--dot:${colors[i]}">${this.accounts[i]}</span><b>${money(v)}</b></div>`).join('')}</aside></div>
+   <section class="track-history"><div class="case-row"><b>区间流水 · ${entries.length} 笔</b><small>${reverse?'按时间正序合计':'净额'} ${sign(end.total-first.total)}</small></div>
+    ${entries.slice(0,s.all?entries.length:3).map(({id,date,time,account,amount,name,payer,pockets,total})=>{
+      const open=s.detail===id;
+      return action('entry:'+id,`<small>${s.i===0?time:date}</small><b>${name}</b><span>${this.accounts[account]}</span><strong>${sign(amount)}</strong>${ic(open?'ChevronUp':'ChevronDown')}`,open,amount>0?'credit':'')+
+       (open?`<p><time>${date} ${time}</time><span>${payer} · ${this.accounts[account]}${amount>0?'入账':'支付'}</span><span>账户余额 $${money(pockets[account])}</span><span>交易后总额 $${money(total)}</span></p>`:'');
+    }).join('')}
+    ${!entries.length?`<p>${s.p===ref?'请选择另一个时间点查看区间收支。':'这段时间没有收支，账户总额未变。'}</p>`:''}
+    ${entries.length>3?action('more',s.all?'收起流水':'查看全部 '+entries.length+' 笔',s.all,'track-more'):''}</section>`;
+ },
+ act(s,k,n,root){
+  if(k==='period'){s.i=n;s.p=s.i===2?29:6;s.anchor=null}
   if(k==='point')s.p=n;
+  if(k==='prev'||k==='next')s.p+=k==='prev'?-1:1;
   if(k==='hold')s.anchor=s.anchor==null?s.p:null;
+  if(k==='more')s.all=!s.all;
+  else if(k!=='entry')s.all=false;
   s.detail=k==='entry'&&s.detail!==n?n:-1;
+  if(k==='more'&&s.all){
+   const {points}=this.ledger(s.i);
+   return 'entry:'+(points[Math.max(s.p,s.anchor??0)].count-4);
+  }
+  if(k==='more'||s.detail!==-1)requestAnimationFrame(()=>{
+   root.querySelector(k==='more'?'.track-more':'.track-history p')?.scrollIntoView({block:'nearest'});
+  });
+  if(k==='prev'&&!s.p||k==='next'&&s.p===29)return 'point:'+s.p;
+ },
+ key(s,event,root){
+  if(!event.target.closest('.track-line'))return;
+  const last=s.i===2?29:6,index={ArrowLeft:s.p-1,ArrowRight:s.p+1,Home:0,End:last}[event.key];
+  if(index==null)return;
+  event.preventDefault();
+  root.querySelector('[data-choice="point:'+caseLimit(index,0,last)+'"]').click();
  }
 });
 
@@ -1687,6 +3572,408 @@ defineInstance('metal',{
    document.removeEventListener('visibilitychange',visibility);
    stop();s.running=false;s.taps=[];delete root.tempoClock;
   };
+ }
+});
+
+// Instance: skeuo-dark
+const cueTitles=['候车','进站','告别','落幕'];
+const cueLabel=i=>'0'+(i+1)+' '+cueTitles[i];
+const cueLevel=c=>c.power?c.level:0;
+const cueText=c=>c.power?lampNames[c.hue]+' '+c.level+'%':'黑场 0%';
+const cueDiff=(a,b)=>a.hue!==b.hue||a.level!==b.level||a.power!==b.power;
+const cueOnStage=(c,live)=>c.i===live.i&&cueLevel(c)===cueLevel(live)&&(!c.power||c.hue===live.hue);
+const cueTakeLabel=(same,i)=>same?'已在舞台':'切至 0'+(i+1)+' 幕 '+ic('Play','filled');
+const cueStoreLabel=(s,dirty)=>dirty?'待写入 0'+(s.i+1):s.message||'幕次记忆';
+
+// The two monitors use the same stage, but independent lighting and SVG resources.
+function cueStage(i,screen){
+ const rail=i===1||i===2,clock=14+i*5;
+ const halo=(x,y,r,fill='halo')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#mj-${fill})"/>`;
+ const wing=`<path d="M0 0H152Q113 111 55 204Q71 247 97 336L0 354Z" fill="url(#mj-velvet)"/>
+   ${fills(5,n=>`<path d="M${n*29-5} 0Q${n*19+3} 122 ${n*10+7} 201L${n*19+16} 345L${n*19-5} 345L${n*10} 201Q${n*18-18} 106 ${n*29-37} 0" fill="url(#mj-fold)" opacity="${.65-n*.055}"/>`)}
+   <path d="M0 190Q25 201 57 196L55 204Q22 210 0 199Z" fill="#8f6036"/>
+   <path d="M0 191Q25 201 57 197M54 202Q67 208 68 223" fill="none" stroke="#e1aa65" stroke-width="2"/>
+   <path d="M69 215l6 21-8 2-1-22Z" fill="#93623c"/>
+   <path d="M152 0Q116 108 56 197M55 204L97 336" fill="none" stroke="#dc7351" stroke-opacity=".4" stroke-width="3"/>`;
+ const truss=`<path d="M0 266H13V100Q62 34 154 8H104Q28 25 0 72Z" fill="#0b111d"/>
+   <path d="M9 94Q60 24 156 7M5 113Q49 44 173 12" fill="none" stroke="#070d16" stroke-width="5"/>
+   <path d="M13 265V123L39 59L59 56L66 35L88 39L99 21L123 26L133 11M5 55V265" fill="none" stroke="#0b111d" stroke-width="4"/>
+   <path d="M16 108Q68 35 164 13M14 256V109" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/>
+   <path d="M-5 137h25v8H-5zM-3 240h21v28H-3z" fill="#0c0f16"/>`;
+ const coach=`<g transform="translate(${i===1?283:66} 0)">
+   <path d="M0 262V164Q0 139 34 138H618V267H21Z" fill="#171623"/>
+   <path d="M0 166Q9 140 34 140H618V154H22Z" fill="url(#mj-body)"/>
+   <path d="M0 166H618V249H0Z" fill="url(#mj-body)"/>
+   <path d="M0 165H618M0 219H618M0 224H618M0 244H618" fill="none" stroke="#f5e1b4" opacity=".72" stroke-width="2"/>
+   ${fills(9,n=>`<g transform="translate(${22+n*65} 173)">
+     <rect x="-2" y="-2" width="48" height="42" rx="5" fill="#0b1118"/>
+     <rect width="44" height="38" rx="4" fill="url(#mj-pane)"/>
+     <path d="M0 8H44M22 0V38" stroke="#6d3f28" fill="none" stroke-width="2"/>
+     ${n%3?'<path d="M0 38V31L12 27Q6 15 14 15Q22 14 18 26L27 32V38" fill="#2c1e1f" opacity=".82"/>':''}
+     <path d="M-7 -5V70" stroke="#121218" opacity=".6"/>
+    </g>`)}
+   <path d="M301 261V165H372V261" stroke="#1c1015" stroke-width="7" fill="url(#mj-pane)"/>
+   <path d="M302 243H373M302 252H373" stroke="#22131a" stroke-width="4"/>
+   ${i===1?halo(23,236,89)+'<circle cx="23" cy="236" r="7" fill="#fff5cc"/>':''}
+  </g>`;
+ const traveller=`<g transform="translate(${[377,349,322][i]} 0)" fill="#090d17">
+   <path d="M-13 243L-15 305L-18 312L-6 312L-1 264L10 306L10 312L28 312Q25 307 18 306L9 250Z"/>
+   <path d="M-6 184L-6 191L-15 196Q-21 198-22 206L-27 243L-23 248L-17 245L-14 219L-11 228L-21 271Q-7 276 22 268L13 230Q24 197 8 194L5 187L10 188L11 181L15 180L11 172Q12 164 4 161Q-12 160-12 176Z"/>
+   <path d="M-23 174Q-21 171-13 169L-11 157Q-3 153 8 156L12 168L22 170Q17 174-23 174"/>
+   <path d="M-23 170L-12 168L-11 157Q0 153 8 156M15 179L12 181L11 188L6 188L8 194L13 197Q20 201 16 220M14 231L22 268L16 269L19 304" fill="none" stroke="currentColor" stroke-width="2" opacity=".96"/>
+   <path d="M-14 196L-4 220L-5 266L-10 221L-15 242Z" fill="#343541"/>
+   <path d="M-6 190L9 192L6 196L-10 195L-23 209L-39 211L-24 204Z" fill="#ae3926"/>
+   <path d="${i===2?'M9 201L19 223L38 220L40 227L16 234L4 210Z':'M9 201L13 215L20 238L15 246L6 224Z'}"/>
+  </g>`;
+ const suitcase=`<g transform="translate(${[299,267,249][i]} 279)" stroke="#120f15">
+    <path d="M20 0V-6H32V0" fill="none" stroke-width="3"/>
+    <rect width="53" height="32" rx="3" fill="#362323" stroke-width="3"/>
+    <path d="M2 1H51V30M0 8H53" stroke="#a17146" fill="none" stroke-width="2"/>
+    <path d="M10 0V31M42 0V31" stroke-width="5"/>
+    <path d="M8 9H12M40 9H44" stroke="#e2ae6c" stroke-width="3"/>
+   </g>`;
+ const farewell=`<g transform="translate(397 0)" fill="#12121c" stroke="#11121b">
+   <path d="M-12 264L-8 307L-17 312H-3L0 264L9 307L6 312H17L14 304L13 264Z"/>
+   <path d="M-5 186L-4 191L-13 192L-13 183L-17 181L-13 174Q-13 162 1 163Q13 165 12 182L16 190L5 194L12 199L20 235L15 241L9 222L25 280Q2 284-22 279L-10 224L-16 230L-39 227L-39 221L-22 221L-14 199L-5 195Z"/>
+   <path d="M-17 181L-13 175Q-12 163 0 164M-14 200L-22 221H-39M-10 227L-22 279" fill="none" stroke="currentColor" stroke-width="2"/>
+   <path d="M3 191L-11 196L-6 216L-11 238L8 227Z" fill="#8f4039"/>
+  </g>`;
+ const scene=`<svg viewBox="0 0 720 364" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+   <defs>
+    <linearGradient id="mj-sky" x2="0" y2="1">
+     <stop stop-color="#020511"/><stop offset=".32" stop-color="currentColor" stop-opacity=".18"/>
+     <stop offset=".72" stop-color="currentColor"/><stop offset=".74" stop-color="#11111b"/>
+    </linearGradient>
+    <linearGradient id="mj-body" x2="0" y2="1">
+     <stop stop-color="currentColor" stop-opacity=".48"/><stop offset=".19" stop-color="#2d2630"/><stop offset=".8" stop-color="#4c2b22"/><stop offset="1" stop-color="#14111a"/>
+    </linearGradient>
+    <linearGradient id="mj-pane" x2="0" y2="1">
+     <stop stop-color="#ffd086"/><stop offset=".4" stop-color="#fff6d3"/><stop offset="1" stop-color="#f99542"/>
+    </linearGradient>
+    <linearGradient id="mj-floor" x2="0" y2="1">
+     <stop stop-color="currentColor" stop-opacity=".32"/><stop offset=".18" stop-color="currentColor" stop-opacity=".59"/>
+     <stop offset=".9" stop-color="#080712"/><stop offset="1" stop-color="#04030a"/>
+    </linearGradient>
+    <linearGradient id="mj-velvet">
+     <stop stop-color="#16071a"/><stop offset=".29" stop-color="#41111b"/><stop offset=".71" stop-color="#8e2924"/><stop offset="1" stop-color="#080716"/>
+    </linearGradient>
+    <linearGradient id="mj-fold">
+     <stop stop-color="#070513"/><stop offset=".5" stop-color="#09040a"/><stop offset=".95" stop-color="#c44a31"/>
+    </linearGradient>
+    <linearGradient id="mj-beam" x2="0" y2="1">
+     <stop stop-color="white" stop-opacity=".85"/><stop offset=".3" stop-color="currentColor" stop-opacity=".36"/>
+     <stop offset="1" stop-color="currentColor" stop-opacity=".06"/>
+    </linearGradient>
+    <radialGradient id="mj-haze"><stop stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+    <radialGradient id="mj-halo">
+     <stop stop-color="#ffffcf"/><stop offset=".14" stop-color="#ffd36d" stop-opacity=".88"/><stop offset=".49" stop-color="#ff8d34" stop-opacity=".24"/><stop offset="1" stop-color="#da5123" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mj-foot">
+     <stop stop-color="#fff7de"/><stop offset=".53" stop-color="currentColor" stop-opacity=".85"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mj-edge" r="64%"><stop offset=".52" stop-color="#03010a" stop-opacity="0"/><stop offset="1" stop-color="#03010a" stop-opacity=".68"/></radialGradient>
+   </defs>
+   <rect width="720" height="364" fill="#06081b"/>
+   <rect width="720" height="364" fill="url(#mj-sky)"/>
+   ${halo(420,194,226,'haze')}
+   ${rail?'':`<circle cx="478" cy="138" r="27" fill="#f1f3ed"/>${halo(478,132,92,'foot')}`}
+   <path d="M34 215L53 209L131 202L157 183L180 191L206 165L238 191L269 180L288 206L355 177L403 179L431 169L481 196L518 182L557 205L612 166L679 182V255H34Z" fill="#0a1a2c" opacity=".31"/>
+   ${fills(19,n=>`<path d="M${59+32*n} 257v-${48+n*13%39}h18v${n%2?12:-4}h18V257Z" fill="#09091a" opacity=".48"/>`)}
+   <path d="M70 252H650M70 262H650" stroke="#13101d" stroke-width="5"/>
+   ${fills(26,n=>`<path d="M${68+n*24} ${217+n*9%25}h${n%4+3}" stroke="#ffd092" stroke-width="3" opacity="${n%3?.8:.4}"/>`)}
+   ${rail?coach:''}
+   <rect y="267" width="720" height="97" fill="url(#mj-floor)"/>
+   <ellipse cx="363" cy="302" rx="262" ry="35" fill="url(#mj-foot)"/>
+   <ellipse cx="364" cy="305" rx="150" ry="16" fill="currentColor" opacity=".27"/>
+   <path d="M0 275H720M0 284H720M0 296H720M0 312H720M0 332H720M0 356H720" fill="none" stroke="#0c0c24" opacity=".3" stroke-width="2"/>
+   ${fills(16,n=>`<path d="M${45*n} 267L${87*n-332} 364" stroke="#090a1b" stroke-opacity=".45"/>`)}
+   <g transform="translate(112 0)">${truss}</g>
+   <g transform="translate(608 0) scale(-1 1)">${truss}</g>
+   <path d="M52 112Q361 -54 668 112M54 131Q361 -35 666 131" fill="none" stroke="#070d19" stroke-width="7"/>
+   <path d="M102 97L122 78L145 82L165 60L190 67L207 46L231 55L250 33L276 45L301 26L322 40L348 22L365 39L392 23L409 41L434 27L448 45L475 35L495 56L519 46L538 68L555 62L576 80L601 76L620 104" fill="none" stroke="#070c16" stroke-width="4"/>
+   <g transform="translate(220 119)">
+    <path d="M-9 -43V-90H9V-43" fill="none" stroke="#121020" stroke-width="5"/>
+    ${halo(0,0,82)}
+    <circle r="45" fill="#0d1018" stroke="#977045" stroke-width="3"/>
+    <circle r="38" fill="url(#mj-pane)" stroke="#9e7747" stroke-width="2"/>
+    ${fills(12,n=>`<path d="M0 -35v7" transform="rotate(${n*30})" stroke="#271321" stroke-width="3"/>`)}
+    <path d="M0 0V-25" transform="rotate(${clock*6})" stroke="#2c1621" stroke-width="3"/>
+    <path d="M0 0V-20" transform="rotate(${-46+i*3})" stroke="#1a1021" stroke-width="5"/>
+    <circle r="4" fill="#271321"/>
+   </g>
+   <g fill="#110f19">
+    <path d="M552 292h45l-3-4-9-3-2-19-5-6V164h-7v96l-5 6-2 19-9 3Z"/>
+    <path d="M556 128L572 115L575 103L578 115L593 128H599L594 134H555L550 128ZM559 162H590L580 174H570Z"/>
+    ${halo(574,147,76)}
+    <path d="M556 132H593L587 162H562Z" fill="url(#mj-pane)" stroke="#16131c" stroke-width="3"/>
+    <path d="M566 132L569 162M582 132L580 162" fill="none" stroke="#2c1c1e" stroke-width="2"/>
+    <path d="M571 178V256M565 267L564 284" stroke="#eca35b" stroke-width="2"/>
+   </g>
+   <g style="mix-blend-mode:screen" opacity=".86">
+    <path d="M200 19L220 9L465 311H282Z" fill="url(#mj-beam)"/>
+    <path d="M490 15L512 20L436 307H235Z" fill="url(#mj-beam)"/>
+    <path d="M350 15H364L575 304H464Z" fill="url(#mj-beam)" opacity=".38"/>
+    <ellipse cx="441" cy="257" rx="228" ry="59" fill="url(#mj-haze)" opacity=".69"/>
+   </g>
+   <g fill="#111019" stroke="#0b0c14" stroke-width="3">
+    <ellipse cx="219" cy="300" rx="90" ry="7" opacity=".56"/>
+    <path d="M164 227L170 267L166 299H173L182 272L185 300H192L191 266L175 227ZM256 227L262 267L258 299H265L274 272L277 300H284L283 266L267 227Z"/>
+    <path d="M151 264H276L291 271H161Z" fill="#855034"/>
+    ${fills(3,n=>`<path d="M${148+n*2} ${229+n*10}h128v7H${148+n*2}Z" fill="#432a23" stroke="#180f19" stroke-width="2"/><path d="M${148+n*2} ${229+n*10}h128" stroke="#bd8c5c" stroke-width="1.6"/>`)}
+    <path d="M158 266V254Q177 249 177 269M265 266V254Q284 249 284 269" fill="none" stroke-width="5"/>
+   </g>
+   ${i===3?'':`<path d="M${[376,349,322][i]} 309L275 352L376 355L410 312Z" fill="#0d081c" opacity=".39"/>
+    <ellipse cx="355" cy="311" rx="99" ry="4" fill="#0f0817" opacity=".72"/>${traveller}${suitcase}${i===2?farewell:''}`}
+   ${wing}<g transform="translate(720 0) scale(-1 1)">${wing}</g>
+   <path d="M0 0H720V38Q631 68 534 25Q451 58 355 21Q268 55 185 25Q97 75 0 38Z" fill="#360e19"/>
+   <path d="M0 38Q97 75 185 25Q268 55 355 21Q451 58 534 25Q631 68 720 38" fill="none" stroke="#ae6539" stroke-width="3"/>
+   <rect width="720" height="364" fill="url(#mj-edge)"/>
+   ${i===3?'':fills(2,n=>`<ellipse cx="${n?501:208}" cy="35" rx="39" ry="25" fill="url(#mj-foot)" opacity=".66"/><ellipse cx="${n?501:208}" cy="37" rx="12" ry="4" fill="#fff5d8"/>`)}
+  </svg>`;
+ return scene.replaceAll('mj-','mj-'+screen+'-');
+}
+function cueMonitor(c,screen){
+ const live=screen==='live',where=live?'当前舞台':'预演';
+ return `<section class="cue-monitor cue-${screen}" data-index="${c.i}" aria-label="${where}">
+   <div class="cue-caption"><span>${live?'<em>当前</em>舞台':where}</span><b>${cueLabel(c.i)}</b><small>${c.power?cueText(c):'0%'}</small></div>
+   <div class="cue-picture" role="img" aria-label="${cueLabel(c.i)}，${cueText(c)}" style="--gel:${lighting[c.hue]};--power:${cueLevel(c)/100}">
+    ${c.power?cueStage(c.i,screen):'<span class="cue-blackout">'+ic('Moon')+'黑场</span>'}
+   </div>
+  </section>`;
+}
+function bindCueDial(root){
+ const range=$('[data-adjust=level]',root);
+ if(!range||range.hasAttribute('aria-valuetext'))return;
+ range.setAttribute('aria-valuetext',range.value+'%');
+ bindRotary($('.lamp-dimmer',root),range);
+}
+defineInstance('skeuo-dark',{
+ title:'幕间 · 小剧场灯光排练台',icon:'Lightbulb',
+ tip:'选幕次，转动旋钮、换灯色，在预演窗核对。写入可记住这一幕的灯光，调回可恢复记忆。切幕后自动预演下一幕，退回可还原上次舞台。',
+ typeSamples:['.cue-caption b','.cue-caption small'],
+ start(){
+  const bank=[[82,2,true],[68,0,true],[60,1,true],[52,2,false]].map(([level,hue,power],i)=>({i,level,hue,power}));
+  return {i:1,bank,drafts:bank.map(c=>({...c})),live:{...bank[0]},history:[],message:''};
+ },
+ adopt(s,m,view,index){
+  s.i=index+1;
+  const room=m.rooms?.[index];
+  if(room)Object.assign(s.drafts[s.i],{level:room.level,hue:room.hue,power:room.power});
+  s.message='';
+ },
+ render(s){
+  const c=s.drafts[s.i],dirty=cueDiff(c,s.bank[s.i]),same=cueOnStage(c,s.live);
+  const gels=lighting.map((color,j)=>action('hue:'+j,`<i style="--gel:${color}">${c.hue===j?ic('Check'):''}</i>${lampNames[j]}`,c.hue===j)).join('');
+  const memory=s.bank.map((m,j)=>action('cue:'+j,`<b>${cueLabel(j)}</b><span><i style="--gel:${m.power?lighting[m.hue]:'#73777f'}"></i>${m.power?m.level+'%':'黑场'}</span>`,
+    c.i===j,'','预演 '+cueLabel(j)+'，记忆值 '+cueText(m))).join('');
+  return `<header class="cue-brand"><h2>${ic('Lightbulb')}幕间</h2><span>灯光排练台</span><b>《末班车》</b></header>
+   <div class="cue-screens">
+    ${cueMonitor(s.live,'live')}${cueMonitor(c,'preview')}
+    <div class="cue-take">
+     ${action('back',ic('Undo2')+'退回',null,'',s.history.length?'退回上次舞台 '+cueLabel(s.history.at(-1).i):'尚未切幕，暂无可退回的舞台',!s.history.length)}
+     ${action('go',cueTakeLabel(same,s.i),null,'','',same)}
+    </div>
+   </div>
+   <div class="cue-board">
+    <div class="cue-instrument" style="--power:${cueLevel(c)/100}">
+     ${lightMeter()}
+     <span class="cue-dial"><span class="lamp-dimmer" aria-hidden="true" style="--turn:${(c.level-1)/99*280}deg"><i></i><b></b></span>${slider('level',cueLabel(s.i)+'预演亮度',c.level,1,100)}</span>
+     <div class="cue-readout"><span>${c.power?'预演亮度':'开灯亮度'}</span><strong>${c.level}%</strong></div>
+    </div>
+    <div class="cue-gels" role="group" aria-label="预演灯色">
+     ${action('power',ic('Power')+(c.power?'关灯':'开灯'),c.power,'','预演灯光开关')}${gels}
+    </div>
+   </div>
+   <div class="cue-bank">
+    <div class="cue-memory" role="group" aria-label="幕次记忆">${memory}</div>
+    <div class="cue-store">
+     <span role="status">${cueStoreLabel(s,dirty)}</span>
+     ${action('recall','调回',null,'','调回 '+cueLabel(s.i)+' 的记忆值',!dirty)}
+     ${action('save','写入',null,'','把当前预演写入 '+cueLabel(s.i),!dirty)}
+    </div>
+   </div>`;
+ },
+ act(s,k,n,root){
+  const c=s.drafts[s.i];
+  s.message='';
+  if(k==='cue')s.i=n;
+  if(k==='hue'){c.hue=n;c.power=true}
+  if(k==='power')c.power=!c.power;
+  if(k==='save'){s.bank[s.i]={...c};s.message='已写入 0'+(s.i+1)}
+  if(k==='recall'){s.drafts[s.i]={...s.bank[s.i]};s.message='已调回 0'+(s.i+1)}
+  if(k==='go'){
+   s.history.push(s.live);
+   s.live={...c};s.i=(s.i+1)%s.bank.length;
+  }
+  if(k==='back'&&s.history.length){s.i=s.live.i;s.live=s.history.pop()}
+  // Instance actions replace the keypad, including the dial's pointer target.
+  queueMicrotask(()=>{if(root.isConnected)bindCueDial(root)});
+  if(k==='save'||k==='recall')return 'cue:'+s.i;
+  if(k==='back'&&!s.history.length)return 'go';
+ },
+ adjust(s,key,value,root){
+  const c=s.drafts[s.i],range=$('[data-adjust=level]',root);
+  c.level=value;s.message='';
+  $('.cue-preview small',root).textContent=c.power?cueText(c):'0%';
+  const scene=$('.cue-preview .cue-picture',root);
+  scene.setAttribute('aria-label',cueLabel(s.i)+'，'+cueText(c));
+  for(const el of [scene,$('.cue-instrument',root)])el.style.setProperty('--power',cueLevel(c)/100);
+  $('.cue-readout strong',root).textContent=value+'%';
+  $('.lamp-dimmer',root).style.setProperty('--turn',(value-1)/99*280+'deg');
+  range.setAttribute('aria-valuetext',value+'%');
+  const dirty=cueDiff(c,s.bank[s.i]),status=$('.cue-store span',root),label=cueStoreLabel(s,dirty);
+  if(status.textContent!==label)status.textContent=label;
+  for(const button of $$('.cue-store button',root))button.disabled=!dirty;
+  const go=$('[data-choice=go]',root),same=cueOnStage(c,s.live);
+  if(go.disabled!==same){
+   go.disabled=same;
+   go.innerHTML=cueTakeLabel(same,s.i);
+  }
+ },
+ bind(s,root){bindCueDial(root)}
+});
+
+// Instance: claude
+const invitePrompts=['把这份笔记写成一封社区放映会邀请函。','缩短篇幅，方便发到邻居群。','语气亲切些，像在跟邻居聊天。'];
+const inviteNames=['初稿','精简稿','亲切稿'];
+const inviteOpenings=['一起看场电影吧！','有场电影，等你来！','带上小板凳来呀！'];
+function inviteMark(){
+ return sv('48 48',fills(18,i=>`<path transform="rotate(${20*i+(i%2?3:0)} 24 24)" d="M22 25L${21+i%3} ${1+i%4}h${3+i%3}L26 24Z"/>`),'invite-mark');
+}
+function inviteText(s){
+ const [time,place,film,guests]=s.notes;
+ const body=[
+  [`${time}，我们会在${place}挂起一块白幕，放映《${film}》。欢迎${guests}一起来看。`,
+   '散场后，想请大家再坐一会儿。还记得你看的第一场电影吗？那天坐在你身边的是谁？我们想听听你的故事。',
+   '免费入场，请自带小板凳。','社区放映小组'],
+  [`${time}，${place}放映《${film}》，欢迎${guests}参加。免费入场，请自带小板凳。`],
+  [`${guests}，来一起看《${film}》吧！${time}，咱们在${place}碰头。`,
+   '不用买票，拎把小板凳来就行。电影放完，咱们围坐一圈，聊聊小时候看电影的趣事。',
+   '到时候见！','社区放映小组']
+ ];
+ return [inviteOpenings[s.current],...body[s.current]];
+}
+function inviteMode(q,again){
+ if(/翻译|英文|英语|日语|正式|严肃|不要|别用|\d+\s*字/.test(q))return -1;
+ if(!again)return /邀请|请柬|拟稿/.test(q)?0:-1;
+ const short=/缩短|精简|简短|简洁|简练|短些|短点|短一|压缩|群发|缩写/.test(q);
+ const warm=/亲切|轻松|随和|口语|聊天|温暖|友好|温柔|随意|活泼|亲和|温和|自然|换个语气|换一种语气|改语气|调整语气/.test(q);
+ return short===warm?-1:short?1:2;
+}
+// The guide scrolls in a dialog. The extracted page scrolls in the window.
+function showInvite(root,selector,focus=false){
+ queueMicrotask(()=>{
+  if(!root.isConnected)return;
+  const el=$(selector,root);
+  if(!el)return;
+  if(focus)el.focus({preventScroll:true});
+  const thread=el.closest('.invite-thread'),height=root.closest('.study-body')?.clientHeight||innerHeight;
+  const area=thread&&thread.offsetHeight<height-24?thread:el;
+  area.scrollIntoView({block:'nearest',behavior:'instant'});
+ });
+}
+defineInstance('claude',{
+ title:'社区放映会邀请函',icon:'MessagesSquare',tip:'编辑放映笔记，点箭头拟稿。第二轮可以缩短篇幅或调整语气，再切换版本复制正文。两轮都在本地完成。',
+ typeSamples:['.invite-letter p,.invite-note p,.invite-fields label','small'],
+ start:()=>({notes:['本周六 19:30','梧桐里社区小院','巷口的夏天','邻居和孩子们'],questions:[],current:0,prompt:invitePrompts[0]}),
+ adopt(s,m,view,n){
+  if(!m.active&&!n&&!m.local)return;
+  s.current=m.active?n:0;
+  s.questions=m.active||n?[invitePrompts[0]]:[];
+  if(m.active&&n)s.questions[n]=invitePrompts[n];
+  s.prompt=m.active?'':invitePrompts[n];
+  s.editing=null;s.error='';
+ },
+ render(s){
+  const ready=!!s.questions[0],i=s.current;
+  const head=`<header class="invite-head"><b lang="en">Claude</b><small>两轮离线范例 · 不会外发</small></header>`;
+  if(s.editing){
+   return head+`<div class="invite-editor">
+    <h2>${inviteMark()}放映笔记</h2>
+    <div class="invite-fields">${['时间','地点','片名','观众'].map((title,n)=>`<label>${title}<input type="text" data-adjust="note${n}" maxlength="42" value="${esc(s.editing[n])}" required></label>`).join('')}</div>
+    <div class="case-row">${action('cancel','取消')}${action('save',ready?'更新各稿':'保存笔记',null,'invite-primary','',s.editing.some(v=>!v.trim()))}</div>
+   </div>`;
+  }
+  const [time,place,film,guests]=s.notes.map(esc);
+  const note=`<div class="invite-note">
+    <div class="case-row"><b>${ic('FileText')}放映笔记</b>${action('edit',ic('Pencil'),null,'invite-edit','编辑放映笔记')}</div>
+    <p>${time}，在${place}放映《${film}》。邀请${guests}，免费入场，自带小板凳。散场后聊聊第一次看电影的经历。</p>
+   </div>`;
+  const composer=`<div class="invite-compose">
+    <textarea rows="1" data-adjust="prompt" aria-label="${ready?'改写要求':'写作要求'}" placeholder="${ready?'回复 Claude…':'请写一封邀请函…'}" maxlength="240" ${s.error?'aria-describedby="invite-error" aria-invalid="true"':''}>${esc(s.prompt)}</textarea>
+    ${ready?'':note}
+    <div class="invite-send">
+     ${ready?['缩短篇幅','语气亲切些'].map((v,n)=>s.questions[n+1]?'':action('suggest:'+(n+1),v)).join(''):'<small>拟稿后可缩短篇幅或改语气</small>'}
+     ${action('send',ic('ArrowUp'),null,'invite-primary',ready?'按要求改写邀请函':'拟写邀请函',!s.prompt.trim())}
+    </div>
+    ${s.error?'<p id="invite-error" role="alert">'+s.error+'</p>':''}
+   </div>`;
+  if(!ready)return head+`<div class="invite-start"><h2>${inviteMark()}今天想写点什么？</h2>${composer}</div>`;
+  const [title,...body]=inviteText(s).map(esc);
+  const versions=s.questions.length>1?`<div class="invite-versions" role="group" aria-label="查看稿件">${s.questions.map((v,n)=>v?action('version:'+n,inviteNames[n],i===n):'').join('')}</div>`:'';
+  return head+`<div class="invite-thread">
+    <div class="invite-request">${action('edit',ic('FileText')+'放映笔记',null,'','编辑放映笔记')}<p>${esc(s.questions[i])}</p></div>
+    <article class="invite-letter" aria-label="${inviteNames[i]}" tabindex="-1">
+     <h2>${inviteMark()}${title}</h2>${body.map(line=>'<p>'+line+'</p>').join('')}
+    </article>
+    <div class="invite-tools">${action('copy',ic('Copy')+'复制'+inviteNames[i])}${versions}</div>
+    <div class="invite-manual" role="status"></div>${composer}
+   </div>`;
+ },
+ act(s,k,n,root){
+  if(k==='edit'){s.editing=s.notes.slice();showInvite(root,'.invite-editor');return 'note0'}
+  if(k==='cancel'||k==='save'){
+   if(k==='save')s.notes=s.editing.map(v=>v.trim());
+   s.editing=null;
+   showInvite(root,'[data-choice=edit]');
+   return 'edit';
+  }
+  if(k==='copy'){
+   const letter=inviteText(s).join('\n\n'),version=s.current;
+   // copyText may fall back synchronously, before the new markup is mounted.
+   copyText(letter,inviteNames[version],()=>queueMicrotask(()=>{
+    const box=$('.invite-manual',root);
+    if(!box||!root.isConnected||version!==s.current||inviteText(s).join('\n\n')!==letter)return;
+    box.innerHTML='<label>未能自动复制，请手动复制'+inviteNames[version]+'<textarea readonly rows="4">'+esc(letter)+'</textarea></label>';
+    const text=$('textarea',box);
+    text.focus();text.select();
+    showInvite(root,'.invite-manual');
+   }));
+   return 'copy';
+  }
+  if(k==='version'){s.current=n;showInvite(root,'.invite-letter');return}
+  if(k==='suggest'){s.prompt=invitePrompts[n];s.error='';showInvite(root,'.invite-compose');return 'prompt'}
+  if(k!=='send'||!s.prompt.trim())return;
+  const q=s.prompt.trim(),again=!!s.questions[0];
+  const mode=inviteMode(q,again);
+  if(mode===-1){
+   s.error=again?'离线范例支持缩短篇幅或改成亲切的语气。':'离线范例仅支持按放映笔记写邀请函。';
+   showInvite(root,'.invite-compose');
+   return 'prompt';
+  }
+  s.questions[mode]=q;s.current=mode;s.prompt='';s.error='';
+  showInvite(root,'.invite-letter',true);
+  return 'copy';
+ },
+ adjust(s,key,value,root){
+  if(key==='prompt'){
+   s.prompt=value;s.error='';
+   $('#invite-error',root)?.remove();
+   const input=$('[data-adjust=prompt]',root);
+   input.removeAttribute('aria-invalid');input.removeAttribute('aria-describedby');
+   $('[data-choice=send]',root).disabled=!value.trim();
+  }else{
+   s.editing[Number(key.slice(4))]=value;
+   $('[data-choice=save]',root).disabled=s.editing.some(v=>!v.trim());
+  }
+ },
+ key(s,e,root){
+  if(e.isComposing)return;
+  if(e.key==='Escape'&&s.editing){e.preventDefault();e.stopPropagation();$('[data-choice=cancel]',root).click();return true}
+  if(e.key!=='Enter'||e.shiftKey||!e.target.matches('[data-adjust]'))return;
+  e.preventDefault();e.stopPropagation();
+  $(s.editing?'[data-choice=save]':'[data-choice=send]',root).click();
+  return true;
  }
 });
 

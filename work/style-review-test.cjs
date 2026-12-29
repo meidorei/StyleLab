@@ -24,7 +24,7 @@ async function open(browser,width,height,touch=false){
   assert.equal(await page.textContent('#kept'),'保留 0');
   assert.equal(await page.textContent('#redo'),'重做 0');
   assert.equal(await page.locator('.review-pair[data-status=待评]:not(.has-note)').count(),count);
-  assert.equal(await page.evaluate(()=>reviewPairs.filter(p=>p.updated).length),51);
+  assert.equal(await page.evaluate(()=>reviewPairs.filter(p=>p.updated).length),62);
   assert.deepEqual(await page.locator('.review-pair.revised-style').evaluateAll(tiles=>tiles.map(t=>t.dataset.id).sort()),
     ['alipay','dark','ink','japan-edit','mesh','pixel']);
   return page;
@@ -111,11 +111,16 @@ async function stablePreview(page,width,height){
     'japan-edit':['site:1','site:2','site:0'],
     'linear-eng':['build:2','step:2','rerun','build:1'],
     editorial:['read','page:1','page:2','page:3','page:4','page:5','page:0','read','photo'],
-    risograph:['read','page:1','page:2','read'],
+    risograph:['plate:3','spot:2','plate:1','save','prev','shelf','return:9'],
     neo:['parts','track:1','parts'],
     notion:['image','preview','preview'],
-    academic:['book','mark','chapter:1'],
-    grey:['part:1','pin','part:2','pin'],
+    academic:['spot:1','request','volume:2','request','withdraw'],
+    nordic:['place:1','save','power','place:2','place:1'],
+    organic:['tea:1','cup:1','brew','early','again','tea:0','brew','finish'],
+    figma:['text','type:2','order','undo','proof','edit'],
+    spectrum:['ink:1','swatch:2','compare','compare','undo'],
+    'brutal-mono':['tools','gap:2','team:2','flip','approve','guest:2','guest:0','edit'],
+    grey:['part:1','pin','part:2','pin','part:4','pin','replace:1'],
     discord:['room:1','museum','shortcut:0'],
     memphis:['tool:2','press:2','bag','time:1']
   };
@@ -149,6 +154,7 @@ async function stablePreview(page,width,height){
       }
       if(id==='minimal'&&!$('[role=status]',root))throw Error('Bag feedback missing');
       if(id==='editorial'&&!$('.pd-contact',root))throw Error('Photo view missing');
+       if(id==='risograph'&&(!$('.hill-scene .hill-print[data-plate="1"]',root)||!$('[data-choice="spot:2"][aria-pressed=true]',root)))throw Error('Blue plate or tree missing');
       report[id]=positions;
     }
     return report;

@@ -1,9 +1,8 @@
 // Gallery controls use the studio's fixtures and values, with state held by this card.
 const lightScenes={
   m3:[['阅读',85,2],['夜灯',15,0]],
-  wellness:[['清晨',80,3],['午后',55,0],['入眠',20,1]],
   solar:[['日出',35,0],['正午',100,2],['日落',15,0]],
-  vision:[['观影',25,1],['专注',95,2]]
+  vision:[['观影',25,1],['专注',95,2],['会客',90,0]]
 };
 function jellyLamp(n,room){
   const level=room.power?room.level:0;
@@ -48,11 +47,11 @@ function coverLight(id,n,room){
     return `<div class="mc-dimmer-panel" ${style}>
       <div class="mc-bright">${tint('')}${brightness}${preset}</div>
       <span class="lamp-dimmer" aria-hidden="true" style="--turn:${level*2.8}deg"><i></i><b></b></span>
-      ${coverRange('light',roomNames[n]+'灯光亮度',100,level,level+'%')}</div>`;
+      ${coverRange('light',id==='skeuo-dark'?cueLabel(n+1)+'预演亮度':roomNames[n]+'灯光亮度',100,level,level+'%')}</div>`;
   }
   const settings=lightScenes[id];
   const shortcut=settings?.map(([label,value,tone],i)=>
-    btn(label,'lighting-'+i,label+'，亮度 '+value+'%','',level===value&&room.hue===tone)).join('');
+    btn(label,'lighting-'+i,label+'，亮度 '+value+'%','',(id==='vision'||level===value)&&room.hue===tone)).join('');
   const fan=btn(ic('Wind')+(room.fan?'送风中':'循环扇')+'<i></i>','fan','循环扇','mc-fan',room.fan);
   if(id==='apple'){
     const steps=fills(4,i=>btn('','level-'+i,'亮度 '+(i+1)*25+'%','',level===(i+1)*25));
@@ -60,12 +59,11 @@ function coverLight(id,n,room){
       <div class="mc-bright">${brightness}${tint(hue)}${fan}</div>
       <div class="mc-vertical">${steps}${ic('Sun')}</div></div>`;
   }
-  const step=delta=>btn(ic(delta>0?'Plus':'Minus'),delta>0?'brighter':'dimmer',delta>0?'调亮一档':'调暗一档');
-  if(['liquid','vision','wellness'].includes(id)){
+  if(['liquid','vision'].includes(id)){
     return `<div class="mc-round" ${style}><div class="mc-bright">${tint('')}${brightness}</div>
       ${shortcut?'<div class="mc-presets">'+shortcut+'</div>':''}</div>`;
   }
-  const switches=id==='pixel8'?step(-1)+step(1):shortcut||fan;
+  const switches=shortcut||fan;
   return `<div class="mc-switches" ${style}><div class="mc-bright">${brightness}
       <div class="mc-levels">${fills(4,i=>btn('<i></i>','level-'+i,'亮度 '+(i+1)*25+'%','',level===(i+1)*25))}</div></div>
     <div class="mc-modes">${tint(hue)}<div class="mc-presets">${switches}</div></div></div>`;
@@ -74,7 +72,7 @@ function changeLight(room,id,act,n){
   if(act==='reset-dial'){Object.assign(room,roomPreset(n));return}
   if(act==='fan'){room.fan=!room.fan;return}
   if(act==='preview'){room.power=!room.power;return}
-  if(act==='hue'){room.hue=(room.hue+1)%lighting.length;room.power=true;return}
+  if(act==='hue'){room.hue=(room.hue+1)%(id==='vision'?lightScenes.vision.length:lighting.length);room.power=true;return}
   const level=room.power?room.level:0;
   let value;
   if(act==='brightness')value=nextLevel(level,[25,50,75,100]);
@@ -85,6 +83,27 @@ function changeLight(room,id,act,n){
   }else return false;
   room.power=!!value;
   if(value)room.level=value;
+}
+
+function pocketCover(n){
+  const game=pocketGames[n],done=instanceState('pixel8').cards[n].done;
+  const label=`${game.title}，已通关 ${done} 关，换下一张卡带`;
+  return `<div class="pocket-label">
+    ${btn(pocketPicture(n),'sleeve',label,'mc-change mc-go')}
+    <div class="pocket-strip">
+      ${pocketLogo}
+      <strong>${game.title}</strong>
+      <span>${done===10?'全关完成':'第 '+pocketPad(done+1)+' 关'}</span>
+      ${pocketMeter(done)}
+      <div>${btn('<i></i>','prev','上一张卡带')}${btn('<i></i>','next','下一张卡带')}</div>
+    </div>
+  </div>`;
+}
+// Closing a game refreshes the visible label without changing the shared home scene.
+function syncPocketCover(s){
+  const view=$('#gallery .sample.live[data-scene=pixel8]');
+  const api=view&&activity.get(view);
+  if(api){api.step(s.i);api.redraw();changedCover(api.s)}
 }
 
 // All summaries, transactions and dates come from the same ledger, including when masked.
@@ -133,19 +152,44 @@ const tradingRows=[['NTH',42.38,1.24,[1,3,3,2,5,3,6,7]],['MTR',86.14,-.72,[7,6,2
 function buildCaption(i){
   return ['main　通过','search　失败','sidebar　失败','main　通过','docs　通过'][i%5];
 }
+function pulseCoverRange(state){
+  const records=instances.get('midnight').records().slice(state.active?0:7);
+  const block=state.local?.block||0,start=Math.max(0,records.length-3*(block+1));
+  const visible=records.slice(start,start+3),selected=visible.findIndex(record=>record.key===state.local?.eventKey);
+  return {visible,start,index:selected<0?2:selected,count:records.length,block};
+}
+function pulseCover(state){
+  const {visible,start,index,count,block}=pulseCoverRange(state);
+  const {label,code,peak,time}=visible[index],first=block===Math.ceil(count/3)-1;
+  const prev=btn(first?'最近三天 ›':'‹ 更早记录','earlier',first?'回到最近三天':'查看更早的心跳记录','mc-order');
+  const next=coverEdition('服务心跳　'+(index+1)+' / 3','next','切至下一项','mc-change');
+  const value=btn('<strong>'+peak+' ms</strong><span>'+label+' '+time+' · '+code+'<br>近 '+count+' 天 · 峰值</span>',
+    'preview',label+' '+time+' '+code+' 峰值 '+peak+' 毫秒，切换至近 '+(state.active?7:14)+' 天','mc-go mc-inline');
+  const rows=visible.map((record,i)=>{
+    const ticks=fills(16,j=>'<i'+(j+44===record.minute?' class="miss"':'')+'></i>');
+    return btn('<span>'+record.label+'</span><b>'+record.code+'</b><em class="heartbeats">'+ticks+'</em>',
+      'day-'+(start+i),record.label+' '+record.time+' '+record.code+' 超时 '+record.peak+' ms','',index===i);
+  }).join('');
+  return '<div class="mc-top">'+prev+next+'</div><div class="mc-data">'+value+'</div><div class="mc-quotes">'+rows+'</div>';
+}
+function changePulseCover(api,act){
+  const state=api.s,s=state.local;
+  if(act==='preview'){state.active=!state.active;s.block=0}
+  const {count,block,index,start,visible}=pulseCoverRange(state);
+  if(act==='earlier')s.block=(block+1)%Math.ceil(count/3);
+  const target=act==='earlier'?pulseCoverRange(state).visible[2]:
+    act.startsWith('day-')?visible[Number(act.slice(4))-start]:
+    act==='next'?visible[(index+1)%3]:visible[index];
+  s.eventKey=target.key;
+  api.step((pulseCoverRange(state).index+1)%3);
+  api.redraw(act);
+}
 function coverMetrics(item,n,s,vals){
   const id=item.id,index=s.day??vals.length-1;
-  if(['midnight','finance-terminal'].includes(id)){
+  if(id==='finance-terminal'){
     const start=vals.length-(s.earlier?6:3);
     const days=[start,start+1,start+2];
     const rows=days.map((day,i)=>{
-      const date=reportDate(vals.length,day);
-      if(id==='midnight'){
-        const code=['API','MQ','IDX','IMG','SYN','DB'][(day+3)%6];
-        const ticks=fills(16,j=>'<i'+(j===(day*5)%15?' class="miss"':'')+'></i>');
-        return btn(`<span>${date}</span><b>${code}</b><em class="heartbeats">${ticks}</em>`,
-          'day-'+day,date+' '+code+' 超时 832 ms','',s.day===day);
-      }
       const [symbol,value,delta,line]=tradingRows[i];
       const amount=(delta>0?'+':'')+(s.units?delta.toFixed(2):(100*delta/(value-delta)).toFixed(2)+'%');
       return btn(`<span>${symbol}</span>${metricSparkline(line)}<b>${value.toFixed(2)}</b>
@@ -177,7 +221,6 @@ function coverMetrics(item,n,s,vals){
 function coverMetricTitle(id,n,s){
   const tool=(text,action,label,on)=>btn(text,action,label,'mc-order',on);
   switch(id){
-    case 'midnight':return tool(s.earlier?'最近三天 ›':'‹ 前三天','earlier','切换最近两组三天的记录',!!s.earlier);
     case 'finance-terminal':return tool((s.units?'增减量':'涨跌幅')+ic('ArrowDownUp'),'units','切换增减量与涨跌幅',!!s.units);
     case 'swiss-grid':return tool(ic('Grid3X3')+(s.grid?'收起网格':'显示网格'),'grid','切换图表对齐网格',!!s.grid);
   }
@@ -255,8 +298,9 @@ function coverLesson(id,n,state){
         '<path d="m12 3 2.9 5.9 6.6 1-4.8 4.7 1.1 6.6-5.8-3.1-5.8 3.1 1.1-6.6-4.8-4.7 6.6-1Z" stroke="currentColor" stroke-width="2" fill="currentColor" stroke-linejoin="round"/>';
       return `<span class="mc-level ${state}">${sv('24 24',mark)}${state==='current'?'<b>开始</b>':''}</span>`;
     });
-    const label=done===4?'四关已完成，重新挑战':'已完成 '+done+' 关，点亮下一关';
-    return btn(path+quizArt(id,n,n%2?'win':'',true),'next',label,'mc-figure mc-inline mc-change mc-go');
+    const fruit=['青苹果','黄香蕉','红樱桃','紫葡萄'][n];
+    const label=fruit+'，'+(done===4?'四关已完成，重新挑战':'已完成 '+done+' 关，点亮下一关');
+    return btn(path+instances.get(id).fruit(n,''),'next',label,'mc-figure mc-inline mc-change mc-go');
   }
   const arcade=id==='neon-arcade',flip=id==='corporate-flat';
   const label=arcade?'点亮奖杯，当前得分 '+n*100:flip?'翻一页':'切换表情';

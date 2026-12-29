@@ -94,12 +94,104 @@ async function listen(browser,width){
  assert.equal(await text('.tape-stamp time'),'00:05')
  await close()
 
+ const coverDisc=card('y2k').locator('.y-disc')
+ const discFilter=()=>coverDisc.evaluate(e=>getComputedStyle(e).filter)
+ for(const [name,hue] of [['Haze',115],['Aura',-55],['Nova',0]]){
+  await hit(coverDisc)
+  assert.equal(await card('y2k').locator('.chrome-words strong').innerText(),name)
+  if(!touch)await coverDisc.hover()
+  const colour=await discFilter()
+  assert.ok(colour.includes('hue-rotate('+hue+'deg)'),name+' '+colour)
+  if(!touch){
+   await p.mouse.move(1,1)
+   assert.equal(await discFilter(),colour)
+  }
+ }
+ await open('y2k')
+ await act('parts')
+ const disc=stage.locator('.audio-disc')
+ const verifyDisc=async(seconds,length)=>{
+  assert.equal(await text('.pd-time'),'00:'+String(seconds).padStart(2,'0'))
+  assert.equal(await field('position').getAttribute('aria-valuetext'),await text('.pd-time'))
+  assert.equal(Number(await field('position').inputValue()),seconds)
+  assert.equal(await disc.evaluate(el=>getComputedStyle(el,'::after').rotate),seconds/length*360+'deg')
+  const offset=await disc.evaluate(el=>{
+   const hub=el.querySelector('span'),style=getComputedStyle(hub)
+   const a=el.getBoundingClientRect(),b=hub.getBoundingClientRect()
+   return Math.max(Math.abs(parseFloat(style.width)-parseFloat(style.height)),
+    Math.abs(a.left+a.width/2-b.left-b.width/2),Math.abs(a.top+a.height/2-b.top-b.height/2))
+  })
+  assert.ok(offset<.1,'光盘中心应保持同心正圆，偏差 '+offset+'px')
+  assert.equal(await stage.locator('[data-op=cue][aria-pressed=true]').getAttribute('data-key'),String(Math.min(3,Math.floor(4*seconds/length))))
+ }
+ const rim=async(x,y)=>{
+  await disc.scrollIntoViewIfNeeded()
+  const r=await disc.boundingBox()
+  const point={x:Math.round(r.x+r.width*x),y:Math.round(r.y+r.height*y)}
+  if(touch)await p.touchscreen.tap(point.x,point.y)
+  else await p.mouse.click(point.x,point.y)
+ }
+ for(const [x,y,seconds] of [[.5,.06,0],[.94,.5,8],[.5,.94,16],[.06,.5,24],[.5,.06,0]]){
+  await rim(x,y)
+  await verifyDisc(seconds,32)
+ }
+ await field('position').press('PageUp')
+ await verifyDisc(8,32)
+ await field('position').press('ArrowRight')
+ await verifyDisc(9,32)
+ await field('position').press('PageDown')
+ await verifyDisc(8,32)
+ await field('position').press('End')
+ await verifyDisc(32,32)
+ await disc.scrollIntoViewIfNeeded()
+ const bounds=await disc.boundingBox()
+ const arc=[270,310,350,360,380,420,450].map(a=>({
+  x:Math.round(bounds.x+bounds.width*(.5+.44*Math.sin(a*Math.PI/180))),
+  y:Math.round(bounds.y+bounds.height*(.5-.44*Math.cos(a*Math.PI/180)))
+ }))
+ if(touch){
+  const session=await p.context().newCDPSession(p)
+  for(const [i,point] of arc.entries())await session.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[point]})
+  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  await session.detach()
+ }else{
+  await p.mouse.move(arc[0].x,arc[0].y)
+  await p.mouse.down()
+  for(const point of arc.slice(1))await p.mouse.move(point.x,point.y)
+  await p.mouse.up()
+ }
+ await verifyDisc(8,32)
+ await act('track',1)
+ await rim(.94,.5)
+ await verifyDisc(7,28)
+ assert.match(await text('.disc-passage'),/反复.*00:07.*00:14/)
+ for(const [i,len] of [[2,24],[3,36]]){
+  await act('track',i)
+  await rim(.94,.5)
+  await verifyDisc(len/4,len)
+ }
+ await act('parts')
+ await close()
+
  await card('oled').locator('[data-adjust-cover=seek]').press('ArrowRight')
  await open('oled')
+ const checkTimerGrid=async count=>{
+  if(!touch)return
+  const cells=await stage.locator('.sleep-options button').evaluateAll(nodes=>nodes.map(n=>[n.offsetLeft,n.offsetTop,n.offsetWidth]))
+  assert.equal(cells.length,count)
+  const [a,b,c,d,e]=cells
+  assert.equal(a[1],b[1])
+  assert.ok(c[1]>a[1]&&c[1]===d[1])
+  assert.equal(a[0],c[0])
+  assert.equal(b[0],d[0])
+  assert.ok(cells.slice(0,4).every(cell=>Math.abs(cell[2]-a[2])<=1))
+  if(e)assert.ok(e[1]>c[1]&&e[0]===a[0]&&Math.abs(e[0]+e[2]-b[0]-b[2])<=1)
+ }
  assert.equal(await text('.pd-time'),'00:01')
  await field('position').press('End')
  await field('position').press('ArrowLeft')
  await act('sleep')
+ await checkTimerGrid(4)
  await act('timer',-1)
  await act('play')
  await p.waitForFunction(()=>!session('sound').run)
@@ -107,19 +199,31 @@ async function listen(browser,width){
  assert.equal(await text('.pd-time'),'00:24')
  await act('sleep')
  await act('timer',15)
+ assert.equal(await text('.sleep-readout'),'待播放 · 15 分')
  await act('skip',1)
- assert.equal(await text('.sleep-readout'),'15:00 后停止')
+ assert.equal(await text('.sleep-readout'),'待播放 · 15 分')
+ assert.equal(await p.evaluate(()=>session('sound').sleep),900)
  await field('position').press('End')
  await field('position').press('ArrowLeft')
  await act('play')
  await p.waitForFunction(()=>session('sound').i===0)
  assert.equal(await pressed('play'),'true')
+ assert.match(await text('.sleep-readout'),/^\d\d:\d\d 后停止$/)
  await p.waitForFunction(()=>session('sound').sleep<899)
  await act('play')
  const paused=await text('.sleep-readout')
+ const left=await p.evaluate(()=>session('sound').sleep)
+ assert.equal(paused,'已暂停 · '+await p.evaluate(()=>mmss(Math.ceil(session('sound').sleep))))
  await p.waitForTimeout(180)
+ await act('skip',1)
  assert.equal(await text('.sleep-readout'),paused)
+ assert.equal(await p.evaluate(()=>session('sound').sleep),left)
+ await act('play')
+ await p.waitForFunction(t=>session('sound').sleep<t,left)
+ await act('play')
+ assert.match(await text('.sleep-readout'),/^已暂停 · \d\d:\d\d$/)
  await act('sleep')
+ await checkTimerGrid(5)
  await act('timer',0)
  assert.equal(await text('.sleep-readout'),'定时停止')
  await act('sleep')
@@ -136,6 +240,6 @@ async function listen(browser,width){
  const browser=await launch()
  try{
   for(const width of [1440,390])await listen(browser,width)
-  console.log('落日电台、磁带手记和定时夜听已通过桌面与触屏验收')
+  console.log('落日电台、磁带手记、光盘分段和定时夜听已通过桌面与触屏验收')
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

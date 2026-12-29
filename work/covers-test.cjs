@@ -18,9 +18,10 @@ const assert=require('node:assert/strict');
    const report=await p.evaluate(()=>{
     let count=0;const issues=[];
     const entries=$$('#gallery [data-card]:has(.mc)');
-    const max=Math.max(...Object.values(sceneSamples).map(v=>v.count));
+    const steps=e=>demos.get(e.dataset.card).count;
+    const max=Math.max(...entries.map(steps));
     for(let n=0;n<max;n++){
-     const frames=entries.filter(e=>n<sceneSamples[byId.get(e.dataset.card).design.scene].count);
+     const frames=entries.filter(e=>n<steps(e));
      if(n)for(const e of frames)$('[data-act=next]',e).click();
      for(const e of frames){
       const id=e.dataset.card,win=$('.mc-window',e),rect=win.getBoundingClientRect();
@@ -37,13 +38,16 @@ const assert=require('node:assert/strict');
         if(!r.width||r.top<rect.top||r.bottom+1>dock.top||occlusion.some(b=>r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top))issues.push([id,n,'obscured route marker']);
        }
       }
+      if(id==='wellness'){
+       const active=$$('.mc-ryokan-hours [aria-pressed=true]',win);
+       if(active.length!==1||active[0].textContent!==['晨光','午后','入夜'][n]||
+        +$('.mc-ryokan-view .ryokan-photo',win).dataset.view!==n)issues.push([id,n,'wrong time slot']);
+      }
       const lamp=$('.mc-lamp',win);
       if(lamp){
-       const room=id==='wellness'?{power:true,level:[80,55,20][n]}:roomPreset(previewIndex(byId.get(id),n));
-       if(id==='wellness'){
-        const time=['07:30','14:00','22:30'][n];
-        if(!$('.mc-change',win).textContent.includes(time)||$('.mc-bright strong',win).textContent!==room.level+'%')issues.push([id,n,'wrong time slot']);
-       }
+       const room=id==='vision'?{power:true,level:[60,90,40][n]}:roomPreset(previewIndex(byId.get(id),n));
+       if(id==='vision'&&(!$('.mc-change',win).textContent.includes(['书桌','窗边','沙发'][n])||
+         $('.mc-presets [aria-pressed=true]',win)?.textContent!==['观影','专注','会客'][n]))issues.push([id,n,'wrong light position or mode']);
        const power=room.power?room.level/100:0;
        if(lamp.dataset.lit!==String(room.power)||+lamp.style.getPropertyValue('--power')!==power)issues.push([id,n,'wrong light']);
        if(id==='skeuo-dark'){
@@ -62,7 +66,7 @@ const assert=require('node:assert/strict');
     }
     return {styles:entries.length,count,issues:issues.slice(0,25)}
    });
-   console.log(width,report);assert.equal(report.styles,67);assert.equal(report.count,253);assert.deepEqual(report.issues,[]);
+   console.log(width,report);assert.equal(report.styles,67);assert.equal(report.count,252);assert.deepEqual(report.issues,[]);
   }
   await p.click('[data-cat=visual]');
   const cover=id=>p.locator('#gallery [data-card="'+id+'"]');
@@ -83,12 +87,18 @@ const assert=require('node:assert/strict');
   await p.click('[data-refine]');
   await p.selectOption('#refine [data-filter=scene]','parts');
   await cover('grey').locator('.mc-change').click();
-  const initialModel=await cover('grey').locator('.ex-serial').textContent();
+  assert.equal(await cover('grey').locator('.ex-serial').textContent(),'GX–01　/　02');
   await cover('grey').locator('.mc-go').click();
-  const itemName=await cover('grey').locator('.ex-serial').textContent();
-  assert.notEqual(itemName,initialModel);
+  assert.equal(await cover('grey').locator('.ex-serial').textContent(),'GX–01　/　03');
+  await cover('grey').locator('.card-name button').click();
+  assert.equal(await p.textContent('#detail .gx-head h2'),'GX–01');
+  assert.equal(await p.textContent('#detail .gx-zone[aria-pressed=true] b'),'03');
+  assert.match(await p.textContent('#detail .gx-detail h3'),/音量旋钮/);
+  await p.keyboard.press('Escape');
+  await p.locator('#detail').waitFor({state:'hidden'});
   await cover('grey').locator('.visit-button').click();
-  assert.equal(await p.textContent('.ex-title'),itemName.split('　')[0]);
+  assert.equal(await p.textContent('#lab .ex-parts .ex-title'),'GX–03');
+  assert.equal(await p.textContent('#lab .ex-parts [data-op=index][aria-pressed=true]'),'旋钮');
   await p.click('[data-lab=back]');await p.selectOption('#refine [data-filter=scene]','');
   await cover('japan-edit').locator('.mc-change').click();
   const headline=await cover('japan-edit').locator('.mc-spread strong').textContent();

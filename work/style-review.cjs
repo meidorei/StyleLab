@@ -12,7 +12,9 @@ const redesigned=new Set([
   'bauhaus','flat','terminal','pop','aurora','retro','isometric','holo','cyber','memphis','aero','paper',
   'webcore','corporate-flat','finance-terminal','academic','risograph','reddit','midnight','craft',
   'wellness','liquid','china','noir-neon','acid','nouveau','bloom-glass','metal','cyber-grid','sunset',
-  'spectrum','playful','brutal-mono','pixel8','safari','contrast','primer','neon-arcade','linear-eng','vision'
+  'spectrum','playful','brutal-mono','pixel8','safari','contrast','primer','neon-arcade','linear-eng','vision',
+  'swiss-edit','skeuo-dark','claude','vscode','twitch','hand','notepaper',
+  'nordic','organic','figma','grey'
 ]);
 const read=file=>fs.readFileSync(file,'utf8');
 const staged=file=>read(path.join(site,file));
@@ -36,8 +38,7 @@ const sceneSteps={
   fold:'cycle paper:2',checklist:'tick:1 cycle cycle cycle'
 };
 const styleSteps={
-  ...instanceSteps,minimal:'color:2 bag spec bag spec',claude:'seed:3',jelly:'pressLight cord duration:15',
-  risograph:sceneSteps.journal
+  ...instanceSteps,minimal:'color:2 bag spec bag spec',claude:'edit cancel '+instanceSteps.claude,jelly:'pressLight cord duration:15'
 };
 
 async function measurePreview(page,id){

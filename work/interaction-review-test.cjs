@@ -73,10 +73,31 @@ async function review(browser,width,height){
 
  await open('contrast');
  const choose=key=>click(find('[data-choice="'+key+'"]'));
+ const paragraphStart=async()=>{
+  const visible=await find('.focus-paragraph').evaluate(el=>{
+   const frame=el.closest('.study-body').getBoundingClientRect();
+   const number=el.querySelector('b').getBoundingClientRect(),copy=el.querySelector('p');
+   const first=copy.getBoundingClientRect(),line=parseFloat(getComputedStyle(copy).lineHeight);
+   return number.top>=frame.top&&first.top+line<=frame.bottom&&
+    copy.contains(document.elementFromPoint(first.left+5,first.top+line/2));
+  });
+  assert.ok(visible,'contrast paragraph number and first line at '+width);
+ };
  await choose('next');await choose('mark');await choose('size:2');
+ await choose('lines');
  await find('[data-choice="size:2"]').press('ArrowDown');
  assert.match(await find('.focus-paragraph').innerText(),/第 3 /);
+ await paragraphStart();
  await choose('resume');assert.match(await find('.focus-paragraph').innerText(),/第 2 .*已标记/);
+ await paragraphStart();
+ assert.deepEqual(await find('.focus-paragraph p').evaluate(el=>[getComputedStyle(el).fontSize,getComputedStyle(el).lineHeight]),['30px','60px']);
+ await p.keyboard.press('ArrowDown');await paragraphStart();
+ await choose('next');await paragraphStart();
+ assert.equal(await find('.focus-sheet h2').innerText(),'木桥的声音');
+ assert.match(await find('.focus-paragraph').innerText(),/第 1 .*段/);
+ await choose('back');await paragraphStart();
+ await choose('resume');await paragraphStart();
+ assert.match(await find('.focus-paragraph p').innerText(),/^柜台上有一本硬皮簿/);
  await open('maximal');
  await choose('piece:1');
  const flower=find('[data-piece="1"]');
@@ -161,8 +182,61 @@ async function review(browser,width,height){
  await act('power');assert.equal(await button('auto').getAttribute('aria-pressed'),'false');
  assert.equal(await find('.pd-lamp').getAttribute('data-lit'),'false');
 
- await open('skeuo-dark');
- const knob=find('.lamp-dimmer'),brightness=field('level');
+ // Only a deliberate cover interaction should replace a shared lighting setting.
+ await act('room',1);
+ await field('level').evaluate(el=>{el.value=75;el.dispatchEvent(new Event('input',{bubbles:true}))});
+ const lightCard=(id,selector)=>click(p.locator('#gallery [data-card="'+id+'"] '+selector));
+ const enterLight=async id=>{
+  await lightCard(id,'.study-open');
+  await stage.locator('[data-design="'+id+'"]').waitFor();
+ };
+ await p.keyboard.press('Escape');
+ await enterLight('bento-ui');
+ await pressed('room',1);assert.equal(await field('level').inputValue(),'75');
+ await p.keyboard.press('Escape');
+ await lightCard('bento-ui','[data-act=next]');await enterLight('bento-ui');
+ const checkLight=async level=>{
+  assert.equal(await button('room',1).locator('b').textContent(),level+'%');
+  assert.equal(await field('level').inputValue(),String(level));
+  assert.equal(await find('.pd-level').innerText(),level+'%');
+  assert.equal(await find('.pd-lamp').evaluate(el=>+el.style.getPropertyValue('--power')),level/100);
+ };
+ await pressed('room',1);await checkLight(60);
+ for(const [key,level] of [['Home',1],['ArrowRight',2],['End',100]]){
+  await field('level').press(key);await checkLight(level);
+  assert.ok(await field('level').evaluate(el=>document.activeElement===el));
+ }
+ await act('room',2);await act('hue',3);await act('tile',0);
+ await pressed('room',2);await pressed('hue',3);
+ assert.equal(await button('room',0).locator('b').innerText(),'关');
+ assert.equal(await button('room',2).locator('b').innerText(),'52%');
+ await act('room',1);await checkLight(100);
+ await p.keyboard.press('Escape');
+ await lightCard('vision','[data-act=lighting-0]');await enterLight('vision');
+ const spotSelected=async (spot,mode,level)=>{
+  for(const key of ['spot:'+spot,'mode:'+mode])assert.equal(await find('[data-choice="'+key+'"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await find('.vision-power output').innerText(),level+'%');
+  assert.equal(await find('[data-adjust=level]').inputValue(),String(level));
+  assert.equal(await find('[data-lamp="'+spot+'"]').evaluate(el=>+el.style.getPropertyValue('--level')),level);
+ };
+ await spotSelected(0,0,25);
+ await choose('plain');assert.ok(await find('.vision-dot').isHidden());
+ await find('[data-adjust=level]').press('ArrowRight');await spotSelected(0,0,26);
+ await choose('spot:1');await choose('mode:2');await choose('store');await spotSelected(1,2,90);
+ await choose('mode:1');await find('[data-adjust=level]').press('Home');await spotSelected(1,1,0);
+ await choose('spot:0');await choose('mode:1');await choose('plain');await choose('load');
+ await spotSelected(1,2,90);
+ await choose('spot:0');await spotSelected(0,0,26);
+ await choose('plain');await choose('plain');await spotSelected(0,0,26);
+ assert.equal(await p.evaluate(()=>session('home').rooms[1].level),100);
+
+ await open('skeuo-dark','brightness');
+ const knob=find('.lamp-dimmer'),brightness=find('[data-adjust=level]');
+ const stageLight=which=>find('.cue-'+which+' .cue-picture').evaluate(el=>[el.style.getPropertyValue('--gel'),el.style.getPropertyValue('--power')]);
+ const initial=['#71c9eb','0.82'];
+ assert.deepEqual(await stageLight('live'),initial);
+ assert.deepEqual(await stageLight('preview'),['#ffb467','0.75']);
+ assert.equal(await find('[data-choice=back]').isDisabled(),true);
  await knob.evaluate(e=>e.scrollIntoView({block:'center'}));
  const k=await knob.boundingBox(),at=(x,y)=>[k.x+x*k.width,k.y+y*k.height];
  await p.mouse.move(...at(.5,.1));await p.mouse.down();
@@ -170,13 +244,35 @@ async function review(browser,width,height){
  await p.mouse.move(...at(.9,.5),{steps:8});await p.mouse.move(...at(.7,.95),{steps:6});
  await p.mouse.move(...at(.4,.95),{steps:6});await p.mouse.up();
  assert.equal(await brightness.inputValue(),'100');
- assert.equal(await find('.pd-level').textContent(),'100%');
- assert.equal(await find('.pd-lamp').evaluate(el=>el.style.getPropertyValue('--power')),'1');
- await act('power');await brightness.press('Home');
- assert.equal(await find('.pd-level').textContent(),'1%');
- assert.equal(await find('.pd-lamp').evaluate(el=>el.style.getPropertyValue('--power')),'0');
- await act('power');assert.equal(await brightness.getAttribute('aria-valuetext'),'1%');
- assert.equal(await find('.pd-lamp').evaluate(el=>el.style.getPropertyValue('--power')),'0.01');
+ assert.equal(await find('.cue-readout strong').textContent(),'100%');
+ assert.equal(await find('.meter-needle').evaluate(el=>getComputedStyle(el).rotate),'53deg');
+ assert.deepEqual(await stageLight('preview'),['#ffb467','1']);
+ await choose('hue:3');await choose('save');
+ assert.match(await find('.cue-store [role=status]').innerText(),/已写入 02/);
+ assert.equal(await find('[data-choice=save]').isDisabled(),true);
+ assert.match(await find('[data-choice="cue:1"]').innerText(),/100%/);
+ await choose('power');await brightness.press('Home');
+ assert.equal(await find('.cue-readout strong').textContent(),'1%');
+ assert.deepEqual(await stageLight('preview'),['#7cddac','0']);
+ assert.equal(await find('.cue-preview .cue-blackout').innerText(),'黑场');
+ await choose('power');assert.equal(await brightness.getAttribute('aria-valuetext'),'1%');
+ assert.deepEqual(await stageLight('preview'),['#7cddac','0.01']);
+ await choose('hue:2');await choose('recall');
+ assert.deepEqual(await stageLight('preview'),['#7cddac','1']);
+ assert.deepEqual(await stageLight('live'),initial);
+ await choose('go');
+ assert.deepEqual(await stageLight('live'),['#7cddac','1']);
+ assert.equal(await find('.cue-preview b').innerText(),'03 告别');
+ await choose('go');await choose('go');
+ assert.equal(await find('.cue-live .cue-blackout').innerText(),'黑场');
+ await choose('back');await choose('back');await choose('back');
+ assert.deepEqual(await stageLight('live'),initial);
+ assert.deepEqual(await stageLight('preview'),['#7cddac','1']);
+ assert.equal(await find('[data-choice=back]').isDisabled(),true);
+ await choose('cue:0');assert.equal(await find('[data-choice=go]').isDisabled(),true);
+ await brightness.press('ArrowRight');await choose('go');
+ assert.deepEqual(await stageLight('live'),['#71c9eb','0.83']);
+ await choose('back');assert.deepEqual(await stageLight('live'),initial);
 
  await open('minimal');
  await choose('color:1');assert.equal(await stage.locator('[data-choice=zoom]').count(),0);await choose('bag');
@@ -265,6 +361,34 @@ async function review(browser,width,height){
  assert.equal(await find('.pd-finish blockquote').textContent(),'“'+passage+'”');
 
  await open('risograph');
+ const hillFrame=()=>find('.hill-scene').evaluate(el=>[el.clientWidth,el.clientHeight,el.offsetTop,el.offsetLeft]);
+ const hillBounds=await hillFrame();
+ const hillPressed=async key=>assert.equal(await find('[data-choice="'+key+'"]').getAttribute('aria-pressed'),'true',key);
+ await choose('spot:1');await choose('plate:3');
+ await hillPressed('spot:1');await hillPressed('plate:3');
+ assert.match(await find('.hill-note').innerText(),/白色小径/);
+ const pathCrop=await find('.hill-closeup').getAttribute('style');
+ assert.equal(await stage.locator('.hill-ink').count(),0);
+ await choose('plate:2');await choose('save');await hillPressed('save');
+ assert.equal(await find('.hill-closeup').getAttribute('style'),pathCrop);
+ assert.equal(await stage.locator('.hill-ink .hill-way').count(),2);
+ await choose('next');await choose('plate:1');await hillPressed('spot:2');
+ assert.notEqual(await find('.hill-closeup').getAttribute('style'),pathCrop);
+ assert.match(await find('.hill-note').innerText(),/树干/);
+ await choose('save');await choose('shelf');
+ assert.equal(await stage.locator('.hill-bookmarks>div').count(),2);
+ await choose('return:6');await hillPressed('spot:1');await hillPressed('plate:2');await hillPressed('save');
+ assert.equal(await find('.hill-closeup').getAttribute('style'),pathCrop);
+ assert.deepEqual(await hillFrame(),hillBounds);
+ await choose('shelf');await choose('remove:6');await p.keyboard.press('Escape');
+ assert.equal(await stage.locator('.hill-bookmarks').count(),0);
+ assert.equal(await find('[data-choice=save]').getAttribute('aria-pressed'),'false');
+ await choose('plate:0');await find('[data-choice="plate:0"]').press('ArrowRight');await hillPressed('plate:1');
+ await choose('spot:2');await find('[data-choice="spot:2"]').press('Home');await hillPressed('spot:0');
+ // The original article and gallery remain available in the shared journal.
+ await click(p.locator('#detail [data-experience="risograph"]'));
+ stage=p.locator('#lab .pd-app');await stage.waitFor();
+ await act('page',3);
  await act('read');await act('save');
  const quote=await find('.pd-story blockquote').textContent();
  await act('photo');assert.ok(await find('.pd-contact').isVisible());
@@ -281,8 +405,45 @@ async function review(browser,width,height){
  console.log(width,'Wallet, metrics, routing, lighting, gift, booking, bookmark and story states passed');
 
  await open('vscode');
- await field('title').fill('实时修改');
- assert.equal(await find('.doc-live h2').textContent(),'实时修改');
+ {
+  const source=find('textarea[data-adjust=source]'),reader=find('.vsc-reader');
+  const text='# 实时修改\n\n**重点**\n\n- 拍摄晨雾\n- 检查曝光\n\n![拱门投下的影子](terra.webp)';
+  await source.fill(text);
+  assert.equal(await reader.locator('h1').textContent(),'实时修改');
+  assert.equal(await reader.locator('strong').textContent(),'重点');
+  assert.deepEqual(await reader.locator('li').allTextContents(),['拍摄晨雾','检查曝光']);
+  assert.equal(await reader.locator('figure .lab-art').count(),1);
+  assert.equal(await reader.isVisible(),width>=760);
+  await source.evaluate(el=>el.setSelectionRange(2,6,'backward'));
+  await choose('file:0');await choose('file:2');
+  assert.deepEqual(await source.evaluate(el=>[el.value,el.selectionStart,el.selectionEnd,el.selectionDirection]),[text,2,6,'backward']);
+  await source.press('Control+End');await choose('pictures');await choose('photo:1');
+  await p.keyboard.insertText('海风吹过白帆');
+  assert.match(await source.inputValue(),/!\[海风吹过白帆\]\(riviera\.webp\)/);
+  await choose('preview');assert.equal(await reader.locator('figcaption').innerText(),'海风吹过白帆');
+  await choose('file:1');await choose('tick:1');await choose('tick:2');
+  assert.match(await reader.locator('.vsc-progress').innerText(),/全部完成/);
+  await choose('copy');assert.equal(await copied(),await source.inputValue());
+  assert.match(await copied(),/- \[x\] 35 毫米镜头\n- \[x\] 空白手册/);
+  await choose('new');await source.fill('# 留下名字');await choose('preview');await choose('template');
+  assert.match(await source.inputValue(),/^# 留下名字[\s\S]*随身器材/);
+  const long='\n'+'换行'.repeat(208)+'\n\n第二段';
+  await source.fill(long);await source.press('Control+End');await source.press('Shift+ArrowLeft');
+  await p.waitForFunction(()=>document.querySelector('.vsc-line:last-child.is-current'));
+  assert.deepEqual(await stage.locator('.vsc-line i').allTextContents(),['1','2','3','4']);
+  const selection=()=>source.evaluate(el=>[el.selectionStart,el.selectionEnd,el.scrollTop]);
+  const saved=await selection();assert.ok(saved[2]>0);
+  await choose('file:0');await choose('file:3');assert.deepEqual(await selection(),saved);
+  assert.equal(await source.inputValue(),long);
+  await source.fill('<img src=x>\n\n![图](https://example.invalid/a.webp)');
+  await choose('preview');
+  assert.equal(await reader.locator('img,script,iframe').count(),0);
+  assert.match(await reader.innerText(),/<img src=x>[\s\S]*未收录的照片/);
+ }
+ // Verify the shared notebook still offers its page layout and checklist tools.
+ await click(p.locator('#detail [data-experience="vscode"]'));
+ stage=p.locator('#lab .pd-app');await stage.waitFor();
+ assert.equal(await field('title').inputValue(),'山间的微光');
  await act('new');await field('title').fill('留下名字');await act('preview');await act('template',1);
  assert.equal(await field('title').inputValue(),'留下名字');
  assert.match(await field('body').inputValue(),/随身器材/);
@@ -314,6 +475,78 @@ async function review(browser,width,height){
  assert.equal(await field('body').inputValue(),'\n标题前的空行也要保留。\n\n第二段');
 
  await open('figma');
+ const fg=key=>find('[data-choice="'+key+'"]');
+ if(width<500){
+  // Tap a tool immediately after a touch drag. Edge may omit the native click.
+  const device=await p.context().newCDPSession(p);
+  const finger=(type,x,y)=>device.send('Input.dispatchTouchEvent',{type,touchPoints:/End|Cancel/.test(type)?[]:[{x,y,id:3}]});
+  const center=node=>node.evaluate(n=>{
+   const r=n.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+   if(!n.contains(document.elementFromPoint(x,y)))throw Error('Figma control is covered');
+   return [x,y];
+  });
+  try{
+   const tool=fg('rotate'),corner=find('.fg-selection [data-corner="2"]');
+   await tool.evaluate(n=>{
+    n.scrollIntoView({block:'center',behavior:'instant'});
+    window.rotationTaps=0;
+    n.addEventListener('click',()=>window.rotationTaps++);
+   });
+   const [x,y]=await center(corner),[rx,ry]=await center(tool);
+   await finger('touchStart',x,y);
+   for(let j=1;j<=5;j++)await finger('touchMove',x-3*j,y-4*j);
+   await finger('touchEnd');
+   await p.touchscreen.tap(rx,ry);
+   assert.equal(await tool.getAttribute('aria-pressed'),'true');
+   assert.ok(Number(await find('[data-adjust=w]').inputValue())<280);
+   await choose('move');
+   await finger('touchStart',rx,ry);await finger('touchCancel');
+   await finger('touchStart',rx,ry);await finger('touchMove',rx+12,ry);await finger('touchEnd');
+   assert.equal(await tool.getAttribute('aria-pressed'),'false');
+   assert.equal(await p.evaluate(()=>window.rotationTaps),1);
+   await choose('undo');
+  }finally{await device.detach()}
+ }
+ if(width<500)await choose('pane:2');
+ await choose('shape:1');
+ assert.equal(await fg('layer:0').textContent(),'四色圆');
+ await click(fg('object:1'));
+ assert.equal(await fg('layer:1').getAttribute('aria-pressed'),'true');
+ const textLines=find('.fg-paper').locator('svg>g:last-child text');
+ if(width>=500){
+  await p.setViewportSize({width:875,height:405});
+  await choose('text');
+  const inFrame=el=>el.evaluate(n=>{
+   const page=n.closest('.study-body').getBoundingClientRect(),r=n.getBoundingClientRect();
+   return r.top>=page.top-1&&r.bottom<=page.bottom+1;
+  });
+  assert.ok(await inFrame(find('[data-adjust=title]')),'title input in short window');
+  assert.ok(await inFrame(textLines.first()),'edited title in short window');
+  await p.setViewportSize({width,height});
+ }
+ for(const title of ['第七回 FORM、色与形的共舞','杭州设计周「光与形」展览','平面设计双年展（夏季篇）','👩🏻‍💻'.repeat(12)]){
+  await find('[data-adjust=title]').fill(title);
+  const lines=await textLines.allTextContents();
+  assert.equal(lines.join('').replace(/\s/g,''),title.replace(/\s/g,''));
+  for(const line of lines){
+   assert.doesNotMatch(line,/^[\p{Pe}\p{Pf}、，。！？：]|[\p{Ps}\p{Pi}]$/u);
+   if(title.startsWith('👩'))assert.match(line,/^(?:👩🏻‍💻)+$/u);
+  }
+ }
+ const longTitle='海浪与城市 · TIDE & FORM 2026 | 厦门视觉设计展';
+ await find('[data-adjust=title]').fill(longTitle);
+ await choose('type:2');
+ assert.ok(await textLines.count()>=2);
+ assert.equal((await textLines.allTextContents()).join('').replace(/\s/g,''),longTitle.replace(/\s/g,''));
+ if(width<500)await choose('pane:1');
+ await choose('visible:0');
+ assert.ok(await fg('object:0').isHidden());
+ await choose('undo');assert.ok(await fg('object:0').isVisible());
+ await choose('proof');assert.ok(await find('.fg-selection').isHidden());
+ await choose('edit');
+ // Keep the common poster gestures, export and preview checks in the lab.
+ await click(p.locator('#detail [data-experience="figma"]'));
+ stage=p.locator('#lab .pd-app');await stage.waitFor();
  await act('shape',1);
  const paper=find('.poster-paper svg');
  await paper.evaluate(el=>el.scrollIntoView({block:'center'}));
@@ -384,6 +617,28 @@ async function review(browser,width,height){
  }),[]);
 
  await open('duo');
+ assert.equal(await find('[data-choice=check]').isDisabled(),true);
+ const sentence=()=>stage.locator('[data-choice^="undo:"]').allTextContents();
+ for(const i of [3,1,6])await choose('pick:'+i);
+ assert.deepEqual(await sentence(),['This','is','an']);
+ await choose('undo:6');
+ assert.equal(await find('[data-choice="pick:6"]').innerText(),'an');
+ for(const i of [4,5,0])await choose('pick:'+i);
+ assert.deepEqual(await sentence(),['This','is','a','green','apple']);
+ assert.equal(await stage.locator('.duo-slot').count(),5);
+ await choose('check');
+ assert.equal(await find('[role=progressbar]').getAttribute('aria-valuenow'),'1');
+ assert.ok(await find('[data-choice=next]').isVisible());
+ // A second tap at the same position belongs to the submission until the double-tap ends.
+ await find('[data-choice=next]').dispatchEvent('click',{detail:2});
+ assert.match(await find('.duo-prompt').textContent(),/青苹果/);
+ assert.match(await find('.duo-result').innerText(),/This is a green apple/);
+ if(width<500)await p.waitForTimeout(550);
+ await choose('next');
+ assert.match(await find('.duo-prompt').textContent(),/香蕉/);
+ // The shared design quiz remains available when the same theme is used in the lab.
+ await click(p.locator('#detail [data-experience="duo"]'));
+ stage=p.locator('#lab .pd-app');await stage.waitFor();
  const answer=async n=>{await act('answer',n);await act('next')};
  await act('answer',0);
  assert.match(await find('.quiz-why').innerText(),/玻璃拟态靠透光/);
@@ -471,21 +726,47 @@ async function review(browser,width,height){
  await act('play');await act('skip',1);await pressed('track',2);
  assert.doesNotMatch(await find('.pd-listen').innerText(),/开场的低音/);
 
- await open('twitch');
- await act('cheer');assert.match(await find('.film-cheer').innerText(),/129/);
- await field('position').press('Home');
- await field('caption').fill('雨后的光');await field('caption').press('Enter');
- await field('position').press('End');await act('replay',0);
- assert.equal(await field('position').inputValue(),'0');
- assert.equal(await find('.pd-bullet').textContent(),'雨后的光');
- await act('track',2);await act('frames');await act('chapter',2);
- assert.equal(await field('position').inputValue(),'6');
- assert.equal(await find('.pd-viewfinder .lab-art').getAttribute('aria-label'),'橙色台灯');
- await act('track',3);assert.match(await button('track',2).innerText(),/续看 · 00:06/);
- await act('track',2);await pressed('chapter',2);
- await field('position').press('End');await pressed('chapter',5);
- assert.equal(await button('track',2).locator('.lab-art').getAttribute('style'),await find('.pd-viewfinder .lab-art').getAttribute('style'));
- await act('track',3);await act('track',2);await pressed('chapter',0);
+ await open('twitch','cheer');
+ {
+  const discussion=find('.tw-log'),mine=discussion.locator('.tw-mine'),time=find('[data-adjust=position]'),msg=find('[data-adjust=message]');
+  const latest=find('.tw-latest'),offset=()=>discussion.evaluate(el=>el.scrollTop);
+  assert.equal(await mine.count(),1);
+  assert.match(await mine.innerText(),/00:00.*我.*好镜头！/s);
+  assert.match(await find('.tw-cheer').innerText(),/1/);
+  await choose('program');
+  for(const [i,at,photo] of [[1,16,'水花'],[2,28,'斑马线'],[3,40,'橱窗'],[0,0,'街角']]){
+   await choose('part:'+i);
+   assert.equal(await time.inputValue(),String(at));
+   const active=find('.tw-program [aria-pressed=true]');
+   assert.equal(await active.getAttribute('data-choice'),'part:'+i);
+   assert.match(await find('.tw-player .tw-still').getAttribute('aria-label'),new RegExp(photo));
+   assert.equal(await active.locator('.tw-still').getAttribute('data-photo'),await find('.tw-player .tw-still').getAttribute('data-photo'));
+  }
+  await choose('program');await time.press('Home');
+  await msg.fill('雨后的光');await msg.press('Enter');
+  assert.match(await mine.last().innerText(),/00:00.*雨后的光/s);
+  await time.press('End');await click(mine.last().locator('button'));
+  assert.equal(await time.inputValue(),'0');
+  await choose('back');assert.equal(await time.inputValue(),'48');
+  await time.press('Home');await choose('play');
+  await p.waitForFunction(()=>Number(document.querySelector('#detail [data-adjust=position]').value)>0);
+  await choose('play');
+  const frozen=await time.inputValue();
+  for(let i=0;i<10;i++){await msg.fill('雨夜里的灯光 '+i);await msg.press('Enter')}
+  await msg.fill('留住这条草稿');
+  await discussion.press('Home');assert.equal(await offset(),0);
+  await discussion.press('ArrowDown');const y=await offset();assert.ok(y>0);
+  await choose('cheer');
+  assert.equal(await msg.inputValue(),'留住这条草稿');
+  assert.equal(await offset(),y);assert.match(await latest.innerText(),/1 条新消息/);
+  await msg.press('Enter');
+  assert.equal(await offset(),y);assert.match(await latest.innerText(),/2 条新消息/);
+  await choose('undo');assert.match(await latest.innerText(),/1 条新消息/);
+  await choose('latest');assert.ok(await latest.isHidden());
+  assert.ok(await discussion.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<=2));
+  assert.match(await mine.last().innerText(),/好镜头！/);
+  assert.equal(await time.inputValue(),frozen);
+ }
 
  await open('red');
  const visibleInGuide=el=>el.evaluate(node=>{
@@ -591,22 +872,43 @@ async function review(browser,width,height){
  }
  assert.ok(await find('.post-discover').isVisible());
 
- await open('claude');
- await act('seed',0);await act('seed',1);
- await click(find('.chat-history summary'));
- assert.ok(await find('.chat-history .chat-palette.is-named').isVisible());
- await click(find('.chat-history summary'));
- const message=field('message');
- await message.fill('字体怎么选');await message.press('Shift+Enter');await message.pressSequentially('CSS');
- assert.equal(await message.inputValue(),'字体怎么选\nCSS');
- await message.press('Enter');
- const latest=find('.chat-scroll>.theirs:last-child');
- assert.equal(await latest.locator('.chat-types>span').count(),3);
- const scroll=find('.chat-scroll');
- assert.ok(await scroll.evaluate(b=>b.scrollHeight<=b.clientHeight+1));
- await click(latest.locator('[data-op=types]'));
- const css=await copied();assert.match(css,/\.style-caption/);assert.doesNotMatch(css,/字体怎么选/);
- assert.equal((css.match(/font-weight:/g)||[]).length,3);
+ await open('claude','preview');
+ const request=find('[data-adjust=prompt]'),letter=find('.invite-letter');
+ const invitation=async()=>(await letter.locator('h2,p').allTextContents()).join('\n\n');
+ const firstDraft=await invitation();
+ assert.match(firstDraft,/一起看场电影.*本周六 19:30.*梧桐里社区小院.*巷口的夏天.*邻居和孩子们/s);
+ assert.equal(await request.inputValue(),'');
+ await request.fill('缩短篇幅');await request.press('Shift+Enter');await request.pressSequentially('OK');
+ assert.equal(await request.inputValue(),'缩短篇幅\nOK');
+ await request.press('Enter');
+ assert.ok(await visibleInGuide(letter));assert.ok(await visibleInGuide(request));
+ const shorter=await invitation();
+ assert.ok(shorter.length<firstDraft.length);assert.match(shorter,/本周六 19:30.*梧桐里社区小院.*邻居和孩子们/s);
+ await choose('copy');assert.equal(await copied(),shorter);
+ await request.fill('换成亲切的语气。');await choose('version:0');
+ assert.equal(await invitation(),firstDraft);assert.equal(await request.inputValue(),'换成亲切的语气。');
+ await choose('copy');assert.equal(await copied(),firstDraft);
+ await choose('send');assert.match(await invitation(),/带上小板凳/);
+ assert.equal(await stage.locator('.invite-versions button').count(),3);
+ await request.fill('翻译成英文');await request.press('Enter');
+ assert.ok(await visibleInGuide(find('#invite-error')));assert.equal(await request.inputValue(),'翻译成英文');
+ await choose('edit');await find('[data-adjust=note1]').fill('');
+ assert.ok(await find('[data-choice=save]').isDisabled());
+ await find('[data-adjust=note1]').fill('测试地点');await p.keyboard.press('Escape');
+ assert.equal(await request.inputValue(),'翻译成英文');assert.ok((await invitation()).includes('梧桐里社区小院'));
+ await choose('edit');await find('[data-adjust=note1]').fill('桥边书屋');await choose('save');
+ for(const index of [0,1,2]){
+  await choose('version:'+index);
+  assert.ok((await invitation()).includes('桥边书屋'));assert.ok(await visibleInGuide(letter));
+  await choose('copy');assert.equal(await copied(),await invitation());
+ }
+ assert.ok(await letter.evaluate(b=>b.scrollHeight<=b.clientHeight+1&&b.scrollWidth<=b.clientWidth+1));
+ await p.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('denied')};document.execCommand=()=>false});
+ await choose('copy');
+ const manual=find('.invite-manual textarea');
+ assert.equal(await manual.inputValue(),await invitation());
+ assert.ok(await manual.evaluate(el=>el===document.activeElement&&el.selectionStart===0&&el.selectionEnd===el.value.length));
+ const message=field('message'),scroll=find('.chat-scroll');
  await open('soft-glow');
  await act('room',0);await act('headline',20);
  assert.equal(await find('.chat-headline strong').evaluate(el=>getComputedStyle(el).fontSize),'20px');
@@ -652,7 +954,7 @@ async function review(browser,width,height){
  await act('recover');await pressed('reaction',0);assert.equal(await likes(),'3');
  await act('reaction',0);assert.equal(await likes(),'2');
  assert.deepEqual(errors,[]);assert.equal(count,22);
- console.log(width,'Listening notes, timed comments, saved post, type samples, chat history and linked conversations passed');
+ console.log(width,'Listening notes, timed comments, saved post, invitation drafts, chat history and linked conversations passed');
  await p.close();
 }
 

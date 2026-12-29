@@ -52,7 +52,7 @@ const wholeExampleActions={
 };
 const galleryActions={
   neo:'next',dark:'pick',skeuo:'range',material:'add',terminal:'run',organic:'brew',pop:'next',
-  retro:'restore',hand:'task-1',isometric:'more',riso:'plus',maximal:'pick',luxury:'cap',fluent:'pick',
+  retro:'restore',hand:'next',isometric:'more',riso:'plus',maximal:'pick',luxury:'cap',fluent:'pick',
   bento:'pick',split:'range',masonry:'next',sidebar:'fold',master:'pick',dashboard:'pick',kanban:'move-0',
   timeline:'pick',carousel:'next',cards:'dense',table:'sort-0',holygrail:'left',reading:'next',responsive:'range',
   accordion:'pick',immersive:'hide',newspaper:'next',bottom:'pick',

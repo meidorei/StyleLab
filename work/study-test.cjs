@@ -36,7 +36,12 @@ async function checkGallery(p){
      if(!task||+row.dataset.previewTask!==task.id||row.dataset.phase!==String(task.status)||$('span',row).textContent!==statusNames[task.status]||
        !$('svg',row).isEqualNode(phaseIcons[task.status]))bad.push([item.id,step,'wrong phase']);
     }
-    if(scene==='notes'&&!noteSeeds[n][2].startsWith($('.mc-excerpt',frame).textContent.replace(/…$/,'')))bad.push([item.id,step,'wrong note']);
+    if(item.id==='notepaper'){
+     const rows=$$('.bake-grams span',frame).map(el=>el.textContent);
+     const first=[0,2,6][n],recipe=instances.get(item.id).ingredients.slice(first,first+2);
+     if(rows.length!==2||recipe.some(([name,g],i)=>rows[i]!==name+g+' g')||
+      $('.bake-index [aria-pressed=true]',frame)?.dataset.act!=='pick-'+n)bad.push([item.id,step,'wrong recipe']);
+    }else if(scene==='notes'&&!noteSeeds[n][2].startsWith($('.mc-excerpt',frame).textContent.replace(/…$/,'')))bad.push([item.id,step,'wrong note']);
     if(scene==='wallet'){
      const expected=item.id==='bloom-glass'?'5 GB':'¥'+numeric(readAccount(n).total);
      if($('.mc-wallet strong',frame).textContent!==expected)bad.push([item.id,step,'wrong amount']);
@@ -70,7 +75,11 @@ async function checkGuides(p){
     const note=styleNotes.get(id);
     check(studyItem.id===id&&activeScene()===design.scene,'wrong product');
     check(note.other!==design.scene&&$('[data-transfer]',detail).dataset.transfer===note.other,'transfer');
-    check($('.study-tools [data-use-theme]',detail).dataset.useTheme===id,'compare in current scene');
+    const compare=$('.study-tools [data-use-theme]',detail);
+    check(compare.dataset.useTheme===id,'compare in current scene');
+    const label=document.createRange();
+    label.selectNodeContents(compare.firstChild);
+    check(label.getClientRects().length===1,'comparison label on one line');
     const named=$('.study-links [data-experience]',detail).dataset;
     check(named.experience===id&&named.targetScene===design.scene,'open named scene');
     check(!/undefined|NaN|\[object Object\]/.test(detail.textContent),'invalid text');
@@ -268,19 +277,24 @@ async function checkUsage(p,b){
  assert.equal(await p.locator('#lab .task-product').getAttribute('data-mode'),'grid');
  assert.match(await p.innerText('#lab .task-items'),/<工作计划>/);
  await p.goBack();await p.waitForSelector('#detail[open] .task-product');
- await open('vscode');await act('new');
- await p.fill('#detail .doc-title','<b>标题</b>');
- await p.fill('#detail .doc-content','第一段\n\n第二段');
- assert.equal(await p.innerText('.doc-tab span'),'<b>标题</b>.md');
- assert.equal(await p.innerText('.doc-length b'),'2');
- await act('preview');
- assert.equal(await p.locator('.doc-readable h2 b').count(),0);
+ await open('vscode');await click('#detail [data-choice=new]');
+ await p.fill('#detail [data-adjust=source]','# <b>标题</b>\n\n第一段\n\n第二段');
+ assert.equal(await p.innerText('#detail .vsc-tab span'),'<b>标题</b>.md');
+ assert.equal(await p.locator('#detail .vsc-reader p').count(),2);
+ assert.equal(await p.locator('#detail .vsc-line i').count(),5);
+ await click('#detail [data-choice=preview]');
+ assert.equal(await p.innerText('#detail .vsc-reader h1'),'<b>标题</b>');
+ assert.equal(await p.locator('#detail .vsc-reader h1 b').count(),0);
  await open('figma');
- assert.match(await p.locator('.pd-board').innerHTML(),/#0079e8/);
- assert.doesNotMatch(await p.evaluate(()=>posterSVG(session(),currentStyle())),/#0079e8/);
- await p.fill('.pd-inspector [data-field=title]','海报 & 字');
+ assert.equal(await p.locator('#detail .fg-selection [data-transform=scale]').count(),4);
+ assert.equal(await p.locator('#detail .fg-selection').evaluate(el=>getComputedStyle(el).outlineColor),'rgb(8, 127, 234)');
+ assert.doesNotMatch(await p.locator('#detail .fg-paper [data-print]').innerHTML(),/data-transform|#087fea/);
+ await click('#detail [data-choice=text]');
+ await p.fill('#detail .fg-properties [data-adjust=title]','海报 & 字');
  await click('[data-next]');await open('figma');
- assert.equal(await p.inputValue('.pd-inspector [data-field=title]'),'海报 & 字');
+ assert.equal(await p.inputValue('#detail .fg-properties [data-adjust=title]'),'海报 & 字');
+ assert.equal(await p.locator('#detail [data-choice="layer:1"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await p.locator('#detail [data-print] text').last().textContent(),'海报 & 字');
  await open('china');await act('book',1);await act('goto',2);await act('back');await act('resume');
  assert.match(await p.innerText('.pd-reader'),/第 3 章/);
  await open('nordic');
@@ -289,6 +303,20 @@ async function checkUsage(p,b){
  assert.match(await p.innerText('#detail .luna-save'),/已记住/);
  await click('[data-choice="place:2"]');await click('[data-choice="place:1"]');
  assert.equal(await p.innerText('#detail .luna-level output'),'22%');
+ assert.match(await p.innerText('#detail .luna-guide h3'),/床头柜宽 45 cm/);
+ assert.match(await p.innerText('#detail .luna-plan'),/28 cm.*36 cm.*20 cm/s);
+ await open('organic');
+ for(const key of ['tea:1','cup:1','brew'])await click('#detail [data-choice="'+key+'"]');
+ const until=await p.evaluate(()=>instanceState('organic').until);
+ assert.ok(until>Date.now());
+ await open('nordic');await open('organic');
+ assert.equal(await p.evaluate(()=>instanceState('organic').until),until);
+ await p.waitForFunction(()=>$('.leaf-clock',detail).textContent!=='00:45');
+ await click('#detail [data-choice=early]');
+ assert.match(await p.innerText('#detail .leaf-step h3'),/提前出汤/);
+ assert.ok(await p.locator('#detail .leaf-bowl').isVisible());
+ await click('#detail [data-choice=again]');
+ assert.equal(await p.innerText('#detail .leaf-guests [aria-pressed=true]'),'两人');
  await open('minimal');
  for(const key of ['color:1','bag','color:2'])await click('#detail [data-choice="'+key+'"]');
  assert.match(await p.innerText('#detail .sono-finish output'),/雾蓝/);
@@ -310,8 +338,15 @@ async function checkUsage(p,b){
  await p.fill('#detail [data-field=reply]','<em>评论</em>');
  await p.press('#detail [data-field=reply]','Enter');
  assert.match(await p.innerText('.post-comments'),/<em>评论<\/em>/);
- await open('claude');await act('seed',1);
- assert.ok((await p.evaluate(()=>$('.chat-scroll').innerText.includes(styleNotes.get('claude').notes[1].text))));
+ await open('claude');
+ await click('#detail [data-point="1"]');
+ assert.equal(await p.locator('[data-marked]').getAttribute('class'),'invite-note');
+ await click('#detail [data-choice=send]');
+ assert.equal(await p.locator('[data-marked]').getAttribute('class'),'invite-letter');
+ assert.ok(await p.evaluate(()=>$('.study-caption',detail).innerText.includes(styleNotes.get('claude').notes[1].text)));
+ assert.match(await p.innerText('#detail .invite-letter'),/梧桐里社区小院.*巷口的夏天/);
+ await click('#detail [data-choice="suggest:1"]');await click('#detail [data-choice=send]');
+ assert.equal(await p.locator('[data-marked]').getAttribute('aria-label'),'精简稿');
  await dismiss();
  console.log('Playback, chapters, daily readings, tasks, notes, posters, reading, shopping and discussion passed');
  await p.setViewportSize({width:390,height:844});
@@ -346,7 +381,57 @@ async function checkUsage(p,b){
  const balance=await p.innerText('#detail .pd-balance-change');
  assert.match(balance,/5,646.*5,608/s);
  await open('minimal');await openNearEdge('[data-choice=spec]','.sono-spec');
- await open('duo');await openNearEdge('[data-op=answer][data-key="2"]','.pd-quiz [data-op=next]');
+ // Returning to the short guide must expose the route action even with a highlight.
+ await p.setViewportSize({width:320,height:568});
+ await open('nouveau');await jump('points');await click('#detail [data-point="2"]');await jump('case');
+ const planVisit=p.locator('#detail [data-choice=toggle]');
+ assert.ok(await planVisit.evaluate(b=>{
+  const r=b.getBoundingClientRect();
+  return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+ }));
+ await planVisit.click();assert.deepEqual(await p.evaluate(()=>instanceState('nouveau').plan),[0]);
+ await click('#detail [data-choice=route]');assert.ok(await p.locator('#detail .flora-total').isVisible());
+ // A rerender can return focus above the guide toolbar or beneath a short viewport.
+ async function submitAndFind(from,to){
+  const button=key=>p.locator('#detail [data-choice="'+key+'"]');
+  await button(from).scrollIntoViewIfNeeded();
+  await button(from).press('Enter');
+  assert.ok(await button(to).evaluate(el=>{
+   const frame=el.closest('.study-body').getBoundingClientRect(),r=el.getBoundingClientRect();
+   return el===document.activeElement&&r.top>=frame.top+4&&r.bottom<=frame.bottom-4
+    &&el.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2));
+  }),from+' should leave '+to+' in view');
+ }
+ await p.setViewportSize({width:667,height:320});
+ await open('liquid');await submitAndFind('save','close');await submitAndFind('close','trip');
+ await p.setViewportSize({width:720,height:320});
+ await open('nouveau');await click('#detail [data-choice=calendar]');
+ await submitAndFind('month:12','calendar');await submitAndFind('calendar','month:12');
+ await p.setViewportSize({width:390,height:844});
+ // Entering a marked example must keep controls clear and the dismiss button still.
+ await open('hand');await click('[data-point="0"]');await click('#detail [data-choice=turn]');
+ await click('[data-dismiss-point]');assert.equal(await p.locator('[data-marked]').count(),0);
+ await click('#detail [data-choice=contact]');await click('[data-point="1"]');
+ await click('#detail [data-choice="job:1"]');
+ for(const key of ['job:2','slot:0','slot:1','brief','copy']){
+  await p.keyboard.press('Tab');
+  assert.ok(await p.evaluate(key=>{
+   const el=document.activeElement,area=$('.study-body',detail).getBoundingClientRect(),r=el.getBoundingClientRect();
+   const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+   return (el.dataset.choice||el.dataset.adjust)===key&&area.top<=y&&area.bottom>=y&&el.contains(document.elementFromPoint(x,y));
+  },key),'visible hand control '+key);
+ }
+ await click('[data-dismiss-point]');assert.equal(await p.locator('[data-marked]').count(),0);
+ await p.setViewportSize({width:360,height:720});
+ await open('duo');await p.locator('#detail [data-choice="pick:6"]').press('Enter');
+ await p.waitForFunction(()=>{
+  const check=$('#detail [data-choice=check]'),box=check.getBoundingClientRect(),area=$('.study-body',detail).getBoundingClientRect();
+  return document.activeElement===check&&box.top>=area.top+5&&box.bottom<=area.bottom-5;
+ });
+ await click('#detail [data-choice="undo:6"]');
+ await p.setViewportSize({width:390,height:844});
+ await click('#detail [data-choice="pick:2"]');
+ await openNearEdge('[data-choice=check]','.duo-actions [data-choice=next]');
  await jump('cover');await click('[data-do=close]');
  await click('[data-do=theme]');
  await open('japan-edit');await click('[data-do=big]');

@@ -80,10 +80,13 @@ function checkVariants(){
  hit('german','next','next');expect(text('german','.ex-art').includes('98.7'),'wrap station');
  hit('solar','next');expect(text('solar','.ex-art').includes('18 W'),'evening solar power');
  hit('solar','next');expect(text('solar','.ex-art').includes('145 W'),'sunrise solar power');
- hit('liquid','next');expect(find('liquid','[data-adjust-cover=lens]')&&!find('liquid','.mc-lamp'),'optical experiment');
+ hit('liquid','next');expect(text('liquid','.ferry-port')==='白沙码头'&&!find('liquid','input,.mc-lamp'),'cross the bay');
+ hit('liquid','next');expect(text('liquid','.ferry-port')==='南湾码头','reverse the crossing');
 
+ expect(text('skeuo-dark','.mc-change').includes('02 进站'),'stage cue for the arriving train');
  hit('skeuo-dark','next','preview');
- expect(text('skeuo-dark','.mc-bright strong')==='0%','turn off the study lamp');
+ expect(text('skeuo-dark','.mc-change').includes('03 告别'),'advance the lighting preview');
+ expect(text('skeuo-dark','.mc-bright strong')==='0%','black out the third cue');
  hit('skeuo-dark','preview');
  expect(text('skeuo-dark','.mc-bright strong')==='60%','power memory');
  const initialPath=find('cyber-grid','polyline.ex-wire').getAttribute('points');
@@ -96,6 +99,15 @@ function checkVariants(){
  expect(text('finance-terminal','.mc-data span').includes('06.28'),'select a recent reading');
  hit('finance-terminal','day-4');
  expect(text('finance-terminal','.mc-data span').includes('近 7 天'),'return to period after selecting the same day');
+ for(const [day,code,time,peak] of [[4,'MQ','23:49','684'],[5,'IDX','23:54','918'],[6,'IMG','23:44','832']]){
+  hit('midnight','next');
+  expect(on('midnight','day-'+day)&&text('midnight','.mc-data strong')===peak+' ms','advance heartbeat '+code);
+  expect(text('midnight','.mc-data span').includes('06.'+(24+day)+' '+time+' · '+code),'selected event '+code);
+ }
+ hit('midnight','preview','day-11');
+ expect(text('midnight','.mc-data span').includes('06.28 23:49 · MQ'),'fixed alert across the fortnight');
+ hit('midnight','preview');
+ expect(on('midnight','day-4')&&text('midnight','.mc-data strong')==='684 ms','same alert after shortening period');
  hit('midnight','earlier');
  expect(text('midnight','.mc-quotes button').includes('06.25'),'previous three days');
  hit('finance-terminal','units');
@@ -199,7 +211,8 @@ function checkVariants(){
  }
  for(let i=0;i<5;i++){
   hit('grey','next');
-  expect(text('grey','.ex-serial').includes('GX–0'+((i+1)%5+1)),'model index');
+  const part=(i+1)%5;
+  expect(text('grey','.ex-serial')==='GX–01　/　0'+(part+1)&&find('grey','.ex-machine.part-'+part),'fixed model and selected part');
  }
  const frame=find('millennium','.ex-pin').style.cssText,photo=find('millennium','.lab-art').style.cssText;
  hit('millennium','pin');
@@ -239,8 +252,9 @@ function checkVariants(){
  expect(!act('soft-glow','preview')&&find('soft-glow','.mc-static-reply'),'static reply');
  hit('vscode','format');expect(!find('vscode','.is-raw'),'Markdown preview');
  hit('claude','preview');
- expect(text('claude','.mc-welcome strong').includes('主色')&&on('claude','preview'),'inline suggestion');
- hit('claude','prompt-1');expect(on('claude','preview')&&text('claude','.mc-welcome strong').includes('消息'),'switch to the next inline answer');
+ expect(text('claude','.mc-welcome strong').includes('一起看场电影')&&on('claude','preview'),'first line of the invitation');
+ hit('claude','prompt-1');expect(on('claude','preview')&&text('claude','.mc-welcome strong').includes('等你来'),'switch to the shorter invitation');
+ hit('claude','prompt-2');expect(on('claude','preview')&&text('claude','.mc-welcome strong').includes('小板凳'),'switch to the friendly invitation');
  hit('soft-glow','heart');expect(on('soft-glow','heart'),'like a message');
  expect(!act('china','resume')&&!act('china','section-0'),'read directly');
  hit('china','read-book','chapter','bookmark','preview','next','next','next','next','resume');
@@ -250,7 +264,9 @@ function checkVariants(){
  expect(!act('notpretty','effect')&&!find('notpretty','.mc-print'),'no poster tools');
 
  hit('artdeco','admit');expect(find('artdeco','.mc-admitted'),'exhibition stamp');
- hit('nouveau','next');expect(text('nouveau','.ex-art').includes('初夏')&&find('nouveau','.ex-drawing circle'),'flower and note');
+ for(const i of [1,2,0]){
+  hit('nouveau','next');expect(find('nouveau','.flora-cover[data-house="'+i+'"] .flora-map'),'cycle conservatories '+i);
+ }
  for(const id of ['uber']){
 
   hit(id,'leg','leg');
@@ -260,7 +276,9 @@ function checkVariants(){
  hit('uber','preview');expect(text('uber','.mc-mode').includes('24 分')&&act('uber','leg').querySelector('path[stroke-dasharray="3 10"]'),'walking estimate');
  hit('neon-arcade','next');
  expect(text('neon-arcade','output')==='0100'&&card('neon-arcade').dataset.step==='1','score and advance');
- hit('spectrum','effect');expect(find('spectrum','.mc-canvas.with-effect'),'poster outline');
+ hit('spectrum','pick-1');
+ expect(on('spectrum','pick-1')&&$$('.mc-ai-art svg',card('spectrum')).length===2&&
+  $$('.mc-ai-art [data-ink="0"]',card('spectrum')).every(el=>el.getAttribute('fill')==='#6724BA'),'recolored logo and social cover');
  expect(location.href===url&&history.length===length&&!detail.open&&page==='explore','unwanted navigation');
  return clicks;
 }

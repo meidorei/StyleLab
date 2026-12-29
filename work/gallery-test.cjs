@@ -275,6 +275,23 @@ async function checkSize(p,view,width){
   await jump(p,'visual','ux');
   await p.fill('#query','动效 弹簧回弹');
   await checkGroups(p,{motion:1});
+  // A dedicated guide can have a different purpose from its comparison scene.
+  for(const [id,term] of Object.entries({
+   'swiss-edit':'建筑摄影',academic:'馆内调阅',risograph:'摄影图解',
+   wellness:'客房预订',pixel8:'断点续玩','skeuo-dark':'幕次预演',
+   claude:'稿件修订',vscode:'摄影手记',twitch:'同步放映',
+   liquid:'班次查询',nouveau:'植物园导览',duo:'看图学英语',hand:'委托档期'
+  })){
+   await p.fill('#query',term);
+   const item=p.locator('#gallery [data-card="'+id+'"]');
+   assert.equal(await item.count(),1,id+' product search');
+   assert.ok(await item.evaluate(el=>byId.get(el.dataset.card).tags.includes(query.value)),id+' product tags');
+  }
+  for(const id of ['liquid','nouveau','duo','hand']){
+   const title=await p.evaluate(id=>instances.get(id).title,id);
+   await p.fill('#query',title);
+   assert.equal(await p.locator('#gallery [data-card="'+id+'"]').count(),1,title);
+  }
   await p.fill('#query','no-such-card-987');
   assert.ok(await p.locator('#no-result').isVisible());
   await checkGroups(p,{});

@@ -42,6 +42,7 @@
 .study-preview{grid-area:preview;min-width:0;max-width:100%}
 .study-tools{justify-content:space-between;gap:10px;margin-bottom:13px}
 .study-tools strong{gap:8px;font-weight:650;font-size:15px;margin-right:auto}
+.study-tools>button{flex:none;white-space:nowrap}
 .study-tools .ico,.study-links .ico,.study-row .ico{width:17px;height:17px}
 .study-tools>button,.study-row>button:not(.action),.study-code button{gap:5px;font-size:13px;font-weight:560;color:var(--primary);padding:5px 0}
 .study-code,.study-code button{display:flex;align-items:center}
@@ -163,6 +164,7 @@
 @media(max-width:980px){
  .study-nav [data-jump=points]{display:block}
  .study-caption.is-marked{position:sticky;bottom:8px;z-index:3;box-shadow:var(--shadow)}
+ .study-caption.is-marked.in-flow{position:static;box-shadow:none}
  .study-case{grid-template-areas:"heading" "preview" "notes";grid-template-columns:minmax(0,1fr);gap:20px}
  .study-heading h2{display:inline;margin-right:12px;font-size:26px}
  .study-heading span{display:inline}
@@ -178,6 +180,9 @@
  .study .dialog-tools .sep{display:none}
 }
 
+@media(max-height:420px){
+ .study-case.fit-preview .study-caption.is-marked{position:static;box-shadow:none}
+}
 @media(max-width:760px){
  #detail.study{width:100%;max-width:100%;height:100dvh;max-height:100dvh;--inset:clamp(15px,4.5vw,26px);border-radius:0;border:none}
  .study-body{margin:0;padding-inline:var(--inset)}
@@ -211,6 +216,11 @@
  .study-heading h2{font-size:23px}
  .study .study-cover .demo-area{gap:8px}
  .study-save:after{right:-7px}
+}
+/* Short single-column guides open on the product. Keep the introduction with the notes. */
+@media(max-width:980px) and (max-height:790px){
+ .study-case.fit-preview{grid-template-areas:"preview" "heading" "notes";grid-template-rows:auto auto auto;padding-top:9px}
+ .study-case.fit-preview .study-tools{margin-bottom:7px}
 }
 @media(max-width:580px){
  #gallery.as-list .demo-card{display:grid;grid-template-columns:min(42%,196px) minmax(0,1fr);grid-template-rows:1fr auto auto;gap:4px 14px}

@@ -9,7 +9,7 @@ function exerciseCovers(){
  function check(frames,step){
   for(const card of frames){
    const id=card.dataset.scene,win=$('.mc-window',card),r=win.getBoundingClientRect();
-   if($('.mc-expand:not([data-act=heart]) .ico,.mc-change:not(.mc-commands .mc-change) .ico,.mc-print input,.mc-tile .ico',card))issues.push([id,step,'utility overlay']);
+   if($('.mc-expand:not([data-act=heart]) .ico,.mc-change:not(.mc-commands .mc-change) .ico:not(.ferry-switch>.ico),.mc-print input,.mc-tile .ico',card))issues.push([id,step,'utility overlay']);
    if(/NaN|undefined|\[object Object\]/.test(win.innerHTML))issues.push([id,step,'bad data']);
    for(const el of $$('button,input,strong,small,p,output,code,time',win)){
     const b=el.getBoundingClientRect();
@@ -19,9 +19,10 @@ function exerciseCovers(){
    }
   }
  }
- const max=Math.max(...Object.values(sceneSamples).map(s=>s.count));
+ const steps=card=>demos.get(card.dataset.scene).count;
+ const max=Math.max(...cards.map(steps));
  for(let i=0;i<max;i++){
-  const frames=cards.filter(card=>i<sceneSamples[byId.get(card.dataset.scene).design.scene].count);
+  const frames=cards.filter(card=>i<steps(card));
   if(i)for(const card of frames)$('[data-act=next]',card).click();
   for(const card of frames){
    const id=card.dataset.scene,scene=byId.get(id).design.scene;
@@ -48,12 +49,15 @@ function exerciseCovers(){
     const art=$('.ex-art',card);
     expected(art.dataset.art===scene&&art.getBoundingClientRect().width>200&&+$('.sc',card).dataset.step===i,'working illustration');
     expected(!$('.mc-lamp,.mc-canvas,.mc-wallet,.mc-music',card),'scene template leaked into artwork');
-    if(scene==='optics'){
-     slide('lens',82);
-     const photo=$('.lens-photo',art),bounds=photo.getBoundingClientRect(),lens=$('.focus-ring',photo).getBoundingClientRect();
-     expected(Math.abs((lens.left+lens.width/2-bounds.left)/bounds.width-.6728)<.01,'lens position');
-     const layers=$$('.lab-art',photo);
-     expected(layers.length===3&&layers.every(el=>el.outerHTML===layers[0].outerHTML),'same photograph inside lens and rim');
+    if(id==='liquid'){
+     const ports=$$('.ferry-port',art).map(el=>el.textContent);
+     expected(ports.join('/')===(i?'白沙码头/南湾码头':'南湾码头/白沙码头'),'ferry direction');
+     expected($('.ferry-switch>.ico',art)&&$('.ferry-coast',art)&&!$('input,.focus-ring',card),'boarding pass over the bay');
+     expected($('.ferry-route',art).textContent.includes(i?'09:40':'09:30')&&$('.ferry-route',art).textContent.includes(i?'B1':'A2'),'departure and boarding gate');
+    }
+    if(id==='nouveau'){
+     expected($('.flora-cover',art)?.dataset.house===String(i),'greenhouse');
+     expected(!!$('.flora-map',art)&&!!$('.flora-cover svg',art),'conservatory illustration');
     }
     if(scene==='twilight'){
      const selected=$('.mc-twilight-hours [aria-pressed=true]',card);
@@ -68,6 +72,29 @@ function exerciseCovers(){
    }
    switch(scene){
     case 'home':
+     if(id==='pixel8'){
+      const title=()=>$('.pocket-strip strong',card).textContent;
+      const art=()=>$('.pocket-scape',card).innerHTML;
+      const initial=art(),games=['灯塔来信','云间邮航','松林夜车'];
+      expected(title()===games[i]&&$$('.pocket-bars i',card).length===10&&
+       $$('.pocket-bars .on',card).length===[3,1,0][i],'selected cartridge and cleared levels');
+      click('sleeve');
+      expected(title()===games[(i+1)%3]&&art()!==initial,'change cartridge illustration');
+      press('next','ArrowLeft');
+      expected(title()===games[i]&&art()===initial,'restore cartridge with keyboard');
+      break;
+     }
+     if(id==='wellness'){
+      const view=()=>$('.mc-ryokan-view .ryokan-photo',card);
+      const light=()=>getComputedStyle(view(),'::before').backgroundPosition;
+      const initial=light(),another=(i+2)%3;
+      click('pick-'+another);
+      expected(+view().dataset.view===another&&light()!==initial,'courtyard light');
+      expected($('.mc-ryokan-hours [aria-pressed=true]',card).dataset.act==='pick-'+another,'marked time');
+      click('next');
+      expected(+view().dataset.view===i&&light()===initial,'return to same room');
+      break;
+     }
      if($('.lamp-dimmer',card))slide('light',24);
      else{
       press('brightness','Home');click('brightness');press('brightness','ArrowLeft');
@@ -107,6 +134,16 @@ function exerciseCovers(){
      click('preview');click('preview');
      break;
     case 'canvas':
+     if(id==='spectrum'){
+      const colors=()=>$$('.mc-ai-art svg',card).map(svg=>svg.querySelector('[data-ink="0"]').getAttribute('fill'));
+      const start=colors(),other=(i+1)%4;
+      expected(start.length===2&&start[0]===start[1],'master and banner share their primary');
+      click('pick-'+other);
+      expected(colors().every(c=>c!==start[0]&&c===colors()[0]),'all references recolored');
+      click('pick-'+i);
+      expected(colors().join()===start.join()&&$('.mc-ai [aria-pressed=true]',card).dataset.act==='pick-'+i,'restore by swatch');
+      break;
+     }
      if(id==='figma'){
       for(const key of ['Home','ArrowRight','ArrowDown','-'])press('next',key);
       const art=$('.mc-vector',card);
@@ -141,6 +178,15 @@ function exerciseCovers(){
      expected($('code',card).textContent===postColors[previewIndex(byId.get(id),i)][3][3],'swatch');
      break;
     case 'notes':
+     if(id==='notepaper'){
+      const grams=()=>$$('.bake-grams b',card).map(el=>el.textContent).join('/');
+      const original=['100 g/100 g','80 g/100 g','50 g/10 g'][i];
+      expected(grams()===original&&$('.bake-index [aria-pressed=true]',card).dataset.act==='pick-'+i,'selected ingredients');
+      click('preview');
+      expected(grams()===['200 g/200 g','160 g/200 g','100 g/20 g'][i]&&$('.mc-go',card).textContent.trim()==='两模','double batch');
+      click('preview');expected(grams()===original,'restore single batch');
+      break;
+     }
      if(id==='brutal-mono'){
       const badge=()=>$('.type-front',card);
       expected($('.mc-change span:last-child',badge()).textContent===['开发','设计','志愿者'][i]&&
@@ -260,29 +306,24 @@ async function checkGestures(p){
  await p.setViewportSize({width:1366,height:880});
  await p.click('[data-cat=visual]');
  const url=p.url();
- const print=card('spectrum').locator('.mc-print');
- const geometry=()=>card('spectrum').locator('.mc-geometry').textContent();
- await print.press('Home');
- await print.click();
- await act('spectrum','size').click();
- assert.match(await geometry(),/^45°\s*\/\s*75%$/);
- await act('spectrum','size').press('Enter');
- assert.match(await geometry(),/^45°\s*\/\s*55%$/);
- await print.press('ArrowRight');
- assert.equal(parseFloat(await geometry()),60);
- await print.press('Home');
- assert.match(await geometry(),/^0°\s*\/\s*95%$/);
- await print.click();
- assert.equal(parseFloat(await geometry()),45);
- await act('spectrum','next').click();
- assert.match(await card('spectrum').locator('.mc-change').innerText(),/轨道/);
- const stock=()=>card('spectrum').locator('.mc-canvas').evaluate(el=>el.style.getPropertyValue('--stock'));
- const beforeInk=await stock(),beforeSize=await geometry();
- await act('spectrum','ink').click();
- assert.notEqual(await stock(),beforeInk);
- assert.equal(await geometry(),beforeSize);
- await act('spectrum','origin').click();
- assert.match(await geometry(),/^24°\s*\/\s*95%$/);
+ const brand=card('spectrum').locator('.mc-ai-art');
+ const palette=()=>card('spectrum').locator('.mc-ai [aria-pressed=true]').getAttribute('data-act');
+ const fills=()=>brand.locator('svg').evaluateAll(list=>list.map(svg=>svg.querySelector('[data-ink="0"]').getAttribute('fill')));
+ await brand.press('Home');
+ assert.deepEqual(await fills(),['#306344','#306344']);
+ await brand.click();
+ assert.deepEqual(await fills(),['#134DDC','#134DDC']);
+ assert.equal(await palette(),'pick-0');
+ await act('spectrum','pick-1').click();
+ assert.deepEqual(await fills(),['#6724BA','#6724BA']);
+ assert.equal(await palette(),'pick-1');
+ await act('spectrum','pick-1').press('ArrowDown');
+ assert.equal(await palette(),'pick-2');
+ assert.ok(await act('spectrum','pick-2').evaluate(e=>e===document.activeElement));
+ await act('spectrum','pick-2').press('ArrowUp');
+ assert.equal(await palette(),'pick-1');
+ await brand.press('Enter');
+ assert.deepEqual(await fills(),['#026D70','#026D70']);
  const vector=card('figma').locator('.mc-vector');
  const size=()=>vector.evaluate(el=>parseFloat(el.style.width));
  await drag(vector,[.5,.5],[.75,.6]);
@@ -295,12 +336,15 @@ async function checkGestures(p){
  assert.equal(await size(),40);
  await vector.press('Enter');
  assert.equal(await card('figma').locator('.sc').getAttribute('data-step'),'1');
- const meter=card('liquid').locator('[data-adjust-cover=lens]');
- await drag(meter,[.25,.5],[.5,.5]);
- const value=()=>card('liquid').locator('input').inputValue();
- assert.ok(Math.abs(+await value()-50)<=2);
- await card('liquid').locator('input').press('End');
- assert.equal(await value(),'100');
+ const route=act('liquid','next');
+ const ports=()=>route.locator('.ferry-port').allTextContents();
+ await drag(route,[.25,.8],[.65,.8]);
+ assert.deepEqual(await ports(),['白沙码头','南湾码头']);
+ assert.match(await route.getAttribute('aria-label'),/09:40.*B1/);
+ await route.press('ArrowLeft');
+ assert.match(await route.getAttribute('aria-label'),/09:30.*A2/);
+ assert.deepEqual(await ports(),['南湾码头','白沙码头']);
+ assert.equal(await route.evaluate(el=>el===document.activeElement),true);
  const photo=act('muji','zoom');
  await act('muji','next').click();
  await photo.hover();
@@ -390,10 +434,11 @@ async function checkGestures(p){
   // Chromium can consume the next tap as a fling cancel after a touch swipe.
   await p.waitForTimeout(480);
  }
- await print.press('Home');
- await tapCard(print);
- await act('spectrum','size').tap();
- assert.match(await geometry(),/^45°\s*\/\s*75%$/);
+ await brand.press('Home');
+ await tapCard(brand);
+ assert.equal(await palette(),'pick-0');
+ await act('spectrum','pick-1').tap();
+ assert.deepEqual(await fills(),['#6724BA','#6724BA']);
  await swipe(gradient,60,0);
  assert.equal(await step('mesh'),'1');
  await tapCard(photo);
@@ -428,12 +473,20 @@ async function checkGestures(p){
  assert.equal(await dots.last().evaluate(e=>e.style.background),'rgb(222, 194, 179)');
  assert.ok(await card('red').locator('.mc-tile').last().isVisible());
  const face=()=>card('duo').locator('.lesson-art').innerHTML();
- const apple=await face();
- await tapCard(act('duo','next'));
- assert.notEqual(await face(),apple);
- await act('duo','next').tap();
- assert.equal(await face(),apple);
+ const fruit=[await face()];
+ for(let i=1;i<=4;i++){
+  await tapCard(act('duo','next'));
+  assert.equal(await step('duo'),String(i%4));
+  fruit.push(await face());
+ }
+ assert.equal(new Set(fruit.slice(0,4)).size,4);
+ assert.equal(fruit[4],fruit[0]);
  assert.equal(await card('duo').locator('[data-act^=answer-]').count(),0);
+ await swipe(route,-80,0);
+ assert.equal(await step('liquid'),'1');
+ await swipe(route,0,-85);
+ assert.equal(await step('liquid'),'1');
+ await tapCard(route);assert.equal(await step('liquid'),'0');
  await swipe(shade,-60,0);
  const dim=await light();
  assert.ok(Math.abs(parseInt(dim)-61)<=1);
@@ -462,8 +515,8 @@ async function checkMouseFeedback(b){
  const checks=[
   ['candy','.ex-picture','.festival-star','scale'],
   ['mesh','.flow-field','.flow-field','opacity','::before'],
-  ['spectrum','.mc-print','svg g:has(>[data-transform=turn])>g:first-child','animationName'],
-  ['spectrum','[data-act=size]','svg g:has(>[data-transform=turn])>g:first-child','animationName'],
+  ['spectrum','.mc-ai-art','.mc-ai-art svg:first-child','scale'],
+  ['spectrum','[data-act=pick-2]','[data-act=pick-2] i:first-child','scale'],
   ['spotify','.mc-hit','.mc-music .lab-art','scale'],
   ['stripe','.ex-picture','.ex-stripe i','translate'],
   ['bloom-glass','.mc-wallet .mc-go','.mc-wallet','opacity','::before'],
@@ -615,7 +668,7 @@ async function checkMouseFeedback(b){
    const result=await p.evaluate(exerciseCovers);
    console.log(width,result);
    assert.equal(result.cards,67);
-   assert.equal(result.count,253);
+   assert.equal(result.count,252);
    assert.deepEqual(result.issues,[]);
    assert.deepEqual(errors,[]);
   }

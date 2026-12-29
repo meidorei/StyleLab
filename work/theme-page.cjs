@@ -23,6 +23,14 @@ const caseCSS=new Map(caseSheets.map(block=>[block.split(' ')[0],block.slice(blo
 const [caseTools,...specificPages]=source('instances/individual').split(/^\/\/ Instance: /m)
 const [gestureCSS,...specificSheets]=css('instances/individual').split(/^\/\* Instance: /m)
 for(const block of specificSheets)caseCSS.set(block.split(' ')[0],gestureCSS+block.slice(block.indexOf('*/')+2))
+// The rehearsal desk reuses the physical dial and needle without the room layout.
+const equipment=css('studio/equipment')
+if(caseCSS.has('skeuo-dark'))caseCSS.set('skeuo-dark',[
+ part(equipment,'.lamp-dimmer{',':is([data-design=skeuo],[data-design=skeuo-dark],[data-design=metal]) .with-dimmer'),
+ part(equipment,'.lamp-meter{','[data-design=skeuo-dark] .pd-lamp:before'),
+ part(equipment,'@media (prefers-reduced-motion:no-preference){','@container product'),
+ caseCSS.get('skeuo-dark')
+].join('\n'))
 const [guideDefaults,...guideSheets]=css('instances/editions').split(/^\/\* Guide: /m)
 const guideCSS=new Map(guideSheets
  .map(block=>[block.split(' ')[0],block.slice(block.indexOf('*/')+2)]))
@@ -39,6 +47,7 @@ const prints=part(posters,'function posterSeries','const posterFamilies')+'\n'+p
 const titleData=part(print,'const fieldNotes','const journalQuotes')
 const copy=part(source('app'),'async function copyText','// Record the guide')
  .replace('(skillReader.open?skillReader:detail.open?detail:document.body)','document.body')
+const notice="let noticeTimer;\nfunction notify(text){\n  const node=$('#feedback');node.textContent=text;clearTimeout(noticeTimer);\n  noticeTimer=setTimeout(()=>node.textContent='',2200);\n}"
 const swatches=part(guide,'const roleNames','function studyApplication')
 const message=part(posts,'function messageTime','function postConversation')
 const assistant=runInNewContext(part(posts,'const isAssistant=','const isChannel=')+'\n;isAssistant')
@@ -93,16 +102,20 @@ const subjectArt={
 }
 
 const caseArt={
+ claude:[notice,copy].join('\n'),
+ vscode:[titleData,part(workspace,'const noteSeeds','const noteName'),notice,copy].join('\n'),
+ 'skeuo-dark':[part(base,'function bindRotary'),part(play,'const lighting','const roomNames'),
+  part(play,'const lampNames','function remainingLight'),part(play,'function lightMeter','function roomPalette')].join('\n'),
  'japan-edit':part(print,'const kyotoWalk','function journalIssue'),
- spectrum:part(guide,'function contrastRatio','function colorVariables')+'\n'+part(posters,'const posterChoices','function posterSeries')+'\n'+part(posters,'const posterFamilies'),
+ organic:subjectArt.tea,
  weibo:part(posts,'const postFeed','// Keep a question')+part(posts,'const postTopics','const postDetails')+part(posts,'const postReplies','function messageTime')+'\n'+part(art,'const portraits','function cardEngraving'),
  reddit:part(posts,'const postFeed','// Keep a question')+part(posts,'const postReplies','function messageTime'),
  candy:part(source('library/cover-art'),'function festivalStar','function billingCover'),
- ink:subjectArt.scrolls,paper:subjectArt.valley,pop:subjectArt.bang,
+ ink:subjectArt.scrolls,paper:subjectArt.valley,
  uber:part(play,'const guides','const routeIcon'),
  'swiss-edit':part(source('studio/objects'),'const spreads=',"exhibit('issue'")
 }
-for(const [id,scene] of Object.entries({german:'radio',clay:'weather',nouveau:'botany'})){
+for(const [id,scene] of Object.entries({german:'radio',clay:'weather'})){
  const block=editions.find(b=>b.startsWith(scene+'\n'))
  caseArt[id]=part(exhibitTools,'const exSvg','const exTitle')+'\n'+block.slice(block.indexOf('\n')+1,block.indexOf('exhibit('))
 }
@@ -117,6 +130,9 @@ for(const section of editions){
 }
 const site=part(css('site'),':root{','.skip:focus').replace('scrollbar-gutter:stable','scrollbar-gutter:auto')
 const reduce=part(css('scenes'),'@media(prefers-reduced-motion:reduce)')
+// A dedicated page omits the studio widgets but inherits their generic
+// disabled state before applying its own control styles.
+const disabledButton=part(css('studio/controls'),'.pd-app button:disabled:', '\n')
 const panel=part(css('library/study'),'.study-stage .pd-frame{','.study-stage [data-marked]')
 const layouts=css('lab')
 const backdrops=css('studio/backdrops').replace(/\/\*[\s\S]*?\*\//g,'')
@@ -132,7 +148,7 @@ for(const [scene,[section]] of Object.entries(scenes)){
 function pageCSS({scene,id,look,night,art,vars},images){
  const tags={design:id,skin:id,look,tone:night?'night':'day'}
  const layers=vars['backdrop-layer']?'\n'+backdrops:''
- const baseCSS=caseCSS.has(id)?[site,css('library/materials'),css('studio/shared'),panel,commonCSS,caseCSS.get(id),reduce].join('\n'):styles.get(scene)
+ const baseCSS=caseCSS.has(id)?[site,css('library/materials'),css('studio/shared'),disabledButton,panel,commonCSS,caseCSS.get(id),reduce].join('\n'):styles.get(scene)
  const body=(baseCSS+layers+guideDefaults+(guideCSS.get(id)||'')).replace(/([^{}]+)\{([^{}]*)\}/g,(rule,selector)=>{
   if(selector.includes(':not('))return rule
   const names=[...selector.matchAll(/\[data-(look|tone|design|skin)=([\w-]+)\]/g)]
@@ -154,7 +170,7 @@ const toolkit=[
  part(base,'const $ =','const categories'),part(base,'const fills','const btn'),part(base,'const sv','const titleStar'),
  part(materials,'function luminance','const artLabels'),swatches,
  "const productHost=()=>document.querySelector('main'),currentStyle=()=>studyItem,activeScene=()=>studyItem.design.scene;",
- "let noticeTimer;\nfunction notify(text){\n  const node=$('#feedback');node.textContent=text;clearTimeout(noticeTimer);\n  noticeTimer=setTimeout(()=>node.textContent='',2200);\n}",copy,
+ notice,copy,
  part(shared,'function revealProductChange','const guide=target.closest'),
  '  const top=14,bottom=innerHeight-16;',
  part(shared,'const box=target.getBoundingClientRect();','const productResults').replace('(guide||window).scrollBy','window.scrollBy')

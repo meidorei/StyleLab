@@ -1,26 +1,19 @@
 // An application follows its cover. The studio can still try the style in any scene.
 const applicationTips={
-  'bento-ui':'点房间卡片选择一盏灯，调整亮度。也可以在总览里直接开关其他房间的灯。',
+  'bento-ui':'点房名选房，拖动滑杆对照亮度。用另一间房右侧的灯键关灯，当前房间保持不变。',
   apple:'在房间里设置亮度与灯色，再用全屋开关一起开灯或关灯。顶部显示开启的盏数。',
-  'skeuo-dark':'转动旋钮调光，选好灯色后写入记忆档。再次选择该档可恢复亮度和灯色。',
   neo:'按圆键试听，拖动凹槽中的进度条定位。切歌时可以看到封面和曲名一起更新。',
   skeuo:'播放一首歌，转动金属旋钮调音量，对照指针和电平变化。',
-  y2k:'拖动光盘定位到想听的段落。也可以用方向键调进度，观察盘面上的星标。',
-  academic:'选一本书，在不同章节留下书签。回到书架后可以续读，或从摘录回到原段落。',
+  y2k:'点按或沿盘缘拖动，从十二点起顺时针定位。用方向键逐秒调整，展开「分段听」可直接试听某段。',
   china:'翻开一卷，在段落旁添加书签。切换卷册后，点书签回到之前读过的位置。',
   'soft-glow':'在对话中比较标题字号，给喜欢的消息点亮爱心。输入内容只在本页模拟发送。',
   discord:'在摄影小组回应拍摄邀请，核对集合时间，添加看展行程。切换频道后可以回来继续讨论。',
-  twitch:'拖动播放进度回看一段短片。发送带时间的评论，或给喜欢的片段喝彩。',
   filmnoir:'拖动时间轴切换镜头，打开字幕。将短片加入片单，换一部后可从片单找回。',
   linear:'从迭代列表中选一条议题，调整优先级和负责人。标记完成后核对本轮进度。',
-  vscode:'从文件栏打开一篇 Markdown 文稿，编辑标题和段落。对照源码与预览，检查排版。',
-  claude:'选择一个问题，或输入配色、字号和排版问题。回答由本地示例生成。',
-  figma:'拖动中心点或按方向键移动选区，拖动角点缩放。预览后可导出不带控制柄的 SVG。',
-  risograph:'对照原图和不同印色，翻开摄影手记阅读全文，收藏后从书签回到该篇。',
   jelly:'轻按灯罩开关灯，横拖或按方向键调亮度，拉珠换灯色。选好时长再开启定时，随时可取消。',
   vapor:'横拖落日调台，点播放试听。用「存台」记住频率，在「已存」里切回或移除。',
   cassette:'快退或快进 5 秒，记下听到这一刻的感受。点手记旁的时间回听。',
-  oled:'沿波形定位，点月亮设置定时停止。切换曲目保留倒计时，再点月亮可修改或取消。'
+  oled:'沿波形定位，点月亮选时长。只计播放时间，暂停和换曲都保留余量。再点月亮可改时长或取消。',
 };
 function studyScene(item){
   const view=instances.get(item.id);
@@ -154,15 +147,33 @@ function studyPage(item){
   </div>`;
 }
 function coverHint(item){
+  if(item.id==='figma')return '在首页点图案切换图形，拖动中心或角点移动和缩放。进入海报编排时，图层名称和选框跟着所选图案变化。';
+  if(item.id==='spectrum')return '在首页选一组色样，主标和社交封面会一起换色。进入品牌资产配色后，可以查看名片上的同一组颜色。';
   const {scene,treatment}=item.design;
+  if(item.id==='notepaper')return '点一模或两模换算克数。点彩签或照片换一组原料，从首页进入配方页时沿用刚选的份量。';
+  if(item.id==='dark')return '在首页切换日、周、月，点按曲线或用方向键选定余额。打开应用实例可从这个时点开始对账。';
+  if(item.id==='midnight')return '点日期或右上角的序号切换告警，点峰值切换近 7 天和 14 天。进入应用实例后核对该服务出错的分钟。';
+  if(item.id==='bento-ui')return '在首页点房名切换房间，点主灯开关灯，点百分比调整亮度。打开总览后可以继续调这间房。';
+  if(item.id==='vision')return '在首页点灯位名称切换位置，点观影或专注试光。打开客厅布光后，可以继续调整同一盏灯。';
+  if(item.id==='twitch')return '在首页点片名切换节目，点画面为镜头喝彩，再点一次即可撤回。进入放映室后，可以在本页聊天里找到这条回应。';
+  if(item.id==='vscode')return '点文件名切换文稿，点蓝色状态条往返源码与预览。打开应用实例后，可以接着改这份文稿。';
+  if(item.id==='claude')return '在首页点箭头看邀请函的开头，点短建议换一种写法。打开应用实例可以接着读这一稿。';
+  if(item.id==='skeuo-dark')return '在首页点幕名换一幕，转动旋钮调亮度，点色灯换色，点表头开关灯。打开应用实例可继续预演这一幕。';
+  if(item.id==='pixel8')return '点封绘或左右方键切换卡带。在首页选好卡带后，打开应用实例可从记录的位置继续玩。';
+  if(item.id==='wellness')return '点照片或时段，看纸灯和庭院从晨光到入夜的变化。从首页打开应用实例，可以接着看这间客房的布局与含餐房价。';
+  if(item.id==='academic')return '在首页点书脊选卷，再点展开图版。点图切换局部，进入应用实例可以接着调阅这一卷。';
+  if(item.id==='risograph')return '在首页点照片叠印红线，点刊头看局部，右上角可以换一处。打开应用实例后可继续对照同一处的印版。';
   if(item.id==='metal')return '点按读数切换速度，或直接选一档。打开应用实例时沿用首页选中的速度。';
   if(item.id==='craft')return '点选地图上的摊位，再到应用实例中安排逛摊路线。';
   if(item.id==='notpretty')return '点刊头翻页，打开应用实例可接着读当前地点的夜游短文。';
   if(item.id==='sunset')return '点选时间轴上的刻点预览天色，打开应用实例可为不同机位安排拍摄时间。';
-  if(item.id==='liquid')return '横向拖动透镜看细节，点照片上方或下方换一张。进入应用实例可接着选片。';
+  if(item.id==='liquid')return '轻点或横滑玻璃船票换向。票面同步更新起航时间和登船口，进入应用实例可沿这个方向接着查班。';
+  if(item.id==='nouveau')return '轻点封面切换温室。打开应用实例，接着查这座温室的花期，再把它加入游览路线。';
+  if(item.id==='duo')return '点亮下一关，沿着弯道走到奖杯。进入应用实例后，从封面选中的一关开始看图组句。';
   if(item.id==='noir-neon')return '点画面切换焦距。进入应用实例可接着调灯光、排镜头和预览整段。';
   if(item.id==='acid')return '点艺名切换场次，打开应用实例可把这场演出加入行程。';
-  if(item.id==='brutal-mono')return '点身份换人，点昵称换字重，点底栏调字距。进入应用实例可编辑胸牌并翻面查看签到信息。';
+  if(item.id==='brutal-mono')return '点身份换人，点昵称换字重，点底栏调字距。打开应用实例可按名单修改胸牌，翻面校对签到安排。';
+  if(item.id==='grey')return '点收音机切换部件特写，进入应用实例可在整机上定位，再固定两处工艺近景作比较。';
   if(item.id==='bloom-glass')return '切换目的地和有效期，翻面核对流量。打开应用实例时可以接着选配旅行卡。';
   if(exhibits.has(scene))return '点按画面切换预览，用右下角的箭头在实验室中继续操作。';
   if(scene==='feed'&&treatment==='tiles')return '点选任意照片，查看这张照片的作者、正文和讨论。右上角可以换一组照片。';
@@ -240,7 +251,8 @@ function adoptSelection(item,state,mini,index){
   const local=mini.local||{};
   switch(item.design.scene){
     case 'home':{
-      const r=state.rooms[index],selection=mini.rooms?.[index];
+      // A room switch alone shows the cover preset without creating a local edit.
+      const r=state.rooms[index],selection=mini.rooms?.[index]??(item.id==='bento-ui'?roomPreset(index):null);
       if(!selection)break;
       const {power,hue,level,fan}=selection;
       Object.assign(r,{power,hue,level});
@@ -260,17 +272,9 @@ function adoptSelection(item,state,mini,index){
       break;
     case 'notes':
       if(item.id==='notion')adoptChecklist(state,mini);
-      if(item.id==='vscode'&&local.format!=null)state.preview=local.format;
       break;
     case 'feed':
       if(local.tile!=null){state.active=local.tile;state.tones[local.tile]=local.tone||0}
-      break;
-    case 'journal':
-      if(item.id==='risograph'){
-        state.reading=!!mini.active;
-        if(local.ink!=null)state.press=local.ink?0:3;
-        if(local.zoom){state.photo=true;state.photoAt=index;state.lens=0}
-      }
       break;
     case 'sound':
       state.at=local.at||0;
@@ -322,7 +326,7 @@ function beginStudy(item,origin,resume){
     return;
   }
   const state=session(scene);
-  if(!changed&&studyOwners.get(state)===item.id)return;
+  if(!changed&&(item.id==='bento-ui'||studyOwners.get(state)===item.id))return;
   studyOwners.set(state,item.id);
   if(original&&exhibits.has(scene)){
     if(changed)adoptIllustration(scene,mini,state);
@@ -342,12 +346,6 @@ function beginStudy(item,origin,resume){
     if(item.id==='skeuo')state.volume=Number(card?.querySelector('input')?.value??64);
     return;
   }
-  if(scene==='canvas'&&item.id==='figma'&&changed){
-    const {size=40,x=0,y=0}=mini.local||{};
-    const scale=Math.min(100,Math.max(45,Math.round(size*2.4)));
-    Object.assign(state,{shape:index,turn:0,scale,visible:true,proof:false,edited:true},vectorOffset(scale,x*4,y*4));
-    return;
-  }
   if(scene==='canvas'&&!step){
     if(!state.edited)Object.assign(state,initialProduct(scene));
     return;
@@ -360,6 +358,7 @@ function beginStudy(item,origin,resume){
 function endStudy(keepPlaying=false){
   if(!studyItem)return;
   studyResize.disconnect();
+  studySpace.disconnect();
   stopProduct();
   const scene=activeScene();
   if(!keepPlaying&&['sound','cinema'].includes(scene)&&sessions.has(scene))sessions.get(scene).run=false;
@@ -486,6 +485,8 @@ function typeRoles(app,[name,headline]){
   const [sample,body,content,copy,meta,caption,detailText]=app.dataset.case?
     [headline.innerText.replaceAll('\n',' '),'正文',paragraph,example?.textContent.trim()||example?.getAttribute('aria-label')||'查看详情',
      '辅助信息',captionSelector,$(captionSelector,app)?.textContent||'']:
+    currentStyle().id==='y2k'&&activeScene()==='sound'?
+      ['Nova','当前段落','.disc-passage','反复　00:08 – 00:16','时间码','.pd-time','00:08']:
     activeScene()==='home'&&currentStyle().id==='jelly'?
       ['68%','定时名称','.device-switch span','定时熄灯','工作状态','.device-switch small','还剩 15:00']:typeDetails[activeScene()];
   const visible=sel=>$$(sel,app).find(el=>el.getClientRects().length);
@@ -673,6 +674,7 @@ function syncAnnotations(){
   caption.classList.toggle('is-marked',!!active);
   const point=active?.dataset.point??'';
   if(caption.dataset.currentPoint===point)return;
+  caption.classList.remove('in-flow');
   caption.dataset.currentPoint=point;
   caption.innerHTML=note?`<b>${padNumber(+point+1)}　${note.label}</b><span>${note.text}</span>${iconAction('X','关闭定位','data-dismiss-point')}`:
     ic('MousePointerClick')+'<span>'+studyScene(studyItem)[2]+'</span>';
@@ -683,10 +685,19 @@ function highlightPoint(button){
   syncAnnotations();
   if(!active)return;
   const target=studyTarget(+button.dataset.point),rect=target.getBoundingClientRect();
-  const frame=studyBody().getBoundingClientRect();
-  if(rect.top<frame.top+8||rect.bottom>frame.bottom-8){
-    target.scrollIntoView({block:'center',behavior:softMotion.matches?'instant':'smooth'});
+  const body=studyBody(),frame=body.getBoundingClientRect();
+  const caption=$('.fit-preview .study-caption',body);
+  const behavior=softMotion.matches?'instant':'smooth';
+  // Center a marked control in the space above the note, even in landscape.
+  if(caption&&getComputedStyle(caption).position==='sticky'){
+    const top=frame.top+9,bottom=frame.bottom-caption.offsetHeight-18;
+    if(rect.height<=bottom-top){
+      if(rect.top<top||rect.bottom>bottom)body.scrollBy({top:(rect.top+rect.bottom-top-bottom)/2,behavior});
+      return;
+    }
+    caption.classList.add('in-flow');
   }
+  if(rect.top<frame.top+8||rect.bottom>frame.bottom-8)target.scrollIntoView({block:'center',behavior});
 }
 function syncStudyChapter(){
   if(!studyItem)return;
@@ -700,6 +711,16 @@ function syncStudyChapter(){
     else b.removeAttribute('aria-current');
   }
 }
+// Measure the room below the guide controls, independent of reading position.
+function fitStudyStage(){
+  const body=studyBody(),stage=$('.study-stage',detail);
+  if(!body?.offsetHeight||!stage)return;
+  const area=body.getBoundingClientRect(),scale=area.height/body.offsetHeight;
+  const top=(stage.getBoundingClientRect().top-area.top)/scale+body.scrollTop;
+  const room=Math.max(0,Math.floor(body.clientHeight-top-2*stage.clientTop));
+  stage.style.setProperty('--study-room',room+'px');
+}
+const studySpace=new ResizeObserver(fitStudyStage);
 const studyResize=new ResizeObserver(()=>{
   if(!studyItem)return;
   measureScene();measureRecipe();syncStudyChapter();
@@ -713,6 +734,16 @@ function initStudy(resume,origin){
     $$('[data-study-width]',detail).forEach(el=>el.setAttribute('aria-pressed',(el.dataset.studyWidth==='narrow')===resume.compact));
     if(resume.point!=null)$('[data-point="'+resume.point+'"]',detail)?.setAttribute('aria-pressed','true');
     if(resume.large)$('[data-do=big]',detail).click();
+  }
+  if(['liquid','nouveau','duo','hand'].includes(studyItem.id)){
+    $('.study-case',detail).classList.add('fit-preview');
+    // Keep a dismissed or focused control in place during pointerdown → click.
+    const caption=$('.study-caption',detail);
+    stage.addEventListener('focusin',()=>{
+      if(caption.classList.contains('is-marked'))caption.classList.add('in-flow');
+    });
+    for(const el of $$('.study-body,.motion-preference,.study-tools,.study-heading',detail))studySpace.observe(el);
+    fitStudyStage();
   }
   mountStudy();measureRecipe();syncAnnotations();
   studyResize.observe(stage);studyResize.observe($('.study-surface',detail));
@@ -736,6 +767,7 @@ $('#detail').addEventListener('click',e=>{
   const a=button.dataset;
   if(a.jump){
     const body=studyBody(),section=$('[data-chapter="'+a.jump+'"]',body);
+    if(a.jump==='case')$('.fit-preview .study-caption.is-marked',body)?.classList.add('in-flow');
     const y=section.getBoundingClientRect().top-body.getBoundingClientRect().top;
     body.scrollTo({top:a.jump==='case'?0:body.scrollTop+y,behavior:softMotion.matches?'instant':'smooth'});
     section.focus({preventScroll:true});

@@ -121,19 +121,17 @@ function journalLinks(s,item){
   return '';
 }
 product('journal',{
-  create:()=>({i:0,reading:false,press:0,saved:[],shelf:false,photo:false,photoAt:0,lens:0,opened:[]}),
+  create:()=>({i:0,reading:false,saved:[],shelf:false,photo:false,photoAt:0,lens:0,opened:[]}),
   render(s,item){
     const issue=journalIssue(s.kyoto),{fieldNotes,journalDetails,journalQuotes,journalCaptions}=issue;
     const [en,title,place,time,image,intro,body]=fieldNotes[s.i],booked=s.saved.includes(s.i);
     const header=headbar('Fieldnotes.','Compass',control('shelf','',s.shelf?ic('ArrowLeft')+' 返回杂志':ic('Bookmark')+' 收藏 · '+s.saved.length,'pd-plain',s.shelf?'返回杂志':'查看收藏的文章'),item.id==='minimal'&&!s.shelf&&!s.photo?'':'旅行手记 · 第 06 期');
     if(s.shelf)return header+savedArticles(s,issue);
     if(s.photo)return header+journalPhoto(s,issue);
-    const proof=studyItem?.id==='risograph';
-    const edition=proof?tabs('proof',['叠印','蓝版','红版','原图'],s.press,'摄影印色','journal-tones'):'';
-    return header+`<div class="pd-journal ${s.reading?'is-reading':''}" data-print="${proof?s.press:0}">
+    return header+`<div class="pd-journal ${s.reading?'is-reading':''}">
       <div class="pd-story">
         <div class="pd-eyebrow">Nº ${padNumber(s.i+1)}　/　${place} · ${time}</div>
-        <h2>${en}</h2><h3>${title}</h3>${edition}
+        <h2>${en}</h2><h3>${title}</h3>
         <p>${intro}</p>${s.reading?'<p>'+journalDetails[s.i]+'</p><p>'+body+'</p>':''}
         ${s.reading?'<blockquote>'+journalSeal(s.i)+'<span>“'+journalQuotes[s.i]+'”</span></blockquote>':''}
         <div class="pd-row">${control('read','',s.reading?ic('ArrowLeft')+' 收起正文':'继续阅读 '+ic('ArrowUpRight'),s.reading?'pd-plain':'pd-primary')}
@@ -154,7 +152,6 @@ product('journal',{
     </div>`;
   },
   act(s,op,k){
-    if(op==='proof')s.press=+k;
     if(op==='shelf'){s.shelf=!s.shelf;s.photo=false}
     if(op==='photo'){s.photo=!s.photo;s.photoAt=s.i;s.lens=0}
     if(op==='frame'){s.photoAt=+k;s.lens=0}

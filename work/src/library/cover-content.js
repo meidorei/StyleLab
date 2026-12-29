@@ -76,6 +76,19 @@ function coverSocial(id,n,state){
   return '<div class="mc-social">'+next+(state.local?.comments?'<span class="mc-replies">'+postReplies[n]+'</span>':'')+'<div class="mc-social-bar">'+bar+'</div></div>';
 }
 
+function coverHills(step,state){
+  const spot=step%hillNotes.length,loc=hillNotes[spot],ink=state?!!state.local?.ink:true;
+  const close=(step>=hillNotes.length)!==!!state?.active;
+  const next=coverEdition('0'+(spot+1)+' / 03　→','next','下一处图解，当前为'+loc.name,'mc-change');
+  const top=`<div class="mc-top"><b><i></i>茶园景观图解</b>${next}</div>`;
+  const type=`<strong>山形</strong><small>${loc.tag}</small>`;
+  const title=state?coverEdition(type,'preview',close?'回到全景':'放大'+loc.name,'mc-go'):type;
+  const tool=state?btn(ink?'看蓝版':'叠印','plate','双色叠印','mc-press',ink):btn('阅读 '+ic('ArrowUpRight'),'visit','进入旅行阅读场景','mc-go');
+  const crop=close?`style="--crop-x:${loc.cx/768*100}%;--crop-y:${loc.cy/512*100}%"`:'';
+  const print=`<span class="mc-hill-art${close?' detail':''}" ${crop}>${hillPrint(ink?0:1)}</span>`;
+  return top+`<div class="mc-spread mc-hills"><div>${title}${tool}</div>
+    ${state?btn(print,'layer-ink',ink?'查看蓝版':'叠印茶园红线','mc-expand',ink):print}</div>`;
+}
 function coverJournal(item,n,state){
   const s=state.local||{},id=item.id;
   const {fieldNotes,journalLenses,journalCaptions,journalQuotes}=journalIssue(item.id==='japan-edit');
@@ -105,8 +118,6 @@ function coverJournal(item,n,state){
     act='next';hint='翻到下一篇手记';
   }else if(id==='sunset'){
     act='dusk';hint='切换暮色';pressed=!!s.dusk;
-  }else if(id==='risograph'){
-    tool=btn(s.ink?'看原图':'叠印','plate','双色叠印','mc-press',!!s.ink);
   }else if(id==='swiss-edit'){
     tool=btn(ic('Grid3X3')+(s.grid?'藏网格':'看网格'),'grid','显示版式网格','mc-press',!!s.grid);
   }else if(id==='romance'){
@@ -117,8 +128,25 @@ function coverJournal(item,n,state){
     `<strong>${title}</strong><small>${subtitle}</small>`;
   const main=coverEdition(type,'preview',state.active?'返回封面':'试读'+subtitle,'mc-go');
   const image=s.back?`<span class="mc-address"><b>${place}　${time}</b>${journalQuotes[n]}</span>`:frame;
-  return `<div class="mc-spread${s.grid?' show-grid':''}${s.ink?' two-inks':''}">
+  return `<div class="mc-spread${s.grid?' show-grid':''}">
     <div>${main}${state.active?'':tool}${caption}</div>${stamp}${btn(image,act,hint,'mc-expand',pressed)}</div>`;
+}
+
+function coverAtlas(item,n,preview){
+  const v=atlasVolumes[n],spot=preview?.local?.chapter||0;
+  if(preview?.active){
+    const views=['全图',...v.details.map(d=>d[0])];
+    const figure=btn(atlasPlate(n,spot),'chapter','查看'+v.name+' · '+views[(spot+1)%views.length]);
+    const label=btn(`<span>${atlasNumber(n)}　·　${v.title}</span><strong>${v.name}</strong><i>${v.latin}</i><span>图版 ${v.plate}　/　${views[spot]}</span>`,'preview','合上'+atlasNumber(n),'mc-go');
+    return `<div class="mc-atlas-open">${figure}${label}</div>`;
+  }
+  const books=atlasVolumes.map((volume,i)=>{
+    const selected=n===i,act=selected?(preview?'preview':'visit'):coverPick(item,i);
+    const spine=`<b>${volume.title}</b><i>${atlasPlate(i)}</i><em>${atlasNumber(i)}</em>`;
+    const label=act==='visit'?'在实验室打开书架':(selected?'展开':'选择')+atlasNumber(i)+'，'+volume.title+'，'+volume.name;
+    return btn(spine,act,label,selected?'mc-go':'',selected);
+  });
+  return `<div class="mc-shelf mc-atlas">${books.join('')}</div>`;
 }
 
 // The large cover stays a direct reading target. Small shelves allow choosing a book by its cover.
@@ -133,7 +161,7 @@ function coverBooks(item,n,state){
     return `<div class="mc-chapter"><div>${head}${flag}</div>
       <div>${coverEdition(body,'chapter',page===chapters.length-1?'第一章':'下一章')}</div></div>`;
   }
-  if(id==='academic'||id==='contrast'){
+  if(id==='contrast'){
     return `<div class="mc-shelf">${readerBooks.map(([name,writer,,art],i)=>{
       const spine=`<b>${name}</b>${scenePhoto(art)}<em>${writer}</em>`;
       return btn(spine,i===n?'preview':coverPick(item,i),(i===n?'翻开':'选择')+name,i===n?'mc-go':'',i===n);

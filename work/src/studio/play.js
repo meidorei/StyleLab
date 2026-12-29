@@ -180,7 +180,8 @@ function roomPanel(s,item){
   const strip=(cls,body)=>'<div class="room-panel '+cls+'">'+body+'</div>';
   if(id==='bento-ui')return strip('room-tiles',s.rooms.map((room,i)=>{
     updateLight(room);
-    return '<div class="bento-room" data-current="'+(s.room===i)+'">'+control('room',i,roomNames[i]+'<b>'+(room.power?room.level+'%':'关')+'</b>','',roomNames[i]+'设备',s.room===i)+control('tile',i,ic(room.power?'Lightbulb':'Moon'),'',roomNames[i]+'主灯',room.power)+'</div>';
+    const reading=room.power?room.level+'%':'关',label=roomNames[i]+'设备'+(studyItem?.id===id?'，'+reading:'');
+    return '<div class="bento-room" data-current="'+(s.room===i)+'">'+control('room',i,roomNames[i]+'<b>'+reading+'</b>','',label,s.room===i)+control('tile',i,ic(room.power?'Lightbulb':'Moon'),'',roomNames[i]+'主灯',room.power)+'</div>';
   }).join(''));
   if(id==='apple')return strip('room-group','<b>全屋照明</b><span>'+s.rooms.filter(room=>room.power).length+' / 3 盏开启</span>'+
     control('group',1,'全部打开')+control('group',0,'全部关闭'));
@@ -301,8 +302,10 @@ product('home',{
     s.rooms.forEach(updateLight);
     const r=s.rooms[s.room];
     if(studyItem?.id==='jelly')return jellyNightLight(s,r);
-    return headbar(({vision:'空间光场',wellness:'昼夜节律',apple:'我的家庭',pixel8:'LEVEL','skeuo-dark':'灯光控制台','bento-ui':'房间总览'})[item.id]||'栖居','House',item.id==='bento-ui'?'':tabs('room',roomNames,s.room,'选择房间'))+
+    const overview=studyItem?.id==='bento-ui';
+    return headbar(({vision:'空间光场',wellness:'昼夜节律',apple:'我的家庭',pixel8:'LEVEL','skeuo-dark':'灯光控制台','bento-ui':overview?'栖居 · 房间照明':'房间总览'})[item.id]||'栖居','House',item.id==='bento-ui'?'':tabs('room',roomNames,s.room,'选择房间'))+
     `<div class="pd-home" style="--lamp-color:${lighting[r.hue]};--remaining:${remainingLight(r)/(r.delay||30)*100}%">
+      ${overview?roomPanel(s,item):''}
       <div ${lampStage(r,roomFixture(item))}>
         <div class="lamp-status">${ic('Lightbulb')}<b>${roomNames[s.room]} · 主灯</b></div>
         ${item.id==='skeuo-dark'?lightMeter():'<div class="lamp-model"><i></i><span></span></div>'}
@@ -312,7 +315,7 @@ product('home',{
       ${roomPalette(r)}
       ${[['fan','Wind','循环扇'],['auto','Moon','睡眠定时']].map(([key,glyph,name])=>
         control(key,'','<span class="device-dial">'+ic(glyph)+'</span><span>'+name+'<small>'+(r[key]?(key==='auto'?remainingLight(r)+' 秒后熄灯':'送风中'):key==='auto'?'30 秒熄灯':'已关闭')+'</small></span><i></i>','pd-box device-switch',key==='auto'?(r.auto?'取消睡眠定时':name+'，30 秒后熄灯'):name,r[key])).join('')}</div>
-      ${roomPanel(s,item)}
+      ${overview?'':roomPanel(s,item)}
     </div>`;
   },
   act(s,op,k,item,root){
@@ -365,8 +368,12 @@ product('home',{
     $('.pd-level',root).textContent=v+'%';
     const gauge=$('.room-gauge i',root);
     if(gauge)gauge.style.width=Math.ceil(room.level/10)*10+'%';
-    const tile=$('[data-op=tile][data-key="'+s.room+'"] b',root);
-    if(tile&&room.power)tile.textContent=v+'%';
+    if(studyItem?.id==='bento-ui'&&room.power){
+      const tile=$('.bento-room[data-current=true] [data-op=room]',root);
+      $('b',tile).textContent=v+'%';
+      tile.title=roomNames[s.room]+'设备，'+v+'%';
+      tile.setAttribute('aria-label',tile.title);
+    }
     const presets=lightPrograms[currentStyle().id];
     if(presets)$$('.room-programs button',root).forEach((btn,i)=>{
       const [, ,level,hue]=presets[i];
