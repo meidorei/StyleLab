@@ -20,6 +20,8 @@
 }
 @media(max-width:1060px){
  :root{--gutter:3.8vw;--header:68px;--space:18px}
+ /* Keep each preview at least as wide as on a 320px phone, allowing for the scrollbar. */
+ #gallery{grid-template-columns:repeat(auto-fill,minmax(min(288px,100%),1fr))}
  .filters{gap:8px}.filters button{padding:0 14px;height:40px;font-size:14px;gap:7px}
  .ordering{gap:11px}
  .topbar{gap:32px}
@@ -37,7 +39,7 @@
  .cover{border-radius:13px}
 }
 @media(max-width:940px){
- #gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 20px}
+ #gallery{gap:26px 20px}
  .as-list .card-info{gap:8px}
  .filters button{padding:0 12px;font-size:13.5px}
  .toolbar{margin-bottom:20px}
@@ -125,7 +127,7 @@
  nav a{font-size:14px}
  nav a[aria-current="page"]:after{height:2.5px}
  .nav-count{display:inline-flex;justify-content:center}
- #gallery{grid-template-columns:minmax(0,1fr);row-gap:26px}
+ #gallery{row-gap:26px}
  .intro,.intro.compact{min-height:unset}
  h1,.intro.compact h1{font-size:clamp(27px,6.6vw,34px);letter-spacing:-.045em;gap:6px}
  .intro-copy{padding:28px 0 17px;width:100%}

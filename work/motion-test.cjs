@@ -96,7 +96,11 @@ async function checkPreviewLimit(b){
  await p.locator('#gallery .d-shimmer').scrollIntoViewIfNeeded();
  await p.waitForFunction(()=>document.querySelector('#gallery .d-shimmer .sk-info b').checkVisibility({contentVisibilityAuto:true}));
  assert.equal(await p.locator('#gallery .d-shimmer .sk-info b').innerText(),'山间的清晨');
- assert.notEqual(await p.locator('#gallery .d-shimmer .sk-info b').evaluate(el=>getComputedStyle(el).color),'rgba(0, 0, 0, 0)');
+ const article=p.locator('#gallery .d-shimmer .sk-info');
+ assert.equal(await article.getAttribute('aria-hidden'),'true');
+ assert.equal(await article.locator('b').evaluate(el=>getComputedStyle(el).color),'rgba(0, 0, 0, 0)');
+ assert.equal(await p.locator('#gallery .d-shimmer .photo-3:visible').count(),1);
+ assert.equal(await article.evaluate(el=>el.getAnimations({subtree:true}).length),0);
  assert.equal(await p.locator('.reveal-label[data-index],.wave-rack b,.slide-arrows,.in-head').count(),0);
  for(const id of ['typing','marquee','easing','wave','stagger','reveal','shimmer']){
   const card=p.locator('#gallery .d-'+id),target=card.locator('[data-act=play]');
@@ -137,6 +141,9 @@ async function checkPreviewLimit(b){
  assert.equal(await sc('reveal').locator('.reveal-base').evaluate(el=>getComputedStyle(el).isolation),'isolate');
  await click('typing');await click('typing');await has('typing',/Design in motion/);
  await testAnimation('counter','more');await testAnimation('shimmer');
+ await p.waitForSelector('#gallery .d-shimmer .sk-info[aria-hidden=false]');
+ assert.equal(await article.locator('b').innerText(),'山间的清晨');
+ assert.notEqual(await article.locator('b').evaluate(el=>getComputedStyle(el).color),'rgba(0, 0, 0, 0)');
  const route=sc('route-flight');
  assert.equal(await p.locator('#gallery .kx-play > :not(.kx-visual),#gallery .kx-pace').count(),0);
  await route.evaluate(el=>el.parentNode.addEventListener('click',()=>{

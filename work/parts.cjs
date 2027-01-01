@@ -16,6 +16,6 @@ const js=[
   'studio/shared','studio/objects','studio/subjects','studio/illustrations','studio/print','studio/shop','studio/sound',
   'studio/feed','studio/posters','studio/workspace','studio/metrics','studio/wallet','studio/play',
   'lab','library/selects','studio/shell','library/gallery',
-  'library/annotations','instances/core','instances/pages','instances/individual','library/study','skills/content','skills/reader','app'
+  'library/annotations','instances/core','instances/pages','instances/individual','instances/board','library/study','skills/content','skills/reader','app'
 ];
 module.exports={css,js};

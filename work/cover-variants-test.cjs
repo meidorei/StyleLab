@@ -67,7 +67,7 @@ function checkVariants(){
  expect(on('minimal','pick-1'),'clicking the headset keeps the selected finish visible');
  hit('minimal','detail','detail');
  expect(on('minimal','pick-1')&&text('minimal','.sonic-type p')==='Graphite','preserve finish after returning');
- hit('clay','forecast');expect(text('clay','.weather-status')==='Partly cloudy','next forecast');
+ hit('clay','forecast');expect(text('clay','.weather-status')==='晴间多云'&&text('clay','.weather-town').trim()==='杭州','next forecast');
  hit('pixel','fire','cabin');expect(on('pixel','fire')&&on('pixel','cabin'),'independent fire and window');
  hit('memphis','shape','next');expect(on('memphis','shape'),'sticker shape');
  hit('flat','seats','seat-C','seats','next');
@@ -75,7 +75,9 @@ function checkVariants(){
  hit('flat','next');expect(text('flat','.fly-seat').includes('12C'),'outbound seat');
 
  hit('m3','pick-1');expect(text('m3','.ex-art').includes('05:00'),'short break');
+ expect(find('m3','.ex-art').querySelectorAll('rect[y="221"]').length===5,'five minute marks');
  hit('m3','pick-2');expect(text('m3','.ex-art').includes('15:00'),'long break');
+ expect(find('m3','.ex-art').querySelectorAll('rect[y="221"]').length===15,'fifteen minute marks');
  hit('german','next');expect(text('german','.ex-art').includes('90.3'),'station tuning');
  hit('german','next','next');expect(text('german','.ex-art').includes('98.7'),'wrap station');
  hit('solar','next');expect(text('solar','.ex-art').includes('18 W'),'evening solar power');
@@ -92,6 +94,8 @@ function checkVariants(){
  const initialPath=find('cyber-grid','polyline.ex-wire').getAttribute('points');
  hit('cyber-grid','next');
  expect(find('cyber-grid','polyline.ex-wire').getAttribute('points').startsWith(initialPath+' '),'route extends along the grid');
+ expect($$('.wire-wait',card('cyber-grid')).length===1,'one more open port');
+ hit('cyber-grid','next');expect(!find('cyber-grid','.wire-wait'),'all ports connected');
 
  const quotes=$$('.mc-quotes button',card('finance-terminal'));
  expect(quotes.length===3&&quotes.every(e=>e.querySelector('.pd-spark')),'a trend line for each date');
@@ -119,20 +123,32 @@ function checkVariants(){
  const dots=find('linear-eng','[data-adjust-cover=day]');
  dots.value=dots.max-2;
  dots.dispatchEvent(new Event('input',{bubbles:true}));
- expect(text('linear-eng','.mc-data span').includes('06.28'),'day stepping');
+ expect(text('linear-eng','.build-cover .mc-change span').includes('06.28')&&
+   text('linear-eng','.build-column.selected b')==='#416'&&text('linear-eng','.build-cover output').includes('320px'),'day stepping to sidebar failure');
+ expect(!find('swiss-grid','.mc-change')&&find('swiss-grid','.mc-top .mc-metrics'),'single selector in header');
  hit('swiss-grid','grid');
  expect(find('swiss-grid','.mc-chart.show-grid'),'alignment grid');
+ hit('swiss-grid','preview');
+ expect(text('swiss-grid','.mc-data span').includes('14 天'),'extend the reporting period');
+ for(const action of ['next','pick-0','pick-2']){
+  const label=act('swiss-grid',action).textContent;
+  act('swiss-grid',action).focus({preventScroll:true});
+  hit('swiss-grid',action);
+  const current=find('swiss-grid','.mc-metrics [aria-pressed=true]');
+  expect(current===document.activeElement&&current.textContent===label,'keep focus on '+label);
+  expect(find('swiss-grid','.mc-chart.show-grid')&&text('swiss-grid','.mc-data span').includes('14 天'),'preserve the period and grid');
+ }
  const last=find('linear-eng','[data-adjust-cover=day]');last.value=last.max;
  last.dispatchEvent(new Event('input',{bubbles:true}));
- expect(text('linear-eng','.mc-data span').includes('06.30'),'latest figures');
+ expect(text('linear-eng','.build-cover .mc-change span').includes('06.30')&&text('linear-eng','.build-cover em')==='构建通过','latest figures');
  const daily=find('linear-eng','[data-adjust-cover=day]');
  expect(daily.getAttribute('aria-valuetext').startsWith('06.30'),'initial reporting date announced');
  daily.value=daily.max-1;
  daily.dispatchEvent(new Event('input',{bubbles:true}));
- expect(text('linear-eng','.mc-data span').includes('06.29')&&daily.getAttribute('aria-valuetext').includes('06.29'),'scrub date and label');
+ expect(text('linear-eng','.build-cover .mc-change span').includes('06.29')&&daily.getAttribute('aria-valuetext').includes('06.29 #417')&&text('linear-eng','.build-cover output').includes('焦点色'),'scrub date and label');
  expect(act('linear-eng','preview').getAttribute('aria-label')==='回到区间汇总','return to summary after scrubbing');
  hit('linear-eng','preview');
- expect(text('linear-eng','.mc-data span').includes('近 ')&&!find('linear-eng','.mc-metrics'),'restore period summary');
+ expect(text('linear-eng','.build-cover .mc-change span').includes('近 5 次')&&!find('linear-eng','.mc-metrics')&&text('linear-eng','.build-cover em')==='2 次失败','restore period summary');
  const originalInk=find('acid','.ex-imprint').getAttribute('transform');
  expect(text('acid','.live-bill time')==='16:30'&&text('acid','.live-bill').includes('空弦'),'opening act');
  hit('acid','next');
@@ -181,6 +197,8 @@ function checkVariants(){
  expect(text('stripe','.ex-stripe')!==cost&&text('stripe','.ex-stripe').includes('36'),'plan price');
  expect(text('alipay','.bill-face').includes('150.50'),'month expenses');hit('alipay','next');
  expect(text('alipay','.bill-face').includes('2,001.50')&&text('alipay','.bill-face').includes('设计稿酬'),'income and first transaction');
+ hit('alipay','next','pick-1');
+ expect(on('alipay','pick-1')&&text('alipay','.bill-face').includes('五月')&&text('alipay','.bill-face').includes('1,071.00'),'keep month when switching ledger');
  const header=find('bloom-glass','.mc-wallet strong').getBoundingClientRect();
  expect(header.right<act('bloom-glass','hide').getBoundingClientRect().left,'privacy fits');
  hit('bloom-glass','hide','preview','entry');
@@ -218,6 +236,11 @@ function checkVariants(){
  hit('millennium','pin');
  expect(find('millennium','.ex-pin').style.cssText!==frame&&find('millennium','.lab-art').style.cssText===photo,'change pin only');
 
+ const desk=find('vision','.vision-pin').style.left;
+ hit('vision','next','lighting-1');
+ expect(find('vision','.vision-pin').style.left!==desk&&text('vision','.mc-bright strong')==='95%','active lamp and preset');
+ hit('vision','brightness','hue');
+ expect(text('vision','.mc-bright strong')==='100%'&&on('vision','lighting-2'),'lamp color and level remain independent');
  hit('apple','level-3','fan');
  expect(text('apple','.mc-bright strong')==='100%'&&on('apple','level-3'),'vertical dimmer and fan');
  const candy=find('candy','.festival-star path').getAttribute('fill');hit('candy','next');
@@ -231,6 +254,11 @@ function checkVariants(){
  hit('reddit','upvote','downvote');expect(text('reddit','.mc-votes b')==='125'&&!on('reddit','upvote'),'mutually exclusive votes');
  expect($$('.mc-tile',card('red')).length===2&&$$('.mc-tile svg',card('red')).length===2,'two credited notes');
  expect($$('.mc-triptych .lab-art',card('weibo')).length===3,'three photos');
+ expect(find('weibo','.mc-triptych .lab-art:nth-child(2)').style.getPropertyValue('--art')==='var(--media-rain)','wheel detail');
+ expect(Math.abs(find('reddit','.mc-go strong').getBoundingClientRect().left-find('reddit','.mc-expand').getBoundingClientRect().left)<1,'align the photo and title');
+ expect(find('reddit','.mc-votes').nextElementSibling.matches('.mc-comments'),'votes and comments are adjacent');
+ const petalTone=()=>getComputedStyle(find('playful','.mc-mood-dot')).backgroundColor;
+ const happy=petalTone();hit('playful','next');expect(happy!==petalTone(),'record dot follows mood');
  expect(act('weibo','heart').getBoundingClientRect().top>=find('weibo','.mc-triptych').getBoundingClientRect().bottom,'reactions under photos');
  hit('weibo','heart','repost','comments');
  expect(find('weibo','.mc-replies')&&on('weibo','repost')&&on('weibo','heart'),'all actions');
@@ -275,7 +303,9 @@ function checkVariants(){
  }
  hit('uber','preview');expect(text('uber','.mc-mode').includes('24 分')&&act('uber','leg').querySelector('path[stroke-dasharray="3 10"]'),'walking estimate');
  hit('neon-arcade','next');
- expect(text('neon-arcade','output')==='0100'&&card('neon-arcade').dataset.step==='1','score and advance');
+ expect(text('neon-arcade','output')==='↓→↑'&&on('neon-arcade','arrow-2')&&card('neon-arcade').dataset.step==='1','rehearse without awarding points');
+ hit('neon-arcade','arrow-3');
+ expect(text('neon-arcade','output')==='→↑←'&&on('neon-arcade','arrow-3'),'first beat follows the selected direction');
  hit('spectrum','pick-1');
  expect(on('spectrum','pick-1')&&$$('.mc-ai-art svg',card('spectrum')).length===2&&
   $$('.mc-ai-art [data-ink="0"]',card('spectrum')).every(el=>el.getAttribute('fill')==='#6724BA'),'recolored logo and social cover');
@@ -298,6 +328,30 @@ function checkVariants(){
   }
   const control=(id,act)=>p.locator('#gallery [data-card="'+id+'"] [data-act="'+act+'"]');
   await p.click('[data-cat=visual]');
+  assert.equal(await control('claude','prompt-1').count(),0);
+  const grid=p.locator('#gallery [data-card=swiss-grid]'),day=grid.locator('[data-adjust-cover=day]');
+  await control('swiss-grid','preview').tap();
+  await day.press('Home');
+  assert.match(await day.getAttribute('aria-valuetext'),/06\.17/);
+  await grid.locator('.mc-metrics button').last().tap();
+  for(const [key,name] of [['Home','访问量'],['End','回访率'],['ArrowRight','访问量'],['ArrowLeft','回访率'],['ArrowLeft','订单数']]){
+   await grid.locator('.mc-metrics [aria-pressed=true]').press(key);
+   assert.equal(await grid.locator('.mc-metrics [aria-pressed=true]:focus').innerText(),name);
+   assert.match(await day.getAttribute('aria-valuetext'),/06\.17/);
+   assert.equal(await day.inputValue(),'0');
+  }
+  assert.ok(await grid.locator('.mc-metrics button:focus').evaluate(tab=>{
+   const style=getComputedStyle(tab),gap=tab.nextElementSibling.getBoundingClientRect().left-tab.getBoundingClientRect().right;
+   return gap>parseFloat(style.outlineWidth)+parseFloat(style.outlineOffset);
+  }),'metric focus ring clears the next label');
+  await grid.locator('.study-open').first().click();
+  assert.equal(await p.locator('#detail [data-op=period][aria-pressed=true]').getAttribute('data-key'),'1');
+  assert.equal(await p.locator('#detail [data-op=metric][aria-pressed=true]').getAttribute('data-key'),'1');
+  assert.equal(await p.locator('#detail [data-op=graph][aria-pressed=true]').getAttribute('data-key'),'0');
+  assert.match(await p.locator('#detail .pd-day').innerText(),/06\.17/);
+  await p.keyboard.press('Escape');
+  await control('claude','preview').press('Enter');
+  assert.equal(await control('claude','preview').getAttribute('aria-pressed'),'true');
   await control('claude','preview').press('ArrowDown');
   assert.ok(await control('claude','prompt-1').evaluate(el=>el===document.activeElement));
   await p.keyboard.press('Enter');

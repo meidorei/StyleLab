@@ -344,29 +344,39 @@ function kLinks(t,m){
  return pos;
 }
 kinetic('spring-chain',2000,.14,['柔软','紧实'],(t,m)=>{
- const pos=kLinks(t,m),points=pos.map((p,i)=>[77+i*54,295-p*202]);
+ const pos=kLinks(t,m),sag=38*kClamp(Math.abs(pos[0]-pos[9])*1.5);
+ const points=pos.map((p,i)=>[72+i*53+(i?10:0),295-p*202+sag*Math.sin(i*Math.PI/9)]);
  const enamel=['#f46b46','#fa8153','#ff965e','#ffac68','#ffc47d','#ffd790','#96d8c9','#64c6bd','#3ba7ae','#237e93'];
  return kShade('well','#fff9ed','#f6e6d0')+kRect(0,0,640,400,'url(#__well)')+
   '<defs><radialGradient id="__gloss" cx=".31" cy=".22" r=".79"><stop stop-color="#fff" stop-opacity=".7"/><stop offset=".44" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#542137" stop-opacity=".22"/></radialGradient></defs>'+
   kPath('M'+points.join('L'),'none','#985f3e',9)+
   points.map(([x,y],i)=>{
-   const r=i?25:30;
-   return kCircle(x,y+7,r,'#76401926')+kCircle(x,y,r,enamel[i])+kCircle(x,y,r,'url(#__gloss)')+
+   const r=i?25:36;
+   return kCircle(x,y+7,r,'#76401926')+kCircle(x,y,r,enamel[i])+kCircle(x,y,r,'url(#__gloss)','opacity="'+(1-i*.065)+'"')+
     kCircle(x,y,6,'#4c271951','stroke="#ffffff66" stroke-width="2"');
   }).join('');
 });
 const fluidLevel=(t,m)=>12+(m?83:60)*kAt(t,0,.88);
-kinetic('liquid-meter',2000,.61,['72%','95%'],(t,m,value)=>{
+kinetic('liquid-meter',2000,.52,['72%','95%'],(t,m,value)=>{
  const percent=value??fluidLevel(t,m),level=percent/100,y=350-300*level;
  const amplitude=value==null?(1-t)*21:Math.min(7,300*level,300*(1-level));
  const wave=(phase,base)=>'M153 376'+fills(73,i=>'L'+(153+i*4.6)+' '+(y+base+amplitude*Math.sin(i*.154+t*kTau*2+phase)))+'V376Z';
  const back=wave(3,-amplitude*2/7),front=wave(0,0);
  const label=color=>kText(Math.round(percent)+'%',320,226,79,color,750,'middle');
+ const graduations=color=>kPath('M198 125h11m222 0h11M178 200h17m250 0h17M198 275h11m222 0h11','none',color,3.8);
+ const bubbles=fills(9,i=>{
+  const cy=333-((i*63+t*98)%82);
+  return kCircle(211+i*25,cy,3+i%4,'#bbffe4','opacity="'+(1-t)*kPhase(cy,y+12,y+39)+'"')
+ });
  return kShade('mint','#e6faf1','#bde7df')+kRect(0,0,640,400,'url(#__mint)')+
-  kCircle(320,207,161,'#13605320')+kCircle(320,200,161,'#fff')+
-  kClip('tank',kCircle(320,200,150,'white'),kRect(150,0,340,400,'#e6f9ef')+kPath(back,'#9af1c4')+label('#134c45')+
-   kPath(front,'#047663')+kClip('level',kPath(front,'white'),label('#fff'))+
-   fills(9,i=>kCircle(211+i*25,333-((i*63+t*98)%82),3+i%4,'#bbffe4','opacity="'+(1-t)*kPhase(333-((i*63+t*98)%82),y+12,y+39)+'"')));
+  kShade('rim','#fcffff','#c6e8e1')+kShade('depth','#0f947e','#00473f')+
+  kCircle(320,211,162,'#13605312')+kCircle(320,205,163,'#5b9c9338')+
+  kCircle(320,200,161,'url(#__rim)','stroke="#ffffff" stroke-width="3"')+
+  kClip('tank',kCircle(320,200,150,'white'),kRect(150,0,340,400,'#eaf9f3')+
+   kPath(back,'#92e8c7')+graduations('#77aa9e')+label('#134c45')+kPath(front,'#047663')+
+   kClip('level',kPath(front,'white'),kRect(150,50,340,300,'url(#__depth)',0,'opacity=".48"')+bubbles+
+    graduations('#a8e5d6')+label('#fff'))+
+   kCircle(320,200,150,'none','stroke="#105747" stroke-width="5" opacity=".12"'));
 },{levelAt:fluidLevel});
 kinetic('line-race',2100,.83,['动态排名','固定行位'],(t,m)=>{
  const names=['海岸','山谷','城市','森林'],values=[84,66,47,32].map((v,i)=>kMix(v,[47,82,94,59][i],kAt(t,.05,.92)));
@@ -376,11 +386,11 @@ kinetic('line-race',2100,.83,['动态排名','固定行位'],(t,m)=>{
  // outgoing pair just outside and paint the incoming one last.
  const inset=ranks.map((r,i)=>kAt(Math.min(...ranks.slice(0,i).map(n=>Math.abs(r-n))),.85,.51));
  return kRect(0,0,640,400,'#172538')+
-  fills(5,i=>kPath('M'+(126+100*i)+' 83v234','none','#364961',1.2,'stroke-dasharray="4 6"'))+
+  fills(5,i=>kPath('M'+(126+96*i)+' 83v234','none','#364961',1.2,'stroke-dasharray="4 6"'))+
   [0,1,2,3].sort((a,b)=>inset[a]-inset[b]).map(i=>{
-   const v=values[i],w=v*4.23,p=inset[i];
-   const outside=kText(names[i],45,29,23,'#fff')+kText(Math.round(v),139+w,28,23,colors[i],700);
-   const inside=kText(names[i],140,29,23,'#172538')+kText(Math.round(v),113+w,28,23,'#172538',700,'end');
+   const v=values[i],w=v*3.84,p=inset[i];
+   const outside=kText(names[i],45,29,23,'#fff')+kText(Math.round(v),144+w,28,23,colors[i],700,'start','paint-order="stroke" stroke="#172538" stroke-width="5"');
+   const inside=kText(names[i],140,29,23,'#172538')+kText(Math.round(v),108+w,28,23,'#172538',700,'end');
    return kGroup('translate(0 '+(90+ranks[i]*60)+')',kRect(126,0,w,41,colors[i],5)+
     kGroup('translate(0 0)',outside,'opacity="'+(1-p)+'"')+kGroup('translate(0 0)',inside,'opacity="'+p+'"'));
   }).join('');
@@ -446,17 +456,17 @@ kinetic('signal-path',2400,.49,['并行','接力'],(t,m)=>{
   kCircle(78,197,27,'#fff3df')+kPath('M70 184L90 197 70 210Z','#17182b')+
   kCircle(564,197,32,t>=.999?'#92e5bf':'#393955')+kPath('M551 198l8 8 18 -20','none',t>=.999?'#143832':'#d3d5e4',5);
 });
-kinetic('icon-scene',1800,.42,['投递','退回'],(t,m)=>{
+kinetic('icon-scene',1800,.45,['投递','退回'],(t,m)=>{
  const p=kAt(t,0,.28),q=kAt(t,.25,.58),f=kAt(t,.56,.96),blue='#2c50c6';
  return kRect(0,0,640,400,'#e2ebff')+
   kGroup('translate(0 '+(22-14*q)+')',kRect(187,136,266,161,blue,21)+
   kPath('M191 146L320 '+(217-167*p)+' 449 146Z','#466ad6')+
-  kClip('letter',kRect(210,53,220,235,'white'),kGroup('translate(0 '+(56-105*q)+')',kRect(215,130,210,126,'#fff',14)+
+  kClip('letter',kRect(210,53,220,235,'white'),kGroup('translate(0 '+(56-120*q)+')',kRect(215,130,210,148,'#fff',14)+
    kRect(239,151,102,11,blue,6)+kRect(239,177,164,9,'#a0b7fa',6)+kRect(239,199,134,9,'#c1d4f9',6)))+
   kPath('M187 143L320 226 453 143V278Q453 297 432 297H207Q187 297 187 277Z','#819ff9')+
   kPath('M190 287L320 199 451 287Q445 298 432 298H206Q194 298 190 287Z','#a3bcff')+
   kPath('M189 142L320 '+(228-89*p)+' 451 142Z','#567eec','none',1,'opacity="'+(1-p)+'"'))+
-  kGroup('translate(444 268) scale('+(f+.13*Math.sin(f*Math.PI))+')',kCircle(0,0,51,blue,'stroke="white" stroke-width="6"')+
+  kGroup('translate(390 233) scale('+(f+.13*Math.sin(f*Math.PI))+')',kCircle(0,0,44,blue,'stroke="white" stroke-width="5"')+
    kPath(m?'M23 20V5Q23 -8 9 -8H-20M-5 -23L-20 -8 -5 7':'M-22 0L-7 16 23 -18','none','white',9,'pathLength="1" stroke-dasharray="'+f+' 1"'));
 });
 kinetic('palette-wipe',1800,.09,['横向','纵向'],(t,m)=>{

@@ -44,6 +44,11 @@ function checkFlows(){
  flow('notpretty','clip cycle shelf index:0',s=>s.shelf&&s.saved.length===1&&s.i===0)
  flow('m3','index:1 start finish',(s,t)=>!s.until&&t.includes('完成 1 轮'))
  flow('solar','index:1 pump',s=>s.lamp&&!s.pump)
+ open('solar')
+ const meter=()=>stage().querySelector('.garden-readings').textContent
+ if(!/420 W.*397 Wh/s.test(meter()))throw Error('initial garden output '+meter())
+ act('lamp save index:1 pump restore index:0')
+ if(!/420 W.*361 Wh/s.test(meter()))throw Error('hourly solar plan '+meter())
  flow('grey','mark index:2',s=>s.mark===0&&s.i===2)
  flow('candy','pack index:2 pack pack pack wrap',s=>s.wrap&&s.box.join()==='0,2,2,2')
  flow('metal','coat hold cycle coat recall',s=>s.matte&&s.i===0)
@@ -63,7 +68,8 @@ function checkFlows(){
  flow('holo','cycle gate:1 cycle',s=>s.slots.every(Boolean))
  flow('organic','cycle cup:1 brew brew',s=>s.stage===2&&s.cup===1)
  flow('luxury','cycle layer:2 save',s=>s.liked.includes(0)&&s.layer===2)
- flow('isometric','cycle material:1 separate',s=>s.i===3&&s.material===1&&!s.gap)
+ flow('isometric','cycle material:1 separate',s=>s.i===3&&s.material===1&&!s.gap&&
+  stage().querySelectorAll('.stack-vector>g').length===4&&!stage().querySelector('.stack-vector [transform*="NaN"]'))
  flow('paper','cycle save cycle load',s=>s.i===1&&s.saved.i===1)
  flow('mesh','cycle record cycle load',s=>s.i===1&&s.memory.i===1)
  flow('pop','add cycle shade:1 add',s=>s.strip.length===2&&s.strip[1].shade===1)
@@ -71,6 +77,16 @@ function checkFlows(){
  flow('riso','index:1 index:0 proof',s=>s.proof===1&&s.i===0)
  flow('cyber','scan cycle scan',s=>s.history.length===2&&s.history[1].result===100)
  flow('ink','seal cycle index:0',s=>s.saved.includes(0)&&s.i===0)
+ for(let i=0;i<4;i++){
+  if(i)act('cycle seal')
+  const art=stage().querySelector('.wash-fan'),seal=art.querySelector('i')
+  const paper=getComputedStyle(art.querySelector('rect')).fill
+  expect(getComputedStyle(art).backgroundColor,paper)
+  expect(getComputedStyle(seal).backgroundColor,paper)
+  if(parseFloat(getComputedStyle(seal).fontSize)<12)throw Error('Small seal on scroll '+i)
+ }
+ act('index:0 seal')
+ expect(stage().querySelector('.wash-fan i'),null)
  flow('fluent','folder:0 pin:0 back cycle',s=>s.pins.includes("海风.jpg")&&s.folder===-1)
  flow('retro','cycle stamp save cycle',s=>s.files[1].startsWith('PACKING LIST\nCamera\nNotebook\n')&&s.draft[1]===s.files[1])
  flow('hand','tick:1 cycle cycle cycle',s=>s.marks[0].includes(1)&&s.i===0)

@@ -11,7 +11,7 @@ function exerciseCovers(){
    const id=card.dataset.scene,win=$('.mc-window',card),r=win.getBoundingClientRect();
    if($('.mc-expand:not([data-act=heart]) .ico,.mc-change:not(.mc-commands .mc-change) .ico:not(.ferry-switch>.ico),.mc-print input,.mc-tile .ico',card))issues.push([id,step,'utility overlay']);
    if(/NaN|undefined|\[object Object\]/.test(win.innerHTML))issues.push([id,step,'bad data']);
-   for(const el of $$('button,input,strong,small,p,output,code,time',win)){
+   for(const el of $$('button,input,textarea,strong,small,p,output,code,time',win)){
     const b=el.getBoundingClientRect();
     if(!b.width)continue;
     if(b.top<r.top-1||b.bottom>r.bottom+1||b.left<r.left-1||b.right>r.right+1)
@@ -155,13 +155,40 @@ function exerciseCovers(){
      expected(!!$('g[transform*="rotate(30)"]',card)&&!!$('g[transform*="scale(0.9)"]',card),'poster transform');
      break;
     case 'report':
+     if(id==='linear-eng'){
+      const chosen=$('.build-column.selected b',card).textContent;
+      expected(chosen==='#'+(418-(i+1)%5),'advance through five builds');
+      click('preview');
+      expected($('.build-cover .mc-go b',card).textContent==='3 / 5 通过','overall state');
+      slide('day',4);
+      expected($('.build-cover .mc-change span',card).textContent.includes('06.30')&&
+       $('.build-column.selected b',card).textContent==='#418','select latest build');
+      slide('day',4-(i+1)%5);
+      break;
+     }
      if(id==='hud'){
       slide('level',62);expected($('.mc-gauge text',card).textContent==='62%','dial reading');
       break;
      }
+     if(id==='finance-terminal'&&i){
+      expected($('.mc-data span',card).textContent.includes('14 天 · '+['NTH','MTR','OAK'][i]),'next alert keeps period');
+      expected($('.mc-top .mc-change',card).textContent.includes((i+1)+' / 3'),'alert counter');
+      click('preview');
+      expected($('.mc-data span',card).textContent.includes('7 天'),'back to weekly prices');
+     }
+     if(id==='swiss-grid'&&i){
+      expected($('.mc-data span',card).textContent.includes('14 天'),'same period after switching metrics');
+      click('preview');
+      expected($('.mc-data span',card).textContent.includes('7 天'),'return to weekly total');
+     }
      click('preview');
      if($('.mc-plot',card))slide('day',4);else click('day-11');
      expected($('.mc-data span',card).textContent.includes($('.mc-plot',card)?'06.21':'06.28'),'selected day');
+     if(id==='finance-terminal'){
+      if(i)click('day-'+(11+i));
+      expected($('.mc-data span',card).textContent.includes('06.'+(28+i)),'quote date');
+      expected($$('.mc-quotes path',card).every(path=>path.getAttribute('d').split('L').length===14),'two weeks of quotes');
+     }
      break;
     case 'feed':
      if($('.mc-social',card)){
@@ -238,7 +265,16 @@ function exerciseCovers(){
      expected(!!$('.mc-figure .lesson-art',card)&&!$('[data-act^=answer-]',card)&&+$('.sc',card).dataset.step===i,'one illustration');
      break;
     case 'chat':
-     if(id==='soft-glow'){
+     if(id==='claude'){
+      if(!i)click('preview');
+      expected($('.mc-go',card).getAttribute('aria-pressed')==='true'&&!$('.mc-reply',card)&&
+       $('.mc-welcome strong',card).textContent===inviteOpenings[i],'inline invitation version');
+      if(i===2){
+       click('preview');
+       expected($('.mc-go',card).getAttribute('aria-pressed')==='false'&&!$('[data-act^="prompt-"]',card),'back to initial request');
+      }
+     }
+     else if(id==='soft-glow'){
       click('heart');
       expected($('.mc-react',card).getAttribute('aria-pressed')==='true'&&!$('.mc-threads [data-act=preview]',card),'single reaction');
      }
@@ -263,6 +299,13 @@ function exerciseCovers(){
    const click=act=>$(`[data-act="${act}"]`,card).click();
    switch($('.mc',card).dataset.mini){
     case 'journal':
+     if(card.dataset.scene==='romance'){
+      const message=$('textarea[data-adjust-cover=postcard]',card);
+      if(message?.value!==instances.get('romance').greetings[i])issues.push(['romance',i,'editable greeting']);
+      click('postcard');
+      if(!$('.journal-lens',card)||!$('[data-act=preview]',card))issues.push(['romance',i,'return to photo']);
+      break;
+     }
      if($('.mc-contact',card))click('zoom');
      click('preview');break;
     case 'shop':
@@ -668,7 +711,7 @@ async function checkMouseFeedback(b){
    const result=await p.evaluate(exerciseCovers);
    console.log(width,result);
    assert.equal(result.cards,67);
-   assert.equal(result.count,252);
+   assert.equal(result.count,253);
    assert.deepEqual(result.issues,[]);
    assert.deepEqual(errors,[]);
   }

@@ -25,7 +25,12 @@ function studyHTML(){
 }
 function mountStudy(){
   const page=$('.pd-app[data-case]',detail);
-  if(page)disposeProduct=mountInstance(page);else mountProduct();
+  if(page)disposeProduct=mountInstance(page);
+  else if(guideBoards.has(studyItem.id)){
+    const board=guideBoards.get(studyItem.id);
+    board.mount(productHost());
+    disposeProduct=()=>board.unmount();
+  }else mountProduct();
 }
 const roleNames=['页面背景','内容表面','正文文字','主操作','辅助色'];
 const roleKeys=['background','surface','text','accent','secondary'];
@@ -169,6 +174,8 @@ function coverHint(item){
   if(item.id==='sunset')return '点选时间轴上的刻点预览天色，打开应用实例可为不同机位安排拍摄时间。';
   if(item.id==='liquid')return '轻点或横滑玻璃船票换向。票面同步更新起航时间和登船口，进入应用实例可沿这个方向接着查班。';
   if(item.id==='nouveau')return '轻点封面切换温室。打开应用实例，接着查这座温室的花期，再把它加入游览路线。';
+  if(item.id==='neon-arcade')return '点方向键选择第一拍，点奖杯换一组。进入应用实例后再开始计分。';
+  if(item.id==='millennium')return '点照片翻看，点图钉换色。进入应用实例后，这张照片会作为相册封面。';
   if(item.id==='duo')return '点亮下一关，沿着弯道走到奖杯。进入应用实例后，从封面选中的一关开始看图组句。';
   if(item.id==='noir-neon')return '点画面切换焦距。进入应用实例可接着调灯光、排镜头和预览整段。';
   if(item.id==='acid')return '点艺名切换场次，打开应用实例可把这场演出加入行程。';
@@ -281,6 +288,7 @@ function adoptSelection(item,state,mini,index){
       for(const [i,liked] of Object.entries(mini.likes||{})){
         if(state.liked.includes(+i)!==liked)toggleIn(state.liked,+i);
       }
+      if(item.id==='spotify'&&mini.likes){delete mini.likes;changedCover(mini)}
       break;
     case 'cinema':
       if(local.frame!=null)state.at=local.frame*3;
@@ -289,11 +297,11 @@ function adoptSelection(item,state,mini,index){
     case 'report':
       state.period=mini.active?1:0;
       state.idx=local.day??series(state.period,index).length-1;
-      state.bars=local.bars??barPreview(index);
+      state.bars=item.id==='swiss-grid'?false:local.bars??barPreview(index);
       state.mean=!!local.mean;
       delete state.anchor;
       break;
-    case 'album':if(local.pin!=null)state.pin=local.pin;break;
+    case 'album':state.cover=index;if(local.pin!=null)state.pin=local.pin;break;
     case 'chat':
       if(isAssistant(item)&&mini.active)chatSeed(state,index,item);
       for(const [i,liked] of Object.entries(mini.likes||{})){
@@ -320,7 +328,11 @@ function beginStudy(item,origin,resume){
   if(scene==='tasks'){
     if(changed&&mini.phases){
       for(const task of labState.tasks)if(mini.phases[task.id]!=null)task.status=mini.phases[task.id];
-      if(labState.tasks.some(t=>t.id===mini.issue))labState.selected=mini.issue;
+      const issue=labState.tasks.find(t=>t.id===mini.issue);
+      if(issue){
+        labState.selected=mini.issue;
+        guideBoards.get(item.id)?.follow(issue,true);
+      }
       labState.view='all';
     }
     return;
@@ -363,6 +375,8 @@ function endStudy(keepPlaying=false){
   const scene=activeScene();
   if(!keepPlaying&&['sound','cinema'].includes(scene)&&sessions.has(scene))sessions.get(scene).run=false;
   if(scene==='tasks')labState.pending=null;
+  if(scene==='sound')activity.get($('#gallery .sample.live[data-scene="spotify"]'))?.redraw();
+  if(coverEdits[studyItem.id])restoreStudyCover(activity.get($('#gallery .sample.live[data-scene="'+studyItem.id+'"]')));
   studyItem=null;
 }
 const typeSamples={
@@ -485,6 +499,8 @@ function typeRoles(app,[name,headline]){
   const [sample,body,content,copy,meta,caption,detailText]=app.dataset.case?
     [headline.innerText.replaceAll('\n',' '),'正文',paragraph,example?.textContent.trim()||example?.getAttribute('aria-label')||'查看详情',
      '辅助信息',captionSelector,$(captionSelector,app)?.textContent||'']:
+    app.classList.contains('project-board')?
+      ['设计看板','任务名称','.task-name','绘制导航与搜索原型','任务编号','.board-check span','DES-40']:
     currentStyle().id==='y2k'&&activeScene()==='sound'?
       ['Nova','当前段落','.disc-passage','反复　00:08 – 00:16','时间码','.pd-time','00:08']:
     activeScene()==='home'&&currentStyle().id==='jelly'?

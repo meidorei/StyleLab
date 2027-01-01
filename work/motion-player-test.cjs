@@ -67,7 +67,10 @@ function checkPlayback({id,times}){
   if(id==='reveal'&&ms===437)ensure(Math.abs(parseFloat(getComputedStyle(get('.mask-unit')).clipPath.slice(7))-65)<1,'mask midpoint')
   if(id==='shared')ensure(get('.expanded[data-act="pic-2"]')&&root.querySelectorAll('button[inert]').length===3,'selected image')
   if(id==='indicator')ensure(get('[data-act="pick-1"]').getAttribute('aria-pressed')==='true','active tab')
-  if(id==='slide'&&ms===310)ensure(getComputedStyle(get('.slide-track .photo')).translate.startsWith('-50%'),'slide midpoint')
+  if(id==='slide'&&ms===310){
+   const [bay,arch]=root.querySelectorAll('.slide-track .photo')
+   ensure(getComputedStyle(bay).translate.startsWith('-56%')&&getComputedStyle(arch).translate.startsWith('35%'),'slide midpoint')
+  }
   if(id==='flip'&&ms===121)ensure(Math.abs(new DOMMatrixReadOnly(getComputedStyle(get('.wordcard')).transform).a)<.03,'edge-on card')
   if(id==='bounce'&&ms===454)ensure(get('.rubber-ball').getBoundingClientRect().width>get('.rubber-ball').getBoundingClientRect().height,'impact squash')
   if(id==='easing'&&ms===725){

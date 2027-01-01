@@ -147,7 +147,7 @@
 @keyframes poster-resize{45%{scale:.84}}
 @keyframes route-flow{to{stroke-dashoffset:-44}}
 @keyframes plate-shift{45%{translate:var(--mis-preview) 0}}
-@keyframes ink-shift{45%{text-shadow:var(--mis-preview) .1cqw #3955a7}}
+@keyframes ink-shift{45%{text-shadow:var(--mis-preview) .1cqw #f45a49}}
 @keyframes dial-nudge{45%{transform:rotate(12deg)}}
 
 /* The original studies have their own geometry, type and materials. */
@@ -205,9 +205,8 @@
  #gallery .swabs button:hover>*{scale:1.22}
  #gallery .botanic{transform-origin:50% 100%;transition:transform .52s cubic-bezier(.2,1.4,.4,1)}
  #gallery .tea-art:hover .botanic{transform:rotate(7deg)}
- #gallery .tea-cup i{transition:translate .42s}
- #gallery .tea-art:hover .tea-cup i{translate:1cqw -3cqw}
- #gallery .tea-art:hover .tea-cup i:nth-child(2){translate:-1cqw -2cqw}
+ #gallery .tea-cup .leaf-bowl{transition:translate .28s ease-out}
+ #gallery .tea-art:hover .leaf-bowl{translate:0 -1.1cqw}
  #gallery .pop-cta:hover b{rotate:-6deg}
  #gallery .pop-cta:hover .pop-burst{rotate:-5deg}
  #gallery .pop-cta :is(b,.pop-burst){transition:rotate .24s cubic-bezier(.2,1.7,.4,1)}
@@ -223,10 +222,9 @@
  #gallery .sensor .ico{transition:scale .24s}
  #gallery .d-cyber:not(.scanning) .sensor:hover .ico,#gallery .cyber-box:has(button:hover) .sensor .ico{scale:1.18}
  #gallery .cyber-box button:hover{filter:brightness(1.16)}
- #gallery .riso-plate strong{transition:text-shadow .24s}
  #gallery .riso-plate:hover{--mis-preview:calc(var(--mis) + 1.6cqw)}
  #gallery .d-riso:has(.riso-offset:hover) .riso-plate{--mis-preview:calc(var(--mis) - 1.6cqw)}
- #gallery .d-riso:has(button:hover) .riso-plate em{animation:plate-shift .55s ease-in-out}
+ #gallery .d-riso:has(button:hover) .riso-plate i{animation:plate-shift .55s ease-in-out}
  #gallery .d-riso:has(button:hover) .riso-plate strong{animation:ink-shift .55s ease-in-out}
  #gallery .blue-camera .iris{transition:scale .22s,rotate .35s}
  #gallery .d-blueprint:has(.blue-focus:hover) .iris{scale:1.13}

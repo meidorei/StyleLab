@@ -222,7 +222,10 @@ function quizArt(id,n=0,mood='',cover=false){
     const body=id==='duo'?`<path d="M121 71C-19 -4 25 199 90 197Q120 187 150 197C223 201 250 -10 121 71Z" fill="${a}"/>
       <path d="M120 61Q117 7 178 8Q174 55 120 61" fill="${c}"/><path d="M65 95Q72 72 94 77" stroke="${p}" stroke-width="10" stroke-linecap="round"/>`:
       fills(10,i=>`<circle cx="120" cy="43" r="36" fill="${b}" transform="rotate(${i*36} 120 111)"/>`)+`<circle cx="120" cy="111" r="73" fill="${b}"/>`;
-    return art(twinkle+`<g transform="rotate(${n%2?7:-7} 120 110)">${body}${face}</g>`);
+    const fold=id==='playful'&&cover?`<path d="M52 52Q55 15 95 18Q77 17 73 42Q69 57 52 52Z" fill="${c}" opacity=".16"/>
+      <path d="M51 49C46 28 58 5 91 14Q74 18 70 36Q66 51 51 49Z" fill="${b}"/>
+      <path d="M51 49C46 28 58 5 91 14Q74 18 70 36Q66 51 51 49Z" fill="white" opacity=".44"/>`:'';
+    return art(twinkle+`<g transform="rotate(${n%2?7:-7} 120 110)">${body}${fold}${face}</g>`);
   }
   if(['bold','loud','block','dot','pop'].includes(look))return smile(mood);
   // A style's illustration follows its type and materials, even when the lesson

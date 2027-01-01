@@ -11,18 +11,24 @@ async function checkPreviews(p){
   for(const card of $$('#gallery [data-card]')){
    const id=card.dataset.card,cover=$('.cover',card),scene=$('.sc',cover);
    if($$('[data-open]',card).length!==2||!$('.card-name [data-open]',card)||!$('.card-buttons [data-open]',card))issues.push([id,'detail controls']);
-   const item=byId.get(id),buttons=$$('.card-buttons > button',card),[usage,pin,save]=buttons;
-   if(buttons.length!==3||usage.dataset.open!==id||usage.textContent!=='用法'||!$('svg',usage)||
-      pin.dataset.pin!==id||save.dataset.collect!==id)issues.push([id,'usage, compare, save']);
+   const item=byId.get(id),buttons=$$('.card-buttons > button',card),[usage,enlarge,pin,save]=buttons;
+   if(buttons.length!==4||usage.dataset.open!==id||usage.textContent!=='用法'||!$('svg',usage)||
+      enlarge.dataset.previewSize!==id||!enlarge.getAttribute('aria-label')||!$('svg',enlarge)||
+      pin.dataset.pin!==id||save.dataset.collect!==id)issues.push([id,'usage, list preview, compare, save']);
    const visit=$('.card-application [data-experience]',card);
    if(visit?.dataset.experience!==(item.design?id:undefined))issues.push([id,'lab link']);
    if(!$('.card-application span',card)?.textContent.trim())issues.push([id,'caption']);
    scene.click();
    if(detail.open||page!=='explore'){issues.push([id,'left gallery']);break}
    if($('.mc',scene)){
-    if(scene.dataset.step!=='1')issues.push([id,'expected one change']);
+    if(id==='claude'){
+     // Drafting the first reply keeps the initial prompt selected.
+     if(scene.dataset.step!=='0'||$('.mc-welcome strong',scene).textContent!==inviteOpenings[0]||
+        !$('.mc-go[aria-pressed=true]',scene)||$$('[data-act^="prompt-"]',scene).length!==2)issues.push([id,'expected the first draft']);
+    }else if(scene.dataset.step!=='1')issues.push([id,'expected one change']);
     const before=scene.innerHTML;
     $('.mc-go',scene).click();
+    if(id==='claude'&&(!$('.mc-go[aria-pressed=false]',scene)||$('[data-act^="prompt-"]',scene)))issues.push([id,'return to prompt']);
     if(detail.open||page!=='explore'||scene.innerHTML===before)issues.push([id,'expected a local preview']);
    }
   }
@@ -56,6 +62,15 @@ async function checkCardControls(p){
  assert.equal(await photo.getAttribute('aria-expanded'),'true');
  await photo.tap();
  assert.equal(await photo.getAttribute('aria-expanded'),'false');
+ const more=card('red').locator('.mc-note-edge');
+ await more.tap();
+ const first=card('red').locator('.mc-tile').first();
+ assert.equal(await first.locator('b').innerText(),'逆光下的花瓣');
+ assert.ok(await first.evaluate(el=>el===document.activeElement));
+ await first.press('Enter');assert.equal(await first.getAttribute('aria-expanded'),'true');
+ await more.press('Enter');assert.equal(await first.locator('b').innerText(),'用拱门圈起一片天空');
+ assert.equal(await first.getAttribute('aria-expanded'),'false');
+ await more.press('Enter');assert.equal(await first.locator('b').innerText(),'把早晨交给咖啡');
  const task=card('linear').locator('[data-preview-task]').first();
  const phase=Number(await task.getAttribute('data-phase'));
  await task.tap();
@@ -186,6 +201,15 @@ async function checkSize(p,view,width){
   // Include deferred cards in the layout check, then return to the normal scroll behaviour.
   gallery.classList.remove('measured');
   if(document.documentElement.scrollWidth>innerWidth)errors.push('page overflow');
+  if(!gallery.classList.contains('as-list')){
+   for(const group of gallery.querySelectorAll('.group-cards')){
+    const styles=getComputedStyle(group),gap=parseFloat(styles.columnGap),tracks=styles.gridTemplateColumns.split(' ').length;
+    const available=group.getBoundingClientRect().width,card=group.querySelector('.cover').getBoundingClientRect().width;
+    if(card<Math.min(288,available)-.02||tracks>3||tracks<3&&available>=(tracks+1)*288+tracks*gap){
+     errors.push(['grid width',available,tracks,card]);
+    }
+   }
+  }
   for(const bar of gallery.querySelectorAll('.group-bar')){
    if(bar.scrollWidth>bar.clientWidth+1||bar.querySelector('h2').offsetHeight>35)errors.push(bar.innerText);
   }
@@ -201,7 +225,9 @@ async function checkSize(p,view,width){
    const rect=el=>card.querySelector(el).getBoundingClientRect();
    const label=rect('.card-kind'),title=rect('.card-name h2'),tools=rect('.card-buttons');
    const data=byId.get(card.dataset.card),isMotion=data.category==='motion';
-   const showCaption=!gallery.classList.contains('as-list')||!!data.design;
+   const list=gallery.classList.contains('as-list'),showCaption=!list||!!data.design;
+   const preview=rect('.preview-size');
+   if(list?Math.min(preview.width,preview.height)<32:preview.width!==0)errors.push([card.dataset.card,'list preview control']);
    if(isMotion&&(card.querySelector('[data-open-timing],.timing-link,.timing-mini,.kx-pace')||/时序拆解|\d+\s*ms\b/.test(card.innerText)))errors.push([data.id,'unexpected player or parameters']);
    if(!rect('.study-open').width||!rect('.card-en').width||!!rect('.card-application').height!==showCaption)errors.push([card.dataset.card,'card footer']);
    const collision=label.right>tools.left&&label.bottom>tools.top&&label.top<tools.bottom&&label.left<tools.right;
@@ -252,7 +278,7 @@ async function checkSize(p,view,width){
    await jump(p,'visual','ux','tap');
    await p.waitForSelector('[data-group=ux] .group-top');
    assert.ok(await p.locator('.to-top').isHidden());
-   for(const width of [1440,1061,941,761,581,390,366,320])await checkSize(p,view,width);
+   for(const width of [1440,1061,991,990,941,761,653,652,581,390,366,320])await checkSize(p,view,width);
    await jump(p,'ux','layout','tap');
    await p.tap('[data-group=layout] .group-top');
    await p.waitForFunction(()=>scrollY===0);

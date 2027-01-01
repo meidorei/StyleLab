@@ -50,7 +50,7 @@ module.exports={
  'reddit':'vote:1 vote:0 reply:1',
  'weibo':'photo:1 like share post',
  'academic':'spot:2 request volume:1 locate volume:2 spot:1 request withdraw volume:0 request',
- 'contrast':'next mark size:2 lines next resume',
+ 'contrast':'next mark format size:2 lines close-tools next resume',
  'midnight':'node:1 node:3 acknowledge day:5 day:6 week week',
  'maximal':'pick:1 turn move:1 paper fit size:2 black bag',
  'minimal':'color:2 spec bag',
@@ -76,5 +76,5 @@ module.exports={
  'cyber-grid':'link:1 link:4 link:5 bypass bypass undo link:5',
  'grey':'part:1 pin part:2 pin part:4 pin pin part:2',
  'swiss-edit':'project:1 letter:0 hide project:3 letter:1',
- 'uber':'pickup car step step cancel to'
+ 'uber':'pickup pick-pickup:1 car pick-car:1 step step cancel to pick-to:1'
 }

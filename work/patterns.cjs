@@ -75,6 +75,10 @@ for(const file of files)collect(file,source(file))
 const materials=source('library/materials'),loaderJs=source(loaders)
 collect('contrast',between(materials,'function luminance','function paintStyle'))
 const loopData=runInNewContext(between(loaderJs,'const loaderStudies','function loaderResult')+'\n;({loaderStudies,loaderUsage})')
+const loopScales=new Map()
+for(const [,id,value] of styles(loaders).matchAll(/^(?:\.d-([\w-]+)\s+)?\.ml-figure \.ml-object\{scale:([\d.]+)/gm)){
+ loopScales.set(id,Math.round(Number(value)*100))
+}
 const controlNames={motion:'动态效果',layout:'页面布局',ux:'交互体验'}
 const categories={motion:'motion',layout:'layout',ux:'ux',[controls]:'ux',[gestures]:'ux',[loaders]:'motion',[kinetics]:'motion',[tools]:'ux'}
 for(const file of ['catalog',controls,gestures]){
@@ -187,7 +191,8 @@ function guidance(id,records,tips,title,scope,units){
  let method=structure
  if(loop){
   const [ground,ink,accent]=palette.split(' ')
-  const scale={'floating-type':68,pendulum:58,'signal-return':62,'tide-ring':61}[id]||76
+  const scale=loopScales.get(id)??loopScales.get(undefined)
+  assert.ok(Number.isFinite(scale),id+' task scale')
   method+='背景 #'+ground+'，主形 #'+ink+'，点色 #'+accent+'。'
   core.push('## 播放与结果',
    '单看动效时在画布中央按原尺寸绘制。复现任务卡时，左侧区域为 41×43.6，图形缩至 '+scale+'% 并上移 3.5，右侧放状态、任务名和结果入口。',
@@ -293,6 +298,7 @@ function sheet(id,js,media){
  if(id==='compareSlider')rules.push(lines(geometry.get('split'),/^\.split-line/))
  if(id==='like')rules.push(lines(geometry.get('confetti'),/^\.sc i\.particle/))
  if(['masonry','cards','table'].includes(id))rules.push(lines(geometry.get('split'),/^\.d-masonry,/))
+ if(id==='cards')rules.push(lines(geometry.get('masonry'),/^\.column-choice/))
  if(['chips','plane-send'].includes(id))rules.push(lines(geometry.get('strength'),/^\.mc-grade(?: button)?,/))
  if(['strength','chips'].includes(id))rules.push(lines(geometry.get('plane-send'),/^(?:\.mc-box .*\.mc-grade|\.mc-chips )/))
  if(id==='swipe')rules.push(lines(geometry.get('compareSlider'),/^(?:\.swipe-card>|\.dragging )/))

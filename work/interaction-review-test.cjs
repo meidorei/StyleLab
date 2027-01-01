@@ -47,7 +47,7 @@ async function review(browser,width,height){
   await p.keyboard.press('Tab');
   assert.ok(await last.evaluate(el=>document.activeElement===el.parentElement.querySelector('[data-pin]')));
  }
- let count=0;
+ const opened=[];
  async function open(id,coverAction){
   stage=guide;
   await p.goto('about:blank');
@@ -56,7 +56,7 @@ async function review(browser,width,height){
   await click(p.locator('#gallery .study-open[data-open="'+id+'"]'));
   await stage.waitFor();
   assert.equal(p.url(),url+'#demo/'+id);
-  count++;
+  opened.push(id);
  }
  await open('glass');
  await act('money',0);
@@ -83,7 +83,7 @@ async function review(browser,width,height){
   });
   assert.ok(visible,'contrast paragraph number and first line at '+width);
  };
- await choose('next');await choose('mark');await choose('size:2');
+ await choose('next');await choose('mark');await choose('format');await choose('size:2');
  await choose('lines');
  await find('[data-choice="size:2"]').press('ArrowDown');
  assert.match(await find('.focus-paragraph').innerText(),/第 3 /);
@@ -95,7 +95,7 @@ async function review(browser,width,height){
  await choose('next');await paragraphStart();
  assert.equal(await find('.focus-sheet h2').innerText(),'木桥的声音');
  assert.match(await find('.focus-paragraph').innerText(),/第 1 .*段/);
- await choose('back');await paragraphStart();
+ await choose('shelf');await choose('back');await paragraphStart();
  await choose('resume');await paragraphStart();
  assert.match(await find('.focus-paragraph p').innerText(),/^柜台上有一本硬皮簿/);
  await open('maximal');
@@ -156,7 +156,10 @@ async function review(browser,width,height){
 
  await open('uber');
  assert.match(await find('.ride-drawer header small').innerText(),/乘车 6 分钟/);
- await choose('pickup');await choose('car');await choose('step');
+ assert.equal(await find('.ride-map').getByText('青园站',{exact:true}).count(),1);
+ await choose('pickup');await choose('pick-pickup:1');await choose('car');await choose('pick-car:1');
+ assert.match(await find('.ride-select').innerText(),/¥23/);
+ await choose('step');
  assert.match(await find('.ride-drawer p').innerText(),/舒适型.*青园路口/);
  await choose('step');assert.match(await find('.ride-drawer h2').innerText(),/即将到达/);
  await choose('cancel');assert.equal(await find('.ride-car').count(),0);
@@ -310,6 +313,13 @@ async function review(browser,width,height){
  await pressed('paper',0);assert.equal(await find('.shop-total b').innerText(),'¥98');
 
  await open('artdeco');
+ assert.deepEqual(await stage.locator('.gold-row').allInnerTexts(),['A','B','C']);
+ assert.equal(await stage.locator('.gold-fan button:disabled').count(),3);
+ assert.ok(await find('.gold-fan').evaluate(fan=>{
+  const boxes=[...fan.querySelectorAll('button')].map(btn=>btn.getBoundingClientRect());
+  return boxes.length===27&&boxes.every((a,i)=>boxes.slice(i+1).every(b=>
+   a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top));
+ }));
  await choose('seat:11');await choose('issue');await choose('stamp');
  assert.match(await find('.gold-invite').innerText(),/B–03/);
  assert.equal(await find('.gold-invite i').innerText(),'已入场');
@@ -474,6 +484,16 @@ async function review(browser,width,height){
  await act('bold');
  assert.equal(await field('body').inputValue(),'\n标题前的空行也要保留。\n\n第二段');
 
+ await open('notion');
+ await act('new');
+ await field('body').fill('第一段\n\n第二段\n\n第三段');
+ await field('body').evaluate(el=>el.setSelectionRange(0,2));
+ await find('.doc-grip').press('ArrowDown');
+ assert.equal(await field('body').inputValue(),'第二段\n\n第一段\n\n第三段');
+ await find('.doc-grip').press('ArrowUp');
+ await find('.doc-grip').press('Escape');
+ assert.equal(await field('body').inputValue(),'第一段\n\n第二段\n\n第三段');
+ assert.ok(await field('body').evaluate(el=>document.activeElement===el));
  await open('figma');
  const fg=key=>find('[data-choice="'+key+'"]');
  if(width<500){
@@ -747,7 +767,11 @@ async function review(browser,width,height){
   assert.match(await mine.last().innerText(),/00:00.*雨后的光/s);
   await time.press('End');await click(mine.last().locator('button'));
   assert.equal(await time.inputValue(),'0');
+  assert.ok(await find('.tw-marker').isVisible());
+  assert.equal(await mine.last().locator('[data-replaying]').count(),1);
   await choose('back');assert.equal(await time.inputValue(),'48');
+  assert.ok(await find('.tw-marker').isVisible());
+  assert.equal(await discussion.locator('[data-replaying]').count(),0);
   await time.press('Home');await choose('play');
   await p.waitForFunction(()=>Number(document.querySelector('#detail [data-adjust=position]').value)>0);
   await choose('play');
@@ -914,7 +938,14 @@ async function review(browser,width,height){
  assert.equal(await find('.chat-headline strong').evaluate(el=>getComputedStyle(el).fontSize),'20px');
  await click(find('.chat-palette button'));
  assert.match(await copied(),/^#[a-f0-9]{6}$/i);
- await act('room',1);
+ assert.equal(await stage.locator('.glow-proofs button').count(),2);
+ await message.fill('我选小一档');await message.press('Enter');
+ await act('headline',24);
+ assert.match(await find('.glow-quote').innerText(),/A · 20px/);
+ assert.equal(await find('.chat-headline strong').evaluate(el=>getComputedStyle(el).fontSize),'24px');
+ await act('room',1);await act('room',0);await pressed('headline',24);
+ assert.match(await find('.glow-quote').innerText(),/A · 20px/);
+ await act('headline',20);await act('room',1);
  await act('meeting');assert.match(await copied(),/16:30 · 青园站/);
  await message.fill('先看展，再去海边吧。');await message.press('Enter');
  assert.match(await find('.chat-then').innerText(),/14:35/);
@@ -953,7 +984,9 @@ async function review(browser,width,height){
  await act('clear');assert.equal(await likes(),'2');
  await act('recover');await pressed('reaction',0);assert.equal(await likes(),'3');
  await act('reaction',0);assert.equal(await likes(),'2');
- assert.deepEqual(errors,[]);assert.equal(count,22);
+ assert.deepEqual(errors,[]);assert.equal(opened.length,23);
+ assert.equal(new Set(opened).size,22);
+ assert.equal(opened.filter(id=>id==='red').length,2);
  console.log(width,'Listening notes, timed comments, saved post, invitation drafts, chat history and linked conversations passed');
  await p.close();
 }

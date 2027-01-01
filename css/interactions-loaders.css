@@ -6,25 +6,25 @@
 @keyframes ml-pop{0%,100%{scale:.75;opacity:.35}48%{scale:1.2;opacity:1}}
 .d-fold-sheet .ml-object{rotate:45deg;width:23cqw;height:23cqw}
 .d-fold-sheet i{inset:0;clip-path:polygon(0 0,100% 0,50% 50%);rotate:calc(var(--i)*90deg);animation-name:ml-fold;animation-delay:calc(var(--i)*var(--cycle)*-.25)}
-@keyframes ml-fold{0%,65%,100%{transform:perspective(50cqw) rotateX(0)}78%{transform:perspective(50cqw) rotateX(-165deg);z-index:2}}
-.d-signal-return i{width:calc(17cqw + 10cqw*var(--i));aspect-ratio:1;translate:0 8cqw;background:radial-gradient(closest-side,transparent calc(100% - 2.9cqw),#b9efff calc(100% - 2.7cqw),white calc(100% - .24cqw),transparent 100%);clip-path:polygon(50% 50%,0 8%,0 0,100% 0,100% 8%);animation-name:ml-light;animation-delay:calc(var(--i)*-.2s)}
+@keyframes ml-fold{0%,65%,100%{transform:perspective(50cqw) rotateX(0)}78%{transform:perspective(50cqw) rotateX(-165deg);filter:brightness(.7);z-index:2}}
+.d-signal-return i{opacity:calc(.24 + .34*var(--i));width:calc(17cqw + 10cqw*var(--i));aspect-ratio:1;translate:0 8cqw;background:radial-gradient(closest-side,transparent calc(100% - 2.9cqw),#b9efff calc(100% - 2.7cqw),white calc(100% - .24cqw),transparent 100%);clip-path:polygon(50% 50%,0 8%,0 0,100% 0,100% 8%);animation-name:ml-light;animation-delay:calc(var(--i)*-.2s)}
 .d-signal-return .ml-object:after{content:"";position:absolute;width:6.2cqw;aspect-ratio:1;translate:0 8cqw;border-radius:50%;background:white}
 @keyframes ml-light{0%,100%{opacity:.24}40%,60%{opacity:1}}
 .d-tide-ring i{inset:0;border-radius:50%;animation-name:ml-tide;animation-delay:calc(var(--i)*var(--cycle)*-.25)}
 @keyframes ml-tide{0%{scale:.96;opacity:0}16%{opacity:1}100%{scale:2.5;opacity:0}}
 .d-stack-blocks i{width:20cqw;height:20cqw;top:calc(7cqw*var(--i) - 3cqw);background:currentColor;border:1cqw solid #fceade;transform:scaleY(.56) rotate(45deg);animation-name:ml-elevate}
-.d-stack-blocks i:nth-child(1){z-index:2}
+.d-stack-blocks i:nth-child(1){z-index:2;translate:0 -2.3cqw}
 .d-stack-blocks i:nth-child(2){color:var(--highlight);z-index:1}
 @keyframes ml-elevate{0%,60%,100%{translate:0 2cqw}30%{translate:0 -4cqw}}
 .d-floating-type i,.d-pendulum i{position:relative;flex:none}
-.d-floating-type i{font:900 6.6cqw var(--mono);margin:.45cqw;animation-name:ml-type;animation-delay:calc((var(--i) - 7)*.13s)}
-@keyframes ml-type{0%,60%,100%{translate:0 0}30%{translate:0 -5cqw;color:var(--highlight)}}
+.d-floating-type i{font:900 12.5cqw/1 "Arial Black","Segoe UI",sans-serif;width:10.7cqw;text-align:center;top:3.5cqw;translate:0 min(0cqw,calc((abs(var(--i) - 3.5) * 3.2 - 8)*1cqw));animation-name:ml-type;animation-delay:calc((var(--i) - 7)*.13s)}
+@keyframes ml-type{0%,60%,100%{translate:0 0}30%{translate:0 -8cqw;color:var(--highlight)}}
 .d-dot-field .ml-object,.d-pixel-snake .ml-object{display:grid;grid-template-columns:repeat(5,1fr);gap:1.6cqw}
 .d-dot-field i,.d-pixel-snake i{position:relative;width:100%;aspect-ratio:1;background:currentColor;border-radius:50%;animation-delay:calc(var(--wave)*-.11s)}
-.d-sand-turn .ml-object{width:18cqw;height:28cqw;border-block:1.5cqw solid;border-radius:1cqw}
-.d-sand-turn i{width:18cqw;height:24cqw;background:var(--highlight);animation:ml-sand 2.4s ease-in-out infinite;clip-path:polygon(0 0,100% 0,50% 50%,100% 100%,0 100%,50% 50%)}
-.d-sand-turn i:last-child{animation-name:ml-glass;background:currentColor;clip-path:polygon(0 0,50% 50%,0 100%,8% 100%,50% 56%,92% 100%,100% 100%,50% 50%,100% 0,92% 0,50% 44%,8% 0)}
-@keyframes ml-sand{0%{clip-path:polygon(0 0,100% 0,50% 50%,100% 100%,0 100%,50% 50%)}10%{clip-path:polygon(0 0,100% 0,50% 50%,50% 100%,50% 100%,50% 50%)}70%,100%{clip-path:polygon(50% 50%,50% 50%,50% 50%,100% 100%,0 100%,50% 50%)}75%{rotate:0deg}100%{rotate:180deg}}
+.d-sand-turn .ml-object{width:18cqw;height:28cqw;border-block:1.1cqw solid;border-radius:1cqw}
+.d-sand-turn i{width:18cqw;height:26cqw;background:var(--highlight);animation:ml-sand 2.4s ease-in-out infinite;clip-path:polygon(29% 29%,71% 29%,52% 50%,52% 71%,71% 71%,100% 100%,0 100%,29% 71%,48% 71%,48% 50%)}
+.d-sand-turn i:last-child{animation-name:ml-glass;background:currentColor;clip-path:polygon(0 0,50% 50%,0 100%,5% 100%,50% 54%,95% 100%,100% 100%,50% 50%,100% 0,95% 0,50% 46%,5% 0)}
+@keyframes ml-sand{0%,10%{clip-path:polygon(0 0,100% 0,52% 50%,52% 100%,100% 100%,100% 100%,0 100%,0 100%,48% 100%,48% 50%)}70%,100%{clip-path:polygon(50% 50%,50% 50%,52% 50%,52% 50%,50% 50%,100% 100%,0 100%,50% 50%,48% 50%,48% 50%)}75%{rotate:0deg}100%{rotate:180deg}}
 @keyframes ml-glass{75%{rotate:0deg}100%{rotate:180deg}}
 .d-clock-hands .ml-object{border:1.35cqw solid;border-radius:50%}
 .d-clock-hands i{bottom:50%;width:1.4cqw;height:10cqw;transform-origin:bottom center;border-radius:2cqw;background:currentColor;animation:ml-spin 2.2s linear infinite}
@@ -45,7 +45,7 @@
 .d-pixel-snake .ml-object{grid-template-columns:repeat(3,1fr);gap:1cqw}
 .d-pixel-snake i{border-radius:.6cqw;animation:ml-pixels var(--cycle) steps(8) infinite;animation-delay:calc((var(--pos,0) - 8)*var(--cycle)*.125)}
 .d-pixel-snake i:nth-child(2){--pos:1}.d-pixel-snake i:nth-child(3){--pos:2}.d-pixel-snake i:nth-child(6){--pos:3}.d-pixel-snake i:nth-child(9){--pos:4}.d-pixel-snake i:nth-child(8){--pos:5}.d-pixel-snake i:nth-child(7){--pos:6}.d-pixel-snake i:nth-child(4){--pos:7}.d-pixel-snake i:nth-child(5){visibility:hidden}
-@keyframes ml-pixels{from{opacity:1}to{opacity:.06}}
+@keyframes ml-pixels{from{opacity:1;filter:brightness(1.22)}12.5%{filter:brightness(1)}to{opacity:.06}}
 .d-flip-tile .ml-object{perspective:70cqw}
 .d-flip-tile i{inset:0;background:linear-gradient(45deg,currentColor 50%,var(--highlight) 50%);border-radius:2cqw;animation:ml-flip 2s ease-in-out infinite}
 @keyframes ml-flip{0%{transform:rotateX(0) rotateY(0)}45%,50%{transform:rotateX(180deg) rotateY(0)}95%,100%{transform:rotateX(180deg) rotateY(180deg)}}
@@ -67,7 +67,7 @@
 .ml-job{width:100%;height:43.6cqw;display:grid;grid-template-columns:41cqw minmax(0,1fr);align-items:center;border-radius:4.1cqw;box-shadow:0 1.3cqw 2.6cqw #07172c0d,inset 0 0 0 .28cqw var(--ml-rule);background:color-mix(in srgb,var(--ml-ink) 6%,var(--ml-bg));overflow:hidden}
 .ml-figure{position:relative;display:grid;place-items:center;isolation:isolate;width:100%;height:100%;background:var(--ml-bg);border:.25cqw solid var(--ml-rule);border-radius:4.1cqw 1.5cqw 1.5cqw 4.1cqw;overflow:hidden}
 .ml-figure .ml-object{scale:.76;translate:0 -3.5cqw}
-.d-floating-type .ml-figure .ml-object{scale:.68}
+.d-floating-type .ml-figure .ml-object{scale:.46}
 .d-pendulum .ml-figure .ml-object{scale:.58}
 .ml-figure .ml-stage{border-radius:inherit}
 .ml-figure .ml-status{left:50%;right:auto;bottom:2.1cqw;translate:-50% 0;white-space:nowrap;font-size:2.95cqw}
@@ -108,11 +108,11 @@
 .ml-stage .ml-status{background:color-mix(in srgb,var(--ml-bg) 90%,var(--ml-ink));z-index:1}
 .ml-stage .ml-object{isolation:isolate;flex-shrink:0}
 .d-fold-sheet .ml-stage{--ml-scene:linear-gradient(150deg,#f0f6ff,#c7d6fa)}
-.d-fold-sheet .ml-object{filter:drop-shadow(1.6cqw 1.6cqw 1.6cqw #24467442);background:linear-gradient(135deg,#b3d3ff,#6685e5);box-shadow:0 0 0 .28cqw white}
-.d-fold-sheet i{background:linear-gradient(90deg,#c2d5ff,#f3f9ff 49.5%,#a6c6ff 50%,#7b9cf0)}
+.d-fold-sheet .ml-object{filter:drop-shadow(.4cqw .5cqw .42cqw #12306554) drop-shadow(1.6cqw 1.6cqw 1.6cqw #24467442);background:linear-gradient(135deg,#6682c3,#274295);box-shadow:0 0 0 .28cqw #f4f9ff}
+.d-fold-sheet i{background:linear-gradient(90deg,#91b7fa,#ecf5ff 49.5%,#7da9ff 50%,#547adb)}
 .d-fold-sheet i:nth-child(2){background:linear-gradient(90deg,#507ee6,#315ac6 49.5%,#1c439f 50%,#122c6b)}
 .d-fold-sheet i:nth-child(3){background:linear-gradient(90deg,#254fc0,#739ff6 49.5%,#466fd9 50%,#b8d6ff)}
-.d-fold-sheet i:nth-child(4){background:linear-gradient(90deg,#5482e8,#b1cfff 49.5%,#eaf5ff 50%,#84b4ff)}
+.d-fold-sheet i:nth-child(4){background:linear-gradient(90deg,#5482e8,#b1cfff 49.5%,#c9e1ff 50%,#5888e2)}
 .d-fold-sheet i:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 49%,#fff8 50%,transparent 51%),linear-gradient(45deg,transparent 49%,#fff7 50%,transparent 51%)}
 .d-signal-return .ml-stage{--ml-scene:linear-gradient(140deg,#e9f7ff,#b6d6fc)}
 .d-signal-return .ml-object{width:38cqw;height:38cqw;border-radius:12cqw;background:linear-gradient(155deg,#58c7ff,#1476ee 62%,#184bde);box-shadow:inset 0 .55cqw .55cqw #c3f8ffbb,inset 0 -.95cqw 1.4cqw #123fc5a6,0 1.1cqw 0 #0f49b9,0 3cqw 4cqw #28549555,0 7cqw 8cqw -5cqw #3881d969}
@@ -129,17 +129,16 @@
 .d-stack-blocks i{background:linear-gradient(to bottom right,#fff4,transparent 70%),currentColor;box-shadow:1.35cqw 1.35cqw 0 #92340e,3cqw 3cqw 3cqw #6b260836}
 .d-stack-blocks .ml-object:before{content:"";position:absolute;top:17cqw;width:22cqw;height:22cqw;transform:scaleY(.56) rotate(45deg);background:#c648201a;border:.3cqw dashed #9b381451}
 .d-floating-type .ml-stage{--ml-scene:repeating-linear-gradient(-12deg,#ffffff18 0 1.8cqw,transparent 1.8cqw 4cqw),linear-gradient(145deg,#fff0f6,#f1c0df)}
-.d-floating-type .ml-object:before{content:"";position:absolute;width:47cqw;height:16cqw;border-block:.45cqw solid currentColor;box-shadow:0 .7cqw 0 #fff9,0 -.7cqw 0 #fff9}
-.d-floating-type .ml-object{rotate:-5deg}
 .d-floating-type i{text-shadow:.25cqw .32cqw #fff}
-@media(prefers-reduced-motion:reduce){:root:not([data-motion=allow]) .d-floating-type:not(.explicit) i:nth-child(3){color:#bc226d;translate:0 -1.3cqw}}
+.d-floating-type i:nth-child(5){width:8.2cqw}
+@media(prefers-reduced-motion:reduce){:root:not([data-motion=allow]) .d-floating-type:not(.explicit) i:is(:nth-child(4),:nth-child(5)){color:#bc226d}}
 .d-dot-field .ml-stage{--ml-scene:radial-gradient(ellipse,#35654570,transparent 75%)}
-.d-dot-field .ml-object:before{content:"";position:absolute;inset:-6cqw;border-radius:1.5cqw;border:.5cqw solid #98db98aa;mask:linear-gradient(90deg,#000 21%,transparent 21% 79%,#000 79%) top/100% 21% no-repeat,linear-gradient(90deg,#000 21%,transparent 21% 79%,#000 79%) bottom/100% 21% no-repeat}
+.d-dot-field .ml-object{width:36cqw;height:36cqw;gap:2cqw}
 .d-dot-field i{opacity:calc(1 - abs(4 - var(--wave))*.19);scale:calc(1.1 - abs(4 - var(--wave))*.15);box-shadow:0 0 1.3cqw #b8fb7650}
 .d-sand-turn .ml-stage{--ml-scene:radial-gradient(circle at 48% 20%,#fff9e9,transparent 58%),linear-gradient(140deg,transparent,#d6b28449)}
 .d-sand-turn .ml-object{background:linear-gradient(100deg,#eac88d60,transparent 36%,#fff8 58%,transparent);box-shadow:0 3cqw 3.6cqw -2.4cqw #62401e77}
-.d-sand-turn .ml-object:before,.d-sand-turn .ml-object:after{content:"";position:absolute;height:1.55cqw;width:22cqw;top:-1.55cqw;background:#62421f;border-radius:1cqw;box-shadow:0 .23cqw #f5d3a5 inset}
-.d-sand-turn .ml-object:after{top:auto;bottom:-1.55cqw}
+.d-sand-turn .ml-object:before,.d-sand-turn .ml-object:after{content:"";position:absolute;height:1.2cqw;width:22cqw;top:-1.2cqw;background:#62421f;border-radius:1cqw;box-shadow:0 .23cqw #f5d3a5 inset}
+.d-sand-turn .ml-object:after{top:auto;bottom:-1.2cqw}
 .d-sand-turn i:first-child{background:linear-gradient(90deg,#af561f,#ffb14c,#c47629)}
 .d-clock-hands .ml-stage{--ml-scene:linear-gradient(150deg,#fbfaf3,#dcdccc)}
 .d-clock-hands .ml-object{background:#fffef8;box-shadow:0 .7cqw 0 #818076,0 2.3cqw 2cqw #3334252b,0 4cqw 6cqw #37322220}
@@ -148,13 +147,14 @@
 @media(prefers-reduced-motion:reduce){:root:not([data-motion=allow]) .d-clock-hands:not(.explicit) i:first-child{rotate:123deg}}
 .d-square-lap .ml-object{box-shadow:inset 0 0 1.4cqw #9cb6dd46,0 0 1.4cqw #bde6ff33}
 .d-square-lap .ml-object:before{content:"";position:absolute;width:2.2cqw;height:2.2cqw;left:-1.6cqw;top:-1.6cqw;border-radius:.35cqw;background:#e3f0ff;box-shadow:27cqw 0 #e3f0ff,27cqw 27cqw #e3f0ff,0 27cqw #e3f0ff}
-.d-square-lap i{box-shadow:0 0 3cqw #ffa554a8,inset 0 .4cqw #ffdd98}
+.d-square-lap .ml-object:after{content:"";position:absolute;left:-1.4cqw;top:0;width:1.8cqw;height:8cqw;background:linear-gradient(#ffa554,transparent);pointer-events:none}
+.d-square-lap i{z-index:1;box-shadow:0 0 3cqw #ffa554a8,inset 0 .4cqw #ffdd98}
 .d-pendulum .ml-stage{--ml-scene:linear-gradient(130deg,#fff5dc,transparent 65%),linear-gradient(to top,#82624e0a,#edc49729)}
 .d-pendulum .ml-object:before{content:"";position:absolute;inset:-1.5cqw -1.5cqw 0;z-index:-1;border:1cqw solid #77573e61;border-radius:1.4cqw}
 .d-pendulum .ml-object:after{content:"";position:absolute;top:27cqw;width:46cqw;height:2.2cqw;background:linear-gradient(#bb8762,#593f2e 60%);border-radius:.5cqw;box-shadow:0 1.3cqw 1.6cqw #45322344}
 .d-pendulum i:before{background:radial-gradient(circle at 32% 24%,#fffbda,#ffffff60 10%,transparent 44%,#291b0e5c 84%),currentColor;box-shadow:0 .65cqw 1cqw #3c271924}
 .d-nested-squares i{box-shadow:0 .5cqw 1.5cqw #142822,inset 0 0 2.5cqw #61c1a126}
-.d-pixel-snake .ml-object:before{content:"";position:absolute;inset:-3.9cqw;border:.5cqw solid #8ff4ef55;box-shadow:0 0 0 1.1cqw var(--ml-bg),0 0 0 1.45cqw #7d87bf57}
+.d-pixel-snake .ml-object:before{content:"";position:absolute;inset:-3.9cqw;border:.5cqw solid #8ff4ef55}
 .d-pixel-snake i{background:linear-gradient(145deg,#befffa,currentColor 45%,#86cee3);box-shadow:0 0 1.4cqw #8ff4ef36,inset -.7cqw -.7cqw 0 #26718061}
 .d-flip-tile .ml-stage{--ml-scene:linear-gradient(140deg,#fffdd6,transparent 70%),repeating-linear-gradient(45deg,#264f2b09 0 1px,transparent 1px 3.5cqw)}
 .d-flip-tile .ml-object:before{content:"";position:absolute;inset:-1.5cqw;border-radius:3.1cqw;background:#53663921;box-shadow:inset 0 .4cqw .8cqw #30453726,0 .28cqw #fff8}
@@ -162,6 +162,6 @@
 .d-flip-tile i:before,.d-flip-tile i:after{content:"";position:absolute;width:7cqw;height:7cqw;border-radius:7cqw 0 7cqw 0}
 .d-flip-tile i:before{left:3cqw;bottom:3cqw;background:#e9eab3}
 .d-flip-tile i:after{right:3cqw;top:3cqw;background:#263c2a}
-@media(prefers-reduced-motion:reduce){:root:not([data-motion=allow]) .d-pixel-snake:not(.explicit) i{opacity:calc(.16 + var(--pos,0)*.12)}}
+@media(prefers-reduced-motion:reduce){:root:not([data-motion=allow]) .d-pixel-snake:not(.explicit) i{opacity:calc(.16 + var(--pos,0)*.12);filter:brightness(calc(1 + max(0,var(--pos,0) - 6)*.22))}}
 @media(prefers-reduced-motion:reduce){:root:not([data-motion=allow]) .d-nested-squares:not(.explicit) i{rotate:calc(var(--i)*12deg)}}
 @media(prefers-reduced-motion:reduce){:root:not([data-motion=allow]) .d-pendulum:not(.explicit) i:first-child{rotate:32deg}}

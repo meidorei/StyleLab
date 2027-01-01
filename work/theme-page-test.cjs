@@ -376,6 +376,7 @@ async function checkPortableActions(page,id,scene){
    const reading=page.locator('.focus-paragraph')
    const bookmark=await reading.innerText()
    for(const key of ['forward','next','resume']){
+    if(key==='forward')await page.locator('[data-choice=shelf]').click()
     await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight))
     await page.locator('[data-choice="'+key+'"]').click()
     assert.ok(await reading.evaluate(el=>{
@@ -447,6 +448,7 @@ async function checkPortableActions(page,id,scene){
   await input.fill('独立页面验收')
   await input.press('Enter')
   const row=page.locator('.task-entry').filter({hasText:'独立页面验收'})
+  if(await row.locator('.board-more').count())await row.locator('[data-task=inspect]').click()
   await row.locator('[data-task=delete]').click()
   await row.waitFor({state:'detached'})
   await page.locator('[data-task=restore]').click()
@@ -460,6 +462,19 @@ async function checkPortableActions(page,id,scene){
    n.dispatchEvent(new Event('input',{bubbles:true}))
   })
   assert.equal(await page.locator('.pd-time').first().textContent(),'00:09')
+  const seek=page.locator('[data-field=position]')
+  await seek.press('ArrowRight')
+  assert.equal(await seek.inputValue(),'10')
+  assert.equal(await seek.getAttribute('aria-valuetext'),'00:10')
+  await seek.press('ArrowLeft')
+  assert.equal(await page.locator('.pd-time').first().textContent(),'00:09')
+  if(scene==='cinema'){
+   await seek.press('PageUp')
+   assert.equal(await seek.inputValue(),'12')
+   assert.equal(await page.locator('.pd-viewfinder').getAttribute('data-frame'),'4')
+   await seek.press('PageDown')
+   assert.equal(await seek.inputValue(),'9')
+  }
   const field=page.locator('[data-field=caption]').first()
   if(await field.count()){
    await field.fill('离线留言验收')

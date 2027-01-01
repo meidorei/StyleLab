@@ -35,31 +35,123 @@ function readableNote(doc,numbered){
 // Wrapping must follow the live textarea. A paragraph keeps its number across
 // soft wraps, empty lines and resizes. Only the gutter is painted.
 function numberEditor(input,gutter){
+  const handle=gutter.parentElement.querySelector('.doc-grip');
   const measure=()=>{
     // In code view the text and gutter inherit one type scale, including during a resize.
     if(input.closest('.is-code'))return;
     const style=getComputedStyle(input);
     for(const prop of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','tabSize','wordSpacing','textTransform','padding'])
       gutter.style[prop]=style[prop];
-    gutter.style.width='100%';
+    gutter.style.width=handle?input.clientWidth+'px':'100%';
   };
-  const scroll=()=>{gutter.style.transform='translateY('+-input.scrollTop+'px)'};
+  const scroll=()=>{
+    gutter.style.transform='translateY('+-input.scrollTop+'px)';
+    if(handle)locate();
+  };
+  const lines=()=>Array.from(gutter.children).filter(p=>p.textContent.trim()&&p.textContent!=='\u200b');
+  const locate=()=>{
+    const row=input.value.slice(0,input.selectionStart).split('\n').length-1;
+    const p=gutter.children[row];
+    handle.hidden=!p||!lines().includes(p);
+    if(!handle.hidden){
+      handle.style.top=(p.offsetTop-input.scrollTop)+'px';
+      handle.setAttribute('aria-label','第 '+(lines().indexOf(p)+1)+' 段，回车选中，拖动或按上下键移动');
+    }
+    gutter.querySelector('.current')?.classList.remove('current');
+    if(!handle.hidden)p.classList.add('current');
+  };
   const fill=()=>{
     let n=0;
     gutter.innerHTML=input.value.split('\n').map(text=>
-      `<p>${text.trim()?'<i>'+padNumber(++n)+'</i>':''}<span>${esc(text)||'&#8203;'}</span></p>`).join('');
+      `<p>${!handle&&text.trim()?'<i>'+padNumber(++n)+'</i>':''}<span>${esc(text)||'&#8203;'}</span></p>`).join('');
     measure();scroll();
   };
   fill();
   input.addEventListener('scroll',scroll);
   input.addEventListener('input',fill);
-  const resize=new ResizeObserver(measure);
+  const resize=new ResizeObserver(()=>{measure();if(handle)locate()});
+  const detach=handle&&noteHandle(input,gutter,handle,lines,locate);
   resize.observe(input);
   return ()=>{
     resize.disconnect();
+    detach?.();
     input.removeEventListener('input',fill);
     input.removeEventListener('scroll',scroll);
   };
+}
+// The mirror measures wrapped paragraphs. Reordering preserves blank lines and selection.
+function noteHandle(input,gutter,handle,lines,locate){
+  const events=new AbortController(),on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal});
+  const cursor=()=>input.value.slice(0,input.selectionStart).split('\n').length-1;
+  let drag=null,skipClick=false;
+  function select(row,focus=false){
+    const text=input.value.split('\n');
+    const at=text.slice(0,row).reduce((sum,v)=>sum+v.length+1,0);
+    input.setSelectionRange(at,at+text[row].length);
+    if(focus)input.focus({preventScroll:true});
+    locate();
+  }
+  function relocate(from,to){
+    const blocks=lines(),a=blocks.indexOf(from),b=blocks.indexOf(to);
+    if(a<0||b<0||a===b)return;
+    const text=input.value.split('\n'),index=blocks.map(p=>[...gutter.children].indexOf(p));
+    const values=index.map(j=>text[j]);
+    values.splice(b,0,values.splice(a,1)[0]);
+    index.forEach((j,k)=>text[j]=values[k]);
+    input.value=text.join('\n');
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    select(index[b]);
+    const p=gutter.children[index[b]];
+    if(p.offsetTop<input.scrollTop||p.offsetTop+28>input.scrollTop+input.clientHeight)input.scrollTop=p.offsetTop;
+  }
+  function cancel(){
+    gutter.querySelector('.drop-before,.drop-after')?.classList.remove('drop-before','drop-after');
+    handle.classList.remove('moving');
+    drag=null;
+  }
+  on(input,'selectionchange',locate);
+  on(input,'focus',locate);
+  on(handle,'click',e=>{
+    if(e.detail&&skipClick){skipClick=false;return}
+    select(cursor(),true);
+  });
+  on(handle,'keydown',e=>{
+    if(e.key==='Escape'){
+      e.preventDefault();e.stopPropagation();cancel();input.focus({preventScroll:true});return;
+    }
+    if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+    e.preventDefault();e.stopPropagation();
+    const from=gutter.children[cursor()],order=lines();
+    relocate(from,order[order.indexOf(from)+(e.key==='ArrowDown'?1:-1)]);
+  });
+  on(handle,'pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    handle.setPointerCapture(e.pointerId);
+    skipClick=false;
+    drag={id:e.pointerId,y:e.clientY,from:gutter.children[cursor()]};
+  });
+  on(handle,'pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId||!skipClick&&Math.abs(e.clientY-drag.y)<=4)return;
+    skipClick=true;handle.classList.add('moving');
+    const box=input.getBoundingClientRect();
+    if(e.clientY<box.top+8)input.scrollTop-=10;
+    if(e.clientY>box.bottom-8)input.scrollTop+=10;
+    drag.to?.classList.remove('drop-before','drop-after');
+    const order=lines(),distance=p=>{
+      const rect=p.getBoundingClientRect();
+      return Math.max(0,rect.top-e.clientY,e.clientY-rect.bottom);
+    };
+    drag.to=order.reduce((a,b)=>distance(a)<=distance(b)?a:b,drag.from);
+    if(drag.to!==drag.from)drag.to.classList.add(order.indexOf(drag.to)<order.indexOf(drag.from)?'drop-before':'drop-after');
+  });
+  on(handle,'pointerup',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const {from,to}=drag;
+    cancel();if(to)relocate(from,to);
+  });
+  on(handle,'pointercancel',cancel);
+  on(handle,'lostpointercapture',cancel);
+  return ()=>events.abort();
 }
 // Each note keeps its own image, caption, column span and checklist.
 const noteLength=text=>Array.from(text.replace(/\s/g,'')).length;
@@ -140,6 +232,7 @@ product('notes',{
       ['vscode','brutal-mono','webcore'].includes(item.id)?sourceKey:'';
     const top=item.id==='safari'?'<div class="doc-url"><i></i><span>fieldnotes.local / '+padNumber(s.index+1)+'</span></div>':'';
     const raw=s.source?'<pre class="doc-markdown">'+esc('# '+noteCopy(doc,format))+'</pre>':'';
+    const blocks=studyItem?.id==='notion'&&!numbered;
     const side=studyItem?.id==='vscode'&&!s.preview&&!raw;
     const preview=side?`<section class="doc-live"><small>${ic('Eye')}　实时预览</small><div>${doc[2].trim()?readableNote(doc,false):''}</div></section>`:'';
     return headbar(side?'编辑器':isCode?'Workspace':browser?'阅读空间':'手记',isCode?'SquareTerminal':browser?'Globe':'BookOpen',
@@ -155,8 +248,9 @@ product('notes',{
         ${fileTool?'<div class="doc-context">'+fileTool+'</div>':''}
         ${raw|| (s.preview?readableNote(doc,numbered):
         `<input class="doc-title" data-field="title" aria-label="文档标题" maxlength="48" placeholder="无标题" value="${esc(doc[1])}">
-         <div class="doc-editor">${numbered?'<div class="doc-readable doc-numbering" aria-hidden="true"></div>':''}
+         <div class="doc-editor${blocks?' has-blocks':''}">${numbered||blocks?'<div class="doc-readable doc-numbering" aria-hidden="true"></div>':''}
            <textarea class="doc-content" data-field="body" aria-label="文档正文" maxlength="3800" placeholder="从这里开始写…" spellcheck="false">${esc(doc[2]).replace(/^\n/,'\n\n')}</textarea>
+           ${blocks?'<button type="button" class="doc-grip" aria-label="选中段落，拖动或按上下键移动" title="选中段落，拖动或按上下键移动">'+ic('GripVertical')+'</button>':''}
          </div><div class="doc-prompt"${doc[2].trim()?' hidden':''}>${doc[2].trim()?'':noteStart()}</div>`)}
         ${format.photo?noteFigure(format,s.preview):''}
         ${format.checklist?noteList(format,s.preview):''}

@@ -43,7 +43,7 @@ function coverScreen(id,n,s){
 }
 function coverCinema(item,n,state){
   const id=item.id,s=state.local||{},frame=s.frame||0;
-  const [title,kind,shots,captions]=shorts[n],time=mmss(frame*3)+' / '+mmss(shots.length*3);
+  const [title,kind,shots,captions]=filmLibrary(id)[n],time=mmss(frame*3)+' / '+mmss(shots.length*3);
   const reel=id==='tiktok',strip=id==='filmnoir'||id==='poly';
   if(!strip&&!reel)return coverScreen(id,n,s);
   const next=reel?'':coverEdition('下一部 ›','next','切换短片，当前为'+title,'mc-change');
@@ -84,7 +84,7 @@ function coverSound(item,n,state){
   }else if(id==='metal'){
     badge=btn((s.speed||1)+'× '+ic('FastForward'),'speed','切换波形动画速度，当前 '+(s.speed||1)+' 倍','mc-speed');
   }else if(id==='spotify'){
-    const liked=!!state.likes?.[n];
+    const liked=state.likes?.[n]??!!sessions.get('sound')?.liked.includes(n);
     badge=btn(kind+ic('Heart',liked?'filled':''),'heart','喜欢'+title,'mc-fav-track',liked);
   }else if(tape){
     controls=`<div class="mc-deck">${btn(ic('Rewind','filled'),'back-five','后退 5 秒')}${play}${btn(ic('FastForward','filled'),'ahead-five','前进 5 秒')}</div>`;

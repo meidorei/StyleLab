@@ -127,8 +127,11 @@ function txEmote(i){
  return sv('100 100',body);
 }
 demo('reaction-dock',s=>`<div class="tx-reactions">
- <strong aria-live="polite">${s.n?['','喜欢','心动','好笑','惊喜','难过'][s.n]:'送个表情'}</strong>
- <div>${['喜欢','心动','好笑','惊喜','难过'].map((v,i)=>btn(txEmote(i)+'<span>'+([19,8,14,3,2][i]+(i+1===s.n?1:0))+'</span>','react-'+i,v+'回应','',s.n===i+1)).join('')}</div></div>`,
+ <strong>周六一起去看展吗？</strong>
+ <div>${['喜欢','心动','好笑','惊喜','难过'].map((v,i)=>{
+  const selected=s.n===i+1,total=[19,8,14,3,2][i]+Number(selected);
+  return btn(txEmote(i)+'<span>'+total+'</span>'+(selected?'<em>'+v+' +1</em>':''),'react-'+i,v+'回应，'+total+' 次','',selected)
+ }).join('')}</div></div>`,
  {action(a,k){const v=Number(k.slice(6))+1;a.s.n=a.s.n===v?0:v;a.redraw(k)}});
 function txPoster(a,align=true){
  const s=a.s,r=65*s.zoom;
@@ -196,11 +199,11 @@ function txCurveModel(ease){
   const base=ease?kRect(0,0,640,400,'#f4f2ff')+kRect(60,64,308,206,'#e4defc',3)+
    fills(5,i=>kPath('M60 '+(64+i*51.5)+'H368M'+(60+i*77)+' 64V270','none','#c3b8f1',1.4))+
    kPath('M60 270L368 64','none',muted,2,'stroke-dasharray="6 8"')+
-   kText('进度',429,70,23,ink)+kText('时间',555,270,23,ink)+
+   kText('进',22,82,22,ink,600,'middle')+kText('度',22,108,22,ink,600,'middle')+kText('时间',385,277,22,ink)+
    kRect(428,148,161,9,'#d6cbff',5)+kCircle(433,152,19,'#ef593c','class="tx-runner"')+
    kText(css(s),320,315,22,'#382682',600,'middle'):
-   kRect(0,0,640,400,'#152936')+kDotField('#365161',23)+kText(d,320,310,21,'#cdf5e9',500,'middle');
-  txPicture(a,base+guide(start,l)+guide(stop,r)+kPath(d,'none',ink,7));
+   kRect(0,0,640,400,'#152936')+kDotField('#365161',23)+'<g class="tx-path-code">'+kText(d,320,310,21,'#cdf5e9',500,'middle')+'</g>';
+  txPicture(a,base+'<g class="tx-handle-curve">'+guide(start,l)+guide(stop,r)+kPath(d,'none',ink,7)+'</g>');
   s.pts.forEach(([x,y],i)=>{
    const handle=a.find('[data-act=arm-'+(i+1)+']');
    handle.style.left=x/6.4+'%';handle.style.top=y/4+'%';
@@ -421,10 +424,11 @@ function txFrame(a){
   kText('镜头',28,262,20,'#fff')+kRect(101,235,259,35,'#8174d0',7)+kRect(363,235,243,35,'#467f85',7)+
   kText('田野',113,259,19,'#fff')+kText('海湾',376,259,19,'#fff')+kText('字幕',28,309,20,'#fff')+
   kRect(101+s.in*6.8,282,(62-s.in)*6.8,34,'#f1c36b',6)+kText(s.in+' – 61',121+s.in*6.8,306,18,'#26202d')+
-  kRect(99+s.n*6.8,224,4,99,'#fff',2)+kCircle(101+s.n*6.8,224,6,'#fff'));
+  kRect(99+s.n*6.8,224,4,99,'#fff',2,'class="tx-frame-head"')+kCircle(101+s.n*6.8,224,6,'#fff'));
  const trim=a.find('[data-act=trim]');
  trim.style.left=(101+s.in*6.8)/6.4+'%';
  trim.setAttribute('aria-label','字幕从第 '+s.in+' 帧开始，拖动或按方向键调整');
+ a.root.style.setProperty('--frame',s.n/74);
  a.find('input').value=s.n;a.find('input').setAttribute('aria-valuetext','第 '+s.n+' 帧');
  a.find('[data-act=prev]').disabled=!s.n;a.find('[data-act=next]').disabled=s.n===74;
 }
@@ -623,10 +627,18 @@ function txVectorDraw(a,frame){
  const s=a.s,[lo,hi,title]=s.movie.ranges[s.segment];
  const n=kClamp(Math.round(frame),lo,hi);
  const ink=s.movie.render(n);
- txPicture(a,kDotField('#d6d1bd',27)+ink+kText(n+' f',37,53,24,'#234641')+kText(s.movie.fps+' fps',600,52,20,'#234641',500,'end'));
+ txPicture(a,kDotField('#d6d1bd',27)+ink+kText(s.movie.fps+' fps',600,52,20,'#234641',500,'end'));
  a.step(n);
  const slider=a.find('input[type=range]');
  slider.min=lo;slider.max=hi;slider.value=n;
+ slider.setAttribute('aria-valuetext',title+'，第 '+n+' 帧');
+ const track=a.find('.tx-vector-track');
+ track.querySelector('output').textContent=n+' f';
+ if(s.drawnMovie!==s.movie||s.drawnSegment!==s.segment){
+  const marks=new Set(s.movie.ranges.slice(1).map(([from])=>from).filter(f=>f>=lo&&f<=hi));
+  track.querySelector('.tx-marks').innerHTML=[...marks].map(f=>'<i style="left:'+100*(f-lo)/Math.max(1,hi-lo)+'%"></i>').join('');
+  s.drawnMovie=s.movie;s.drawnSegment=s.segment
+ }
  a.find('[data-act=segment]').textContent=title;a.find('[data-act=segment]').disabled=s.movie.ranges.length<2;
 }
 function txVectorPause(a){
@@ -667,7 +679,7 @@ async function txImport(a,file){
 }
 demo('vector-player',()=>'<div class="tx-drawing"></div><span role="status" hidden></span>'+
  '<input type="file" accept=".json,application/json" hidden aria-label="载入形状动画">'+
- '<div class="tx-vector-track">'+txRange('动画帧',0,59)+'</div>'+
+ '<div class="tx-vector-track"><div>'+txRange('动画帧',0,59)+'<b class="tx-marks" aria-hidden="true"></b></div><output aria-hidden="true"></output></div>'+
  txBar(txIcon('play','播放当前片段','Play')+txBtn('reverse','反向','ArrowRightLeft',false)+txBtn('segment','全段')+
   txBtn('load','载入','Upload',null,'tx-main')+btn('SVG','save-svg','导出当前帧 SVG','tx-btn')+txIcon('sample','下载示例 JSON','Download')),{
  mount(a){
@@ -706,13 +718,20 @@ const txPixelColors=['#292640','#ffae5b','#bc9cff','#84eab4','#fff5dd'];
 function txPixelFrames(){
  return Array.from({length:4},(_,f)=>{
   const image=new Uint8Array(144);
-  const [dx,dy]=[[0,0],[1,-1],[2,0],[1,1]][f];
-  ['..11.11..','.1111111.','.1411141.','.1411141.','.1111111.','..14441..','..1...1..'].forEach((row,y)=>{
+  const [dx,dy]=[[0,0],[1,-1],[1,0],[0,1]][f];
+  const face=['1......1','11....11','14111141','11111111','1.1111.1','14144141','114..411','.144441.',f%2?'.11..11.':'11....11'];
+  face.forEach((row,y)=>{
    Array.from(row).forEach((c,x)=>{if(c!=='.')image[(y+2+dy)*12+x+dx+1]=Number(c)});
   });
-  image[(1+f)*12+10]=3;image[9*12+(2+f)]=2;
+  image[(1+f)*12+10]=3;image[(8-f)*12+10]=2;
   return image;
  });
+}
+function txPixelRemember(s,index,before){
+ if(!before.some((color,i)=>color!==s.frames[index][i]))return;
+ const stack=s.history[index];
+ stack.push(before);
+ if(stack.length>16)stack.shift();
 }
 function txPixelPaint(a){
  const s=a.s;
@@ -721,7 +740,9 @@ function txPixelPaint(a){
  for(const [i,b] of a.all('.tx-film button').entries()){
   b.setAttribute('aria-pressed',i===s.n);b.innerHTML=sv('120 120',html(s.frames[i]));
  }
- a.all('.tx-colors button').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.act.slice(-1))===s.pen));
+ a.all('[data-act^="ink-"]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.act.slice(-1))===s.pen));
+ a.find('.tx-sprite output').textContent=(s.n+1)+' / 4';
+ a.find('[data-act=undo]').disabled=!s.history[s.n].length;
  const field=a.find('.tx-pixel-grid');
  field.style.setProperty('--col',s.cell%12);field.style.setProperty('--row',s.cell/12|0);
  field.setAttribute('aria-label','第 '+(s.n+1)+' 帧，第 '+((s.cell/12|0)+1)+' 行第 '+(s.cell%12+1)+' 列，方向键移动，空格绘制');
@@ -729,6 +750,7 @@ function txPixelPaint(a){
 function txPixelPoint(a,d,x,y){
  const col=kClamp(Math.floor((x-d.left)/d.side*12),0,11),row=kClamp(Math.floor((y-d.top)/d.side*12),0,11);
  const s=a.s;
+ if(d.visited===row*12+col)return;
  const old=d.visited??(row*12+col),dx=col-old%12,dy=row-(old/12|0);
  const steps=Math.max(1,Math.abs(dx),Math.abs(dy));
  for(let j=1;j<=steps;j++){
@@ -750,13 +772,14 @@ function txPixelPlay(a){
  },()=>txPixelStop(a));
 }
 demo('sprite-loop',()=>btn('<span class="tx-pixel-art"></span><i></i>','paint','像素网格','tx-pixel-grid')+
- `<div class="tx-sprite"><div class="between"><strong>12 × 12</strong><span>4 帧</span></div>
+ `<div class="tx-sprite"><div class="between"><strong>12 × 12</strong><output aria-live="off" aria-label="当前帧">1 / 4</output></div>
  <div class="tx-film">${fills(4,i=>btn('','frame-'+i,'第 '+(i+1)+' 帧','',i===0))}</div>
- <div class="tx-colors">${[1,2,3,4,0].map(i=>btn(i?'<i style="background:'+txPixelColors[i]+'"></i>':ic('Eraser'),'ink-'+i,['橡皮擦','杏橙','浅紫','薄荷','米白'][i],'',i===2)).join('')}</div>
- ${txBtn('preview','预览','',null,'tx-main')}</div>`,{
- mount(a){Object.assign(a.s,{frames:txPixelFrames(),pen:2,cell:0});txPixelPaint(a)},
+ <div class="tx-colors">${[1,2,3,4].map(i=>btn('<i style="background:'+txPixelColors[i]+'">'+ic('Check')+'</i>','ink-'+i,['','杏橙','浅紫','薄荷','米白'][i],'',i===2)).join('')}</div>
+  <div class="tx-brushes">${btn(ic('Eraser'),'ink-0','橡皮擦','tx-btn tx-icon',false)}${txIcon('undo','撤销当前帧的上一笔','CornerUpLeft')}${txBtn('preview','预览','',null,'tx-main')}</div></div>`,{
+ mount(a){Object.assign(a.s,{frames:txPixelFrames(),history:Array.from({length:4},()=>[]),pen:2,cell:0});txPixelPaint(a)},
  action(a,k,el,e){
   const s=a.s;
+  if(s.pointer)return;
   if(k==='preview'){
    if(s.animation!=null)return txPixelStop(a);
    if(softMotion.matches){a.step((s.n+1)%4);txPixelPaint(a);return}
@@ -766,7 +789,14 @@ demo('sprite-loop',()=>btn('<span class="tx-pixel-art"></span><i></i>','paint','
   txPixelStop(a);
   if(k.startsWith('frame-'))a.step(Number(k.at(-1)));
   else if(k.startsWith('ink-'))s.pen=Number(k.at(-1));
-  else if(k==='paint'&&!e.detail)s.frames[s.n][s.cell]=s.pen;
+  else if(k==='undo'){
+   s.frames[s.n]=s.history[s.n].pop()||s.frames[s.n];
+   if(!s.history[s.n].length&&document.activeElement===el)a.find('.tx-pixel-grid').focus({preventScroll:true})
+  }else if(k==='paint'&&!e.detail){
+   const before=s.frames[s.n].slice();
+   s.frames[s.n][s.cell]=s.pen;
+   txPixelRemember(s,s.n,before)
+  }
   txPixelPaint(a);
  },
  on:txDrag({target:'.tx-pixel-grid',
@@ -775,7 +805,11 @@ demo('sprite-loop',()=>btn('<span class="tx-pixel-art"></span><i></i>','paint','
    Object.assign(d,{left:(b.left-d.box.left)*u,top:(b.top-d.box.top)*u,side:b.width*u,before:a.s.frames[a.s.n].slice(),index:a.s.n});
    txPixelPoint(a,d,d.x,d.y);
   },
-  move:txPixelPoint,end(a,d,cancel){if(cancel){a.s.frames[d.index]=d.before;txPixelPaint(a)}},
+  move:txPixelPoint,end(a,d,cancel){
+   if(cancel)a.s.frames[d.index]=d.before;
+   else txPixelRemember(a.s,d.index,d.before);
+   txPixelPaint(a)
+  },
   key(a,k,x,y){
    txPixelStop(a);const i=a.s.cell;a.s.cell=kClamp(i%12+x,0,11)+12*kClamp((i/12|0)+y,0,11);txPixelPaint(a);
   }
@@ -996,7 +1030,9 @@ demo('drag-fling',()=>'<div class="tx-reel-caption"><strong></strong><output></o
 });
 function txScore(a,ms){
  const s=a.s,delay=[0,420,900][s.mode],duration=900+2*delay;
- a.step(ms);a.find('input').max=duration;a.find('input').value=ms;
+ a.step(ms);
+ const slider=a.find('input');
+ slider.max=duration;slider.value=ms;slider.setAttribute('aria-valuetext',(ms/1000).toFixed(2)+' 秒，共 '+(duration/1000).toFixed(2)+' 秒');
  a.find('output').textContent=(ms/1000).toFixed(2)+' / '+(duration/1000).toFixed(2)+' s';
  const colors=['#27634f','#b6442c','#474fcd'];
  const body=kRect(0,0,640,400,'#f4f0ea')+
@@ -1005,8 +1041,8 @@ function txScore(a,ms){
    const icon=i===0?kCircle(x,y,21,c):i===1?kRect(x-20,y-20,40,40,c,6):kPath('M'+x+' '+(y-25)+'l24 44h-48Z',c);
    return kPath('M48 '+y+'H588','none','#d4cfc7',4)+kPath('M48 '+y+'H'+x,'none',c,4)+icon;
   })+
-  fills(3,i=>kRect(41+558*i*delay/duration,287+14*i,558*900/duration,9,colors[i],4.5))+
-  kRect(39+ms/duration*558,276,4,59,'#1e2320',2)+kCircle(41+ms/duration*558,276,6,'#1e2320');
+  fills(3,i=>kRect(41+558*i*delay/duration,311+18*i,558*900/duration,12,colors[i],6))+
+  kRect(38.5+ms/duration*558,294,5,77,'#1e2320',2.5)+kCircle(41+ms/duration*558,294,10,'#1e2320','stroke="#f4f0ea" stroke-width="3"');
  txPicture(a,body);
 }
 function txScoreStop(a){
@@ -1074,18 +1110,18 @@ function txSpring(a,preview=false){
  const c=a.find('[data-value=damping]').valueAsNumber,k=a.find('[data-value=stiffness]').valueAsNumber;
  a.find('[data-read=damping]').textContent=c;a.find('[data-read=stiffness]').textContent=k;
  const ink='#165545',red='#bb4627',unit=2.4;
- const curve=Array.from({length:337},(_,i)=>(44+i)+','+(239-109*txResponse(k,c,i/336*unit))).join('L');
+ const curve=Array.from({length:337},(_,i)=>(44+i)+','+(239-99*txResponse(k,c,i/336*unit))).join('L');
  const title=c*c===4*k?'临界阻尼':c*c>4*k?'过阻尼':'欠阻尼';
  const body=kRect(0,0,640,400,'#f5ecd7')+
   kPath('M44 42V239H384M445 239V45','none','#b3b7a4',2)+
-  kPath('M44 130H592','none','#bd8363',2.5,'stroke-dasharray="5 7"')+
+  kPath('M44 140H592','none','#bd8363',2.5,'stroke-dasharray="5 7"')+
   kText('0',44,270,20,ink)+kText('2.4 s',380,270,20,ink,600,'end')+
-  kText(title,588,269,22,ink,600,'end')+kText('1',25,137,18,red)+
+  kText(title,588,269,22,ink,600,'end')+kText('1',25,147,18,red)+
   kPath('M'+curve,'none',ink,5)+
-  kRect(508,41,8,184,'#ded2b9',4)+kCircle(512,130,29,'none','stroke="#be9167" stroke-width="2" stroke-dasharray="4 6"');
+  kRect(508,41,8,184,'#ded2b9',4)+kCircle(512,140,29,'none','stroke="#be9167" stroke-width="2" stroke-dasharray="4 6"');
  txPicture(a,body);
  const draw=t=>{
-  const response=txResponse(k,c,t*unit),y=239-109*response;
+  const response=txResponse(k,c,t*unit),y=239-99*response;
   const x=44+336*t;
   a.find('.tx-marker').style.transform='translate('+x/6.4+'cqw,'+y/6.4+'cqw)';
   a.find('.tx-weight').style.transform='translateY('+y/6.4+'cqw)';
@@ -1094,7 +1130,7 @@ function txSpring(a,preview=false){
  if(preview===true)draw(.22);else txAnimate(a,unit*1000,draw);
 }
 demo('spring-lab',()=>'<span class="tx-drawing"></span><i class="tx-marker"></i><i class="tx-weight"></i>'+
- txBar('<div class="tx-rates"><label>阻尼'+txRange('阻尼',9,48,4,1,'damping')+'<output data-read="damping"></output></label><label>刚度'+txRange('刚度',144,400,36,1,'stiffness')+'<output data-read="stiffness"></output></label></div>'+txBtn('play','试跑','Play',null,'tx-main')),{
+ txBar('<div class="tx-rates"><label>阻尼<output data-read="damping"></output>'+txRange('阻尼',9,48,4,1,'damping')+'</label><label>刚度<output data-read="stiffness"></output>'+txRange('刚度',144,400,36,1,'stiffness')+'</label></div>'+txBtn('play','试跑','Play',null,'tx-main')),{
  mount(a){txSpring(a,true)},
  action:txSpring,on:{input:txSpring}
 });

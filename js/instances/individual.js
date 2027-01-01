@@ -496,7 +496,7 @@ defineInstance('minimal',{
 defineInstance('alipay',{
  title:'账单与交易详情',icon:'Wallet',tip:'搜索商户，按月份、收支和分类筛选账单。点交易核对付款方式、更改分类，也可以查看当月统计。',
  start:()=>({i:0,month:0,row:-1,filter:0,labels:{},q:'',stats:false}),
- adopt(s,m){s.i=m.n===1?1:0;s.month=m.n===2?1:0;s.row=-1;s.filter=0},
+ adopt(s,m){s.i=m.n%2;s.month=Math.floor(m.n/2);s.row=-1;s.filter=0;s.q='';s.stats=false},
  bills:[
   [['云间咖啡',28,0],['地铁乘车',4,1],['青禾书店',86.5,2],['周末市集',32,0]],
   [['设计稿酬',1800,3],['朋友转账',128.5,3],['骑行退款',8,1],['闲置转卖',65,2]],
@@ -510,6 +510,7 @@ defineInstance('alipay',{
   return this.bills[ledger].map(([name,sum,kind],j)=>[name,sum,s.labels[ledger+'-'+j]??kind,j])
    .filter(([name,sum,k])=>(!s.filter||k===s.filter-1)&&(!query||[name,sum.toFixed(2),this.kinds[k]].join(' ').includes(query)));
  },
+ scope(s){return [s.filter?this.kinds[s.filter-1]:'',s.q.trim()?'搜索结果':''].filter(Boolean).join(' · ')||'全月'},
  count(s){return (s.i?'收入':'支出')+' '+this.visible(s).length+' 笔'},
  rows(s){
   const m=6-s.month,kinds=this.kinds,rows=this.visible(s);
@@ -531,14 +532,14 @@ defineInstance('alipay',{
   return `<header class="case-row"><h2>账单</h2>
    <label>${ic('Search')}<input type="search" aria-label="搜索账单" placeholder="搜索商家、金额" data-adjust="q" value="${esc(s.q)}"></label>
    ${action('stats',ic(s.stats?'List':'ChartColumn')+(s.stats?'明细':'统计'),s.stats)}</header>
-   <section class="bill-totals"><div class="case-row"><div>${choices(['6 月','5 月'],s.month,'month')}</div><small class="bill-count">${this.count(s)}</small></div>
+   <section class="bill-totals"><div class="case-row"><div>${choices(['6 月','5 月'],s.month,'month')}</div><small role="status"><span class="bill-summary">${this.scope(s)}</span> · <span class="bill-count">${this.count(s)}</span></small></div>
     <div>${['支出','收入'].map((txt,i)=>action('mode:'+i,txt+' <strong>'+this.cash(this.bills[s.month*2+i].reduce((t,a)=>t+a[1],0))+'</strong>',s.i===i)).join('')}</div></section>
    <section class="bill-book"><div class="bill-scope">${choices(['全部',...this.kinds],s.filter,'filter')}</div>
    <div class="bill-results" aria-live="polite">${this.rows(s)}</div></section>`;
  },
  adjust(s,k,v,r){
   s.q=v;s.stats=false;s.row=-1;
-  $('.bill-results',r).innerHTML=this.rows(s);$('.bill-count',r).textContent=this.count(s);
+  $('.bill-results',r).innerHTML=this.rows(s);$('.bill-count',r).textContent=this.count(s);$('.bill-summary',r).textContent=this.scope(s);
   const btn=$('[data-choice=stats]',r);btn.innerHTML=ic('ChartColumn')+'统计';btn.setAttribute('aria-pressed','false');
  },
  act(s,op,n){
@@ -557,18 +558,19 @@ defineInstance('alipay',{
 // Instance: clay
 defineInstance('clay',{
  title:'云朵出行日历',icon:'CloudSun',tip:'按下一朵云查看分时降雨，选入出行日历。再次点日历里的日期可以改计划。',
- start:()=>({i:0,plans:[]}),
- adopt(s,m){if(m.n!=null)s.i=m.n%4},
+ start:()=>({i:0,f:false,plans:[]}),
+ adopt(s,m){s.i=m.n%4;s.f=!!m.f},
  render(s){
-  const i=s.i,[day,weather,temp,chance,note]=cityOutlook[i];
+  const i=s.i,[day,,,chance,note]=cityOutlook[i];
+  const tones=['#6745c3','#3061ae','#266a95','#72518d'];
   const rain=[[13,34,48,15],[2,12,6,2],[86,62,41,28],[21,27,28,18]][i];
-  return `<div class="case-row"><h2>哪天去玩？</h2><small>杭州　·　未来四天</small></div>
-   <div class="puff-days">${cityOutlook.map(([d,t,v],j)=>action('day:'+j,`<b>${d}</b>${caseDrawing(forecastArt({i:j})).replaceAll('instanceArt','puff'+j)}<strong>${v}°</strong><span>${t}${s.plans.includes(j)?' ✓':''}</span>`,i===j)).join('')}</div>
-   <div class="puff-plan"><section><b>${day}降雨　${chance}%</b><div>${rain.map((v,k)=>`<span><i style="--wet:${v}%"></i>${[8,12,16,20][k]} 时　${v}%</span>`).join('')}</div><small>${note}</small></section>
+  return `<div class="case-row puff-heading"><h2>哪天去玩？</h2><span>杭州</span><div class="puff-units" role="group" aria-label="温度单位">${choices(['°C','°F'],+s.f,'unit')}</div></div>
+   <div class="puff-days">${cityOutlook.map(([d,t,v],j)=>action('day:'+j,`<b style="--day-ink:${tones[j]}">${d}</b>${caseDrawing(forecastArt({i:j})).replaceAll('instanceArt','puff'+j)}<strong>${s.f?Math.round(v*1.8+32):v}°</strong><span>${t}</span>${s.plans.includes(j)?'<i class="puff-saved" aria-label="已加入日历">✓</i>':''}`,i===j)).join('')}</div>
+   <div class="puff-plan" style="--day-ink:${tones[i]}"><section><b>${day}降雨　${chance}%</b><div>${rain.map((v,k)=>`<span><i style="--wet:${v}%"></i>${[8,12,16,20][k]} 时　${v}%</span>`).join('')}</div><small>${note}</small></section>
    <div>${action('plan',s.plans.includes(i)?'移出日历':'＋ 加入日历',s.plans.includes(i))}
     <div class="case-wrap">${s.plans.length?s.plans.map(j=>action('saved:'+j,cityOutlook[j][0]+' ✓')).join(''):'还没有出行计划'}</div></div></div>`;
  },
- act(s,op,n){if(op==='day'||op==='saved')s.i=n;if(op==='plan')toggleChoice(s.plans,s.i)}
+ act(s,op,n){if(op==='day'||op==='saved')s.i=n;if(op==='unit')s.f=!!n;if(op==='plan')toggleChoice(s.plans,s.i)}
 });
 
 // Instance: ink
@@ -617,16 +619,20 @@ defineInstance('ink',{
 defineInstance('terminal',{
  title:'主题发布自检',icon:'Terminal',tip:'先检查配色，修复低对比度文字后重新检查，再生成交付清单。只在本页模拟，不执行系统命令。',
  jobs:[['preview --local','Loaded 12 components','Ready in 0.8s'],['check --styles','12 tokens · 4 themes','All checks passed'],['build --demo','Rendered 6 pages','Done in 1.2s']],
- start:()=>({log:['preview --local'],draft:'',at:1,fixed:false,checked:false,built:false,results:['已载入主题 · 待检查辅助文字']}),
+ start:()=>({log:['preview --local'],draft:'',at:1,fixed:false,checked:false,built:false,results:[{text:'已载入主题 · 待检查辅助文字'}]}),
  render(s){
+  const fg=s.fixed?'#a6e7bf':'#526059';
   return `<header class="case-row"><h2>${ic('Terminal')} 主题自检</h2><small>LOCAL　●　模拟环境</small></header>
-   <div class="case-row shell-sample"><span>辅助文字 ${s.fixed?'#a6e7bf':'#526059'}　/　背景 #091410</span>${action('fix',s.fixed?'撤销修复':'修复对比度',s.fixed)}</div>
+   <div class="case-row shell-sample"><div class="shell-colors"><span><i style="background:${fg}"></i>辅助文字 ${fg}</span><span><i style="background:#091410"></i>背景 #091410</span></div>${action('fix',s.fixed?'撤销修复':'修复对比度',s.fixed)}</div>
    <section class="shell-log" role="log">${s.log.slice(-4).map((cmd,i)=>{
-    const job=this.jobs.find(j=>j[0]===cmd);
-    return '<p><b>$</b> '+esc(cmd)+'</p>'+(job?'<output>'+s.results.slice(-4)[i]+'</output>':'<output class="shell-error">未识别，请选择下方命令</output>');
+    const line=s.results.slice(-4)[i];
+    return '<p><b>$</b> '+esc(cmd)+'</p><output class="'+(line.failed?'shell-error':'')+'">'+line.text+(line.sample?this.swatches(line.sample):'')+'</output>';
    }).join('')}</section>
    <label class="shell-entry"><b>❯</b><input aria-label="模拟命令" data-adjust="draft" value="${esc(s.draft)}" maxlength="64" autocomplete="off" spellcheck="false" placeholder="输入命令…">${action('run','运行 ↵')}</label>
    <div class="shell-samples case-wrap">${this.jobs.map(([cmd],i)=>action('sample:'+i,cmd)).join('')}${action('clear','清屏')}</div>`;
+ },
+ swatches(fg){
+  return `<span class="shell-proof"><i style="background:${fg}"></i>${fg}<i style="background:#091410"></i>#091410</span>`;
  },
  act(s,op,n,r){
   if(op==='clear'){s.log=[];s.results=[]}
@@ -637,7 +643,8 @@ defineInstance('terminal',{
    if(j===1)s.checked=s.fixed;
    if(j===2)s.built=s.checked;
    s.log.push(cmd);s.draft='';
-   s.results.push(['预览已刷新 · 12 个组件',s.checked?'✓ All checks passed · 可以构建':'✕ 辅助文字对比不足，请修复并重新检查',s.built?'✓ 已生成 index.html、theme.css 和预览图':'构建暂停，请先通过 check --styles'][j]||'未知命令');
+   const text=['预览已刷新 · 12 个组件',s.checked?'✓ All checks passed · 可以构建':'✕ 辅助文字对比不足，修复后复查',s.built?'✓ 已生成 index.html、theme.css 和预览图':'构建暂停，请先通过 check --styles'][j]||'未识别，请选择下方命令';
+   s.results.push({text,failed:j<0||j===1&&!s.checked||j===2&&!s.built,sample:j===1?(s.fixed?'#a6e7bf':'#526059'):null});
   }
   s.at=s.log.length;
  },
@@ -1014,43 +1021,102 @@ defineInstance('aurora',{
 
 // Instance: isometric
 defineInstance('isometric',{
- title:'展馆楼层规划',icon:'Layers',tip:'选择楼层，安排展厅和工坊。将动线交给访客预览，按开放时间核对停留顺序。',
- start:()=>({floors:[0,1,2],i:2,open:true,guide:false}),
+ title:'展馆楼层规划',icon:'Layers',tip:'点楼板或层号选择楼层，再安排展区。加减层数后，预览从 10:00 出发的路线，逐站核对到达时间和停留时长。',
+ start:()=>({floors:[0,1,2],i:2,open:true,guide:false,reserve:[]}),
+ resize(s,n){
+  while(s.floors.length>n)s.reserve.push(s.floors.pop());
+  while(s.floors.length<n)s.floors.push(s.reserve.pop()??0);
+ },
  adopt(s,m){
   if(!m.value)return;
-  s.floors=Array.from({length:m.value},(_,i)=>s.floors[i]??0);
+  this.resize(s,m.value);
   s.i=s.floors.length-1;s.open=true;s.guide=false;
  },
+ exhibit(v){
+  // The four rooms use the same 2:1 diagonals and vertical edges as the slabs.
+  const box=(x,y,w,d,h,top,left,right)=>`<g transform="translate(${x} ${y})">
+   <path d="M0 0l-${w} -${w/2}v-${h}l${w} ${w/2}Z" fill="${left}"/>
+   <path d="M0 0l${d} -${d/2}v-${h}l-${d} ${d/2}Z" fill="${right}"/>
+   <path d="M0 -${h}l-${w} -${w/2} ${d} -${d/2} ${w} ${w/2}Z" fill="${top}"/></g>`;
+  const wood=(x,y,w,d,h)=>box(x,y,w,d,h,'#fff9de','#ffc780','#e79362');
+  if(v===2){
+   const tree=(x,y,h)=>`<g transform="translate(${x} ${y})">
+    <ellipse cx="8" cy="0" rx="19" ry="6" fill="#18458b" opacity=".17" stroke="none"/>
+    <path d="M0 0V-22" stroke-width="4"/>
+    <path d="M-15 -20L0 -${h} 15 -20V-13L0 -5 -15 -13Z" fill="#6ad8a2"/>
+    <path d="M0 -${h-3}L13 -20v6L0 -7Z" fill="#239986" stroke="none"/>
+   </g>`;
+   return tree(-56,2,55)+tree(-26,-13,57)+tree(58,8,48)+
+    wood(-11,31,31,9,5)+wood(7,21,9,28,5)+
+    '<path d="M-4 42l42 -21m-30 22 34 -17" stroke="#247977" stroke-width="2.4"/>';
+  }
+  if(v===0)return box(-45,18,8,47,49,'#fff','#e5dcff','#fff8ea')+
+    '<path d="M-37 4v-27l30-15v27Z" fill="#6554c4"/><path d="M-37 4l10-17 6 2 14-17v17Z" fill="#ffb171"/>'+
+    box(18,34,26,26,22,'#fff','#fff9eb','#d2c4ff')+box(18,12,12,12,14,'#ffc297','#ff9872','#da6e55')+
+    box(63,6,16,17,24,'#fff','#fff9eb','#d2c4ff');
+  if(v===1)return wood(-46,28,10,10,28)+wood(22,7,10,10,28)+wood(0,12,44,44,20)+
+    box(0,16,64,66,7,'#fff6c5','#ffcf90','#ec9851')+
+    '<path d="M-32-13l20-10 12 6-20 10Z" fill="#8773ef"/><path d="M10-21l13-7 10 5-13 7Z" fill="#ff8869"/>'+
+    wood(-6,45,16,16,12)+wood(38,23,16,16,12);
+  const shelf=(x,y)=>`<g transform="translate(${x} ${y})">${wood(0,0,14,58,40)}
+   <path d="M0-5l58-29M0-22l58-29" stroke-width="3"/>
+   ${fills(8,k=>'<path d="M'+(6+k*6)+' '+(-7-k*3)+'v-11m0-6v-11" stroke="'+['#6753aa','#ffc46c','#356767','#fff7de'][k%4]+'" stroke-width="4"/>')}
+   </g>`;
+  return shelf(-47,17)+shelf(13,38)+wood(-16,40,16,16,12);
+ },
  render(s){
-  const rooms=['展厅','工坊','花园','书房'],colors=['#ac9bff','#ffe0a9','#83e0c5','#ffa6a7'],n=s.floors.length;
-  const rise=s.open?Math.min(68,214/Math.max(1,n-1)):30;
-  const tower=s.floors.map((v,j)=>{
-   const y=290-rise*j;
-   return `<g transform="translate(200 ${y})" stroke="#443c86" stroke-width="2" stroke-linejoin="round">
-    <path d="M-143 0L0 63 143 0V16L0 80 -143 16Z" fill="#8481d2"/><path d="M0 63L143 0V16L0 80Z" fill="#554db3"/>
-    <path d="M-143 0L0 -64 143 0 0 64Z" fill="${colors[v]}" stroke-width="${s.i===j?5:2}"/>
-    <path d="M-106 0L0 -47 106 0 0 47Z" stroke-dasharray="4" fill="none"/>
-    ${v===2?[-53,12,66].map((x,k)=>`<g transform="translate(${x} ${k===1?21:-3})"><path d="M0 4V-20" stroke-width="5"/><ellipse cy="-29" rx="14" ry="20" fill="#39b39f"/></g>`).join(''):fills(v+2,k=>`<path d="M-81 1l36 -16 20 9v23l-36 16 -20 -9ZM-81 1l20 9 36 -16M-61 10v23" transform="translate(${k*29} ${-k*12})" fill="#fffdf7"/>`)}
-    </g>`;
-  }).join('');
-  return `<div class="iso-model canvas-graphic">${sv('400 400',tower)}
-   ${action('add','＋',null,'iso-roof','增加一层',s.guide||n===5).replace('<button','<button style="top:'+((290-rise*(n-1))/4)+'%"')}
-   ${s.floors.map((v,j)=>`<button data-choice="floor:${j}" aria-label="第 ${j+1} 层，${rooms[v]}" aria-pressed="${j===s.i}" style="top:${(290-rise*j+8)/4}%">${j+1}F</button>`).reverse().join('')}</div>
-   <div class="iso-legend"><small>展馆导览　/　0${n} 层</small><h2>0${s.i+1}F <span>${rooms[s.floors[s.i]]}</span></h2>
-   ${s.guide?'':'<div>'+choices(rooms,s.floors[s.i],'room')+'</div>'}
-   <p>${['海报与装帧展，入口右转。','版画体验，电梯左侧。','露台装置，从南门进入。','艺术图书，沿窗向北。'][s.floors[s.i]]}</p>
-   <section class="iso-path"><b>参观路线 · ${s.floors.reduce((a,v)=>a+[25,45,15,20][v],0)} 分钟</b>
-   ${s.floors.map((v,j)=>action('stop:'+j,(j+1)+'F　'+rooms[v]+'　'+[25,45,15,20][v]+' 分',s.i===j)).join('')}</section>
-   ${action('guide',s.guide?'返回布展':'预览导览',s.guide)}
-   ${action('expand',s.open?'合拢楼板':'展开剖面',s.open)}${action('remove','减一层',null,'','',s.guide||n===1)}</div>`;
+  const rooms=['展厅','工坊','花园','书房'],colors=['#bcaaff','#ffe0a9','#94e8d1','#ffb9b5'],n=s.floors.length;
+  const rise=s.open?Math.min(82,216/Math.max(1,n-1)):31;
+  let lines='',tower='',buttons='',route='',minutes=0;
+  const clock=t=>String(10+Math.floor(t/60))+':'+String(t%60).padStart(2,'0');
+  s.floors.forEach((v,j)=>{
+   const selected=s.i===j,k=(n-1)/2-j,y=192+rise*k,tag=200+Math.max(54,rise)*k;
+   lines+=`<path d="M42 ${tag}H56L76 ${y+8}" fill="none" stroke="${selected?'#5744c0':'#9d98d2'}" stroke-width="1.5"/>`;
+   tower+=`<g transform="translate(212 ${y})" stroke="#3f3884" stroke-width="2" stroke-linejoin="round">
+    <path d="M-136 0L0 68 136 0V16L0 84 -136 16Z" fill="${selected?'#9381f8':'#9897d9'}"/>
+    <path d="M0 68L136 0V16L0 84Z" fill="${selected?'#4836bd':'#5c53ab'}"/>
+    ${fills(5,h=>'<path d="M'+(17+h*23)+' '+(64-h*11.5)+'l12-6v7l-12 6z" stroke="none" fill="'+(selected?'#9dffe5':'#cbcfea')+'"/>')}
+    <path class="iso-slab" d="M-136 0L0 -68 136 0 0 68Z" fill="${colors[v]}" stroke-width="${selected?4:2}"/>
+    <path d="M-107 0L0 -53.5 107 0 0 53.5Z" stroke-dasharray="5 4" opacity=".56" fill="none"/>
+    ${this.exhibit(v)}</g>`;
+   // The clipped extension of each button follows its own projected slab, even when folded.
+   const pos='top:'+tag/4+'%;--slab-top:'+(y-tag-68)/4+'cqw';
+   buttons+=`<button data-choice="floor:${j}" aria-label="第 ${j+1} 层，${rooms[v]}" aria-pressed="${selected}" style="${pos}">${j+1}F</button>`;
+   const stay=[25,45,15,20][v];
+   route+=action('stop:'+j,`<time>${clock(minutes)}</time><b>${j+1}F</b><span>${rooms[v]}</span><small>${stay} 分钟</small>`,selected);
+   minutes+=stay;
+  });
+  const controls=action('expand',ic('Layers')+(s.open?'合拢楼板':'展开剖面'),s.open);
+  const edit=action('remove',ic('Minus'),null,'','减少顶层',n===1)+'<b>'+n+' 层</b>'+action('add',ic('Plus'),null,'','增加一层',n===5);
+  return `<div class="iso-view">
+    <div class="iso-tools-row">${controls}${s.guide?'<b>访客导览</b>':'<div>'+edit+'</div>'}</div>
+    <div class="iso-model canvas-graphic">${sv('400 400',lines+tower)}${buttons}</div>
+   </div>
+   <div class="iso-legend"><h2><b>0${s.i+1}F</b> <span>${rooms[s.floors[s.i]]}</span></h2>
+    <p>${['海报与装帧展，入口右转。','版画体验，电梯左侧。','露台装置，从南门进入。','艺术图书，沿窗向北。'][s.floors[s.i]]}</p>
+    ${s.guide?'':'<div role="group" aria-label="本层用途">'+choices(rooms,s.floors[s.i],'room')+'</div>'}
+    <section class="iso-path"><b>参观路线 <span>${minutes} 分钟</span></b>${route}<div class="iso-end">预计结束 <time>${clock(minutes)}</time></div></section>
+    ${action('guide',s.guide?'返回布展':'预览导览',s.guide)}</div>`;
  },
  act(s,op,n){
-  if(op==='add'){s.i=s.floors.length;s.floors.push(0);s.open=true;return 'floor:'+s.i}
-  if(op==='remove'){s.floors.pop();s.i=Math.min(s.i,s.floors.length-1);return 'floor:'+s.i}
+  if((op==='add'||op==='remove')&&!s.guide){
+   const count=Math.min(5,Math.max(1,s.floors.length+(op==='add'?1:-1)));
+   this.resize(s,count);
+   s.i=op==='add'?count-1:Math.min(s.i,count-1);s.open=true;
+   if(count===1||count===5)return op==='add'?'remove':'add';
+  }
   if(op==='guide')s.guide=!s.guide;
   if(op==='floor'||op==='stop'){s.i=n;s.open=true}
-  if(op==='room')s.floors[s.i]=n;
+  if(op==='room'&&!s.guide)s.floors[s.i]=n;
   if(op==='expand')s.open=!s.open;
+ },
+ key(s,e,r){
+  const key=e.target.dataset.choice;
+  if(!key?.startsWith('floor:')||!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+  const i=Number(key.slice(6)),last=s.floors.length-1;
+  const to={ArrowUp:Math.min(i+1,last),ArrowDown:Math.max(i-1,0),Home:0,End:last}[e.key];
+  e.preventDefault();e.stopPropagation();
+  $('[data-choice="floor:'+to+'"]',r).click();return true
  }
 });
 
@@ -1065,9 +1131,9 @@ defineInstance('holo',{
   const i=s.i,used=s.used[i],[gate,time,code,name]=this.tickets[i];
   const log=this.tickets.filter((_,j)=>s.used[j]).map(t=>t[2]).join('　');
   const result=used?s.duplicate?'重复核验 · 已拦截':'已入场 · 请勿重复放行':s.revoked?'误记已撤销 · 尚未入场':'场次匹配 · 尚未入场';
-  return `<div class="pass-stack"><button class="foil-live drag-x" data-choice="tilt" aria-label="倾斜票面，寻找核验纹样" style="--glint:${s.shine}%;--lean:${(s.shine-50)*.21}deg">
+  return `<div class="pass-stack"><button class="foil-live drag-x" data-choice="tilt" aria-label="${gate} ${code}，倾斜票面，寻找核验纹样" style="--glint:${s.shine}%;--lean:${(s.shine-50)*.21}deg">
    <span class="case-row"><b>Holo Pass</b>${ic('Aperture')}</span><span class="foil-orbit">${fills(16,j=>'<i style="rotate:'+j*11.25+'deg"></i>')}<strong>${used?'已入场':s.found[i]?'✓':'✦'}</strong></span>
-   <span class="case-row"><small>STUDIO 03　/　${gate}</small><b>${code}</b></span></button></div>
+   <span class="case-row foil-serial"><small>STUDIO 03 / ${gate}</small><span class="foil-number" data-pass="${i}"><i aria-hidden="true"></i><b>${code}</b></span></span></button></div>
    <div class="foil-desk"><h2>南门入场核验</h2><div class="case-row foil-gates" role="group" aria-label="演出场次">${choices(this.tickets.map(t=>t[0]),i,'gate')}</div>
    <div class="foil-info"><b>镜像现场　·　${time}</b><p>${code}　${name}</p></div>
    <div class="foil-result"><p role="status">${result}</p>
@@ -1097,17 +1163,19 @@ defineInstance('memphis',{
    '<path d="M6 48Q13 16 23 40T41 40T59 40T75 33" stroke="#181427" stroke-width="8"/>',
    '<path d="M40 3L48 26 71 12 62 36 79 49 54 51 45 77 31 54 4 62 16 41 4 19 29 27Z" stroke="#211329" stroke-width="3" fill="#ff5d81"/>'
   ][i]);
-  return `<div class="print-cloth ${s.bag?'on-tote':''}"><div class="print-patch">${s.cells.map((k,j)=>action('press:'+j,stamp(k),null,'','第 '+(j+1)+' 格，'+(['圆环','波浪','星星'][k]||'空白'),s.bag)).join('')}</div></div>
+  return `<div class="print-frame"><div class="print-cloth ${s.bag?'on-tote':''}"><div class="print-patch">${s.cells.map((k,j)=>action('press:'+j,stamp(k),null,'','第 '+(j+1)+' 格，'+(['圆环','波浪','星星'][k]||'空白'),s.bag)).join('')}</div></div></div>
     <div class="stamp-store"><small>PLAY　/　印花工作坊</small><h2>Print<br>Club.</h2>
-    ${s.bag?'<b>周六开课时间</b><div class="case-wrap">'+choices(['10:30','14:00','16:30'],s.time,'time')+'</div>':`<div class="stamp-kit">${['圆环','波浪','星星'].map((v,i)=>action('tool:'+i,stamp(i),s.tool===i,'',v)).join('')}</div><p>再点同款可擦除</p>`}
+    <div class="stamp-options">${s.bag?'<b>周六开课时间</b><div class="case-wrap">'+choices(['10:30','14:00','16:30'],s.time,'time')+'</div>':`<div class="stamp-kit">${['圆环','波浪','星星'].map((v,i)=>action('tool:'+i,stamp(i),s.tool===i,'',v)).join('')}</div><p>再点同款可擦除</p>`}</div>
     ${action('bag',s.bag?'继续改花纹':'试印帆布袋',s.bag,'stamp-proof')}
-    ${s.time>=0?'<output>已选　周六 '+['10:30','14:00','16:30'][s.time]+'</output>':''}</div>`;
+    <output>${s.time>=0?'已选　周六 '+['10:30','14:00','16:30'][s.time]:''}</output></div>`;
  },
  act(s,op,n){if(op==='press')s.cells[n]=s.cells[n]===s.tool?-1:s.tool;if(op==='tool')s.tool=n;if(op==='bag')s.bag=!s.bag;if(op==='time')s.time=n},
  bind(s,r){caseDrag(r,'.print-patch:not(:has(:disabled))',{
   start:d=>{d.before=s.cells.slice();d.last=+eventIndex(d.node,d.x,d.y)},
-  move:d=>{
-   const n=Math.min(3,Math.floor(d.v/25))*4+Math.min(3,Math.floor(d.u/25)),a=d.last;
+  move:(d,e)=>{
+   // The paper is rotated. Prefer the painted cell to its axis-aligned bounding box.
+   const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-choice^="press:"]');
+   const n=hit&&d.node.contains(hit)?Number(hit.dataset.choice.slice(6)):Math.min(3,Math.floor(d.v/25))*4+Math.min(3,Math.floor(d.u/25)),a=d.last;
    const x=n%4-a%4,y=Math.floor(n/4)-Math.floor(a/4),steps=Math.max(1,Math.abs(x),Math.abs(y));
    for(let j=0;j<=steps;j++)s.cells[a+Math.round(x*j/steps)+4*Math.round(y*j/steps)]=s.tool;
    d.last=n;d.node.innerHTML=$('.stamp-kit button[aria-pressed=true]',r)?s.cells.map((k,i)=>action('press:'+i,k<0?'':$('.stamp-kit',r).children[k].innerHTML,null,'','第 '+(i+1)+' 格')).join(''):'';
@@ -1120,27 +1188,70 @@ defineInstance('memphis',{
 
 // Instance: luxury
 defineInstance('luxury',{
- title:'香氛试香沙龙',icon:'Flower2',tip:'点金属样片选香水，揭盖查看三段香调。抽出试香纸，比较不同香气，再点纸条移除。',
+ title:'香氛试香沙龙',icon:'Flower2',tip:'点金属样片选香水，揭盖后抽取试香纸，对照前、中、后调。点纸条重温香气，点右端的叉号移除。',
  scents:[['Éclat','#eac280','佛手柑','鸢尾','雪松'],['Brume','#cfdae2','青柠','白茶','海盐'],['Rosée','#e3a392','荔枝','玫瑰','琥珀']],
  start:()=>({i:0,open:false,notes:[]}),
  adopt(s,m){s.open=!!m.open;if(m.n!=null)s.i=m.n%3},
+ strips(s){
+  if(!s.notes.length)return '';
+  return `<section class="scent-paper" aria-label="试香纸对照">
+   <div class="scent-key"><b>试香纸</b><span>前调</span><span>中调</span><span>后调</span></div>
+   ${s.notes.map(i=>{
+    const [name,color,...notes]=this.scents[i];
+    const row='<b>'+name+'</b>'+notes.map(note=>'<span>'+note+'</span>').join('');
+    return `<div class="scent-row" style="--foil:${color}">
+     ${action('recall:'+i,row,s.i===i,'scent-sample','试闻 '+name+'，'+notes.join('、'))}
+     ${action('remove:'+i,ic('X'),null,'scent-remove','移除 '+name+' 试香纸')}
+    </div>`;
+   }).join('')}
+  </section>`;
+ },
  render(s){
   const [name,metal,...notes]=this.scents[s.i];
-  return `<div class="scent-light" style="--gold:${metal}">
+  return `<div class="scent-light" data-scent="${s.i}" style="--gold:${metal}">
     <small>MAISON　/　PARIS</small><h2>${name}</h2>
     <button class="scent-flacon" data-choice="cap" aria-label="${s.open?'盖上香水瓶':'揭盖试香'}" aria-pressed="${s.open}"><i></i><b>${name[0]}</b><small>EAU DE PARFUM</small></button>
-    <div class="scent-metals">${this.scents.map(([k,c],i)=>action('pick:'+i,'<i style="--metal:'+c+'"></i>',s.i===i,'',k)).join('')}</div>
-    <div class="scent-layers">${s.open?notes.map((n,j)=>'<span><small>'+['前调','中调','后调'][j]+'</small>'+n+'</span>').join(''):action('capOpen','揭盖闻香　↗')}</div>
-    ${s.open?action('strip',s.notes.includes(s.i)?'移除试香纸':'抽取试香纸',s.notes.includes(s.i),'scent-take'):''}
-    </div><div class="scent-paper">${s.notes.map(i=>action('remove:'+i,'<b>'+this.scents[i][0]+'</b><span>'+this.scents[i].slice(2).join(' · ')+'</span> ×',null,'','移除 '+this.scents[i][0])).join('')}</div>`;
+    <div class="scent-metals" role="group" aria-label="选择香水">${this.scents.map(([k,c],i)=>action('pick:'+i,'<i style="--metal:'+c+'"></i>',s.i===i,'',k)).join('')}</div>
+    <div class="scent-layers" aria-live="polite">${s.open?`<div class="scent-notes">${notes.map((n,j)=>'<span><small>'+['前调','中调','后调'][j]+'</small>'+n+'</span>').join('')}</div>
+      ${action('strip',s.notes.includes(s.i)?'移除试香纸':'抽取试香纸',s.notes.includes(s.i),'scent-take')}`:
+      action('capOpen','<i></i><b>'+name+'</b><span>揭盖试香 '+ic('ArrowUpRight')+'</span>',null,'scent-slip','揭盖试香 '+name)}</div>
+    </div>${this.strips(s)}`;
  },
- act(s,op,n){if(op==='pick')s.i=n;if(op.startsWith('cap')){s.open=!s.open;return 'cap'}if(op==='strip')toggleChoice(s.notes,s.i);if(op==='remove'){toggleChoice(s.notes,n);return 'cap'}}
+ act(s,op,n,r){
+  if(op==='pick')s.i=n;
+  if(op==='recall'){
+   s.i=n;s.open=true;
+   queueMicrotask(()=>$('.scent-layers',r)?.scrollIntoView({block:'nearest',behavior:'instant'}));
+  }
+  if(op.startsWith('cap')){
+   s.open=!s.open;
+   queueMicrotask(()=>{
+    if(!r.isConnected)return;
+    const layers=$('.scent-layers',r);
+    layers.scrollIntoView({block:'nearest',behavior:'instant'});
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const cap=$('.scent-flacon i',r),frames=['translate(0,0) rotate(0deg)','translate(36%,-57%) rotate(6deg)','translate(124%,-15%) rotate(24deg)'];
+    cap.animate({transform:s.open?frames:frames.reverse()},{duration:350,easing:'cubic-bezier(.2,.74,.2,1)'});
+    layers.animate({opacity:[0,1],transform:['translateY(6px)','none']},{duration:210,easing:'ease-out'});
+   });
+   return op==='capOpen'?'strip':'cap';
+  }
+  if(op==='strip'){
+   toggleChoice(s.notes,s.i);
+   queueMicrotask(()=>$('.scent-paper',r)?.scrollIntoView({block:'nearest',behavior:'instant'}));
+  }
+  if(op==='remove'){
+   const index=s.notes.indexOf(n);
+   if(index>=0)s.notes.splice(index,1);
+   return s.notes.length?'remove:'+(s.notes[index]??s.notes.at(-1)):s.open?'strip':'cap';
+  }
+ }
 });
 
 // Instance: aero|meadow
 defineInstance('aero',{
  title:'晴窗 · 桌面天气',icon:'CloudSun',tip:'轻点天气球切换晴雨，拖动小窗或用方向键摆放。切换时刻和显示模式，再比较两个版本。',
- typeSamples:['.sky-edition p','.sky-brand small'],
+ typeSamples:['.sky-version-name','.sky-brand small'],
  hours:[
   ['08:00','morning','CloudSun',23,'晴间多云',10,'东风 2 级',68],
   ['12:00','noon','Sun',27,'晴',5,'东南风 2 级',51],
@@ -1195,12 +1306,11 @@ defineInstance('aero',{
    </section>
    <div class="sky-guide" role="status">${this.hint(s)}</div>
    <section class="sky-versions"><h3 tabindex="-1">版本对比</h3>
-    <div class="sky-lineup">${['轻巧版','全景版'].map((name,i)=>`<div class="sky-edition">
-     <div class="sky-screen" aria-hidden="true"><div>${i?ic('Moon')+'<b>19°</b>':'<i></i><span>'+ic('CloudSun')+'23°</span>'}</div></div>
-     <h4>${name}</h4><small>Windows ${i?'11':'10 / 11'}</small>
-     <p>${i?'保留常驻小窗。切到整屏，抬眼就能看到风力和湿度。':'开会或写文档时，在桌面一角看气温和降雨概率。'}</p>
-     ${action('try:'+i,'试用'+(i?'整屏':'小窗')+ic('ArrowUp'))}
-    </div>`).join('')}</div>
+    <div class="sky-lineup">${['轻巧版','全景版'].map((name,i)=>`<button type="button" data-choice="try:${i}" class="sky-edition" aria-pressed="${Number(s.full)===i}" aria-label="试用${name}，${i?'整屏风力与湿度，Windows 11':'常驻气温与降雨，Windows 10 或 11'}">
+     <span class="sky-screen" aria-hidden="true"><span>${i?ic('Moon')+'<b>19°</b>':'<i></i><span>'+ic('CloudSun')+'23°</span>'}</span></span>
+     <span class="sky-version-name">${name}${Number(s.full)===i?ic('Check'):''}</span>
+     <small>Windows ${i?'11':'10 / 11'}</small>
+    </button>`).join('')}</div>
    </section>`;
  },
  act(s,op,n,r){
@@ -1431,6 +1541,11 @@ defineInstance('artdeco',{
  render(s){
   const label=n=>'ABC'[Math.floor(n/9)]+'–0'+(n%9+1);
   const places=s.seats.map(label).join('　')||'尚未选座';
+  const seatPosition=(row,col,offset=0)=>{
+   const x=col*(34+row*9);
+   const y=162-row*59+col*col*(3.25+row*1.3);
+   return `--seat-x:${50+x/6-offset}%;--seat-y:${y/3.35}%`;
+  };
   const [date,title,,price]=this.shows[s.show];
   return `<header><small>GRAND　THEATRE　·　${date}</small><h2>${title}</h2>
    <div class="gold-times">${s.issued?this.times[s.slot]+'　正厅':choices(this.times,s.slot,'slot')}</div></header>
@@ -1438,10 +1553,12 @@ defineInstance('artdeco',{
     ${sv('600 335',`<g stroke="#e0b974" opacity=".65">${fills(23,i=>'<path d="M300 309V28" transform="rotate('+(i*5-55)+' 300 309)"/>')}
     ${[85,116,180,242,292].map(radius=>'<circle cx="300" cy="309" r="'+radius+'"/>').join('')}</g>`)}
     ${s.issued?`<div class="gold-invite"><small>凭此入席　/　ADMIT ${s.seats.length}</small><strong>${places}</strong><span>大剧院　·　正厅入口</span>${s.stamp?'<i>已入场</i>':''}</div>`:
-     Array.from({length:27},(_,j)=>{
-      const a=(j%9-4)*.214,rad=143+Math.floor(j/9)*61;
-      return `<button style="--seat-x:${50+Math.sin(a)*rad/6}%;--seat-y:${(309-Math.cos(a)*rad)/3.35}%;--row-x:${8+j%9*10.5}%;--row-y:${54-Math.floor(j/9)*22+(j%9-4)**2*1.05}%" data-choice="seat:${j}" aria-label="座位 ${label(j)}" aria-pressed="${s.seats.includes(j)}" ${[7,12,21].includes(j)?'disabled':''}>${j%9+1}</button>`;
+     ['A','B','C'].map((row,i)=>{
+      return `<span class="gold-row" style="${seatPosition(i,-4,5.5)};--row-y:${70.8-i*22}%">${row}</span>`;
+     }).join('')+Array.from({length:27},(_,j)=>{
+      return `<button style="${seatPosition(Math.floor(j/9),j%9-4)};--row-x:${11.5+j%9*10.25}%;--row-y:${54-Math.floor(j/9)*22+(j%9-4)**2*1.05}%" data-choice="seat:${j}" aria-label="座位 ${label(j)}" aria-pressed="${s.seats.includes(j)}" ${[7,12,21].includes(j)?'disabled':''}>${j%9+1}</button>`;
      }).join('')+'<b>舞　台</b>'}</div>
+   ${s.issued?'':'<div class="gold-key"><span>可选</span><span>已选</span><span>已占</span></div>'}
    <div class="gold-confirm case-wrap"><span aria-live="polite">${s.issued?'金箔请柬':places}${s.seats.length?'　¥'+price*s.seats.length:''}</span>
    ${s.issued?action('edit','改座')+action('stamp',s.stamp?'撤销盖章':'盖章入场',s.stamp):action('issue','生成请柬',null,'','',!s.seats.length)}</div>`;
  },
@@ -1868,12 +1985,13 @@ defineInstance('noir-neon',{
     </section>
     <div class="night-reel">
      <header>${action('play',ic(s.playing?'Pause':'Play','filled'),null,'night-play',s.playing?'暂停分镜':'播放分镜',empty)}
-      <time>${this.clock(s)}</time>
+      <time>${this.clock(s)}</time><span class="night-added" role="status">${s.added?'+'+s.added+' 秒':''}</span>
       ${action('remove',ic('Trash2')+' 删除',null,'','删除当前镜头',empty)}</header>
      <div class="night-clips">${clips||'<span>时间线为空，先加入一个镜头</span>'}</div>
     </div>`;
  },
  act(s,op,n,r){
+  s.added=0;
   if(op==='play'){
    if(s.playing){r.reelClock(false);return}
    if(s.t>=s.reel[s.at].seconds)this.load(s,0);
@@ -1882,7 +2000,21 @@ defineInstance('noir-neon',{
   }
   r.reelClock(false);
   s.saved=false;
-  if(op==='cut'){s.at=s.reel.length;s.t=0;s.reel.push(this.frame(s));if(s.reel.length===5)return 'view:'+s.at}
+  if(op==='cut'&&s.reel.length<5){
+   s.at=s.reel.length;s.t=0;s.reel.push(this.frame(s));s.added=s.seconds;
+   queueMicrotask(()=>{
+    if(!r.isConnected)return;
+    const reel=$('.night-reel',r);
+    reel.scrollIntoView({block:'nearest',behavior:'instant'});
+    const stage=r.closest('.study-body')?.getBoundingClientRect()||{top:0,bottom:innerHeight};
+    const focus=document.activeElement;
+    if(focus?.dataset.choice==='cut'){
+     const rect=focus.getBoundingClientRect();
+     if(rect.bottom>stage.bottom||rect.top<stage.top)$('.night-clips [aria-pressed=true]',r).focus({preventScroll:true});
+    }
+   });
+   if(s.reel.length===5)return 'view:'+s.at;
+  }
   if(op==='view')this.load(s,n);
   if(op==='update'){s.reel[s.at]=this.frame(s);s.t=0}
   if(op==='remove'){
@@ -1896,7 +2028,8 @@ defineInstance('noir-neon',{
   if(op==='save'){s.saved=true;s.bank[s.slot]=this.frame(s)}
  },
  adjust(s,k,v,r){
-  r.reelClock(false);s[k]=v;s.saved=false;
+  r.reelClock(false);s[k]=v;s.saved=false;s.added=0;
+  $('.night-added',r).textContent='';
   if(k==='rain')$('.alley-picture',r).innerHTML=nightFrame(s,'viewfinder');
   $('input[data-adjust='+k+']',r).nextElementSibling.textContent=v+(k==='rain'?'%':' 秒');
   $('[data-choice=save]',r).textContent='存预设';
@@ -2540,20 +2673,25 @@ defineInstance('cyber-grid',{
  nodes:[[10,50],[36,23],[36,77],[64,23],[64,77],[90,50]],
  names:['MIC','+6','−3','REV','DLY','OUT'],
  start:()=>({route:[0],hint:'',bypass:false}),
- adopt(s,m){s.route=m.n===2?[0,1,3,5]:m.n===1?[0,1]:[0];s.hint=''},
+ adopt(s,m){s.route=m.n===2?[0,1,3,5]:m.n===1?[0,1]:[0];s.hint='';s.bypass=false},
+ patch(from,to){
+  const [x,y]=this.nodes[from],[u,v]=to,mid=(x+u)*3;
+  return y===v?[[u*6,v*3.4]]:[[mid,y*3.4],[mid,v*3.4],[u*6,v*3.4]];
+ },
  render(s){
-  const path=(s.bypass?[0,5]:s.route).map(i=>this.nodes[i]).map(([x,y])=>x*6+','+y*3.4).join(' ');
+  const route=s.bypass?[0,5]:s.route;
+  const path=[[60,170],...route.slice(1).flatMap((j,k)=>this.patch(route[k],this.nodes[j]))].join(' ');
   const connected=s.route.at(-1)===5,level=-12+(s.bypass?0:(s.route[1]===1?6:-3)+(s.route[2]===3?-2:-1));
   return `<header class="case-row"><h2>PATCH<span> / </span>06</h2><small>${connected?'● ONLINE':'○ STANDBY'}</small></header>
-   <div class="neon-patch drag-plane">${sv('600 340',`<g stroke="#bda6ff47" stroke-width="3" stroke-dasharray="5 8"><path d="M60 170L216 78H384L540 170 384 262H216ZM216 78L384 262M216 262L384 78"/></g>
-    <polyline points="${path}" stroke="#2fffe1" stroke-width="6" stroke-linejoin="round"/>
+   <div class="neon-patch drag-plane">${sv('600 340',`<path d="M60 170H138V78H462V262H138V170M300 78V262M462 170H540" stroke="#a694d7" opacity=".5" stroke-width="3" stroke-dasharray="6 8"/>
+    <polyline class="patch-live" points="${path}" stroke="#40ffe3" stroke-width="6" stroke-linejoin="round"/>
     <path class="patch-ghost" stroke="#ff66df" stroke-width="4" stroke-dasharray="8 5"/>
     ${connected?`<circle r="8" fill="white"><animateMotion dur="1.35s" repeatCount="1" fill="freeze" path="M${path.replaceAll(' ','L')}"/></circle>`:''}`)}
-    ${this.nodes.map(([x,y],j)=>`<button data-choice="link:${j}" style="left:${x}%;top:${y}%" aria-pressed="${s.route.includes(j)}">${this.names[j]}</button>`).join('')}</div>
+    ${this.nodes.map(([x,y],j)=>`<button data-choice="link:${j}" style="left:${x}%;top:${y}%" aria-pressed="${route.includes(j)}" class="${!s.bypass&&[0,1,1,2,2,3][j]===route.length?'patch-next':''}">${this.names[j]}</button>`).join('')}</div>
    <div class="patch-bus case-wrap"><span>话筒 −12 dB</span><span>${s.bypass?'直通':s.route[2]===3?'混响 −2 dB':s.route[2]===4?'延迟 −1 dB':'选择混响或延迟'}</span>
    <meter aria-label="模拟输出" min="-30" max="0" value="${connected?level:-30}"></meter><b>${connected?level+' dB':'未接通'}</b>
    ${action('bypass',s.bypass?'恢复效果':'旁路',s.bypass,'','',!connected)}</div>
-   <div class="case-row patch-read"><output role="status">${s.hint||(connected?'已送达　':'接线中　')+(s.bypass?[0,5]:s.route).map(j=>this.names[j]).join(' → ')}</output>
+   <div class="case-row patch-read"><output role="status">${s.hint||(connected?'已送达　':'接线中　')+route.map(j=>this.names[j]).join(' → ')}</output>
    ${action('undo','拆一段',null,'','',s.route.length===1)}${action('reset','重置')}</div>`;
  },
  act(s,op,n){
@@ -2570,7 +2708,11 @@ defineInstance('cyber-grid',{
  },
  bind(s,r){caseDrag(r,'.neon-patch',{
   start:d=>{const hit=document.elementFromPoint(d.x,d.y)?.closest('[data-choice]');d.from=hit?Number(hit.dataset.choice.split(':')[1]):-1},
-  move:d=>{if(!s.route.includes(d.from))return;const [x,y]=this.nodes[d.from];$('.patch-ghost',r).setAttribute('d','M'+x*6+' '+y*3.4+'L'+d.u*6+' '+d.v*3.4)},
+  move:d=>{
+    if(!s.route.includes(d.from))return;
+    const [x,y]=this.nodes[d.from];
+    $('.patch-ghost',r).setAttribute('d','M'+x*6+' '+y*3.4+'L'+this.patch(d.from,[d.u,d.v]).join('L'));
+   },
   end:(d,c)=>{
    if(!d.moved)return;
    const nearest=this.nodes.findIndex(([x,y])=>Math.hypot((x-d.u)*d.box.width/100,(y-d.v)*d.box.height/100)<Math.max(26,d.box.width*.075));
@@ -2598,17 +2740,20 @@ defineInstance('grey',{
  start:()=>({i:1,pins:[],replacing:false}),
  cover(i){
   const label='查看收音机下一处材质，当前为 0'+(i+1)+' '+this.parts[i][0];
-  const html=`<span class="ex-machine part-${i}"><span class="ex-panel"><i class="ex-holes"></i><i class="ex-screw"></i><i class="ex-dial"></i><i class="ex-slot"></i></span>
+  // The cover and the magnifier use the very same metalwork. Scope definition IDs per cover.
+  const crops=['272 22 464 290','321 56 144 90','516 104 184 115','473 4 248 155','7.2 16 57.6 36'];
+  const photo=this.plate(crops[i],i===0).replaceAll('id="gx-','id="XID-gx-').replaceAll('#gx-','#XID-gx-');
+  const html=`<span class="ex-machine part-${i}">${photo}
    <span class="ex-serial">GX–01　/　<b class="gx-unit">0${i+1}</b></span></span>`;
   return {html,label};
  },
  adopt(s,m){if(m.n!=null){s.i=m.n%5;s.replacing=false}},
  // Reuse the plate itself in every loupe, without the orange selection outlines.
- plate(){
+ plate(crop,tilt=false){
   const repeat=(n,fn)=>Array.from({length:n},(_,j)=>fn(j)).join('');
   const gradient=(id,palette,axis='x2="0" y2="1"')=>`<linearGradient id="gx-${id}" ${axis}>${palette.split(' ').map((c,i,a)=>'<stop offset="'+i/(a.length-1)+'" stop-color="#'+c+'"/>').join('')}</linearGradient>`;
   const tooth=`<g id="gx-tooth"><path fill="#161818" d="M-2.15-83L-1.8-69H1.8L2.15-83Z"/><path fill="#f9f9f5" d="M-2.1-82.8L-1.7-69H.6L.75-82.8Z"/><path fill="#8c8e88" d="M.7-83L.55-69H1.7L2-83Z"/></g>`;
-  return `<svg aria-hidden="true" viewBox="0 0 760 340" class="gx-plate">
+  return `<svg aria-hidden="true" viewBox="${crop||'0 0 760 340'}" class="${crop?'gx-macro':'gx-plate'}" preserveAspectRatio="xMidYMid slice">
    <defs>
     ${gradient('base','bebfbc 92938f 72736f 646662')}
     ${gradient('edge','ffffff ebece7 bbbcb9 82847f')}
@@ -2688,7 +2833,7 @@ defineInstance('grey',{
      </g>
     </g>
    </defs>
-   <use href="#gx-panel"/>
+   <use href="#gx-panel"${tilt?' transform="rotate(-4 504 167)"':''}/>
   </svg>`;
  },
  sample(s,j){
@@ -2706,7 +2851,10 @@ defineInstance('grey',{
   return `<header class="gx-head"><h2>GX–01</h2><span>收音机　/　部件与表面工艺</span></header>
    <div class="gx-cut"><div class="gx-case">
     ${this.plate()}
-    ${this.parts.map(([name],j)=>action('part:'+j,'<i></i><b>0'+(j+1)+'</b>',s.i===j,'gx-zone z-'+j,'0'+(j+1)+' '+name)).join('')}
+    ${this.parts.map(([name],j)=>{
+     const fixed=s.pins.includes(j);
+     return action('part:'+j,'<i></i><b>0'+(j+1)+(fixed?ic('Check'):'')+'</b>',s.i===j,'gx-zone z-'+j,'0'+(j+1)+' '+name+(fixed?'，已固定':''));
+    }).join('')}
    </div></div>
    <section class="gx-samples" data-count="${samples.length}" data-replacing="${s.replacing}" aria-label="工艺近景" aria-live="polite">
     ${samples.map(j=>this.sample(s,j)).join('')}
@@ -2806,6 +2954,8 @@ defineInstance('swiss-edit',{
     <div class="foto-title"><h2 tabindex="-1">${name}.</h2>
       <div class="foto-meta"><strong>${title}</strong><small>${city}　/　${type}　/　${year}</small></div></div>
     ${shot(0)}<div class="foto-pair">${shot(1)}${shot(2)}</div>${shot(3)}
+    <div class="foto-end"><div><b>${name}.</b><strong>${title}</strong></div>
+     <button type="button" data-foto="inquiry" aria-label="就《${title}》联系林序">联系林序 ${ic('ArrowDown')}</button></div>
    </article>
    <section class="foto-index"><h3 tabindex="-1">项目索引</h3>${rows}</section>
    <section class="foto-contact"><h3 tabindex="-1">委托联系</h3>
@@ -2849,7 +2999,7 @@ defineInstance('swiss-edit',{
     }
     return;
    }
-   const heading=$('.foto-'+target+' h3',r);
+   const heading=$('.foto-'+(target==='inquiry'?'contact':target)+' h3',r);
    heading.focus({preventScroll:true});
    heading.scrollIntoView({block:'start'});
   });
@@ -2859,28 +3009,81 @@ defineInstance('swiss-edit',{
 // Instance: uber
 defineInstance('uber',{
  title:'地图叫车与接驾',icon:'Map',tip:'选目的地、上车点和车型，模拟叫车。跟踪车辆接近上车点，随时可以改点或取消。',
- start:()=>({to:0,mode:2,pickup:0,car:0,step:-1}),
- adopt(s,m){if(m.n!=null)s.to=m.n%3;s.mode=m.local?.mode??2;s.step=-1},
+ stops:['青园站','青园路口'],
+ cars:['经济型','舒适型'],
+ start:()=>({to:0,mode:2,pickup:0,car:0,step:-1,panel:''}),
+ adopt(s,m){if(m.n!=null)s.to=m.n%3;s.mode=m.local?.mode??2;s.step=-1;s.panel=''},
+ route(s){
+  const [name,address,distance,minutes,pin,path]=guides[s.to];
+  const base=[16,22,11][s.to];
+  if(!s.pickup)return {name,address,distance,minutes,pin,base,origin:[88,245],route:path};
+  const [meters,times,price,route]=[
+   ['1.4 km',[18,7,5],14,'M154 212V143L252 116L332 151L407 69'],
+   ['2.1 km',[28,11,8],19,'M154 212L237 247L344 213L435 236'],
+   ['800 m',[11,5,3],10,'M154 212L154 143L153 80']
+  ][s.to];
+  return {name,address,distance:meters,minutes:times,pin,base:price,origin:[154,212],route};
+ },
+ map(s,trip){
+  const {to,mode,pickup,step}=s,on=step>=0;
+  const position=([x,y])=>'left:'+x/5.2+'%;top:'+y/3.2+'%';
+  const marker=(key,text,cls,coords)=>on||s.panel?
+    '<span class="'+cls+'" style="'+position(coords)+'">'+text+'</span>':
+    '<button type="button" class="'+cls+'" style="'+position(coords)+'" data-choice="map-'+key+'" aria-label="更换'+(key==='to'?'目的地':mode===2?'上车点':'出发点')+'，当前为'+text+'">'+text+'</button>';
+  const [x,y]=trip.pin;
+  const approach=pickup?[[237,247],[194,229],trip.origin]:[[54,159],[71,202],trip.origin];
+  const prev=approach[Math.max(0,step-1)];
+  return `<div class="ride-map canvas-graphic" data-to="${to}" data-pickup="${pickup}" data-active="${on}">
+    ${routeMap(to,mode,-1,'mono',false,trip)}
+    ${marker('pickup',this.stops[pickup],'ride-spot',trip.origin)}
+    ${marker('to',trip.name,'ride-destination',[x,y-34])}
+    ${on?`<span class="ride-car" aria-hidden="true" style="${position(approach[step])};--from-x:${prev[0]/5.2}%;--from-y:${prev[1]/3.2}%"></span>`:''}
+  </div>`;
+ },
+ picker(s,trip){
+  const kind=s.panel,heading={to:'目的地',pickup:s.mode===2?'上车点':'出发点',car:'车型'}[kind];
+  const options=kind==='to'?guides.map(row=>row.slice(0,2)):
+    kind==='pickup'?this.stops.map((v,i)=>[v,i?'青园路与小河街交叉口':'地铁站东口']):
+    this.cars.map((v,i)=>[v,'¥'+(trip.base+i*9)]);
+  return `<div class="ride-picker"><header class="case-row"><h2>选择${heading}</h2>${action('dismiss','返回')}</header>
+   ${options.map(([label,detail],i)=>action('pick-'+kind+':'+i,'<b>'+label+'</b><span>'+detail+'</span>'+(s[kind]===i?ic('Check'):''),s[kind]===i)).join('')}
+  </div>`;
+ },
  render(s){
-  const {to,mode,pickup,car,step}=s,[name,,distance,minutes]=guides[to],on=step>=0;
-  const eta=minutes[mode]+(pickup?2:0),pins=[[88,245],[154,212]],pos=[[[54,159],[72,202],[88,245]],[[153,80],[154,143],[154,212]]][pickup];
-  const origin=pickup?'青园路口':'青园站';
-  let map=routeMap(to,mode,-1,'mono').replace('pd-map','ride-plan');
-  if(pickup)map=map.replaceAll('M88 245L154 212','M154 212').replaceAll('M88 245L54 159','M154 212L154 143L54 159').replace('cx="88" cy="245"','cx="154" cy="212"');
-  return `<div class="ride-map canvas-graphic">${map}
-    <span class="ride-spot" style="left:${pins[pickup][0]/5.2}%;top:${pins[pickup][1]/3.2}%">${origin}</span>
-    ${on?`<span class="ride-car" style="left:${pos[step][0]/5.2}%;top:${pos[step][1]/3.2}%"></span>`:''}
-    <div class="ride-to">${action('to',name+'　↗',null,'','更换目的地',on)}</div></div>
-   <div class="ride-drawer"><header class="case-row"><h2>${on?['正在接驾','即将到达','车辆已到'][step]:name}</h2><small>${on?['约 3 分钟','约 1 分钟',origin][step]:distance+'　·　'+transit[mode]+' '+eta+' 分钟'}</small></header>
-    ${on?`<p>${car?'舒适型':'经济型'}　·　${origin} → ${name}</p>`:`<div class="ride-modes">${choices(['步行','骑行','乘车'],mode,'mode')}</div>
-     <div class="case-row ride-select">${action('pickup','从 '+origin+' 出发 ⌄') }${mode===2?action('car',(car?'舒适型':'经济型')+'　¥'+([16,22,11][to]+car*9+pickup*2)+' ⌄'):''}</div>`}
-    <div class="ride-action">${on?action('cancel','修改地点'):''}${mode!==2?action('ride','切换到叫车'):action('step',!on?'确认模拟叫车':step===2?'结束模拟':'查看接驾进度')}</div></div>`;
+  const {mode,pickup,car,step}=s,trip=this.route(s),{name,minutes,distance,base}=trip;
+  const start=this.stops[pickup],fare='¥'+(base+car*9),ride=mode===2,chevron=ic('ChevronDown');
+  const via=ride?'上车点':'出发点';
+  const field=(key,label,value)=>action(key,'<small>'+label+'</small><b>'+value+chevron+'</b>',null,'','更换'+label+'，当前为'+value);
+  const drawer=s.panel?this.picker(s,trip):step>=0?
+    `<header class="case-row" role="status"><h2>${['正在接驾','即将到达','车辆已到'][step]}</h2><small>${['约 3 分钟','约 1 分钟',start][step]}</small></header>
+     <div class="ride-receipt"><p>${this.cars[car]}　·　${start} → ${name}</p><b>预估 ${fare}</b></div>
+     <div class="ride-action">${action('cancel','取消并修改')}${action('step',step===2?'结束模拟':'查看接驾进度')}</div>`:
+    `<header class="case-row"><h2>${action('to',name+chevron,null,'','更换目的地，当前为'+name)}</h2>
+     <small role="status">${distance} · ${transit[mode]} ${minutes[mode]} 分钟</small></header>
+     <div class="ride-modes" role="group" aria-label="出行方式">${choices(transit,mode,'mode')}</div>
+     <div class="ride-select">${field('pickup',via,start)}${ride?field('car','车型与预估费用',this.cars[car]+'　'+fare):''}</div>
+     <div class="ride-action">${ride?action('step','确认模拟叫车'):action('ride','切换到叫车')}</div>`;
+  return this.map(s,trip)+'<div class="ride-drawer">'+drawer+'</div>';
  },
  act(s,op,n){
-  if(op==='to')s.to=(s.to+1)%3;if(op==='mode')s.mode=n;if(op==='ride')s.mode=2;
-  if(op==='pickup')s.pickup=1-s.pickup;if(op==='car')s.car=1-s.car;
+  const from=op.replace(/^map-/,'');
+  if(['pickup','car','to'].includes(from)){
+   s.panel=from;
+   return 'pick-'+from+':'+s[from];
+  }
+  if(op==='dismiss'||op.startsWith('pick-')){
+   const key=s.panel;
+   if(op!=='dismiss')s[key]=n;
+   s.panel='';return key;
+  }
+  if(op==='mode')s.mode=n;
+  if(op==='ride'){s.mode=2;return 'car'}
   if(op==='step')s.step=s.step===2?-1:s.step+1;
   if(op==='cancel'){s.step=-1;return 'pickup'}
+ },
+ key(s,e,root){
+  if(!s.panel||e.key!=='Escape')return false;
+  e.stopPropagation();e.preventDefault();$('[data-choice=dismiss]',root).click();return true;
  }
 });
 
@@ -2912,16 +3115,17 @@ defineInstance('riso',{
  start:()=>({x:1,i:0,proof:null}),
  adopt(s,m){s.x=m.value??1},
  render(s){
+  const marks='<path d="M312 26h16m-8-8v16M28 427h16m-8-8v16" stroke-width="2.3" fill="none"/>';
   const print=`<svg data-print="" viewBox="0 0 360 440" xmlns="http://www.w3.org/2000/svg" aria-label="市集印稿" role="img">
     <rect width="360" height="440" fill="#f7ecd2"/>
     <defs><pattern id="riso-weave" patternUnits="userSpaceOnUse" width="4" height="4"><circle r=".9" cx="1" cy="1" fill="#273784"/></pattern></defs>
-    <g fill="#f45842" style="mix-blend-mode:multiply" transform="translate(${s.x*3} 0)" opacity="${s.i===1?0:1}"><circle cx="219" cy="239" r="107"/><path d="M29 46h118v9H29zM29 376h300v10H29z"/></g>
-    <g fill="#243a86" style="mix-blend-mode:multiply" opacity="${s.i===2?0:1}"><circle cx="125" cy="239" r="102" fill="url(#riso-weave)"/>
+    <g fill="#f45842" style="mix-blend-mode:multiply" transform="translate(${s.x*3} 0)" opacity="${s.i===1?0:1}"><g stroke="#f45842">${marks}</g><circle cx="219" cy="239" r="107"/><path d="M29 46h118v9H29zM29 376h300v10H29z"/></g>
+    <g fill="#243a86" style="mix-blend-mode:multiply" opacity="${s.i===2?0:1}"><g stroke="#243a86">${marks}</g><circle cx="125" cy="239" r="102" fill="url(#riso-weave)"/>
     <text x="29" y="37" font-family="Arial" font-weight="bold" font-size="16">02—09　 PRINT FAIR</text><text font-family="Arial" font-weight="900" font-size="115" letter-spacing="-9"><tspan x="20" y="160">Riso</tspan><tspan x="20" y="341">club.</tspan></text>
     <text x="28" y="413" font-size="15">独立印刷市集　／　二号仓库</text></g></svg>`;
   return `<div class="proof-paper">${print}</div><section class="case-stack"><small>02 / 09　独立印刷市集</small><h2>海报打样</h2>
    <div class="case-wrap">${choices(['合印','靛蓝','朱红'],s.i,'layer')}</div>
-   <div class="case-row">红版偏移 ${action('minus','−',null,'','红版左移',s.x<=-8)}<output>${s.x} mm</output>${action('plus','＋',null,'','红版右移',s.x>=8)}</div>
+   <div class="case-row">红版偏移 ${action('minus','−',null,'','红版左移',s.x<=-8)}<output aria-live="polite">${s.x} mm</output>${action('plus','＋',null,'','红版右移',s.x>=8)}</div>
    <div class="case-wrap">${action('proof','留样')}${action('restore',s.proof===null?'尚无留样':'恢复 '+s.proof+' mm',null,'','恢复留样',s.proof===null)}</div>
    ${action('export','导出'+['合印','靛蓝版','朱红版'][s.i]+' SVG',null,'press-save')}</section>`;
  },
@@ -3054,7 +3258,8 @@ defineInstance('flat',{
    <h2>${i?'OSA':'SHA'} ${ic('Plane')} ${i?'SHA':'OSA'}</h2><p>${i?'大阪　→　上海':'上海　→　大阪'}　 ·　经济舱</p>
    <div role="status">已确认　<b>${code(s.saved[i])}</b></div></section>
    <section class="seat-plan case-stack"><div class="case-row"><h3>选择座位</h3><small>× 已占用</small></div>
-   <div class="seat-grid">${Array.from({length:24},(_,j)=>(j%6===3?'<span>'+(12+Math.floor(j/6))+'</span>':'')+action('pick:'+j,blocked.includes(j)?'×':j===place?'✓':'ABCDEF'[j%6],place===j,'',code(j)+info[j%6],blocked.includes(j))).join('')}</div>
+   <div class="seat-cabin"><div class="seat-edges"><span>靠窗</span><span>过道</span><span>靠窗</span></div>
+   <div class="seat-grid">${Array.from({length:24},(_,j)=>(j%6===3?'<span>'+(12+Math.floor(j/6))+'</span>':'')+action('pick:'+j,blocked.includes(j)?'×':j===place?'✓':'ABCDEF'[j%6],place===j,'',code(j)+info[j%6]+(blocked.includes(j)?'，已占用':''),blocked.includes(j))).join('')}</div></div>
    <div class="case-row"><b>${code(place)}　${info[place%6]}</b>${action('confirm',place===s.saved[i]?'已确认':'确认改座',null,'leg-save','',place===s.saved[i])}</div></section>`;
  },
  act(s,op,n){
@@ -3177,35 +3382,120 @@ defineInstance('dark',{
 
 // Instance: retro
 defineInstance('retro',{
- title:'桌面记事本',icon:'Monitor',tip:'打开旅行计划或行李清单，编辑后最小化。从任务栏恢复草稿，也能撤回到上次保存的文本。',
- start:()=>({i:0,down:false,draft:['WEEKEND PLAN\n08:15　Old town\n10:30　Photo walk','PACKING LIST\nCamera\nNotebook'],files:null,message:''}),
+ title:'桌面记事本',icon:'Monitor',tip:'打开文稿，在光标处插入日期，用保存键或 Ctrl + S 暂存到本页。双击标题栏放大窗口，最小化后从任务栏恢复。关闭窗口也能从桌面重开草稿。',
+ start:()=>({i:0,down:false,closed:false,max:false,draft:['WEEKEND PLAN\n08:15　Old town\n10:30　Photo walk','PACKING LIST\nCamera\nNotebook'],files:null,message:'',caret:[],reverted:[]}),
  adopt(s,m){
-  if(m.note==null||m.note===s.imported)return;
+  if(m.app==='pc')return;
+  s.max=m.n===1||m.n===2&&m.previous===1;
+  if(m.n<2)s.down=s.closed=false;
+  if(m.note==null||m.note===s.draft[0])return;
   s.files??=s.draft.slice();
-  s.i=0;s.down=false;s.message='';
+  s.i=0;s.down=false;s.closed=false;s.message='';
   if(s.draft[0]!==s.files[0]&&s.draft[0]!==s.imported&&s.draft[0]!==m.note)s.previous=s.draft[0];
   s.draft[0]=s.imported=m.note;
+  s.caret[0]=null;s.reverted[0]=null;
+ },
+ position(text,at){
+  const lines=text.slice(0,at).split('\n');
+  return '第 '+lines.length+' 行 · 第 '+(Array.from(lines.at(-1)).length+1)+' 列';
+ },
+ status(s){
+  const i=s.i;
+  return s.message||(s.files&&s.files[i]!==s.draft[i]?'未保存':'');
  },
  render(s){
-  const names=['Trip.txt','Pack.txt'],i=s.i;
-  return `<div class="desk-files">${names.map((v,j)=>action('file:'+j,ic('FileText')+v,!s.down&&i===j)).join('')}</div>
-    <section class="desk-note" ${s.down?'hidden':''}><div class="case-row"><h2>${names[i]} — Notepad</h2>${action('minimize','＿',null,'','最小化')}</div>
-    <div class="case-wrap">${action('save','保存')+action('undo','恢复')+action('stamp','插入日期')+action('cycle','切换文稿')+(i===0&&s.previous!=null?action('swap','切换草稿'):'')}</div>
-    <textarea rows="6" data-adjust="text" maxlength="240" spellcheck="false" aria-label="文稿内容">${esc(s.draft[i]).replace(/^\n/,'\n\n')}</textarea>
-    <small role="status">${s.message||s.draft[i].length+' / 240'+(s.files&&s.files[i]!==s.draft[i]?'　未保存':'')}</small></section>
-    <div class="desk-bar">${action('home',ic('Monitor')+' 桌面',s.down)}${action('resume',ic('FileText')+names[i],!s.down)}<time>10:24 AM</time></div>`;
+  const names=['Trip.txt','Pack.txt'],i=s.i,large=s.max&&!s.down;
+  return `<div class="desk-files" ${large?'hidden':''}>${names.map((v,j)=>action('file:'+j,ic('FileText')+'<span>'+v+'</span>',!s.down&&i===j)).join('')}</div>
+    <section class="desk-note" ${s.down?'hidden':''} data-max="${large}">
+     <div class="desk-title case-row"><h2>${names[i]}<span> — Notepad</span></h2>
+      <div>${action('minimize',ic('Minus'),null,'','最小化')}${action('maximize',ic(s.max?'Minimize2':'Square'),s.max,'',s.max?'还原窗口':'最大化')}${action('dismiss',ic('X'),null,'','关闭窗口，保留草稿')}</div>
+     </div>
+     <div class="desk-tools">${action('save','保存')+action('undo',s.reverted[i]!=null?'撤回恢复':'恢复',null,'',s.reverted[i]!=null?'找回恢复前的草稿':'恢复到上次保存的文本')+action('stamp','插入日期')+action('cycle','切换文稿')+(i===0&&s.previous!=null?action('swap','切换草稿'):'')}</div>
+     <textarea rows="6" data-adjust="text" maxlength="240" spellcheck="false" aria-label="文稿内容">${esc(s.draft[i]).replace(/^\n/,'\n\n')}</textarea>
+     <div class="desk-status"><span role="status">${this.status(s)}</span><span class="desk-position">${this.position(s.draft[i],s.caret[i]?.[0]??0)}</span><small>${s.draft[i].length} / 240</small></div>
+    </section>
+    <div class="desk-bar">${action('home',ic('Monitor')+' 桌面',s.down)}${s.closed?'':action('resume',ic('FileText')+names[i],!s.down)}<time>${ic('Volume2')}10:24 AM</time></div>`;
  },
- adjust(s,k,v,r){s.files??=s.draft.slice();s.draft[s.i]=v;$('small',r).textContent=v.length+' / 240　未保存'},
- act(s,k,n){
+ adjust(s,k,v,r){
+  s.files??=s.draft.slice();s.draft[s.i]=v;s.message='';
+  $('.desk-status small',r).textContent=v.length+' / 240';
+  const status=$('[role=status]',r),msg=this.status(s);
+  if(status.textContent!==msg)status.textContent=msg;
+  if(s.reverted[s.i]!=null){
+   s.reverted[s.i]=null;
+   const undo=$('[data-choice=undo]',r);
+   undo.textContent='恢复';undo.setAttribute('aria-label','恢复到上次保存的文本');
+  }
+ },
+ act(s,k,n,r){
+  const field=$('textarea',r),wasTyping=document.activeElement===field;
+  if(!s.down&&(field.dataset.visited||field.selectionEnd||s.caret[s.i]))s.caret[s.i]=[field.selectionStart,field.selectionEnd,field.scrollTop];
   s.files??=s.draft.slice();s.message='';
   if(k==='file')s.i=n;
   if(k==='cycle')s.i=1-s.i;
-  if(k==='swap')[s.draft[0],s.previous]=[s.previous,s.draft[0]];
-  s.down=k==='minimize'||k==='home';
-  if(k==='save'){s.files[s.i]=s.draft[s.i];s.message='已保存'}
-  if(k==='stamp')s.draft[s.i]=(s.draft[s.i]+'\n'+new Date().toLocaleDateString('zh-CN')).slice(0,240);
-  if(k==='undo')s.draft[s.i]=s.files[s.i];
-  if(s.down)return 'resume';
+  if(k==='swap'){
+   [s.draft[0],s.previous]=[s.previous,s.draft[0]];
+   s.caret[0]=null;s.reverted[0]=null;
+  }
+  if(k==='maximize')s.max=!s.max;
+  if(k==='dismiss')s.closed=true;
+  s.down=k==='minimize'||k==='home'||k==='dismiss';
+  if(s.down)return s.closed?'file:'+s.i:'resume';
+  s.closed=false;
+  const i=s.i;
+  if(k==='save'){
+   s.files[i]=s.draft[i];s.reverted[i]=null;s.message='已保存到本页';
+  }
+  if(k==='stamp'){
+   const value=s.draft[i],untouched=!s.caret[i];
+   const date=(untouched&&value&&!value.endsWith('\n')?'\n':'')+new Date().toLocaleDateString('zh-CN');
+   const [from,to,top]=s.caret[i]||[value.length,value.length,field.scrollHeight];
+   if(value.length+date.length-(to-from)>field.maxLength)s.message='空间不足，未插入日期';
+   else{
+    s.draft[i]=value.slice(0,from)+date+value.slice(to);
+    s.caret[i]=[from+date.length,from+date.length,top];
+    s.reverted[i]=null;
+   }
+  }
+  if(k==='undo'){
+   if(s.reverted[i]!=null){
+    s.draft[i]=s.reverted[i];s.reverted[i]=null;s.message='已找回草稿';
+   }else if(s.draft[i]!==s.files[i]){
+    s.reverted[i]=s.draft[i];s.draft[i]=s.files[i];s.message='已恢复上次保存';
+   }else s.message='与保存内容一致';
+   s.caret[i]=null;
+  }
+  const [from,to,top]=s.caret[i]||[0,0,0];
+  queueMicrotask(()=>{
+   const next=$('textarea',r);
+   if(!next||!r.isConnected)return;
+   next.setSelectionRange(from,to);
+   next.scrollTop=top;
+  });
+  if(wasTyping||['file','stamp','resume'].includes(k))return 'text';
+ },
+ key(s,e,r){
+  if(e.isComposing||s.down||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!=='s')return;
+  e.preventDefault();e.stopPropagation();
+  $('[data-choice=save]',r).click();return true;
+ },
+ bind(s,r){
+  function position(e){
+   const field=e.target;
+   if(!field.matches('textarea')||field!==document.activeElement)return;
+   field.dataset.visited='1';
+   const at=field.selectionDirection==='backward'?field.selectionStart:field.selectionEnd;
+   $('.desk-position',r).textContent=this.position(field.value,at);
+  }
+  const track=position.bind(this);
+  for(const type of ['focusin','selectionchange','keyup','pointerup'])r.addEventListener(type,track,true);
+  r.ondblclick=e=>{
+   if(e.target.closest('.desk-title')&&!e.target.closest('button'))$('[data-choice=maximize]',r).click();
+  };
+  return ()=>{
+   r.ondblclick=null;
+   for(const type of ['focusin','selectionchange','keyup','pointerup'])r.removeEventListener(type,track,true);
+  };
  }
 });
 
@@ -3216,11 +3506,13 @@ defineInstance('cyber',{
  adopt(s,m){if(m.scanned)this.act(s,'scan')},
  render(s){
   const rows=[['主屏同步','帧率不一致','同步至 60 Hz'],['灯控总线','地址冲突','分配新地址'],['监听输出','信号稳定','无需处理']],i=s.i,good=i===2||s.done.includes(i);
+  const status=j=>!s.ran?'待扫描':j===2||s.done.includes(j)?'正常':s.pending.includes(j)?'待复测':'异常';
+  const tone=j=>({'异常':'fault','待复测':'pending','正常':'good'})[status(j)]||'';
   return `<header class="case-row"><h2>舞台诊断</h2><small>SYS　/　STAGE 04</small></header>
    <div class="rig-radar"><svg viewBox="0 0 320 240" aria-hidden="true">${[49,76,108].map(v=>`<circle fill="none" cx="160" cy="120" r="${v}" stroke="#255359"/>`).join('')}<path d="M0 120H320M160 0V240M82 59L235 95 183 193Z" stroke="#55e9e1" stroke-dasharray="4 6" fill="none"/></svg>
-   ${rows.map(([name],j)=>action('fault:'+j,'0'+(j+1),i===j,'rig-node n'+j+(s.ran&&j<2&&!s.done.includes(j)?' fault':''),name)).join('')}</div>
-   <section class="case-stack"><div class="rig-list">${rows.map(([v],j)=>action('fault:'+j,v+'<b>'+(!s.ran?'待扫描':j===2||s.done.includes(j)?'正常':s.pending.includes(j)?'待复测':'异常')+'</b>',i===j)).join('')}</div>
-    <p role="status">${!s.ran?'连接了 3 台设备':good?rows[i][0]+' · 信号稳定':s.pending.includes(i)?'已调整，等待复测':rows[i][1]}</p>
+   ${rows.map(([name],j)=>action('fault:'+j,'0'+(j+1),i===j,'rig-node n'+j+' '+tone(j),name+'，'+status(j))).join('')}</div>
+   <section class="case-stack"><div class="rig-list">${rows.map(([v],j)=>action('fault:'+j,'<span>0'+(j+1)+'</span>'+v+'<b>'+status(j)+'</b>',i===j,tone(j))).join('')}</div>
+    <p role="status" class="${tone(i)}">${!s.ran?'连接了 3 台设备':good?rows[i][0]+' · 信号稳定':s.pending.includes(i)?'已调整，等待复测':rows[i][1]}</p>
     <div class="case-wrap">${action('scan',s.ran?'重新扫描':'扫描设备')}${s.ran&&!good&&!s.pending.includes(i)?action('fix',rows[i][2]):''}</div></section>`;
  },
  act(s,k,n){if(k==='fault')s.i=n;if(k==='scan'){s.ran=true;s.done.push(...s.pending);s.pending=[]}if(k==='fix')s.pending.push(s.i)}
@@ -3272,7 +3564,8 @@ defineInstance('craft',{
    ${path?`<polyline points="12,233 ${route[0]===1||route[0]===2?'323,184':'141,211'} ${path}" fill="none" stroke="#973019" stroke-width="7" stroke-linecap="round" stroke-dasharray="7 14"/>`:''}
    <g font-family="Microsoft YaHei, sans-serif" font-weight="700" text-anchor="middle" font-size="31">
    ${this.stalls.map(([x,y,name,,,color],k)=>{
-    const current=s.i===k;
+    const current=s.i===k,order=route.indexOf(k),done=visited.includes(k);
+    const number=s.route?(order<0?'':order+1+' '):'0'+(k+1)+' ';
     return `<g transform="translate(${x} ${y})" filter="url(#${uid}cut)">
      <g class="${current?'market-current':''}" transform="rotate(${[-4,4,-3,3][k]}) translate(0 ${current?-7:0})">
        ${current?'<path d="M-87-29L-68-84 69-84 87-29 73 49 3 82-78 45Z" fill="#fff9e7"/>':''}
@@ -3283,8 +3576,9 @@ defineInstance('craft',{
         const a=(j-3.5)*20,b=(j-3.5)*15;
         return `<path fill="${j%2?'#fff5d6':color}" d="M${a}-35L${b}-67h15L${a+20}-35v6q-10 15-20 0Z"/>`;
        })}</g>
-       <path fill="${current?'#93321a':'#fff7df'}" d="M-82 21L79 17 75 46 82 67-72 68-77 57Z"/>
-       <text x="0" y="55" fill="${current?'#fff9e9':'#432c1b'}">${visited.includes(k)?'✓':'0'+(k+1)} ${name}</text>
+       <path fill="${current?'#93321a':'#fff7df'}" d="M-82 21L${done?'48 18 79 48':'79 17 75 46'} 82 67-72 68-77 57Z"/>
+       <text class="market-place" x="${done?-10:0}" y="55" fill="${current?'#fff9e9':'#432c1b'}">${number}${name}</text>
+       ${done?'<g class="market-fold"><path fill="#4c281c55" d="M49 20L43 54 79 48Z"/><path fill="#23725d" d="M48 18L48 48 79 48Z"/><path d="M52 38l4 4 6-8" stroke="#fffde7" stroke-width="3.7" stroke-linecap="round" fill="none"/></g>':''}
      </g>
     </g>`;
    }).join('')}</g>
@@ -3300,7 +3594,7 @@ defineInstance('craft',{
   const stops=s.route.map((k,index)=>{
    const place=this.stalls[k][3],done=s.visited.includes(k);
    return `<li>
-    ${action('visit:'+k,done?ic('Check'):'',done,'market-stamp',(done?'撤销到访':'标记到访')+place)}
+    ${action('visit:'+k,'<b>'+(index+1)+'</b>'+(done?ic('Check'):''),done,'market-stamp','第 '+(index+1)+' 站，'+(done?'撤销到访':'标记到访')+place)}
     ${action('stall:'+k,`<span>${place}</span><small>${this.stalls[k][6]} 分钟</small>`,k===s.i,'market-label','查看'+place)}
     ${action('up:'+k,ic('ArrowUp'),null,'','上移'+place,index===0)}
     ${action('down:'+k,ic('ArrowDown'),null,'','下移'+place,index===s.route.length-1)}
@@ -3308,7 +3602,10 @@ defineInstance('craft',{
   }).join('');
   return `<header class="case-row"><h2>河岸周末市集</h2><small>周六、日　10:00 – 18:00</small></header>
    <div class="market-bill">
-    <div class="market-map" role="group" aria-label="摊位地图">${this.map(s,'market')+this.hits(s,(k,name,active)=>action('map:'+k,'',active,'','选择'+name))}</div>
+    <div class="market-map" role="group" aria-label="摊位地图">${this.map(s,'market')+this.hits(s,(k,name,active)=>{
+      const n=s.route.indexOf(k);
+      return action('map:'+k,'',active,'','选择'+name+(n<0?'，未加入路线':'，第 '+(n+1)+' 站'+(s.visited.includes(k)?'，已到访':'')));
+     })}</div>
     <div class="market-tag"><div><h3>${name}</h3><p>${wares}</p></div>
     ${action('route',ic(added?'Minus':'Plus')+(added?'移出路线':'加入路线'),added)}</div>
    </div>
@@ -3874,7 +4171,7 @@ function showInvite(root,selector,focus=false){
 }
 defineInstance('claude',{
  title:'社区放映会邀请函',icon:'MessagesSquare',tip:'编辑放映笔记，点箭头拟稿。第二轮可以缩短篇幅或调整语气，再切换版本复制正文。两轮都在本地完成。',
- typeSamples:['.invite-letter p,.invite-note p,.invite-fields label','small'],
+ typeSamples:['.invite-letter p,.invite-summary span,.invite-fields label','small'],
  start:()=>({notes:['本周六 19:30','梧桐里社区小院','巷口的夏天','邻居和孩子们'],questions:[],current:0,prompt:invitePrompts[0]}),
  adopt(s,m,view,n){
   if(!m.active&&!n&&!m.local)return;
@@ -3896,8 +4193,10 @@ defineInstance('claude',{
   }
   const [time,place,film,guests]=s.notes.map(esc);
   const note=`<div class="invite-note">
-    <div class="case-row"><b>${ic('FileText')}放映笔记</b>${action('edit',ic('Pencil'),null,'invite-edit','编辑放映笔记')}</div>
-    <p>${time}，在${place}放映《${film}》。邀请${guests}，免费入场，自带小板凳。散场后聊聊第一次看电影的经历。</p>
+    <div class="case-row"><button type="button" data-choice="details" aria-expanded="${!!s.details}" class="invite-summary">
+      ${ic('FileText')}<span>${time} · ${place}</span>${ic('ChevronDown')}</button>
+     ${action('edit',ic('Pencil'),null,'invite-edit','编辑放映笔记')}</div>
+    ${s.details?`<p>在${place}放映《${film}》。邀请${guests}，免费入场，自带小板凳。散场后聊聊第一次看电影的经历。</p>`:''}
    </div>`;
   const composer=`<div class="invite-compose">
     <textarea rows="1" data-adjust="prompt" aria-label="${ready?'改写要求':'写作要求'}" placeholder="${ready?'回复 Claude…':'请写一封邀请函…'}" maxlength="240" ${s.error?'aria-describedby="invite-error" aria-invalid="true"':''}>${esc(s.prompt)}</textarea>
@@ -3914,13 +4213,14 @@ defineInstance('claude',{
   return head+`<div class="invite-thread">
     <div class="invite-request">${action('edit',ic('FileText')+'放映笔记',null,'','编辑放映笔记')}<p>${esc(s.questions[i])}</p></div>
     <article class="invite-letter" aria-label="${inviteNames[i]}" tabindex="-1">
-     <h2>${inviteMark()}${title}</h2>${body.map(line=>'<p>'+line+'</p>').join('')}
+     <h2>${inviteMark()}${title}</h2>${body.map((line,n)=>'<p>'+(i===1&&n===0||i===2&&n===1?'<mark>'+line+'</mark>':line)+'</p>').join('')}
     </article>
     <div class="invite-tools">${action('copy',ic('Copy')+'复制'+inviteNames[i])}${versions}</div>
     <div class="invite-manual" role="status"></div>${composer}
    </div>`;
  },
  act(s,k,n,root){
+  if(k==='details'){s.details=!s.details;return 'details'}
   if(k==='edit'){s.editing=s.notes.slice();showInvite(root,'.invite-editor');return 'note0'}
   if(k==='cancel'||k==='save'){
    if(k==='save')s.notes=s.editing.map(v=>v.trim());
@@ -3980,18 +4280,26 @@ defineInstance('claude',{
 // Instance: linear-eng
 defineInstance('linear-eng',{
  title:'构建失败排查',icon:'Terminal',tip:'选择一轮构建，对照失败步骤和日志。在示例中应用修复并重试，回到该分支核对结果。',
+ runs:['main','design/search','fix/sidebar','main','docs/gallery'],
+ failure(n,done){
+  if(done.includes(n))return null;
+  if(n===1)return {phase:1,issue:'搜索框缺少焦点色变量'};
+  if(n===2)return {phase:2,issue:'侧栏在 320px 下溢出 18px'};
+  return null;
+ },
  start:()=>({i:1,step:1,done:[]}),
- adopt(s,m){s.i=m.local?.day!=null?m.local.day%5:(m.n+1)%5;s.step=s.i===2?2:1},
+ adopt(s,m){s.i=(m.n+1)%this.runs.length;s.step=this.failure(s.i,s.done)?.phase??2},
  render(s){
-  const runs=['main','design/search','fix/sidebar','main','docs/gallery'],j=s.i,failed=n=>[1,2].includes(n)&&!s.done.includes(n),bad=failed(j);
-  const phase=j===2?2:1,logs=['依赖校验通过','18 个组件样式已生成','全部页面通过布局检查'];
-  const issue=j===2?'侧栏在 320px 下溢出 18px':'搜索框缺少焦点色变量';
-  return `<header class="case-row"><h2>构建记录</h2><small>studio / web　·　最近 5 次</small></header>
+  const j=s.i,runs=this.runs,failed=n=>this.failure(n,s.done),bad=failed(j);
+  const phase=bad?.phase,steps=['准备','编译','布局检查'],logs=['依赖校验通过','18 个组件样式已生成','全部页面通过布局检查'];
+  const failedStep=bad&&s.step===phase,blocked=bad&&s.step>phase;
+  const result=failedStep?bad.issue:blocked?'上一步失败，等待重试':logs[s.step];
+  return `<header class="case-row"><h2>构建记录</h2><small>studio / web<span>　·　最近 5 次</span></small></header>
     <div class="ci-dots">${runs.map((branch,n)=>action('build:'+n,'<i style="--n:'+[62,44,80,72,50][n]+'%"></i><b>#'+(418-n)+'</b><span>'+(failed(n)?'失败':'通过')+'</span>',n===j,failed(n)?'bad':'',branch)).join('')}</div>
     <section class="ci-log"><h3>#${418-j}　${runs[j]}</h3>
-    <div class="case-wrap">${['准备','编译','布局检查'].map((v,n)=>action('step:'+n,(bad&&n===phase?'× ':bad&&n>phase?'– ':'✓ ')+v,n===s.step)).join('')}</div>
-    <output>${bad&&s.step===phase?issue:bad&&s.step>phase?'上一步失败，等待重试':logs[s.step]}</output>
+    <div class="ci-steps">${steps.map((v,n)=>action('step:'+n,(n===phase?'× ':n>phase?'– ':'✓ ')+v,n===s.step,n===phase?'bad':n>phase?'blocked':'')).join('')}</div>
+    <output class="${failedStep?'bad':''}"><strong>0${s.step+1}　${steps[s.step]} · ${failedStep?'失败':blocked?'未执行':'通过'}</strong>${result}</output>
     ${bad?action('rerun',j===2?'允许侧栏换行并重试':'补充焦点色并重试'):'<b>✓ '+(s.done.includes(j)?'重试成功':'构建通过')+'</b>'}</section>`;
  },
- act(s,k,n){if(k==='build'){s.i=n;s.step=n===2?2:1}if(k==='step')s.step=n;if(k==='rerun'){s.done.push(s.i);s.step=2;return 'build:'+s.i}}
+ act(s,k,n){if(k==='build'){s.i=n;s.step=this.failure(n,s.done)?.phase??2}if(k==='step')s.step=n;if(k==='rerun'){s.step=this.failure(s.i,s.done).phase;s.done.push(s.i);return 'build:'+s.i}}
 });

@@ -13,10 +13,12 @@ function festivalStar(i){
   </svg>`;
 }
 function billingCover(i){
-  const income=i===1,month=i===2?'五月':'六月';
+  const income=i%2===1,month=i>=2?'五月':'六月';
+  const ledger=instances.get('alipay'),entries=ledger.bills[i],[name,amount]=entries[0];
+  const total=entries.reduce((sum,row)=>sum+row[1],0);
   return `<span class="ex-art" data-art="payment"><span class="bill-face">
-    <span>账单　/　${month}</span><span>${income?'收入':'支出'} (元)</span><b>${['150.50','2,001.50','118.50'][i]}</b>
-    <span><i aria-hidden="true" data-kind="${income?'credit':'food'}">${['云','稿','食'][i]}</i>${['云间咖啡','设计稿酬','园区食堂'][i]}<b>${['−28.00','+1,800.00','−18.50'][i]}</b></span>
+    <span>账单　/　${month}</span><span>${income?'收入':'支出'} (元)</span><b>${ledger.cash(total)}</b>
+    <span><i aria-hidden="true" data-kind="${income?'credit':'food'}">${name[0]}</i>${name}<b>${income?'+':'−'}${ledger.cash(amount)}</b></span>
    </span></span>`;
 }
 const coverTempos=[96,120,144,72];
@@ -31,15 +33,15 @@ function tempoCover(s){
 function exhibitCover(item,s){
   if(item.id==='metal')return tempoCover(s);
   const key=item.design.scene,model=exhibits.get(key),local=s.local||{};
-  const state={...model.create(),i:s.n,cover:true,...local};
+  const state={...model.create(),i:key==='album'?previewIndex(item,s.n):s.n,cover:true,...local};
   model.choose?.(state);
   const cover=instances.get(item.id)?.cover?.(s.n,state);
   const art=cover?'<span class="ex-art" data-art="'+key+'">'+cover.html.replaceAll('XID','ex'+(++exhibitSerial))+'</span>':key==='payment'?billingCover(s.n):key==='sweets'?
     '<span class="ex-art" data-art="sweets"><span class="soda-cover"><b>POP<br>WAVE!</b>'+festivalStar(s.n)+'<i>夏日音乐节　08 / '+(16+s.n)+'</i></span></span>':exhibitPicture(key,state);
   const link=s.linked?btn(ic('ArrowUpRight'),'visit','在实验室中打开'+item.zh,'ex-link mc-go'):'';
   const pin=key==='album'&&!s.linked?btn('','pin','换图钉并扫亮相框','ex-pin-key'):'';
-  const modes=s.linked?[]:key==='focus'?focusNames:key==='payment'?['六月支出','六月收入']:[];
-  const picks=modes.map((label,i)=>btn(key==='payment'?label.slice(2):'','pick-'+i,label+'模式','ex-mode ex-mode-'+i,i===s.n)).join('');
+  const modes=s.linked?[]:key==='focus'?focusNames:key==='payment'?['支出','收入'].map(v=>(s.n>=2?'五月':'六月')+v):[];
+  const picks=modes.map((label,i)=>btn(key==='payment'?label.slice(2):'','pick-'+i,label+'模式','ex-mode ex-mode-'+i,i===(key==='payment'?s.n%2:s.n))).join('');
   const hint=key==='sweets'?'切换音乐节日期，8 月 '+(16+s.n)+' 日':key==='payment'?'查看下一组账单':key==='album'?'翻到下一张照片':model.label(state);
   return `<div class="mc ex-cover" data-mini="${key}"><div class="mc-window">
     ${btn(art,'next',cover?.label||hint,'mc-change mc-go ex-picture')}${pin}${picks}${link}${s.linked?'':cover?.controls||''}</div></div>`;
@@ -59,7 +61,7 @@ function ferryCoverKey(api,e){
 function turnExhibit(api,key,act){
   const s=api.s,local=s.local??={},count=demos.get(api.view.dataset.scene).count;
   const previous=s.n;
-  if(act.startsWith('pick-'))api.step(+act.slice(5));
+  if(act.startsWith('pick-'))api.step((key==='payment'&&s.n>=2?2:0)+Number(act.slice(5)));
   else if(act==='pin')local.pin=local.pin?0:1;
   else api.step((s.n+(act==='prev'?-1:1)+count)%count);
   api.redraw();

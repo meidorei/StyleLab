@@ -4,7 +4,7 @@ ink-switch|墨滴开关|Ink Switch|把扩散的墨色限制在胶囊内部，圆
 detent|刻度旋钮|Detent Dial|环形刻度和离散刻点让旋钮每转一格都有清晰的落点。|沿外圈转动，或从中心拖动。也可以用方向键逐格调整音量。|音频设备 仪表|292B30 45484E E2E3E6 FFB873
 odometer|滚轮步进器|Odometer Stepper|数字固定等宽，让变化的位数沿加减方向滚入。|试着从 09 加到 10，或按减号反向滚动。|数量选择 计时器|E0E7FA FFFFFF 1A2B56 3462FA
 leaf-tabs|翻页标签|Leaf Tabs|标签与纸张使用相同的颜色，选中项自然接到对应内容。|依次选择三个标签，查看不同的旅行笔记。|内容浏览 资料夹|F4C985 FFF2D4 F69D82 212118
-strike|划线清单|Stroke Checklist|笔划沿着文字展开，勾选与取消保持相同的节奏。|勾选任意一行，试试全部完成后再取消。|待办 清单|FDF6E6 253D35 D8E7BE FF9656
+strike|划线清单|Stroke Checklist|笔划沿着文字展开，勾选与取消保持相同的节奏。|勾选任意一行，试试全部完成后再取消。|待办 清单|FDF6E6 253D35 F3F5EA FF9656
 notches|档位滑块|Notch Slider|每个刻度对应明确档位，已选范围会以另一种颜色标出。|点按档位或左右拖动，选择新的风速。|控制面板 设备|F0F1F5 181D28 D0D2DF 6A57D2
 strength|强度指示器|Strength Meter|用字符组合样例演示分级反馈，文字与色条同时变化。|切换样例或改写演示文字，观察各条规则的勾选状态。请勿输入真实密码。|输入反馈 表单|E9E8FA 2B2752 DE6A52 28704F
 chips|标签输入|Chip Input|输入内容确认后成为可移除的独立标签，并保留键盘焦点。|输入并回车，或点建议词保留草稿。点标签移除，空输入时也能按退格删除。|筛选 表单|EAEDF1 FFFFFF CFE4FA 193C65
@@ -89,9 +89,9 @@ function gradeExample(a){
   el.setAttribute('aria-label',gradeRules[i]+(flags[i]?'，已满足':'，未满足'));
  })
 }
-demo('strength',()=>controlFrame(`<div class="mc-grade">
- <label>字符样例　·　勿填真实密码<output></output></label>
- <div class="row"><input type="text" aria-label="演示文字" value="Studio26" maxlength="24" autocomplete="off">${icoBtn('Shuffle','swap','换一个样例')}</div>
+demo('strength',s=>controlFrame(`<div class="mc-grade">
+ <label for="${s.uid}-sample">字符样例<output></output></label>
+ <div class="row"><input id="${s.uid}-sample" type="text" aria-label="演示文字" aria-describedby="${s.uid}-note" value="Studio26" maxlength="24" autocomplete="off" spellcheck="false"><small id="${s.uid}-note">勿填真实密码</small>${icoBtn('Shuffle','swap','换一个样例')}</div>
  <div class="row" aria-hidden="true">${fills(4,()=>'<i></i>')}</div>
  <div class="mc-criteria">${gradeRules.map(v=>'<span role="img">'+v+'</span>').join('')}</div>
  </div>`),{
@@ -113,11 +113,11 @@ function addChip(a,suggestion){
  if(suggestion)field.setSelectionRange(...selection)
 }
 demo('chips',s=>controlFrame(`<div class="mc-chips">
- <div class="between"><b>作品标签</b><span class="chip-count">${(s.chips||chipIdeas.slice(0,2)).length} / 4</span></div>
+ <div class="between"><b>作品标签</b><output aria-live="polite"></output><span class="chip-count">${(s.chips||chipIdeas.slice(0,2)).length} / 4</span></div>
  <div class="row chip-chosen">${(s.chips??['摄影','设计']).map((t,i)=>btn(esc(t)+ic('X'),'rm-'+i,'移除'+t)).join('')}</div>
- <div class="row chip-editor"><input type="text" aria-label="添加标签" maxlength="6" autocomplete="off" placeholder="新标签…">${icoBtn('Plus','add','添加标签')}</div>
+ <div class="row chip-editor"><input type="text" aria-label="添加标签" maxlength="6" autocomplete="off" placeholder="输入新标签，按回车添加">${icoBtn('Plus','add','添加标签')}</div>
  <div class="chip-ideas"></div>
- </div>`,'<output>输入后按回车　·　最多 4 个</output>'),{
+ </div>`),{
  mount:syncChips,after:syncChips,
  action(a,k,el){
   if(k==='add')return addChip(a);
@@ -126,7 +126,7 @@ demo('chips',s=>controlFrame(`<div class="mc-chips">
   el.remove();
   a.all('[data-act^="rm-"]').forEach((b,i)=>b.dataset.act='rm-'+i);
   syncChips(a);
-  liveValue(a,'输入后按回车　·　最多 4 个');a.find('input').focus({preventScroll:true})
+  liveValue(a,'');a.find('input').focus({preventScroll:true})
  },
  on:{keydown(a,e){if(e.isComposing||!e.target.matches('input'))return;if(e.key==='Enter'){e.preventDefault();addChip(a)}if(e.key==='Backspace'&&!e.target.value)a.all('[data-act^="rm-"]').at(-1)?.click()}}
 });
@@ -134,7 +134,7 @@ const planOptions=[['个人',1,19],['团队',5,69]];
 demo('plans',s=>controlFrame(`<div class="mc-plans">${planOptions.map(([name,seats,price],i)=>`<button data-act="pick-${i}" aria-pressed="${s.n===i}">
  <span>${name} ${ic(s.n===i?'CircleCheck':'Circle')}</span><b>¥${price}</b>
  <span class="mc-seats">${seats} 席位<i aria-hidden="true">${fills(seats,()=>'<i></i>')}</i></span>
- </button>`).join('')}</div>`,'每月合计　¥'+planOptions[s.n][2]));
+ </button>`).join('')}</div>`,planOptions[s.n][1]+' 席位　·　每月合计　¥'+planOptions[s.n][2]));
 demo('copy-morph',()=>controlFrame(btn('<i></i>#285647 <span>'+ic('Copy')+'</span>','copy','复制色值 #285647')+'<small role="status">点按复制色值</small>'),{
  mount(a){a.onCleanup(()=>{delete a.s.copyRequest})},
  async action(a,k,button){
@@ -154,8 +154,8 @@ demo('copy-morph',()=>controlFrame(btn('<i></i>#285647 <span>'+ic('Copy')+'</spa
   a.later(()=>{icon.innerHTML=ic('Copy');status.textContent='点按复制色值'},1800)
  }
 });
-demo('plane-send',s=>sv('100 62.5','<path d="M0 9Q18 15 19 8T9 7C3 21 27 24 40 25M64 56Q80 41 87 51T77 55Q70 47 100 40" stroke="#648dc0" stroke-opacity=".48" stroke-width=".55" stroke-dasharray="1.5 1.4"/>','full mc-trail')+controlFrame(`${s.n?'<div class="mc-sent"><span>'+esc(s.msg)+'</span><small>'+ic('CheckCheck')+'已模拟发送</small></div>':''}
- <div class="mc-compose row"><input type="text" aria-label="演示消息" autocomplete="off" maxlength="32" value="${s.n?'':'周六一起去看展？'}" placeholder="写条消息…">${icoBtn('Send','go','发送演示消息')}</div>`,s.n?'':'本地模拟 · 消息不会发出'),{
+demo('plane-send',s=>sv('100 62.5','<path d="M0 9Q18 15 19 8T9 7C3 21 27 24 40 25M64 56Q80 41 87 51T77 55Q70 47 100 40" stroke="#648dc0" stroke-opacity=".25" stroke-width=".45" stroke-dasharray="1.5 1.4"/>','full mc-trail')+controlFrame(`${s.n?'<div class="mc-sent" role="status"><span>'+esc(s.msg)+'</span><small>'+ic('CheckCheck')+'已模拟发送 · 仅本地可见</small></div>':''}
+ <div class="mc-compose row"><input type="text" aria-label="演示消息，仅本地模拟" autocomplete="off" maxlength="32" value="${s.n?'':'周六一起去看展？'}" placeholder="写条消息…">${icoBtn('Send','go','发送演示消息')}</div>`),{
  action(a){
   const el=a.find('input'),msg=el.value.trim();
   if(!msg){
@@ -192,13 +192,13 @@ function checkMockCode(a){
  }
  a.step(status);
  el.setAttribute('aria-invalid',status===2);
- liveValue(a,['演示码　1 2 3 4','验证通过','请重试　·　演示码 1234'][status]);
+ liveValue(a,['请输入四位数字','验证通过','与演示码不符，请重新输入'][status]);
  if(status===2)el.select()
 }
 demo('pin-shake',s=>controlFrame(`<div class="pin-ticket">
- <div class="between"><b>${ic('LockKeyhole')}四位演示码</b><output id="${s.uid}-pin">演示码　1 2 3 4</output></div>
+ <div class="between"><b>${ic('LockKeyhole')}四位演示码</b>${btn('填入 1234','example','填入演示码 1234')}</div>
  <div class="mc-code">${fills(4,()=>'<i aria-hidden="true"></i>')}<input type="text" aria-label="四位演示码 1234" aria-describedby="${s.uid}-pin" inputmode="numeric" autocomplete="off" maxlength="4"></div>
- <div class="pin-choices">${btn('试试错码','mismatch')}${btn('填入 1234','example')}</div>
+ <div class="pin-choices"><output id="${s.uid}-pin" aria-live="polite"></output>${btn('试试错码','mismatch')}</div>
  </div>`),{
  mount:checkMockCode,on:{input:checkMockCode},action(a,k){
   const el=a.find('input');

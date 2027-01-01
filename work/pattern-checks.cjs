@@ -132,7 +132,7 @@ async function checkEffect(page,id,perform,checks){
     case 'split-flap':ok=transform(tiles[3].querySelector(':scope > g[transform]')).includes('scale(1 0)')&&transform(tiles[0].querySelector('g[transform]')).includes('scale(1 1)');break
     case 'layout-flip':ok=transform(tiles.at(-1)).startsWith('translate(92 69)')&&Math.abs(tiles.at(-1).getCTM().a/tiles[0].getCTM().a-262/122)<1e-6&&all('text').length===0;break
     case 'sheet-stack':ok=tiles.length===3&&transform(tiles[0]).includes('rotate(24)')&&transform(tiles[1]).includes('rotate(-24)')&&transform(tiles[2]).includes('rotate(0)')&&all('text').filter(el=>el.textContent==='A').length===6;break
-    case 'spring-chain':ok=+attr(svg.querySelector('circle[r="30"][fill="#f46b46"]'),'cy')===93&&+attr(svg.querySelector('circle[r="25"][fill="#237e93"]'),'cy')>100;break
+    case 'spring-chain':ok=+attr(svg.querySelector('circle[r="36"][fill="#f46b46"]'),'cy')===93&&+attr(svg.querySelector('circle[r="25"][fill="#237e93"]'),'cy')>100;break
     case 'liquid-meter':ok=all('text').filter(t=>t.textContent==='42%').length===2;break
     case 'line-race':ok=group('城市')==='translate(0 90)'&&group('海岸')==='translate(0 270)'&&!!named('94');break
     case 'ring-proof':ok=paths.filter(p=>attr(p,'d').includes('A128 128')).length===12&&all('text').length===1&&attr(named('πr²'),'opacity')==='1';break
@@ -287,7 +287,10 @@ async function checkEffect(page,id,perform,checks){
  case 'shimmer':{
   await actions('play',700,'play',620)
   const positions=await run(()=>['.sk-pic','.sk-author i','.sk-author span','.sk-info b','.sk-info>span:first-of-type','.sk-info>span:last-of-type'].map(q=>document.querySelector(q).getBoundingClientRect().top))
-  expect('六处占位共享扫光时钟',(await timing()).map(a=>a[0]),Array(6).fill(950))
+  expect('照片先到，右栏所有空位共享一道连续扫光',[(await timing()).map(a=>a[0]),await run(()=>{
+   const track=document.querySelector('.sc').getAnimations({subtree:true}).find(a=>a.animationName==='shine')
+   return [track.effect.target.className,track.effect.target.parentNode.className,getComputedStyle(document.querySelector('.sk-pic .photo')).visibility,document.querySelector('.sk-info').ariaHidden]
+  })],[[950],['sk-light','sk-info','visible','true']])
   const busy=await get('.sk-body','aria-busy')
   await actions(700)
   expect('重复加载，早一轮结束不提前撤销忙态',[busy,await get('.sk-body','aria-busy'),await step()],['true',null,'1'])
@@ -364,6 +367,10 @@ async function checkEffect(page,id,perform,checks){
  }
  case 'bounce':{
   expect('纯色底上只保留红球和投影',[await scene.evaluate(el=>getComputedStyle(el).backgroundImage),await count('svg'),await get('[data-act=play]','aria-label')],['none',0,'让红色小球弹跳'])
+  expect('释放前红球悬起，影子缩小',await scene.evaluate(el=>{
+   const ball=el.querySelector('.rubber-ball').getBoundingClientRect(),shadow=el.querySelector('.ball-shadow').getBoundingClientRect()
+   return [Math.round((shadow.y+shadow.height/2-ball.bottom)/el.clientWidth*100),Math.round(shadow.width/ball.width*100)]
+  }),[23,68])
   const arr=await cue()
   const k=await run(()=>document.querySelector('.rubber-ball').getAnimations()[0].effect.getKeyframes().map(f=>+f.offset.toFixed(3)))
   expect('球与影共用时长，检查触地、峰顶和复原帧',[arr.map(a=>a[0]),k],[[1620,1620],[0,.28,.31,.468,.61,.64,.746,.83,.86,.927,.97,1]])
@@ -373,10 +380,15 @@ async function checkEffect(page,id,perform,checks){
  }
  case 'slide':{
   const picture=()=>get('.slide-track','aria-label')
-  expect('海湾首图复用本地风景照，画面不叠加文字或箭头',[
+  expect('两图按七三分屏，点击区域与接缝重合',await scene.evaluate(el=>{
+   const extent=el.getBoundingClientRect(),seam=el.querySelector('.photo:last-child').getBoundingClientRect().left
+   const prev=el.querySelector('[data-act=prev]').getBoundingClientRect(),next=el.querySelector('[data-act=next]').getBoundingClientRect()
+   return [Math.round((seam-extent.left)/extent.width*100),Math.abs(prev.right-seam)<1,Math.abs(next.left-seam)<1]
+  }),[70,true,true])
+  expect('海湾与拱门复用本地风景照，画面不叠加文字或箭头',[
    await picture(),await first('.slide-track .photo').evaluate(el=>getComputedStyle(el,'::before').backgroundImage.includes('travel.webp')),
    (await text()).trim(),await count('svg')
-  ],['海湾帆船',true,'',0])
+  ],['海湾帆船与沙色拱门',true,'',0])
   await actions('next','next','prev')
   const arr=await timing()
   expect('前进两次再后退，不累积旧图层',[await step(),await count('.slide-track .photo'),arr.map(a=>a[0])],['1',2,[620,620]])
@@ -438,6 +450,7 @@ async function checkEffect(page,id,perform,checks){
   const start=await all()
   await actions('next')
   const second=await all()
+  expect('两列按钮与图墙同步，焦点跟随当前列数', [await read('.column-choice [aria-pressed=true]'),await focused()],['2 列','current-layout'])
   await actions('photo-5','back')
   const grid=[await count('.masonry-wall>div'),await count('.masonry-wall button'),await focused()]
   expect('三列改两列，放大并返回原图，六张图各出现一次',[start===second,await all()===start,grid],[true,true,[2,6,'photo-5']])
@@ -489,6 +502,10 @@ async function checkEffect(page,id,perform,checks){
   expect('临界宽度两侧卡片重排、柱区高度和选中时段',layout,
    [2,2,2,3,3].map(n=>[n,true,n===2?130:147,'bar-1']))
   expect('汇总卡保留完整访问量',await get('[data-act=metric-0]','aria-label'),'访问量 42,800')
+  await trial('[data-act=bar-3]',-121,0,true)
+  expect('取消横拖后仍保留第 2 周',await get('.dash-bars .picked','data-act'),'bar-1')
+  await key('ArrowRight','[data-act=bar-1]')
+  expect('用键盘继续查看下一周',[await focused(),(await read('output')).replace(/\s+/g,'')],['bar-2','第3周7.4%'])
   await actions('pick-0')
   expect('四周第二柱切换转化率后保留时段，再切七日视图',[rate,await count('.dash-bars button')],['第2周7.3%',7])
   const sample=await run(()=>{
@@ -559,8 +576,9 @@ async function checkEffect(page,id,perform,checks){
   const before=await read('.album-summary')
   await actions('dense')
   const compact=await read('.album-summary')
+  expect('紧凑模式选中四列',await read('.column-choice [aria-pressed=true]'),'4 列')
   await actions('dense')
-  expect('选第三张，切换密度两次后摘要与选择不变',[before===compact,before===await read('.album-summary'),await active()],[true,true,'pick-2'])
+  expect('选第三张，切换密度两次后摘要与选择不变',[before===compact,before===await read('.album-summary'),await get('.album-list button[aria-pressed=true]','data-act'),await read('.column-choice [aria-pressed=true]')],[true,true,'pick-2','2 列'])
   break
  }
  case 'table':{
@@ -592,10 +610,19 @@ async function checkEffect(page,id,perform,checks){
   const b=await sizes(),title=await read('h3')
   await actions('issue')
   expect('换篇保留用户选择的正文大小',[await read('h3')!==title,await sizes()],[true,b])
+  const art=()=>run(()=>document.querySelector('.read-art').innerHTML)
+  const rain=await art()
+  const area=await run(()=>[288,320,350,400].map(width=>{
+   document.querySelector('#mount').style.width=width+'px'
+   const root=document.querySelector('.sc'),image=root.querySelector('.read-art')
+   return root.scrollWidth<=root.clientWidth&&image.getBoundingClientRect().bottom<root.getBoundingClientRect().bottom-6
+  }))
+  expect('雨天随笔大字档的插图在纸面内，底部仍有留白',area,[true,true,true,true])
   await actions('issue')
   expect('循环换篇回到原文',await read('h3'),title)
+  expect('末饰与文章同步更换',await art()!==rain,true)
   await actions('next')
-  expect('仅放大正文，标题保持原尺寸，恢复后字号相同',[a,b,await sizes()],[[20,13.28],[20,15.32],[20,13.28]])
+  expect('仅放大正文，标题保持原尺寸，恢复后字号相同',[a,b,await sizes()],[[21.2,14.8],[21.2,16.68],[21.2,14.8]])
   break
  }
  case 'accordion':{
@@ -883,7 +910,11 @@ async function checkEffect(page,id,perform,checks){
  case 'tour':{
   await actions('next','end')
   const skip=(await text()).includes('跳过')
-  await actions('reset','pick-2','next')
+  await actions('reset')
+  expect('重播后可继续用回车前进',await focused(),'next')
+  await actions('pick-2','prev','prev')
+  expect('退回首步时焦点移交下一步',[await step(),await focused()],['0','next'])
+  await actions('pick-2','next')
   expect('跳过后重播，直接选最后一步并正常结束',[skip,(await text()).includes('已了解'),await focused()],[true,true,'reset'])
   break
  }
@@ -941,6 +972,18 @@ async function checkEffect(page,id,perform,checks){
   const [start,name]=await states()
   await key('Space','[role=switch]')
   const on=await states()
+  if(id==='bloom-toggle'){
+   const aligned=await scene.evaluate(el=>{
+    const box=el.closest('#mount'),petal=el.querySelector('i:nth-of-type(5)'),core=el.querySelector('b')
+    return [320,640,400].map(width=>{
+     box.style.width=width+'px'
+     const p=petal.getBoundingClientRect(),c=core.getBoundingClientRect(),r=el.getBoundingClientRect()
+     return Math.abs(r.width-width)<1&&[p,c].every(b=>Math.abs(b.x+b.width/2-r.x-width/2)<1)&&
+      Math.abs(p.bottom-c.y-c.height/2)<1&&[petal,core].every(n=>getComputedStyle(n).transform==='none')
+    })
+   })
+   expect('开花后切换宽度，顶瓣根部与花心重合，去掉静止时的额外变换',aligned,[true,true,true])
+  }
   await key('Enter','[role=switch]')
   const off=await states()
   const extra=id==='bloom-toggle'?await count('button i'):1
@@ -1182,6 +1225,10 @@ async function checkEffect(page,id,perform,checks){
    const hint=await word();await page.mouse.up()
    return [hint,await step()]
   }
+  expect('静止时双箭头中心标出 50 单位的确认位置',await run(()=>{
+   const button=document.querySelector('.sc button'),arrow=getComputedStyle(button,'::before')
+   return Math.round((parseFloat(arrow.left)+parseFloat(arrow.width)/2)/button.closest('.sc').clientWidth*100)
+  }),61)
   expect('从轨道中间起拖，退回后不确认',await fromTrack(8,110,114,120,228,199),['向右滑动确认','0'])
   expect('从轨道中间拖满阈值',await fromTrack(200),['松手确认','1'])
   await key('Enter','button')
@@ -1198,6 +1245,7 @@ async function checkEffect(page,id,perform,checks){
   await actions(510)
   r.push(await word())
   expect('400px 画布检查 31px、32px 取消和 32px 正常下拉',r,['0','0','1','已更新 1 次'])
+  expect('仅新增的首行高亮，原首行保留', [await count('button b.just-in'),await read('button b:last-child')].map(String), ['1','周末天气多云 · 21°'])
   const previous=await read('button b')
   await actions('push',150,'push')
   await trial('button',0,55)
@@ -1218,9 +1266,11 @@ async function checkEffect(page,id,perform,checks){
  }
  case 'domino':{
   const r=[]
+  expect('首牌微倾，等待操作时不显示复原提示',await scene.evaluate(el=>[getComputedStyle(el.querySelector('.mg-row i')).transform!=='none',el.querySelector('small').textContent]),[true,''])
   for(const k of ['0','3','7']){
    await actions(k)
    r.push(await count('.fallen'))
+   expect('推倒后显示复原提示',await read('small'),'点按复原')
    await actions(k)
    r.push(await count('.fallen'))
   }
@@ -1339,6 +1389,15 @@ async function checkEffect(page,id,perform,checks){
   break
  }
  case 'frame-cut':{
+  for(const frame of [0,37,74]){
+   await type(frame)
+   const offset=await run(()=>{
+    const input=document.querySelector('.sc input'),bar=input.getBoundingClientRect(),radius=input.closest('.sc').clientWidth*.02
+    const head=document.querySelector('.tx-frame-head').getBoundingClientRect()
+    return Math.abs(bar.x+radius+input.valueAsNumber*(bar.width-2*radius)/74-head.x-head.width/2)
+   })
+   assert.ok(offset<1,'播放头与滑块中心偏差 '+offset+'px，帧 '+frame)
+  }
   await type(37);const before=await count('linearGradient')
   await actions('next')
   expect('第 38 帧换镜不动字幕',[before,await count('linearGradient'),await count('text:text-is("去海边的路上")')],[1,0,1])
@@ -1428,6 +1487,10 @@ async function checkEffect(page,id,perform,checks){
   const halfway=await val()
   await actions('mode-2')
   expect('三种节奏沿用相对进度',[halfway,await val(),await word()],['870','1350','1.35 / 2.70 s'])
+  expect('时间轴与播放头共用一个可拖区域',await scene.evaluate(el=>{
+   const range=el.querySelector('input').getBoundingClientRect(),head=el.querySelector('circle[cy="294"]').getBoundingClientRect()
+   return [Math.abs(range.x+range.width/2-head.x-head.width/2)<1,range.top<=head.top,range.bottom>head.bottom,el.querySelector('input').getAttribute('aria-valuetext')]
+  }),[true,true,true,'1.35 秒，共 2.70 秒'])
   expect('串行中点三角轨道仍在起点',[await get('circle','cx'),await get('rect[fill="#b6442c"]','x'),await get('path[fill="#474fcd"]','d')],['588','298','M48 223l24 44h-48Z'])
   break
  }

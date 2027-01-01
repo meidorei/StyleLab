@@ -20,6 +20,10 @@ const assert=require('node:assert/strict');
     const entries=$$('#gallery [data-card]:has(.mc)');
     const steps=e=>demos.get(e.dataset.card).count;
     const max=Math.max(...entries.map(steps));
+    const composer=$('#gallery [data-card="claude"]');
+    if(!$('.mc-go[aria-pressed=false]',composer)||$('[data-act^="prompt-"]',composer))issues.push(['claude','unexpected drafts']);
+    // The first click writes the initial version before cycling through revisions.
+    $('[data-act=next]',composer).click();
     for(let n=0;n<max;n++){
      const frames=entries.filter(e=>n<steps(e));
      if(n)for(const e of frames)$('[data-act=next]',e).click();
@@ -27,7 +31,15 @@ const assert=require('node:assert/strict');
       const id=e.dataset.card,win=$('.mc-window',e),rect=win.getBoundingClientRect();
       count++;
       if(+$('.sc',e).dataset.step!==n||/undefined|NaN|\[object Object\]/.test(win.innerHTML))issues.push([id,n,'bad step or content']);
-      if(!$('.mc-go',win)||!$('.mc-change',win))issues.push([id,n,'missing control']);
+      // The grid's three metric labels replace the separate cycling control.
+      const change=id==='swiss-grid'?'.mc-top .mc-metrics button[data-act=next]':'.mc-change';
+      if(!$('.mc-go',win)||!$(change,win))issues.push([id,n,'missing control']);
+      if(id==='swiss-grid'){
+       const tabs=$$('.mc-metrics button',win);
+       if(tabs.length!==3||tabs.some((tab,i)=>tab.textContent!==['访问量','订单数','回访率'][i]||
+          tab.getAttribute('aria-pressed')!==String(n===i)||!tab.getBoundingClientRect().width)||
+          tabs[(n+1)%3]!==$(change,win))issues.push([id,n,'metric selection or order']);
+      }
       if($('[data-act=visit],[data-open],[data-experience]',win))issues.push([id,n,'navigation inside preview']);
       const route=$('.mc-travel',win);
       if(route){
@@ -38,6 +50,8 @@ const assert=require('node:assert/strict');
         if(!r.width||r.top<rect.top||r.bottom+1>dock.top||occlusion.some(b=>r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top))issues.push([id,n,'obscured route marker']);
        }
       }
+      if(id==='claude'&&($('.mc-welcome strong',win).textContent!==inviteOpenings[n]||
+         !$('.mc-go[aria-pressed=true]',win)||$$('[data-act^="prompt-"]',win).length!==2))issues.push([id,n,'wrong draft']);
       if(id==='wellness'){
        const active=$$('.mc-ryokan-hours [aria-pressed=true]',win);
        if(active.length!==1||active[0].textContent!==['晨光','午后','入夜'][n]||
@@ -54,7 +68,9 @@ const assert=require('node:assert/strict');
         const angle=parseFloat(getComputedStyle($('.meter-needle',lamp)).rotate);
         if(!Number.isFinite(angle)||Math.abs(angle-(power*106-53))>.01)issues.push([id,n,'wrong needle',angle]);
        }else{
-        const light=Number(getComputedStyle($('.lamp-model span',lamp),'::after').opacity);
+        const point=id==='vision'?$('.vision-pin',lamp):$('.lamp-model span',lamp);
+        const light=Number(getComputedStyle(point,id==='vision'?'::before':'::after').opacity);
+        if(id==='vision'&&Math.abs(light-.8*power)>.001)issues.push([id,n,'wrong pin intensity']);
         if((light>0)!==room.power)issues.push([id,n,'wrong lamp glow']);
        }
       }
@@ -66,7 +82,7 @@ const assert=require('node:assert/strict');
     }
     return {styles:entries.length,count,issues:issues.slice(0,25)}
    });
-   console.log(width,report);assert.equal(report.styles,67);assert.equal(report.count,252);assert.deepEqual(report.issues,[]);
+   console.log(width,report);assert.equal(report.styles,67);assert.equal(report.count,253);assert.deepEqual(report.issues,[]);
   }
   await p.click('[data-cat=visual]');
   const cover=id=>p.locator('#gallery [data-card="'+id+'"]');

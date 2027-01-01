@@ -399,6 +399,16 @@ function conversationReply(room,text){
 function chatProof(s,item){
   if(s.room===0){
     const size=s.typeSize;
+    if(studyItem?.id==='soft-glow'){
+      const samples=[20,24].map((n,i)=>{
+        const tag=size===n?'strong':'span';
+        return control('headline',n,`<${tag} style="font-size:${n}px">沿途的光</${tag}><small>${i?'B':'A'} · ${n}px</small>`,'','选择 '+n+' 像素标题，随回复引用',size===n);
+      });
+      return `<span class="chat-insert chat-headline">
+        <span class="chat-rule"><small>首页题签</small>${chatPalette(item)}</span>
+        <span role="group" aria-label="选择回复引用的标题" class="glow-proofs">${samples.join('')}</span>
+      </span>`;
+    }
     const sizes=[20,24].map((n,i)=>control('headline',n,(i?'B':'A')+' · '+n+'px','','预览 '+n+' 像素标题',size===n));
     return `<span class="chat-insert chat-headline">
        <span class="chat-rule"><small>首页题签</small>${chatPalette(item)}</span>
@@ -458,11 +468,13 @@ function chatLine(self,msg,item,s,bot,index,style,time,samples,last){
   const stamp=bot?'':`<small class="chat-stamp">${time||'10:'+['18','21','23'][index]}${self&&time&&!channel?ic('Check'):''}</small>`;
   const author=channel?`<b class="chat-speaker">${self?'我':chatRooms[s.room][0]}${stamp}</b>`:'';
   const proof=last&&!self&&!bot?chatProof(s,item):'';
+  const quote=studyItem?.id==='soft-glow'&&self&&[20,24].includes(samples)?
+    `<small class="glow-quote">沿途的光　${samples===20?'A':'B'} · ${samples}px</small>`:'';
   const liked=s.hearts[s.room].includes(index),label=liked?'取消喜欢这条消息':'喜欢这条消息';
   const reaction=item.id==='soft-glow'&&!self?glyphKey('reaction',index,'Heart',label,liked):'';
   const count=2+Number(liked);
   const tally=item.id==='discord'&&index===0?control('reaction',index,ic('Heart',liked?'filled':'')+count,'chat-tally',label+'，已有 '+count+' 人喜欢',liked):'';
-  return `<div class="chat-line ${self?'mine':'theirs'}">${!bot&&(!self||channel)?authorBadge(self?6:s.room):''}<span>${author}${esc(msg)}${channel?'':stamp}${tally}${proof}</span>${reaction}</div>`;
+  return `<div class="chat-line ${self?'mine':'theirs'}">${!bot&&(!self||channel)?authorBadge(self?6:s.room):''}<span>${author}${quote}${esc(msg)}${channel?'':stamp}${tally}${proof}</span>${reaction}</div>`;
 }
 function chatHistory(list,item,s,bot){
   const lines=list.map(([self,msg,style,time,samples],i)=>chatLine(self,msg,item,s,bot,i,style,time,samples,i===list.length-1));
@@ -596,7 +608,9 @@ product('chat',{
     if(bot)askGuide(s,text,item);
     else{
       if(s.room===1&&/看展|这个展|展览|展厅|美术馆/.test(text))s.museum=true;
-      s.threads[s.room].push([1,text,null,time],[0,conversationReply(s.room,text),null,time]);
+      const sent=[1,text,null,time];
+      if(studyItem?.id==='soft-glow'&&s.room===0)sent.push(s.typeSize);
+      s.threads[s.room].push(sent,[0,conversationReply(s.room,text),null,time]);
     }
     s.cleared[bot?3:s.room]=null;
     s.drafts[bot?3:s.room]='';return 'field:message';

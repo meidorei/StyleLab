@@ -152,8 +152,13 @@ const focusTimes=[25,5,15],focusNames=['专注','短休','长休'];
 const focusClock=t=>padNumber(Math.floor(t/60))+':'+padNumber(t%60);
 function focusDial({i,cover=false,left=focusTimes[i]*60}){
   const [bg,fg,ink]=[['#dfebd5','#abd5a8','#173e2b'],['#f1e5ff','#dac3fa','#40254e'],['#ffebda','#ffba9f','#522813']][i];
-  return exSvg(`<rect width="640" height="400" fill="${bg}"/><g transform="translate(0 ${cover?0:38})"><g fill="${fg}">
-    ${i===0?fills(12,j=>`<circle cx="320" cy="85" r="58" transform="rotate(${j*30} 320 162)"/>`)+'<circle cx="320" cy="162" r="92"/>':i===1?'<rect x="177" y="22" width="286" height="280" rx="79"/>':'<ellipse cx="320" cy="161" rx="205" ry="129"/>'}</g>
+  const face=cover&&i===0?'#8ec494':fg;
+  const ticks=cover&&i?fills(i===1?5:15,j=>{
+    const x=320+(j-(i===1?2:7))*(i===1?20:10);
+    return `<rect x="${x-2}" y="221" width="4" height="${j%5===0?13:8}" rx="2" fill="${ink}" opacity=".68"/>`;
+  }):'';
+  return exSvg(`<rect width="640" height="400" fill="${bg}"/><g transform="translate(0 ${cover?0:38})"><g fill="${face}">`+
+    `${i===0?fills(12,j=>`<circle cx="320" cy="${cover?60:85}" r="${cover?43:58}" transform="rotate(${j*30} 320 162)"/>`)+`<circle cx="320" cy="162" r="${cover?112:92}"/>`:i===1?'<rect x="177" y="22" width="286" height="280" rx="79"/>':'<ellipse cx="320" cy="161" rx="205" ry="129"/>'}</g>${ticks}
     <g fill="${ink}" font-family="Arial" text-anchor="middle"><text x="320" y="182" font-size="76" letter-spacing="-4" font-weight="bold">${focusClock(left)}</text>
     ${cover?focusNames.map((name,j)=>`<rect x="${117+139*j}" y="323" width="128" height="56" rx="28" fill="${j===i?ink:fg}"/><text x="${181+139*j}" y="360" font-size="25" fill="${i===j?bg:ink}">${name}</text>`).join(''):''}</g></g>`);
 }
@@ -220,7 +225,10 @@ exhibit('garden',{
     const device=(op,name,icon)=>exAction(op,
       ic(icon)+'<b>'+name+'</b><span>'+gardenWatts[op]+' W</span><i aria-hidden="true"></i>',s[op]);
     const summary=op=>[2,0,1].filter(i=>s.plan[i][op]).map(i=>sunHours[i]).join('、')||'关闭';
-    return `<header>${exTitle(solarWatts[s.i]+' W','温室光伏发电')}
+    const paired=studyItem?.id==='solar';
+    const reading=paired?`<div class="garden-readings" aria-live="polite">${exTitle(solarWatts[s.i]+' W',sunHours[s.i]+'发电')}
+      <div class="garden-battery"><strong>${total} Wh</strong><span>当日电池净增</span></div></div>`:exTitle(solarWatts[s.i]+' W','温室光伏发电');
+    return `<header>${reading}
       <div class="ex-choices" role="group" aria-label="安排供电时段">${[2,0,1].map(i=>
         exAction('index',sunHours[i]+'<span>'+sunStarts[i]+':00</span>',s.i===i,i)).join('')}</div>
       </header>${art}
@@ -230,7 +238,7 @@ exhibit('garden',{
         ${exStatus(ic('BatteryFull')+(net>=0?'存入电池':'电池供电')+'<b>'+Math.abs(net)+' W</b>')}
       </div>
       <div class="garden-plan" aria-live="polite">
-        <div><strong>电池净增 ${total} Wh</strong><p>每段 1 小时，共 3 段</p></div>
+        <div><strong>${paired?'电池收支计划':'电池净增 '+total+' Wh'}</strong><p>每段 1 小时，共 3 段</p></div>
         <div><p>灌溉　${summary('pump')}</p><p>补光　${summary('lamp')}</p></div>
         <div>${control('restore','','恢复','ex-btn',s.saved?'恢复已保存的计划':'保存计划后可恢复',null,!s.saved||saved)}
         ${control('save','',saved?ic('Check')+'已保存':'保存计划','ex-btn ex-primary','',null,saved)}</div>
@@ -347,8 +355,10 @@ function signalPath({i,fork=0}){
     <polyline points="${points.join(' ')}" stroke="#a99bd8" stroke-dasharray="6 9" stroke-width="4"/>
     <polyline points="${path}" stroke="#ff34eb" stroke-width="12" class="ex-wire" stroke-linejoin="round"/>
     <polyline points="${path}" stroke="#ffc3fc" stroke-width="3"/>
-    ${points.filter((_,j)=>j%3===0).map(([a,b])=>`<circle cx="${a}" cy="${b}" r="13" stroke="#ff87e9" stroke-width="6" fill="#190e42"/>`).join('')}
-    <circle cx="${x}" cy="${y}" r="29" stroke="#40fef4" stroke-width="3"/><circle cx="${x}" cy="${y}" r="16" fill="#40fef4" class="ex-wire"/>
+    ${points.filter((_,j)=>j%3===0).map(([a,b],j)=>j*3<=at?
+      `<circle cx="${a}" cy="${b}" r="16" stroke="#112052" stroke-width="3" fill="#40fef4"/>`:
+      `<g class="wire-wait"><circle cx="${a}" cy="${b}" r="21" fill="#140c32"/><circle cx="${a}" cy="${b}" r="20" stroke="#ff80eb" stroke-dasharray="24 7.42" stroke-linecap="round" stroke-width="5"/></g>`).join('')}
+    <circle cx="${x}" cy="${y}" r="28" stroke="#40fef4" stroke-width="3" class="wire-active"/>
     <g fill="#8dfef0" font-family="monospace" font-size="23"><text x="48" y="248">IN</text><text x="530" y="369">OUT</text></g>`);
 }
 exhibit('circuit',{
@@ -412,12 +422,15 @@ exhibit('botany',{
 // Exhibit: album|travel habitat
 const filmCells=[1,15,0,14,2,12],filmTitles=['蓝色假期','花开的声音','夏日雪线','午夜散步','沙之城','庭院深处'];
 exhibit('album',{
-  count:6,initial:()=>({cover:0,trim:0,pin:0}),label:()=> '翻到下一张照片',
+  count:6,initial(){
+    const first=studyItem?.id==='millennium'?previewIndex(studyItem):0;
+    return {i:first,cover:first,trim:0,pin:0};
+  },label:()=> '翻到下一张照片',
   picture:({i,trim=0,pin=0})=>`<span class="ex-print-photo" data-frame="${trim}"><i>✧</i><i>✦</i><span class="ex-polaroid">${scenePhoto(filmCells[i])}<span class="ex-shine"></span></span>
     <span class="ex-pin" style="--pin:${pin?'#63faff':'#ff63be'}"></span><span class="ex-y2k">Summer ✧ 2K</span></span>`,
   page:(s,art)=>`<header>${exTitle(filmTitles[s.i],s.i===s.cover?'相册封面':'底片 0'+(s.i+1)+' / 06')}${exAction('cover',s.i===s.cover?'已设为封面':'选作封面',s.i===s.cover)}</header>
     ${art}<div class="ex-stack">${exTools(exChoices(['银边','激光粉'],s.trim,'trim')+exChoices(['粉图钉','蓝图钉'],s.pin,'pin'))}
-    <div class="ex-film">${filmCells.map((v,j)=>control('index',j,scenePhoto(v)+(s.cover===j?'<span class="ex-cover-star">★</span>':''),'',filmTitles[j]+(s.cover===j?'，相册封面':''),j===s.i)).join('')}</div>
+    <div class="ex-film">${filmCells.map((v,j)=>control('index',j,scenePhoto(v)+(s.cover===j?'<span class="ex-cover-star">'+(studyItem?.id==='millennium'?'当前封面':'★')+'</span>':''),'',filmTitles[j]+(s.cover===j?'，相册封面':''),j===s.i)).join('')}</div>
     ${exAction('index','从封面开始浏览',null,s.cover)}</div>`,
   apply(s,op,k){if(op==='cover')s.cover=s.i;else s[op]=k}
 });
@@ -480,6 +493,18 @@ exhibit('invoice',{
   picture:({i,annual=false})=>`<span class="ex-stripe" style="filter:hue-rotate(${i*9}deg)"><i></i><span>${pricePlans[i]}计划</span><span>¥${planPrice[i]*(annual?10:1)}<em> / ${annual?'年':'月'}</em></span><span>✓　${[1,5,15][i]} 个席位</span></span>`,
   page(s,art){
     const due=planPrice[s.i]*(s.annual?10:1);
+    if(studyItem?.id==='stripe'){
+      const seats=[1,5,15][s.i],feature=['个人项目与云端同步','团队项目与共享组件','多团队空间与权限管理'][s.i];
+      const plan=`<span class="ex-art"><span class="ex-stripe plan-pass"><i></i>
+        <strong>${seats} <em>个席位</em></strong><b>${feature}</b>
+        <span class="plan-seats" aria-hidden="true">${fills(seats,()=>'<u></u>')}</span></span></span>`;
+      const benefits=s.paid?'<div class="ex-picture">'+plan+'</div>':control('cycle','',plan,'ex-picture',seats+' 个席位，'+feature+'，切换方案');
+      const unit=planPrice[s.i],cycle=s.annual?'12 个月':'1 个月';
+      return benefits+`<div class="ex-stack">${exTitle(pricePlans[s.i]+'计划',s.paid?'支付成功 · 模拟收据':'订阅结算 · 仅作演示')}
+       ${s.paid?'':exTools(exChoices(pricePlans,s.i)+exChoices(['按月','按年 · 免两月'],+s.annual,'billing'))}
+       ${exStatus('<span>'+cycle+' × ¥'+unit+(s.annual?'　− ¥'+unit*2:'')+'</span><strong>'+(s.paid?'已付':'合计')+' <b>¥'+due+'.00</b></strong>')}
+       ${s.paid?exTools(exAction('back','返回修改')):exAction('pay','模拟支付',null,'','ex-primary')}</div>`;
+    }
     return art+`<div class="ex-stack">${exTitle(pricePlans[s.i]+'计划',s.paid?'支付成功 · 模拟收据':'订阅结算 · 仅作演示')}
       ${exTools(s.paid?exAction('back','返回修改'):exChoices(pricePlans,s.i)+exChoices(['按月','按年 · 免两月'],+s.annual,'billing'))}
       ${exStatus((s.annual?'12 个月':'1 个月')+'　¥'+planPrice[s.i]+' / 月'+(s.annual?'　− ¥'+2*planPrice[s.i]:'')+'<br>'+(s.paid?'已付':'合计')+'　¥'+due+'.00')}

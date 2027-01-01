@@ -51,11 +51,11 @@ function magnet(a,e){
  let [x,y]=posOf(e,a.root);
  a.find('.mag-unit').style.transform='translate('+((x-.5)*66)+'%, '+((y-.5)*62)+'%)';
 }
-function centerMagnet(a){a.find('.mag-unit').style.transform=''}
-motion('magnetic',()=>btn('<span class="mag-unit">'+ic('ArrowUpRight')+'<b>Pull me</b></span>','play','磁吸与回弹','mag-field'),a=>{
+function centerMagnet(a){a.find('.mag-unit').style.transform='translate(0)'}
+motion('magnetic',()=>btn('<span class="mag-unit"><b>吸附</b></span>','play','磁吸与回弹','mag-field'),a=>{
  centerMagnet(a);a.step(1-a.s.n);
  move(a,'.mag-unit',[{transform:'translate(0)'},{transform:'translate(42%,-22%) rotate(9deg)',offset:.32},{transform:'translate(-14%,8%) rotate(-4deg)',offset:.61},{transform:'translate(6%,-3%)',offset:.82},{transform:'translate(0)'}],950,{easing:'ease-in-out'})
-},{pointermove:magnet,pointerleave:centerMagnet});
+},{pointermove:magnet,pointerleave:centerMagnet,pointercancel:centerMagnet,focusout:centerMagnet});
 motion('stagger',()=>`${playButton('重播消息入场','RotateCcw')}<div class="in-stack">${['陆宁接受了邀请','配色方案等待评审','修改已自动保存'].map((label,i)=>'<div class="in-item"><i>'+ic(['Users','Palette','Check'][i])+'</i><b>'+label+'</b><small>'+[1,3,6][i]+' 分钟前</small></div>').join('')}</div>`,a=>{
  a.all('.in-item').forEach((el,i)=>{
   el.getAnimations().forEach(anim=>anim.cancel());
@@ -65,7 +65,7 @@ motion('stagger',()=>`${playButton('重播消息入场','RotateCcw')}<div class=
 motion('morph',()=>{
  const choices=['圆角方块','水滴','圆形'].map((label,i)=>btn('<i></i>'+label,'shape-'+i,'','morph-'+i,i===0));
  const shape=btn('<span></span>'+ic('Sparkles'),'play','切换图形','morph-shape');
- return `<div class="morph-grid">${shape}<i></i><i></i><i></i><i></i></div>
+ return `<div class="morph-grid">${shape}</div>
   <div class="morph-options" role="group" aria-label="目标轮廓">${choices.join('')}</div>`;
 },(a,act)=>{
  const next=act.startsWith('shape-')?+act.slice(6):(a.s.n+1)%3;
@@ -124,11 +124,12 @@ motion('reveal',s=>`<div class="reveal-base">${revealFrame(s.n)}</div><div class
  if(anim)a.later(done,970);else done();
 });
 const lines=['Hello, World!','Design in motion.','试试逐字呈现。','Less, but better.'];
-motion('typing',()=>`<div class="type-card"><div class="between"><span class="type-lamps"></span>${playButton('开始打字')}</div><div class="console-line"><i>›</i> <span>Hello, World!</span><b></b></div></div>`,a=>{
+motion('typing',()=>`<div class="type-card"><div class="between"><span class="type-lamps"></span>${playButton('开始打字')}</div><div class="console-line" role="img" aria-label="${lines[1]}"><i>›</i> <span>Design in</span><b></b></div></div>`,a=>{
  const line=a.find('.console-line span'),control=a.find('button');
  const stop=()=>{a.s.busy=false;line.textContent=lines[a.s.n];control.innerHTML=ic('Play');control.setAttribute('aria-label','开始打字')};
  a.cancel();if(a.s.busy)return stop();
- a.step((a.s.n+1)%lines.length);if(softMotion.matches||!Intl.Segmenter)return stop();
+ a.step((a.s.n+1)%lines.length);line.parentElement.setAttribute('aria-label',lines[a.s.n]);
+ if(softMotion.matches||!Intl.Segmenter)return stop();
  const chars=Array.from(new Intl.Segmenter('zh',{granularity:'grapheme'}).segment(lines[a.s.n]),part=>part.segment);
  a.s.busy=true;control.innerHTML=ic('SkipForward');control.setAttribute('aria-label','立即显示');line.textContent='';
  chars.forEach((c,i)=>a.later(()=>line.textContent+=c,i*90));
@@ -162,20 +163,31 @@ const skStories=[
  ['雪线之上','山顶的一抹橙色慢慢退去。','营地刚刚醒来。',0,'陈夏']
 ];
 motion('shimmer',s=>{
- const [title,lead,tail,index,author]=skStories[s.n];
+ const at=Math.max(0,s.n-1),[title,lead,tail,index,author]=skStories[at];
  return `<article class="sk-card">
-   <div class="between"><b>旅途札记</b>${playButton('重新加载','RefreshCw')}</div>
+   <div class="between"><b>旅途札记</b><span role="status"></span>${playButton(s.n?'加载下一篇':'加载这篇札记','RefreshCw')}</div>
    <div class="sk-body">
     <div class="sk-pic">${photo(index,'full')}</div>
-    <div class="sk-info">
-     <div class="sk-author"><i>${author[0]}</i><span>${author} · ${[5,4,3,6][s.n]} 分钟</span></div>
-     <b>${title}</b><span>${lead}</span><span>${tail}</span>
+    <div class="sk-info" aria-hidden="${!s.n}">
+     <div class="sk-author"><i>${author[0]}</i><span>${author} · ${[5,4,3,6][at]} 分钟</span></div>
+     <b>${title}</b><span>${lead}</span><span>${tail}</span><em class="sk-light" aria-hidden="true"></em>
     </div>
    </div>
  </article>`
 },a=>{
- a.cancel();a.root.classList.add('loading');a.find('.sk-body').setAttribute('aria-busy','true');
- a.later(()=>{a.root.classList.remove('loading');a.s.n=(a.s.n+1)%4;a.redraw()},1300)
+ a.cancel();
+ const next=a.s.n%skStories.length,body=a.find('.sk-body');
+ a.find('.sk-info').setAttribute('aria-hidden','true');
+ a.find('.sk-pic .photo').className='photo photo-'+skStories[next][3]+' full';
+ a.find('[role=status]').textContent='正在加载…';
+ a.find('button').setAttribute('aria-label','重新加载这篇札记');
+ body.removeAttribute('aria-busy');
+ void body.offsetWidth;
+ body.setAttribute('aria-busy','true');
+ a.later(()=>{
+  a.s.n=next+1;a.redraw();
+  a.find('[role=status]').textContent='已载入《'+skStories[next][0]+'》';
+ },1300)
 });
 
 function particles(a,count,hearts){
@@ -198,11 +210,11 @@ function clearBurst(a,target){
  a.find(target).getAnimations().forEach(track=>track.cancel());
 }
 function awardRays(){
- const burst=fills(14,i=>{
-  const a=i/14*Math.PI*2,x=50+34*Math.cos(a),y=31.25+20*Math.sin(a);
-  return `<path transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${Math.round(i*360/14)})" d="M0 0h${i%2?3:5}"/>`
+ const rays=7,burst=fills(rays,i=>{
+  const a=(i+.2)/rays*Math.PI*2,x=50+34*Math.cos(a),y=31.25+20*Math.sin(a);
+  return `<path transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${Math.round(a*180/Math.PI)})" d="M0 0h${i%2?3:5}"/>`
  });
- return sv('100 62.5','<g stroke-linecap="round" stroke="#eda343" stroke-width="1.2">'+burst+'</g><g fill="#e18228"><path d="m22 11 1 3 3 1 -3 1 -1 3 -1 -3 -3 -1 3 -1ZM77 45l.75 2 2 .75 -2 .75 -.75 2 -.75 -2 -2 -.75 2 -.75Z"/></g>','full award-rays')
+ return sv('100 62.5','<g stroke-linecap="round" stroke="#eda343" stroke-width="1.2">'+burst+'</g><g fill="#e18228"><path d="m27 9 1 3 3 1 -3 1 -1 3 -1 -3 -3 -1 3 -1ZM77 45l.75 2 2 .75 -2 .75 -.75 2 -.75 -2 -2 -.75 2 -.75Z"/></g>','full award-rays')
 }
 motion('confetti',()=>awardRays()+btn(ic('Trophy')+'<b>Complete</b>','play','完成并庆祝','finish-btn'),a=>{
  clearBurst(a,'button');
@@ -236,7 +248,7 @@ motion('shared',()=>fills(4,i=>btn(photo(i,'full'),'pic-'+i,'查看'+journeys[i]
  if(opening)el.insertAdjacentHTML('beforeend','<span class="shared-caption">'+journeys[index]+ic('Minimize2')+'</span>');
  else el.querySelector('.shared-caption')?.remove();
  el.setAttribute('aria-label',opening?'缩小图片':'查看'+journeys[index]);
- a.all('button').forEach(b=>b.inert=opening&&b!==el);
+ a.all('button').forEach(b=>{b.inert=opening&&b!==el;b.classList.toggle('last-viewed',b===el)});
  const dest=el.getBoundingClientRect();
  const spec={transformOrigin:'top left',transform:'translate('+(frame.left-dest.left)+'px,'+(frame.top-dest.top)+'px) scale('+(frame.width/dest.width)+','+(frame.height/dest.height)+')',zIndex:3};
  move(a,el,[spec,{transformOrigin:'top left',transform:'none',zIndex:3}],530,{easing:'cubic-bezier(.3,.78,.25,1)'});
@@ -264,7 +276,7 @@ const goalStart=[65,42,80];
 motion('progress',()=>{
  const tracks=goalStart.map((value,i)=>{
   const circle=`cx="50" cy="50" r="${45-i*10}" stroke-width="7"`;
-  return `<g class="ring-goal goal-${i}"><circle ${circle} stroke="currentColor" opacity=".15"/>
+  return `<g class="ring-goal goal-${i}${i===0?' selected':''}"><circle ${circle} stroke="currentColor" opacity=".15"/>
     <circle class="progress-arc" ${circle} stroke="currentColor" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-value}"/></g>`
  });
  const options=goalNames.map((name,i)=>btn(`<i></i>${name}<em>${goalStart[i]}%</em>`,'goal-'+i,'','goal-'+i,i===0));
@@ -278,6 +290,7 @@ motion('progress',()=>{
   if(index===selected)return;
   a.s.finishInterpolation?.();
   a.s.goal=selected;
+  a.all('.ring-goal').forEach((el,i)=>el.classList.toggle('selected',i===selected));
   a.all('.ring-values button').forEach((el,i)=>el.setAttribute('aria-pressed',i===selected));
   number.textContent=values[selected]+'%';
   number.className='goal-'+selected;
@@ -293,6 +306,7 @@ motion('progress',()=>{
 });
 motion('bounce',()=>btn('<span class="ball-shadow"></span><span class="rubber-ball"></span>','play','让红色小球弹跳','full bounce-board'),a=>{
  const el=a.find('.rubber-ball');
+ a.root.classList.add('released');
  a.step(1-a.s.n);
  a.find('.bounce-board').getAnimations({subtree:true}).forEach(m=>m.cancel());
  let frames=[],shadow=[];
@@ -314,17 +328,26 @@ const slidePhotos=[1,2,3,0];
 const slideIndex=n=>(n+slidePhotos.length)%slidePhotos.length;
 motion('slide',s=>{
  const title=offset=>artLabels[slidePhotos[slideIndex(s.n+offset)]];
- return `<div class="slide-track" role="img" aria-label="${title(0)}">${photo(slidePhotos[s.n],'full')}</div>
-  ${btn('','prev','上一张照片，'+title(-1),'slide-side')}
-  ${btn('','next','下一张照片，'+title(1),'slide-side')}`;
+ const split=!s.chosen;
+ return `<div class="slide-track${split?' split':''}" role="img" aria-label="${split?title(0)+'与'+title(1):title(0)}">${photo(slidePhotos[s.n],'full')}${split?photo(slidePhotos[1],'full'):''}</div>
+  ${btn('','prev',split?'展开左图，'+title(0):'上一张照片，'+title(-1),'slide-side')}
+  ${btn('','next',(split?'展开右图，':'下一张照片，')+title(1),'slide-side')}`;
 },(a,act)=>{
- const dir=act==='prev'?-1:1,old=a.s.n;
- a.s.n=slideIndex(old+dir);a.redraw();
- a.find('.slide-track').insertAdjacentHTML('afterbegin',photo(slidePhotos[old],'full'));
+ const dir=act==='prev'?-1:1,old=a.s.n,split=!a.s.chosen;
+ a.s.chosen=true;
+ a.s.n=split&&dir<0?old:slideIndex(old+dir);
+ a.redraw();
+ if(softMotion.matches)return;
+ const track=a.find('.slide-track'),left=split&&dir<0;
+ track.insertAdjacentHTML(left?'beforeend':'afterbegin',photo(slidePhotos[left?1:old],'full'));
  const [first,second]=a.all('.photo');
- move(a,first,[{translate:'0'},{translate:-dir*100+'%'}],620,{easing:'ease-in-out'});
- const enter=move(a,second,[{translate:dir*100+'%'},{translate:'0'}],620,{easing:'ease-in-out'});
- if(enter)enter.onfinish=()=>first.remove();else first.remove();
+ // Keep the sail in view. The right photograph covers the overlap until the seam exits.
+ const from=split?['-12%','70%']:['0%',dir*100+'%'];
+ const to=left?['0%','100%']:[-dir*100+'%','0%'];
+ const opts={easing:'ease-in-out',fill:'forwards'};
+ const one=move(a,first,[{translate:from[0]},{translate:to[0]}],620,opts);
+ const two=move(a,second,[{translate:from[1]},{translate:to[1]}],620,opts);
+ two.onfinish=()=>{(left?second:first).remove();one.cancel();two.cancel()};
 },{keydown(a,e){
  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
  e.preventDefault();e.stopPropagation();
@@ -365,17 +388,20 @@ function chatCup(){
 }
 motion('loader',()=>`<div class="chat-wait">
  <span>周六一起去喝咖啡？</span>
- <div>${chatCup()}${btn('<span class="load-dots" aria-hidden="true"><i></i><i></i><i></i></span><b>查看回复</b>','play','模拟接收回复','load-button')}</div>
- <small role="status">点气泡，试试接收消息</small>
+ <div>${chatCup()}${btn('<span class="load-dots" aria-hidden="true"><i></i><i></i><i></i></span><b></b>','play','模拟接收回复','load-button')}</div>
+ <small role="status"></small>
  </div>`,a=>{
  a.cancel();
  const button=a.find('button'),status=a.find('small');
- a.step(1);a.find('b').textContent='正在输入';
+ if(a.s.n===1){a.step(0);void button.offsetWidth}
+ a.step(1);a.find('b').textContent='';
+ button.setAttribute('aria-label','正在输入，重新等待回复');
  button.setAttribute('aria-busy','true');
  status.textContent='等待对方回复…';
  a.later(()=>{
   a.step(2);a.find('b').textContent='十点，老地方见！';
   button.setAttribute('aria-busy','false');
-  status.textContent='已收到回复，点气泡重播';
+  button.setAttribute('aria-label','十点，老地方见！点按重播');
+  status.textContent='收到回复，十点，老地方见！';
  },1900)
 });

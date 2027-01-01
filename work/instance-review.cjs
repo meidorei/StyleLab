@@ -27,17 +27,19 @@ function assessment(){
 function reviewPage(root=site,report=assessment()){
   const html=read(path.join(root,'index.html'));
   const app=read(path.join(root,'js/app.js'));
-  function section(start,end){
-    const a=app.indexOf(start),b=app.indexOf(end,a+1);
+  function section(start,end,source=app){
+    const a=source.indexOf(start),b=source.indexOf(end,a+1);
     assert.ok(a>=0&&b>a,'Missing gallery code '+start+' … '+end);
-    return app.slice(a,b);
+    return source.slice(a,b);
   }
   const helpers=[
     "const page='review';",
     'const codexReport='+JSON.stringify(report).replace(/</g,'\\u003c')+';',
     section('const $gallery=', 'function measureCards'),
+    // The picker and search need the category helpers, without the gallery's filter listeners.
+    section('const inCategory=', 'const categoryLabel=',read(path.join(root,'js/library/gallery.js'))),
     section('const shortCategory=', 'let noticeTimer'),
-    section('function matches(', 'function filtered('),
+    section('const categoryTokens=', 'function filtered('),
     section('async function copyText', '// Record the guide')
       .replace('(skillReader.open?skillReader:detail.open?detail:document.body)','document.body'),
     read(path.join(src,'rechecks.js')),read(path.join(src,'feedback.js')),read(path.join(src,'review.js'))

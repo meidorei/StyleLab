@@ -26,7 +26,7 @@ demo('command',s=>{
    </div>${textButton('返回','back')}</div>
    <div class="cmd-stars" aria-label="${s.all?'全部':'星标'}笔记">${list}</div></div>`,theme);
  }
- return panel(`<div class="command-input row">${ic('Search')}<input aria-label="查找命令" type="search" maxlength="30" placeholder="输入命令…" autocomplete="off">${ic('Command')}</div><div class="cmd-list">${cmdList('',0)}</div><div class="cmd-info" role="status">${s.info?ic('CircleCheck')+esc(s.info):'↑ ↓  选择　　 ↵  执行'}</div>`,theme);
+ return panel(`<label class="command-input row">${ic('Search')}<input aria-label="查找命令" type="search" maxlength="30" placeholder="输入命令…" autocomplete="off">${ic('Command')}</label><div class="cmd-list">${cmdList('',0)}</div><div class="cmd-info" role="status">${s.info?ic('CircleCheck')+esc(s.info):'↑ ↓  选择　　 ↵  执行'}</div>`,theme);
 },{
  action(a,act){
   const {s}=a;
@@ -93,7 +93,7 @@ demo('wizard',s=>{
  }
  const choices=[
   `<strong>这次去哪里？</strong><div>${options(0,'ans')}</div>`,
-  `<div>${options(1,'ans')}</div><div>${options(2,'paper')}</div>`,
+  `<div role="group" aria-label="天数"><small>天数</small>${options(1,'ans')}</div><div role="group" aria-label="卡纸"><small>卡纸</small>${options(2,'paper')}</div>`,
   `<strong>${summary}</strong><span>${wizardAnswers[2][size]} · ${format} cm</span>`
  ];
  return `<div class="trip-plan">${tripSteps(s)}
@@ -122,6 +122,12 @@ demo('wizard',s=>{
  a.redraw()
 }});
 const dragLabels=['Sketch ideas','Choose colors','Build layout'];
+function cancelReorder(a,e){
+ const grab=a.s.grab;
+ if(!grab||(e&&grab.pointer!==e.pointerId))return;
+ delete a.s.grab;
+ a.redraw();
+}
 function moveItem(a,from,to){
  if(to<0||to>=3||from===to)return;
  const order=a.s.order??=[0,1,2],id=order[from];
@@ -131,22 +137,30 @@ demo('drag',s=>`<div class="drag-board"><div class="between"><b>Priority</b><sma
  action(a,act){const [type,id]=act.split('-'),idx=(a.s.order||[0,1,2]).indexOf(+id);if(type==='grip')return;moveItem(a,idx,idx+(type==='up'?-1:1))},
  on:{
   pointerdown(a,e){
-   const grip=e.target.closest('.grip');if(!grip||e.button!==0)return;
+   const grip=e.target.closest('.grip');if(!grip||e.button!==0||a.s.grab||!e.isPrimary)return;
    const items=a.all('.drag-item'),index=items.indexOf(grip.parentElement);
-   a.s.grab={index,to:index,y:e.clientY,dy:items[1].getBoundingClientRect().y-items[0].getBoundingClientRect().y};
+   a.s.grab={pointer:e.pointerId,index,to:index,y:e.clientY,dy:items[1].getBoundingClientRect().y-items[0].getBoundingClientRect().y};
    grip.setPointerCapture(e.pointerId);items[index].classList.add('dragging')
   },
   pointermove(a,e){
-   const g=a.s.grab;if(!g)return;
+   const g=a.s.grab;if(!g||g.pointer!==e.pointerId)return;
    const dy=e.clientY-g.y;
    const to=Math.max(0,Math.min(2,g.index+Math.round(dy/g.dy)));g.to=to;
+   const board=a.find('.drag-board');
+   board.classList.toggle('inserting',g.index!==to);
+   board.style.setProperty('--drop',to);
    a.all('.drag-item').forEach((el,i)=>{
      el.style.translate='0 '+(i===g.index?Math.max(-g.index*g.dy,Math.min((2-g.index)*g.dy,dy)):i>g.index&&i<=to?-g.dy:i<g.index&&i>=to?g.dy:0)+'px';
    });
   },
-  pointerup(a){const g=a.s.grab;if(!g)return;delete a.s.grab;if(g.index!==g.to)moveItem(a,g.index,g.to);else a.redraw()},
-  pointercancel(a){delete a.s.grab;a.redraw()},
-  keydown(a,e){if(!e.target.closest('.grip')||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const i=a.all('.grip').indexOf(e.target.closest('.grip'));moveItem(a,i,i+(e.key==='ArrowUp'?-1:1))}
+  pointerup(a,e){const g=a.s.grab;if(!g||e.pointerId!==g.pointer)return;delete a.s.grab;if(g.index!==g.to)moveItem(a,g.index,g.to);else a.redraw()},
+  pointercancel:cancelReorder,lostpointercapture:cancelReorder,
+  keydown(a,e){
+   if(a.s.grab){
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelReorder(a)}
+    return
+   }
+   if(!e.target.closest('.grip')||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const i=a.all('.grip').indexOf(e.target.closest('.grip'));moveItem(a,i,i+(e.key==='ArrowUp'?-1:1))}
  }
 });
 demo('undo',s=>{
@@ -192,7 +206,7 @@ demo('searchbox',s=>{
   const [name,,p,route,dist,note]=places[s.open];
   return panel(`<div class="where-open">${photo(p)}${btn(ic('ArrowLeft')+'返回','back')}<div class="between"><b>${name}</b><small>${ic('MapPin')}${route} · ${dist}</small></div><p>${note}</p></div>`);
  }
- return panel(`<div class="where-field row">${ic('Search')}<input type="search" autocomplete="off" aria-label="查找地点" maxlength="28" value="${esc(s.q??'')}" placeholder="搜索目的地">${icoBtn('X','clear','清空输入')}</div><div class="where-matches">${locationResults(s.q||'')}</div>`);
+ return panel(`<div class="where-field row"><label class="row">${ic('Search')}<input type="search" autocomplete="off" aria-label="查找地点" maxlength="28" value="${esc(s.q??'')}" placeholder="搜索目的地"></label>${icoBtn('X','clear','清空输入')}</div><div class="where-matches">${locationResults(s.q||'')}</div>`);
 },{action(a,act){
  if(act==='clear'||act==='restore')a.s.q='';
  const old=a.s.open;
@@ -211,7 +225,7 @@ demo('filter',s=>{
 },{action(a,act){if(act==='reset')return false;const i=+act.slice(4),sel=a.s.selected||[];a.s.selected=sel.includes(i)?sel.filter(k=>k!==i):[...sel,i];a.redraw()}});
 demo('toggle',s=>{
  const values=s.val||[true,true,false];
- return panel(['允许通知','提示音','振动'].map((title,i)=>`<div class="between setting-row ${i&&!values[0]?'dim':''}"><b>${ic(['Bell','Volume2','Smartphone'][i])}${title}</b>${pressSwitch(title,'sw-'+i,values[i],i&&!values[0])}</div>`).join(''))
+ return panel(['允许通知','提示音','振动'].map((title,i)=>`<label class="between setting-row ${i&&!values[0]?'dim':''}"><b>${ic(['Bell','Volume2','Smartphone'][i])}${title}</b>${pressSwitch(title,'sw-'+i,values[i],i&&!values[0])}</label>`).join(''))
 },{action(a,act){a.s.val??=[true,true,false];const i=+act.slice(3);a.s.val[i]=!a.s.val[i];a.redraw()}});
 const ratings=['请打分','很不满意','不太满意','一般','满意','非常满意'];
 function ratingFace(score){
@@ -299,7 +313,7 @@ function cancelHold(a){
  a.find('.hold-text').textContent='提前松开，已取消'
 }
 function endHoldPointer(a,e){if(a.s.pressing===e.pointerId)cancelHold(a)}
-demo('hold',s=>`<div class="hold-box">${s.n===0?btn('<i></i><b>'+ic('Fingerprint')+'长按确认</b>','hold','长按 1.2 秒确认','hold-btn')+'<div class="hold-text" role="status">按住 1.2 秒</div>'+btn('分步确认','two'):s.n===1?'<b>确认完成任务？</b><small>本周清单　/　提交设计稿</small><div class="row">'+textButton('取消','reset','u-secondary')+textButton('确认','done')+'</div>':ic('CircleCheck')+'<b>已确认完成</b><small>提交设计稿　·　已勾选</small>'+btn('重新体验','reset')}</div>`,{
+demo('hold',s=>`<div class="hold-box">${s.n===0?btn('<i></i><b>'+ic('Fingerprint')+'<span>长按确认<small class="hold-text" role="status">按住 1.2 秒</small></span></b>','hold','长按 1.2 秒确认','hold-btn')+btn('分步确认'+ic('ChevronRight'),'two'):s.n===1?'<b>确认完成任务？</b><small>本周清单　/　提交设计稿</small><div class="row">'+textButton('取消','reset','u-secondary')+textButton('确认','done')+'</div>':ic('CircleCheck')+'<b>已确认完成</b><small>提交设计稿　·　已勾选</small>'+btn('重新体验','reset')}</div>`,{
  mount(a){
   const stop=()=>cancelHold(a);
   window.addEventListener('blur',stop);document.addEventListener('visibilitychange',stop);
@@ -327,17 +341,20 @@ demo('hold',s=>`<div class="hold-box">${s.n===0?btn('<i></i><b>'+ic('Fingerprint
  }
 });
 function setSwipe(a,progress){
- const card=a.find('.swipe-card');if(!card)return;card.style.transform='translateX('+(-progress*25)+'%)';
+ const card=a.find('.swipe-card');if(!card)return;card.style.transform='translateX('+(-2-progress*23)+'%)';
  card.querySelector('span').style.translate=(progress*8)+'cqw 0';
  card.querySelector(':scope > .ico').style.rotate=progress>.5?'180deg':'0deg';
- const hint=a.find('.swipe-help');if(hint)hint.innerHTML=ic('MoveHorizontal')+(progress>.6?' 点归档，或向右滑动收回':' 向左滑动试试');
+ const hint=a.find('.swipe-help');if(hint)hint.innerHTML=progress>.6?ic('ArrowRight')+' 向右滑动收回':ic('ArrowLeft')+' 向左滑动';
 }
 function showSwipe(a,n){
  a.step(n);setSwipe(a,n);
- a.find('.swipe-card').setAttribute('aria-expanded',!!n);a.find('.swipe-archive').inert=!n
+ const card=a.find('.swipe-card');
+ card.setAttribute('aria-expanded',!!n);
+ card.setAttribute('aria-label',n?'向右滑动或点按收回':'向左滑动或点按显示归档');
+ a.find('.swipe-archive').inert=!n
 }
-demo('swipe',s=>`<div class="swipe-panel"><div class="between"><b>收件箱</b><small>${s.n===2?'0 封':'1 封'}</small></div>${s.n===2?'<div class="archived row">'+ic('Archive')+'<span><b>作品集更新</b><small>已归档 · 收件箱已清空</small></span>'+btn(ic('Undo2')+'撤销','reset')+'</div>':'<div class="swipe-track">'+btn('归档','archive','','swipe-archive')+btn('<i>'+ic('Mail')+'</i><span><b>作品集更新</b><small>新的设计稿已就绪</small></span>'+ic('ChevronLeft'),'show','滑动或点按显示归档','swipe-card')+'</div><div class="swipe-help">'+ic('MoveHorizontal')+' 向左滑动试试</div>'}</div>`,{
- mount(a){a.find('.swipe-archive').inert=true;a.find('.swipe-card').setAttribute('aria-expanded','false')},
+demo('swipe',s=>`<div class="swipe-panel"><div class="between"><b>收件箱</b><small>${s.n===2?'0 封':'1 封'}</small></div>${s.n===2?'<div class="archived row">'+ic('Archive')+'<span><b>作品集更新</b><small>已归档 · 收件箱已清空</small></span>'+btn(ic('Undo2')+'撤销','reset')+'</div>':'<div class="swipe-track">'+btn('归档','archive','','swipe-archive')+btn('<i>'+ic('Mail')+'</i><span><b>作品集更新</b><small>新的设计稿已就绪</small></span>'+ic('ChevronLeft'),'show','滑动或点按显示归档','swipe-card')+'</div><div class="swipe-help">'+ic('ArrowLeft')+' 向左滑动</div>'}</div>`,{
+ mount(a){showSwipe(a,0)},
  ...dragStudy({
   target:'.swipe-card',
   move(a,d){setSwipe(a,Math.min(1,Math.max(0,a.s.n-d.dx/20)))},
@@ -404,7 +421,10 @@ demo('loadmore',s=>{
   a.later(()=>{
    const restore=a.root.contains(document.activeElement)||held&&document.activeElement===document.body;
    a.s.n++;a.redraw(restore?(a.s.n===2?'reset':'add'):'');
-   const box=a.find('.log-rows');box.scrollTop=box.scrollHeight
+   const box=a.find('.log-rows'),first=box.children[a.s.n*3];
+   box.scrollTop=box.scrollHeight;
+   first.classList.add('log-new');
+   a.later(()=>first.classList.remove('log-new'),1500)
   },530)
  },
  mount(a){this.after(a)},
@@ -421,9 +441,10 @@ demo('bulk',s=>{
  const done=s.done||[],picked=s.picked||[],all=done.length+picked.length===bulkNames.length;
  const toggle=done.length===3?btn('重置','reset'):
   `<button role="checkbox" aria-checked="${all?'true':picked.length?'mixed':'false'}" data-act="all"><i></i>${all?'取消全选':'全选'}</button>`;
- return panel(`<div class="between"><b>今日待办<i class="bulk-meter" aria-hidden="true" style="--done:${done.length}"></i></b>${toggle}</div>
+ const count=picked.length?'已选 '+picked.length+' 项':done.length?'已完成 '+done.length+' 项':'';
+ return panel(`<div class="between"><b>今日待办</b><span class="bulk-count" role="status">${count}</span>${toggle}</div>
   <div class="bulk-list">${bulkNames.map((t,i)=>`<button data-act="sel-${i}" aria-pressed="${picked.includes(i)}" ${done.includes(i)?'disabled':''}>${ic(done.includes(i)?'CircleCheck':picked.includes(i)?'SquareCheck':'Square')}${t}<small>${['计划','原型','调研'][i]}</small></button>`).join('')}</div>
-  <button class="u-main" data-act="finish" ${picked.length?'':'disabled'}>${done.length===3?'全部已完成':'标记完成（'+picked.length+'）'}</button>`)
+  <button class="u-main" data-act="finish" ${picked.length?'':'disabled'}>${done.length===3?'全部已完成':'标记完成'}</button>`)
 },{action(a,act,el,event){
  if(act==='reset')return false;
  const s=a.s,done=s.done??=[],p=s.picked??=[];
@@ -456,8 +477,21 @@ demo('inline',s=>{
  const value=esc(s.name??'周末灵感清单');
  return panel('<small>LIST　/　01</small>'+(s.n?'<input type="text" maxlength="18" autocomplete="off" value="'+value+'" aria-label="编辑清单标题"><div class="row">'+textButton('取消','cancel','u-secondary')+textButton('保存','save')+'</div>':'<div class="between"><b>'+value+'</b>'+icoBtn('Pencil','edit','修改清单标题')+'</div><p>随时记下想到的新点子。</p>'))
 },{action(a,act){if(act==='edit'){a.s.n=1;a.redraw();a.find('input').focus({preventScroll:true});a.find('input').select();return}finishEdit(a,act==='save')},on:{input(a,e){a.find('[data-act="save"]').disabled=!e.target.value.trim()},keydown(a,e){if(!e.isComposing&&e.target.tagName==='INPUT'&&['Escape','Enter'].includes(e.key)){e.preventDefault();e.stopPropagation();finishEdit(a,e.key==='Enter')}}}});
-const tourSteps=[['FolderPlus','新建项目','把同一主题的内容放在一起。'],['Search','快速查找','输入关键词即可定位项目。'],['Star','常用收藏','给常用项目加星，方便下次访问。']];
-demo('tour',s=>`<div class="tour-app"><div class="tour-actions">${tourSteps.map(([icon,label],i)=>btn(ic(icon),'pick-'+i,label,i===s.n?'current':'')).join('')}</div>${s.n<3?`<div class="tour-note fade-on"><b>${s.n+1}/3　${tourSteps[s.n][1]}</b><p>${tourSteps[s.n][2]}</p><div class="between">${btn('跳过','end')}${textButton(s.n===2?'知道了':'下一步')}</div></div>`:`<div class="tour-end"><b>${ic('CircleCheck')} ${s.skipped?'已跳过引导':'已了解 3 个工具'}</b><p>点选任一图标可单独查看说明。</p>${textButton('重新观看','reset')}</div>`}</div>`,{count:4,action(a,act){if(act!=='end'&&!(act==='next'&&a.s.n===2))return false;a.s.skipped=act==='end';a.s.n=3;a.redraw('reset')}});
+const tourSteps=[['FolderPlus','新建项目','把同一主题的内容放在一起。'],['Search','快速查找','输入关键词即可定位项目。'],['Star','常用收藏','加星后，下次从收藏里打开。']];
+demo('tour',s=>{
+ const end=s.n===3;
+ const tools=tourSteps.map(([icon,label],i)=>btn(ic(icon),'pick-'+i,label,i===s.n?'current':'',i===s.n)).join('');
+ const note=end?`<div class="tour-end"><b role="status">${ic('CircleCheck')} ${s.skipped?'已跳过引导':'已了解 3 个工具'}</b><p>点选任一图标可单独查看说明。</p>${textButton('重新观看','reset')}</div>`:
+ `<div class="tour-note fade-on"><div role="status" aria-atomic="true"><b><span>${s.n+1}/3</span>${tourSteps[s.n][1]}</b><p>${tourSteps[s.n][2]}</p></div>
+   <div class="between">${btn('跳过','end')}${s.n?btn('上一步','prev'):''}${textButton(s.n===2?'知道了':'下一步')}</div></div>`;
+ return `<div class="tour-app"><div class="tour-actions"><strong>我的项目</strong>${tools}</div>
+  <div class="tour-files" aria-hidden="true"><div>${ic('Folder')}画册设计</div><div>${ic('FileText')}拍摄清单</div></div>${note}</div>`
+},{count:4,action(a,act){
+ if(act==='reset'){a.s.skipped=false;a.s.n=0;a.redraw('next');return}
+ if(act==='prev'){a.s.n--;a.redraw(a.s.n?'prev':'next');return}
+ if(act!=='end'&&!(act==='next'&&a.s.n===2))return false;
+ a.s.skipped=act==='end';a.s.n=3;a.redraw('reset')
+}});
 const tripsBy=[['Footprints','步行','18 分钟'],['Bike','骑行','6 分钟'],['Bus','公交','9 分钟']];
 function townMap(){
  // Place all three itineraries on one street network and keep the landmarks fixed.
@@ -501,14 +535,59 @@ function rgbFromHSL(h,s,l){
 function paintRGB(a){
  const [h,s,l]=a.all('input').map(i=>Number(i.value));
  const [r,g,b]=rgbFromHSL(h,s/100,l/100), hex='#'+[r,g,b].map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
- const lum=[r,g,b].map(n=>n/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);
- a.find('.color-block').style.background=hex;a.find('.color-block').style.color=lum>.179?'#000':'#fff';a.find('.color-block b').textContent=hex;
- a.root.style.setProperty('--hue',h);a.root.style.setProperty('--sat',s+'%');a.root.style.setProperty('--swatch',hex);
+ const {stroke,swatch}=a.s,prior=stroke?.start??swatch,back=a.find('.color-previous');
+ const channels=[h,s,l];
+ if(prior&&prior.channels.some((v,i)=>v!==channels[i]))a.s.previous=prior;
+ else if(stroke)a.s.previous=stroke.previous;
+ a.s.swatch={channels,hex};
+ const previous=a.s.previous;
+ back.hidden=!previous;
+ if(previous){
+  back.style.backgroundColor=previous.hex;
+  back.title='换回 '+previous.hex;
+  back.setAttribute('aria-label',back.title);
+ }
+ a.find('.color-block').style.background=hex;a.find('.color-block b').textContent=hex;
+ a.root.style.setProperty('--hue',h);a.root.style.setProperty('--sat',s+'%');a.root.style.setProperty('--lightness',l+'%');a.root.style.setProperty('--swatch',hex);
  a.all('input').forEach(input=>{syncRange(input);input.closest('label').querySelector('output').textContent=input.getAttribute('aria-valuetext')});
 }
-demo('color',s=>panel('<div class="color-block"><b>#7A64E8</b>'+btn(ic('Shuffle')+' 换一组','other')+'</div>'+['色相','饱和度','亮度'].map((label,i)=>'<label>'+label+styledRange(['hue','saturation','lightness'][i],label,[250,74,65][i],0,i?100:360,i?'%':'°')+'<output>'+[250,74,65][i]+(i?'%':'°')+'</output></label>').join('')),{mount:paintRGB,action(a){a.all('input').forEach((b,i)=>b.value=[(+b.value+91)%360,62,56][i]);paintRGB(a)},on:{input:paintRGB}});
+demo('color',()=>panel('<div class="color-block"><button type="button" class="color-previous" data-act="previous" aria-label="换回上一颜色" hidden>'+ic('CornerUpLeft')+'</button>'+
+ '<div class="color-caption"><b>#7A64E8</b>'+btn(ic('Shuffle')+' 换一组','other')+'</div></div>'+
+ ['色相','饱和度','亮度'].map((label,i)=>'<label>'+label+styledRange(['hue','saturation','lightness'][i],label,[250,74,65][i],0,i?100:360,i?'%':'°')+'<output>'+[250,74,65][i]+(i?'%':'°')+'</output></label>').join('')),{
+ mount:paintRGB,
+ action(a,k){
+  if(a.s.stroke)return;
+  const next=k==='previous'?a.s.previous?.channels:[(a.s.swatch.channels[0]+91)%360,62,56];
+  if(!next)return;
+  a.all('input').forEach((b,i)=>b.value=next[i]);paintRGB(a)
+ },
+ on:{
+  input:paintRGB,
+  pointerdown(a,e){
+   if(!e.isPrimary||e.button!==0)return;
+   delete a.s.stroke;
+   if(e.target.matches('input'))a.s.stroke={field:e.target,start:a.s.swatch,previous:a.s.previous}
+  },
+  pointerup(a,e){if(e.isPrimary)delete a.s.stroke},
+  pointercancel(a){delete a.s.stroke},
+  lostpointercapture(a){delete a.s.stroke},
+  focusout(a,e){if(e.target===a.s.stroke?.field)delete a.s.stroke}
+ }
+});
 demo('context',s=>`<div class="context-file">${ic('Folder')}<b>${s.fav?'★ ':''}研究笔记</b>${icoBtn('Ellipsis','menu','更多操作')}<span>${s.archive?'已移至归档':'我的项目'}　·　12 项</span></div>${s.n?'<div class="context-pop fade-on">'+btn(ic('Star')+(s.fav?'取消标星':'标星'),'star')+btn(ic('Archive')+(s.archive?'移回项目':'移至归档'),'move')+btn(ic('X')+'关闭','close')+'</div>':''}`,{
  action(a,act){if(act==='star')a.s.fav=!a.s.fav;if(act==='move')a.s.archive=!a.s.archive;a.s.n=act==='menu'?1-a.s.n:0;a.redraw(a.s.n?'star':'menu')},
- on:{contextmenu(a,e){e.preventDefault();a.s.n=1;a.redraw('star')},keydown(a,e){if(e.key==='Escape'&&a.s.n){e.preventDefault();e.stopPropagation();a.s.n=0;a.redraw('menu')}},click(a,e){if(!e.target.closest('button')&&a.s.n){a.s.n=0;a.redraw('menu')}}}
+ on:{
+  contextmenu(a,e){if(!e.target.closest('.context-file'))return;e.preventDefault();a.s.n=1;a.redraw('star')},
+  keydown(a,e){
+   if(!a.s.n)return;
+   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();a.s.n=0;a.redraw('menu');return}
+   const keys=['ArrowUp','ArrowDown','Home','End'],k=keys.indexOf(e.key);
+   if(k<0||!e.target.closest('.context-pop'))return;
+   e.preventDefault();e.stopPropagation();
+   const buttons=a.all('.context-pop button'),n=buttons.length,i=buttons.indexOf(e.target);
+   buttons[[(i+n-1)%n,(i+1)%n,0,n-1][k]].focus({preventScroll:true})
+  },
+  click(a,e){if(!e.target.closest('button')&&a.s.n){a.s.n=0;a.redraw('menu')}}
+ }
 });
 demo('compareSlider',()=>photo(1,'full grey-shot')+photo(1,'full color-shot')+'<span class="split-line"><i>'+ic('ChevronsLeftRight')+'</i></span><small>彩色</small><small>黑白</small><input type="range" min="6" max="94" value="53" aria-label="彩色图像比例">',{on:{input(a,e){a.root.style.setProperty('--divide',e.target.value+'%')}}});

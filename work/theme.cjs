@@ -213,7 +213,7 @@ function scale({id,scene}){
  const levels=wide.type.map(([name,size,weight,line],i)=>{
   const [other,smallSize,smallWeight,smallLine]=mobile.type[i]
   assert.equal(name,other,id+' typography')
-  const role=titles.has(id)||id==='y2k'?name:typeNames[scene][i]||name
+  const role=titles.has(id)||id==='y2k'||id==='atlassian'?name:typeNames[scene][i]||name
   const height=span(line.split(' ')[0],smallLine.split(' ')[0])
   return role+'约 '+range(size,smallSize)+'，字重 '+span(weight,smallWeight)+(height==='默认行高'?'':'，行高 '+height)
  })

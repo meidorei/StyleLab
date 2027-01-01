@@ -6,9 +6,21 @@ for(const [w,h] of [[1300,900],[390,844]]){
  await p.click('[data-cat=layout]');
  const sc=id=>p.locator('.d-'+id), range=sc('split').locator('input');
  const btn=(id,act)=>sc(id).locator('[data-act="'+act+'"]');
+ const albumColumns=()=>sc('cards').locator('.album-list').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+ assert.equal(await albumColumns(),2);
+ const checkFold=async expanded=>{
+  const rail=await sc('sidebar').locator('.sidebar-l').boundingBox(),handle=await btn('sidebar','fold').boundingBox();
+  assert.ok(Math.abs(rail.x+rail.width-handle.x-handle.width/2)<1);
+  assert.equal(await btn('sidebar','fold').getAttribute('aria-expanded'),String(expanded));
+ };
+ await checkFold(true);
  for(let [id,act] of [['bento','pick-1'],['sidebar','fold'],['sidebar','pick-1'],['master','pick-2'],['dashboard','pick-1'],['kanban','move-0'],['timeline','pick-1'],['carousel','pick-2'],['cards','dense'],['table','sort-1'],['holygrail','right'],['reading','next'],['accordion','pick-1'],['immersive','hide'],['newspaper','next'],['bottom','pick-1']]){
  await btn(id,act).first().click()
  }
+ assert.equal(await albumColumns(),4);
+ await checkFold(false);
+ assert.equal(await sc('table').locator('th svg').count(),1);
+ assert.equal(await sc('table').locator('th[aria-sort=ascending] svg').count(),1);
  const task=btn('kanban','move-0'),lanes=sc('kanban').locator('.k-board>div');
  const position=()=>task.evaluate(el=>[...el.parentElement.parentElement.children].indexOf(el.parentElement));
  const dragTask=async (destination,abort=false)=>{
@@ -40,6 +52,7 @@ for(const [w,h] of [[1300,900],[390,844]]){
  const wall=()=>sc('masonry').locator('.masonry-wall button').evaluateAll(els=>els.map(el=>el.dataset.act).sort());
  const images=await wall();assert.equal(new Set(images).size,6);
  await btn('masonry','next').click();assert.deepEqual(await wall(),images);
+ assert.ok(await sc('masonry').locator('.masonry-wall button').evaluateAll(btns=>btns.every(b=>b.offsetHeight>b.offsetWidth*.24)));
  await btn('masonry','photo-5').click();assert.match(await sc('masonry').innerText(),/橙色花事/);
  await btn('masonry','back').click();assert.deepEqual(await wall(),images);
  assert.equal(await sc('masonry').locator('.masonry-wall>div').count(),2);

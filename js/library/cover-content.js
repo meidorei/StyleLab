@@ -2,7 +2,7 @@
 function coverMerch(n,state){
   const s=state.local||{},qty=s.qty||1;
   const [model,name,,price,photo,intro,finish,specs]=shopGoods[n];
-  const image=btn(artwork(photo),'zoom','放大查看'+name,'mc-expand');
+  const image=btn(artwork(photo,photo===9?'mc-cup':''),'zoom','放大查看'+name,'mc-expand');
   const type=`<strong>${name}</strong><small>${model}<b>¥${price}</b></small>`;
   const total=numeric(price*qty);
   const receipt=`<strong>${finish}</strong><small>${specs}<b>¥${total}</b></small>`;
@@ -28,7 +28,8 @@ function coverReactions(item,n,state){
   const up=state.votes?.[n]||0;
   let actions=heart;
   if(id==='reddit'){
-    actions=`<div class="mc-votes">${btn(ic('ArrowUp'),'upvote','赞同','',up===1)}<b>${likes+up}</b>${btn(ic('ArrowDown'),'downvote','不赞同','',up===-1)}</div>`+mark;
+    const replies=btn(ic('MessageCircle')+(state.active?'收起':'2'),'preview',state.active?'收起评论':'展开评论','mc-comments',!!state.active);
+    actions=`<div class="mc-votes">${btn(ic('ArrowUp'),'upvote','赞同','',up===1)}<b>${likes+up}</b>${btn(ic('ArrowDown'),'downvote','不赞同','',up===-1)}</div>`+replies+mark;
   }else if(id==='zhihu'){
     actions=btn(ic('ChevronUp')+'赞同 '+(likes+Number(liked)),'heart','赞同这个回答','mc-agree',liked)+mark;
   }
@@ -46,7 +47,7 @@ function coverDiscussion(item,n,state){
   const open=btn('<strong>'+subject+'</strong>','preview',active?'收起评论':'看评论，'+subject,'mc-go mc-inline',!!active);
   const summary=active?postReplies[n]:postDetails[n].split('。')[0]+'。';
   const excerpt=zh||active?`<span>${summary}</span>`:'';
-  const replies=btn(ic('MessageCircle')+(active?'收起':zh?'评论':'2'),'preview',active?'收起评论':'展开评论','mc-comments',!!active);
+  const replies=zh?btn(ic('MessageCircle')+(active?'收起':'评论'),'preview',active?'收起评论':'展开评论','mc-comments',!!active):'';
   return `<div class="mc-discussion">${next}${open}${excerpt}${art}<div>${coverReactions(item,n,state)}${replies}</div></div>`;
 }
 function coverSocial(id,n,state){
@@ -62,8 +63,8 @@ function coverSocial(id,n,state){
   const art=artwork(photo);
   let body;
   if(id==='weibo'){
-    const related=instances.get(id).related[n];
-    const strip=art+related.map(pic=>artwork(pic)).join('');
+    const post=instances.get(id);
+    const strip=post.album(n).slice(0,3).map(pic=>post.photo(pic)).join('');
     body=`${byline}<span class="mc-topic"><b>#${postTopics[n]}#</b> ${title}</span><span class="mc-triptych">${strip}</span>`;
   }else if(id==='insta'){
     const timeline=fills(postFeed.length,i=>`<i class="${i<=n?'seen':''}"></i>`);
@@ -89,7 +90,32 @@ function coverHills(step,state){
   return top+`<div class="mc-spread mc-hills"><div>${title}${tool}</div>
     ${state?btn(print,'layer-ink',ink?'查看蓝版':'叠印茶园红线','mc-expand',ink):print}</div>`;
 }
+function postcardCover(state){
+  const view=instances.get('romance'),i=state.n,back=!!state.local?.back;
+  const [place,location,photo,code]=view.places[i],card=instanceState('romance').cards[i];
+  const message=card.ink??view.greetings[i],lines=message.trim().split(/\r?\n/);
+  const copy=lines.join('')||'写一张明信片';
+  const letters=Array.from(copy),end=lines.length>1?Math.min(8,Array.from(lines[0]).length):8;
+  const rest=letters.slice(end);
+  const ink=esc(letters.slice(0,end).join(''))+'<br>'+esc(rest.slice(0,rest.length>8?7:8).join(''))+(rest.length>8?'…':'');
+  const picture=back?'<span class="mc-address"><b>寄自</b>'+location+'<br>NO. 0'+(i+1)+'</span>':
+    '<span class="journal-lens">'+scenePhoto(photo,'pd-art')+'</span>';
+  const label=back?'翻回照片':'翻面写寄语';
+  const words=back?`<label class="mc-inline mc-go">
+    <span>Postcard ${ic('Pencil')}</span>
+    <textarea data-adjust-cover="postcard" maxlength="80" rows="2" aria-label="${location}明信片寄语" placeholder="写一张明信片">${esc(message).replace(/^\n/,'\n\n')}</textarea>
+  </label>`:btn('<span>Postcard</span><b>'+ink+'</b>','preview',copy+'，'+label,'mc-inline mc-go');
+  const waves=sv('60 28',fills(3,k=>'<path d="M1 '+(6+8*k)+'q9 -5 19 0t19 0t20 0" stroke="currentColor"/>'));
+  const stamp='<span class="postmark" data-sealed="'+card.sealed+'" aria-hidden="true"><span>'+(card.sealed?'已盖戳':'POSTE')+'</span><b>'+view.dates[i]+'</b>'+code+waves+'</span>';
+  const signed=place+'<span>'+['七月 · 晴','八月 · 晴','四月 · 雨','六月 · 阴','九月 · 晴','冬日 · 雪'][i]+'</span>';
+  return `<div class="mc-spread mc-letter">
+    ${words}
+    ${btn(picture,'postcard',label+'，'+location,'mc-expand',back)}
+    ${coverEdition(signed+stamp,'next','切换明信片，当前为'+location,'mc-change')}
+  </div>`;
+}
 function coverJournal(item,n,state){
+  if(item.id==='romance')return postcardCover(state);
   const s=state.local||{},id=item.id;
   const {fieldNotes,journalLenses,journalCaptions,journalQuotes}=journalIssue(item.id==='japan-edit');
   const [title,subtitle,place,time,photo]=fieldNotes[n],views=journalLenses[n];
@@ -120,16 +146,13 @@ function coverJournal(item,n,state){
     act='dusk';hint='切换暮色';pressed=!!s.dusk;
   }else if(id==='swiss-edit'){
     tool=btn(ic('Grid3X3')+(s.grid?'藏网格':'看网格'),'grid','显示版式网格','mc-press',!!s.grid);
-  }else if(id==='romance'){
-    act='postcard';hint='翻看背面';pressed=!!s.back;
   }
   const caption=!vertical&&act!=='zoom'?coverEdition(place,'next','下一篇手记，当前为'+place,'mc-change mc-place-name'):'';
   const type=state.active?`<small>${caption||vertical?time:place+'　'+time}</small><span class="mc-quote">${journalQuotes[n]}</span>`:
     `<strong>${title}</strong><small>${subtitle}</small>`;
   const main=coverEdition(type,'preview',state.active?'返回封面':'试读'+subtitle,'mc-go');
-  const image=s.back?`<span class="mc-address"><b>${place}　${time}</b>${journalQuotes[n]}</span>`:frame;
   return `<div class="mc-spread${s.grid?' show-grid':''}">
-    <div>${main}${state.active?'':tool}${caption}</div>${stamp}${btn(image,act,hint,'mc-expand',pressed)}</div>`;
+    <div>${main}${state.active?'':tool}${caption}</div>${stamp}${btn(frame,act,hint,'mc-expand',pressed)}</div>`;
 }
 
 function coverAtlas(item,n,preview){

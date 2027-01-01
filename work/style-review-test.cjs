@@ -85,9 +85,17 @@ async function layout(page,width,height,all=false){
         // The previous equal-width layout fitted each application into a 672 × 468 frame.
         const before=Math.min(672/stage.offsetWidth,468/stage.offsetHeight);
         const scale=stage.getBoundingClientRect().width/stage.offsetWidth;
-        if(card.getBoundingClientRect().width<400||scale<before*1.04||
-           (id==='red'&&stage.getBoundingClientRect().height<750)){
-          problems.push(id+' small preview');
+        if(card.getBoundingClientRect().width<400||scale<before*1.04)problems.push(id+' small preview');
+        if(id==='red'){
+          // The three-column wall fits under the cover. Check its full design size
+          // and the actual fit in this frame, independently of the portrait layout.
+          const frame=stage.closest('.review-frame'),box=stage.getBoundingClientRect();
+          const tiles=$$('.post-wall .post-tile',app);
+          const columns=new Set(tiles.map(t=>Math.round(t.getBoundingClientRect().left)));
+          if(app.offsetHeight<750||Math.abs(box.height-frame.clientHeight)>1||
+             tiles.length!==6||columns.size!==3||tiles.some(t=>t.getBoundingClientRect().width<150||!inside(t,frame))){
+            problems.push(id+' note wall size or columns');
+          }
         }
       }
       const root=document.documentElement;
@@ -113,6 +121,7 @@ async function stablePreview(page,width,height){
     editorial:['read','page:1','page:2','page:3','page:4','page:5','page:0','read','photo'],
     risograph:['plate:3','spot:2','plate:1','save','prev','shelf','return:9'],
     neo:['parts','track:1','parts'],
+    red:['post:0','back','post:1','back','post:2','back','post:3','back','post:4','back','post:5','back'],
     notion:['image','preview','preview'],
     academic:['spot:1','request','volume:2','request','withdraw'],
     nordic:['place:1','save','power','place:2','place:1'],
@@ -151,6 +160,9 @@ async function stablePreview(page,width,height){
         action.click();
         await settle();
         read(op);
+        if(id==='red'&&key==='post'&&!$('.post-focus [data-op="mark"][data-key="'+value+'"]',root)){
+          throw Error('Wrong note opened for '+op);
+        }
       }
       if(id==='minimal'&&!$('[role=status]',root))throw Error('Bag feedback missing');
       if(id==='editorial'&&!$('.pd-contact',root))throw Error('Photo view missing');

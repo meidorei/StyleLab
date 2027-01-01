@@ -13,9 +13,9 @@ function coverPrompts(item,n,active){
     const ask=invitePrompts.map((q,i)=>i?q.slice(0,-1):'写一封社区放映会邀请函');
     const submit=btn(ask[n]+ic(active?'Undo2':'ArrowUp'),'preview',active?inviteOpenings[n]+' 返回问题':ask[n],'mc-go',active);
     const suggest=['拟邀请函','缩短篇幅','语气亲切些'].map((q,i)=>i===n?'':btn(q,'prompt-'+i,ask[i])).join('');
-    const change=coverEdition('<strong>'+(active?inviteOpenings[n]:'今天想写点什么？')+'</strong>','next','换一个写作要求','mc-change');
+    const change=coverEdition('<strong>'+(active?inviteOpenings[n]:'今天想写点什么？')+'</strong>','next',active?'查看下一版邀请函':'起草放映会邀请函','mc-change');
     return `<div class="mc-welcome mc-prompt-box"><div>${inviteMark()}${change}</div>
-      ${submit}<div>${suggest}</div></div>`;
+      ${submit}${active?'<div>'+suggest+'</div>':''}</div>`;
   }
   const intro=ic('Asterisk');
   return `<div class="mc-welcome">${intro}${next(active?result:title)}
@@ -54,13 +54,17 @@ function coverChat(item,n,state){
   }
   if(id==='discord'){
     const servers=chatRooms.map(([,team],i)=>btn(artwork([6,14,3][i]),coverPick(item,i),'切换到'+team,'',i===n)).join('');
+    const answer=['再试试大标题？','好，几点在车站见？','就叫沿海的慢车吧'][n];
     const line=(i,name,text)=>`<div>${authorBadge(i)}<b>${name}</b>${text}</div>`;
     const thumb=btn(ic('Heart',state.likes?.[n]?'filled':'')+' '+(state.likes?.[n]?3:2),'heart','赞这条消息','mc-react mc-go',!!state.likes?.[n]);
-    return `<div class="mc-chat mc-server"><div>${servers}</div>${list}<div class="mc-stream">${next('# '+team)}
+    return `<div class="mc-chat mc-server"><div>${servers}</div>${list}<div class="mc-stream">${next('今天　19:30')}
       ${line(n,user,['首页配色定了','周六去拍日落吧','封面题目想好了吗'][n])}${thumb}
-      ${line(4,'阿岑',response(['再试试大标题？','好，几点见？','沿海的慢车'][n]))}</div></div>`;
+      ${line(4,'阿岑',btn(answer,'preview',answer+'，查看回复','mc-go'))}</div></div>`;
   }
   const reaction=id==='soft-glow'?btn(ic('Heart',state.likes?.[n]?'filled':''),'heart','赞这条消息','mc-react mc-go',!!state.likes?.[n]):'';
+  if(id==='soft-glow'&&n===0)return `<div class="mc-chat"><div class="mc-threads glow-thread">
+    <div><span class="glow-title"><small>首页题签　·　24 px</small><b>沿途的光</b></span>${reaction}</div>
+    <div><span class="mc-static-reply" data-static-reply>也试试小一档的标题？</span></div></div></div>`;
   const folded=id==='acrylic'&&s.fold;
   const preview=id==='soft-glow'?'<span class="mc-static-reply" data-static-reply>'+reply+'</span>':btn(reply,'preview','试着回复，'+reply,'mc-go');
   const folder=id==='acrylic'?btn(folded?ic('PanelLeftOpen'):ic('PanelLeftClose'),'contacts',folded?'展开联系人':'收起联系人','mc-contacts'):'';
@@ -115,8 +119,8 @@ function coverNotebook(item,n,state){
   const tabs=id==='safari',pin=id==='arc';
   const file=code||id==='webcore'?ic('FileCode'):ic('FileText');
   const nav=docs.map(([name],i)=>{
-    const sign=pin&&state.saved?.[i]?ic('Pin'):tabs?'':file;
-    return btn(sign+name,coverPick(item,i),'预览'+name,'',i===n);
+    const sign=pin&&state.saved?.[i]?ic('Pin','filled'):tabs?'':file;
+    return btn(sign+name,coverPick(item,i),'预览'+name,pin&&state.saved?.[i]?'arc-pinned':'',i===n);
   });
   const index=pin?nav.filter((_,i)=>state.saved?.[i]).concat(nav.filter((_,i)=>!state.saved?.[i])):nav;
   const short=body.split(/[，。、]/)[0];
@@ -143,7 +147,7 @@ function coverNotebook(item,n,state){
     label=travel.pages[n][3];
     const fixed=!!state.saved?.[n];
     text=short+'…';
-    action=btn(ic('Pin',fixed?'filled':'')+(fixed?'取消固定':'固定标签页'),'save','','mc-doc-tool',fixed);
+    action=btn(ic('Pin',fixed?'filled':'')+(fixed?'已固定':'固定'),'save',fixed?'取消固定标签页':'固定标签页','mc-doc-tool',fixed);
   }else if(tabs){
     text=short+'…';
     cls=s.large?' large-type':'';
@@ -158,17 +162,18 @@ function coverNotebook(item,n,state){
   const swap=content=>coverEdition(content,'next','切换文档，当前为'+topic,'mc-change');
   if(id==='vscode'){
     const tabs=label+'　×';
+    const lines=coverChecklist[n].map((task,i)=>'<span>'+(s.format?(i?'☐ ':'☑ '):i?'- [ ] ':'- [x] ')+task+'</span>').join('');
     const tools=[ic('Files'),ic('Search'),ic('Grid2X2')].join('');
     return `<div class="mc-editor${cls}"><span aria-hidden="true">${tools}</span>
       <div class="mc-editor-files"><b>⌄　NOTES</b>${index.join('')}</div>
-      <div>${swap(tabs)}${coverEdition(`<strong>${title}</strong><span>${text}</span>`,'preview','阅读'+title,'mc-go')}</div>
+      <div>${swap(tabs)}${coverEdition(`<strong>${title}</strong>${lines}`,'preview','阅读'+title,'mc-go')}</div>
       ${btn((s.format?ic('Code'):ic('Eye'))+(s.format?'查看源码':'预览排版')+'　　Markdown','format','','mc-editor-status',!!s.format)}</div>`;
   }
   if(id==='notion'){
-    const symbols=['◩','◫','▤'];
+    const done=(state.checked?.[n]||[]).filter(Boolean).length;
     const page=coverEdition('<strong>'+title+'</strong>','preview','阅读'+title,'mc-go');
-    return `<div class="mc-notepad">${swap('<span>'+symbols[n]+'　'+topic+'</span>')}${page}${action}
-      <progress value="${(state.checked?.[n]||[]).filter(Boolean).length}" max="2" aria-label="清单进度"></progress></div>`;
+    return `<div class="mc-notepad">${swap('<span>'+topic+'</span><small>'+done+' / 2</small>')}${page}${action}
+      <progress hidden value="${done}" max="2" aria-label="清单进度"></progress></div>`;
   }
   const chrome=tabs?swap('<i></i><span>fieldnotes.local</span>'):pin?swap('<i></i> 旅行空间'):'';
   const thumbnail=tabs?`<span class="mc-tab-photo" aria-hidden="true">${scenePhoto([0,3,1][n])}</span>`:'';
@@ -189,10 +194,17 @@ function readingCover(id,state){
      ${main('<b>'+guests[k]+'</b>',guests[k]+'，切换字重')}
      ${layout('<span>字重 '+(active?'900':'700')+'</span><span>字距 '+(wide?'＋12%':'0%')+'</span>','调整字距')}</div>`;
   }
-  const web=id==='webcore';
-  const [title,photo,line]=web?[['清晨的山谷','海边的家','旅行留言簿'][k],[0,1,12][k],'欢迎来到山谷小站。']:instances.get('safari').stories[k];
-  return `<div class="reader-front mc-document ${web?'front-web':'front-trip'}" data-wide="${wide}">
-    ${next(web?'✧　山谷的住处　→':'● ● ●　　field.example　→')}
-    ${main('<b>'+title+'</b>'+(active?'<span>'+line+'</span>':''),web?'阅读留言':'切换阅读模式')}
-    ${layout(scenePhoto(photo),web?'切换相册尺寸':'切换照片宽度')}</div>`;
+  if(id==='safari'){
+    const [title,photo,,text]=instances.get(id).stories[k];
+    return `<div class="reader-front mc-document front-trip" data-wide="${wide}" data-reader="${!!active}">
+      <div class="reader-address">${main('aA','切换阅读模式')}${next('<span>field.example</span> →')}</div>
+      <b>${title}</b>
+      ${layout(active?'<span>'+text+'</span>':scenePhoto(photo),active?'切换阅读宽度':'切换照片宽度')}
+      ${active?'':'<p>'+text+'</p>'}</div>`;
+  }
+  const [title,photo]=[['清晨的山谷','海边的家','旅行留言簿'][k],[0,1,12][k]];
+  return `<div class="reader-front mc-document front-web" data-wide="${wide}">
+    ${next('✧　山谷的住处　→')}
+    ${main('<b>'+title+'</b>'+(active?'<span>欢迎来到山谷小站。</span>':''),'阅读留言')}
+    ${layout(scenePhoto(photo),'切换相册尺寸')}</div>`;
 }

@@ -20,15 +20,16 @@ function mapTrees(style){
     '<circle r="6.5"/><path d="M-1 3H1V10H-1Z"/>';
   return `<g class="map-trees">${[[12,138],[29,144],[45,134],[177,7],[193,15],[120,260],[135,248],[143,272],[373,176],[399,169],[414,180]].map(([x,y])=>`<g transform="translate(${x},${y})">${tree}</g>`).join('')}</g>`;
 }
-function routeMap(n,mode=0,step=-1,style='',dispatch=false){
-  const [, , , ,[x,y],d]=guides[n];
+function routeMap(n,mode=0,step=-1,style='',dispatch=false,trip=null){
+  const [, , , ,[x,y],route]=guides[n],d=trip?.route??route;
+  const [ox,oy]=trip?.origin??[88,245];
   const roads='M-35 0L73 57L136 33L213 44L372 2L552 47M-26 106L84 116L153 80L236 75L332 151L539 106M-20 189L54 159L154 143L252 116L332 151L407 69L551 63M-42 312L88 245L154 212L237 247L344 213L435 236L552 177M-10 283L99 291L221 328L370 278L449 335M13 -55L84 116L54 159L88 245L118 343M128 -40L153 80L154 212L196 372M205 -63L236 75L252 116L228 193L237 247L273 362M362 -90L407 69L443 144L435 236L506 387M332 151L344 213L370 278M513 -22L487 124L529 241';
   const river='M252 -110Q208 18 286 93T301 211Q267 282 345 420';
   const parks='M-7 113L68 126L45 151L-7 173ZM346 165L429 147L429 221L353 205ZM155 -12L203 -19L211 31L159 25ZM100 256L144 228L156 289L108 282Z';
   const buildings=[[126,167,36,32],[191,177,47,50],[191,99,41,21],[120,104,28,15],[389,102,41,22],[390,21,64,33],[475,102,27,47],[58,50,43,22],[450,258,55,30],[32,215,50,45]];
   const labels=`<g class="map-labels"><text x="28" y="86">春日巷</text><text x="172" y="195">青园路</text>
-    <text x="255" y="82">滨江桥</text><text x="294" y="191">白塔桥</text>
-    <text x="392" y="270">梧桐街</text><text x="42" y="282">青园站</text></g>`;
+    <text x="255" y="${trip&&n===2?103:82}">滨江桥</text><text x="294" y="${trip&&n===1?145:191}">白塔桥</text>
+    <text x="392" y="270">梧桐街</text>${trip?'':'<text x="42" y="282">青园站</text>'}</g>`;
   const focus=routeLegs[n][step];
   const progress=focus?`<path d="${focus[1]}" stroke="var(--route-edge,var(--pen))" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="${focus[1]}" stroke="var(--signal)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -49,8 +50,8 @@ function routeMap(n,mode=0,step=-1,style='',dispatch=false){
     ${style?`<path d="${d}" stroke="var(--sheet)" stroke-width="16" opacity=".84" stroke-linecap="round" stroke-linejoin="round"/>`:''}
     <g opacity="${focus ? .6 : 1}"><path d="${d}" stroke="var(--route-edge,var(--pen))" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="${d}" stroke="var(--signal)" stroke-width="7" stroke-dasharray="${[3,14,0][mode]} ${[10,8,0][mode]}" stroke-linecap="round" stroke-linejoin="round"/></g>
-    ${progress}<circle class="map-origin" r="10" cx="88" cy="245" fill="var(--sheet)" stroke="var(--pen)" stroke-width="5"/>
-    <g transform="translate(${x},${y})"><g class="map-pin"><path d="M0 0Q-19 -19 -19 -34A19 19 0 1 1 19 -34Q19 -19 0 0" fill="var(--marker,var(--pen))" stroke="var(--sheet)" stroke-width="3"/><circle cy="-34" r="7" fill="var(--sheet)"/></g></g>`,'pd-map');
+    ${progress}<circle class="map-origin" r="10" cx="${ox}" cy="${oy}" fill="var(--sheet)" stroke="var(--pen)" stroke-width="5"/>
+    <g transform="translate(${x},${y})"><g class="map-pin"><path d="M0 0Q-19 -19 -19 -34A19 19 0 1 1 19 -34Q19 -19 0 0" fill="var(--marker,var(--pen))" stroke="var(--sheet)" stroke-width="3"/><circle cy="-34" r="7" fill="var(--sheet)"/></g></g>`,trip?'ride-plan':'pd-map');
 }
 const transit=['步行','骑行','乘车'];
 const routeIcon=i=>[ic('Landmark'),ic('Trees'),ic('BookOpen')][i];
@@ -183,7 +184,7 @@ function roomPanel(s,item){
     const reading=room.power?room.level+'%':'关',label=roomNames[i]+'设备'+(studyItem?.id===id?'，'+reading:'');
     return '<div class="bento-room" data-current="'+(s.room===i)+'">'+control('room',i,roomNames[i]+'<b>'+reading+'</b>','',label,s.room===i)+control('tile',i,ic(room.power?'Lightbulb':'Moon'),'',roomNames[i]+'主灯',room.power)+'</div>';
   }).join(''));
-  if(id==='apple')return strip('room-group','<b>全屋照明</b><span>'+s.rooms.filter(room=>room.power).length+' / 3 盏开启</span>'+
+  if(id==='apple')return strip('room-group','<b>全屋照明</b><span role="status">'+s.rooms.filter(room=>room.power).length+' / 3 盏开启</span>'+
     control('group',1,'全部打开')+control('group',0,'全部关闭'));
   if(id==='skeuo-dark')return strip('room-memory',ic('Radio')+'<b>记忆档</b>'+
     control('storeLight','',ic('Plus')+' 写入')+control('recallLight','',r.saved?lampNames[r.saved.hue]+' · '+r.saved.level+'%':'未写入','','恢复记忆亮度与灯色',null,!r.saved));
@@ -302,10 +303,10 @@ product('home',{
     s.rooms.forEach(updateLight);
     const r=s.rooms[s.room];
     if(studyItem?.id==='jelly')return jellyNightLight(s,r);
-    const overview=studyItem?.id==='bento-ui';
+    const overview=studyItem?.id==='bento-ui',roomsFirst=overview||studyItem?.id==='apple';
     return headbar(({vision:'空间光场',wellness:'昼夜节律',apple:'我的家庭',pixel8:'LEVEL','skeuo-dark':'灯光控制台','bento-ui':overview?'栖居 · 房间照明':'房间总览'})[item.id]||'栖居','House',item.id==='bento-ui'?'':tabs('room',roomNames,s.room,'选择房间'))+
     `<div class="pd-home" style="--lamp-color:${lighting[r.hue]};--remaining:${remainingLight(r)/(r.delay||30)*100}%">
-      ${overview?roomPanel(s,item):''}
+      ${roomsFirst?roomPanel(s,item):''}
       <div ${lampStage(r,roomFixture(item))}>
         <div class="lamp-status">${ic('Lightbulb')}<b>${roomNames[s.room]} · 主灯</b></div>
         ${item.id==='skeuo-dark'?lightMeter():'<div class="lamp-model"><i></i><span></span></div>'}
@@ -315,7 +316,7 @@ product('home',{
       ${roomPalette(r)}
       ${[['fan','Wind','循环扇'],['auto','Moon','睡眠定时']].map(([key,glyph,name])=>
         control(key,'','<span class="device-dial">'+ic(glyph)+'</span><span>'+name+'<small>'+(r[key]?(key==='auto'?remainingLight(r)+' 秒后熄灯':'送风中'):key==='auto'?'30 秒熄灯':'已关闭')+'</small></span><i></i>','pd-box device-switch',key==='auto'?(r.auto?'取消睡眠定时':name+'，30 秒后熄灯'):name,r[key])).join('')}</div>
-      ${overview?'':roomPanel(s,item)}
+      ${roomsFirst?'':roomPanel(s,item)}
     </div>`;
   },
   act(s,op,k,item,root){

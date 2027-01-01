@@ -56,10 +56,19 @@ function coverLight(id,n,room){
   if(id==='apple'){
     const steps=fills(4,i=>btn('','level-'+i,'亮度 '+(i+1)*25+'%','',level===(i+1)*25));
     return `<div class="mc-homekit" ${style}>
-      <div class="mc-bright">${brightness}${tint(hue)}${fan}</div>
-      <div class="mc-vertical">${steps}${ic('Sun')}</div></div>`;
+      <div class="mc-accessories">${tint(hue)}${fan}</div>
+      <div class="mc-bright">${brightness}<div class="mc-vertical">${steps}${ic('Sun')}</div></div></div>`;
   }
-  if(['liquid','vision'].includes(id)){
+  if(id==='vision'){
+    const [name,x,y]=instances.get(id).spots[n];
+    const power=btn('<i></i>','preview',name+'灯光开关','mc-hit mc-go',room.power);
+    const next=coverEdition(name+' ﹀','next','切换灯位，当前'+name,'mc-change');
+    return `<div class="mc-vision" ${style}>
+      <div ${lampStage(room,'mc-lamp')}><div class="vision-pin" style="left:${x}%;top:${y}%">${power}</div></div>
+      <div class="mc-orbit">${next}<div class="mc-bright">${tint('')}${brightness}</div>
+        <div class="mc-presets">${shortcut}</div></div></div>`;
+  }
+  if(id==='liquid'){
     return `<div class="mc-round" ${style}><div class="mc-bright">${tint('')}${brightness}</div>
       ${shortcut?'<div class="mc-presets">'+shortcut+'</div>':''}</div>`;
   }
@@ -147,10 +156,54 @@ function coverWallet(item,account,state){
   }).join('')}</div>`;
 }
 
-// A report can lead with a comparison, a selected day, or a table of recent dates.
-const tradingRows=[['NTH',42.38,1.24,[1,3,3,2,5,3,6,7]],['MTR',86.14,-.72,[7,6,2,3,3,4,2,1]],['OAK',17.56,.35,[3,1,3,5,6,1,5,6]]];
-function buildCaption(i){
-  return ['main　通过','search　失败','sidebar　失败','main　通过','docs　通过'][i%5];
+// The five columns and the guide share one run order, failure stage and repair state.
+function buildSnapshot(state){
+  const view=instances.get('linear-eng'),done=instanceState('linear-eng').done;
+  const runs=view.runs.map((branch,i)=>{
+    const failure=view.failure(i,done),phase=failure?.phase;
+    const label=failure?['准备','编译','布局'][phase]+'失败':'构建通过';
+    return {number:'#'+(418-i),branch,phase,label,note:failure?.issue||(done.includes(i)?'重试成功，全部检查通过':'依赖、样式与布局检查通过')};
+  });
+  const index=(state.n+1)%runs.length,run=runs[index];
+  const bad=runs.filter(r=>r.phase!=null).length,date='06.'+(30-index);
+  const label=date+' '+run.number+' '+run.branch+'，'+run.label+'，'+run.note;
+  const summary=state.active;
+  const title=summary?'近 5 次 · studio / web':date+' · studio / web';
+  const line=summary?(runs.length-bad)+' / 5 通过':run.number;
+  const status=summary?(bad?bad+' 次失败':'全部通过'):run.label;
+  const note=summary?(bad?runs.filter(r=>r.phase!=null).map(r=>r.number+' '+r.label).join('　'):'五轮检查均已通过'):run.note;
+  const info=`<b>${line}</b><code>${summary?'':run.branch}</code><em>${status}</em>`;
+  const cells=runs.map(({number,phase},k)=>`<span class="build-column${!summary&&k===index?' selected':''}${phase!=null?' failed':''}">
+    <b>${number}</b>${fills(3,j=>j===phase?'<i class="failed-step">×</i>':j>phase?'<i>–</i>':'<i class="passed-step"></i>')}</span>`).join('');
+  return {title,info,cells,label,note,index,failed:summary?!!bad:run.phase!=null};
+}
+function buildCover(state){
+  const {title,info,cells,label,note,index,failed}=buildSnapshot(state);
+  const head=coverEdition('构建记录<span>'+title+'</span>','next','下一轮构建，当前为'+label,'mc-change');
+  const detail=coverEdition(info,'preview',state.active?'查看所选构建':'回到区间汇总','mc-go');
+  return `<div class="build-cover" data-error="${failed}">
+    ${head}${detail}
+    <div class="build-matrix">
+      <span class="build-steps"><i></i>准备<span>编译</span><span>布局</span></span>
+      <div class="build-runs"><div aria-hidden="true">${cells}</div>
+        ${coverRange('day','选择构建记录',4,4-index,label)}</div>
+    </div>
+    <output>${note}</output>
+  </div>`;
+}
+function scrubBuild(api,range){
+  // Leave the native input mounted so dragging across columns retains pointer capture.
+  api.step((8-Number(range.value))%5);
+  api.s.active=false;
+  const {title,info,cells,label,note,failed}=buildSnapshot(api.s);
+  api.find('.build-cover').dataset.error=failed;
+  api.find('.mc-change span').textContent=title;
+  api.find('.mc-change').setAttribute('aria-label','下一轮构建，当前为'+label);
+  api.find('.mc-go').innerHTML=info;
+  api.find('.mc-go').setAttribute('aria-label','回到区间汇总');
+  api.find('.build-runs>div').innerHTML=cells;
+  api.find('output').textContent=note;
+  range.setAttribute('aria-valuetext',label);
 }
 function pulseCoverRange(state){
   const records=instances.get('midnight').records().slice(state.active?0:7);
@@ -184,22 +237,28 @@ function changePulseCover(api,act){
   api.step((pulseCoverRange(state).index+1)%3);
   api.redraw(act);
 }
+function coverMetricTabs(item,n,s){
+  const tabs=measures.map((label,i)=>{
+    const act=i===(n+1)%measures.length?'next':coverPick(item,i);
+    return btn(label,act,'显示'+label,'',n===i);
+  }).join('');
+  return `<div class="mc-top"><div class="mc-metrics">${tabs}</div>${coverMetricTitle(item.id,n,s)}</div>`;
+}
 function coverMetrics(item,n,s,vals){
   const id=item.id,index=s.day??vals.length-1;
   if(id==='finance-terminal'){
-    const start=vals.length-(s.earlier?6:3);
+    const start=vals.length-3;
     const days=[start,start+1,start+2];
     const rows=days.map((day,i)=>{
-      const [symbol,value,delta,line]=tradingRows[i];
+      const [symbol,value,delta,line,date]=tradingRows[i];
       const amount=(delta>0?'+':'')+(s.units?delta.toFixed(2):(100*delta/(value-delta)).toFixed(2)+'%');
-      return btn(`<span>${symbol}</span>${metricSparkline(line)}<b>${value.toFixed(2)}</b>
+      return btn(`<span>${symbol}</span><time datetime="${date.replace('.','-')}">${date}</time>${metricSparkline(line.slice(-vals.length))}<b>${value.toFixed(2)}</b>
         <span data-direction="${delta>0?'up':'down'}">${amount}</span>`,
-        'day-'+day,'查看 '+symbol+' '+amount,'',s.day===day);
+        'day-'+day,'查看 '+symbol+' '+date+' '+amount,'',i===n);
     }).join('');
     return `<div class="mc-quotes">${rows}</div>`;
   }
   const bounds=id==='darktech';
-  const tabs=id==='swiss-grid';
   let tools='';
   if(bounds){
     const point=(label,value)=>{
@@ -209,10 +268,6 @@ function coverMetrics(item,n,s,vals){
     tools=`<div class="mc-extremes">${point('最低',Math.min(...vals))}
       ${btn('日均<b>'+toMetric(n,dailyMean(vals))+'</b>','mean','日均参考线','',!!s.mean)}
       ${point('最高',Math.max(...vals))}</div>`;
-  }else if(tabs){
-    tools=`<div class="mc-metrics">${measures.map((label,i)=>{
-      return btn(label,coverPick(item,i),'显示'+label,'',n===i);
-    }).join('')}</div>`;
   }
   const bars=s.bars??barPreview(n);
   const graph=coverPlot(item,vals,index,bars,s.mean);
@@ -222,7 +277,7 @@ function coverMetricTitle(id,n,s){
   const tool=(text,action,label,on)=>btn(text,action,label,'mc-order',on);
   switch(id){
     case 'finance-terminal':return tool((s.units?'增减量':'涨跌幅')+ic('ArrowDownUp'),'units','切换增减量与涨跌幅',!!s.units);
-    case 'swiss-grid':return tool(ic('Grid3X3')+(s.grid?'收起网格':'显示网格'),'grid','切换图表对齐网格',!!s.grid);
+    case 'swiss-grid':return tool(ic('Grid3X3'),'grid','切换图表对齐网格',!!s.grid);
   }
   const bars=s.bars??barPreview(n);
   const line=id==='darktech'?'阶梯图':'折线图';
@@ -240,7 +295,7 @@ function coverTasks(id,shown,state){
     const k=phase(task);
     const action=id==='primer'?(k===2?'重新打开':'关闭'):'切换任务状态';
     return `<button type="button" class="${cls}" data-act="phase-${task.id}" data-preview-task="${task.id}" data-phase="${k}"
-      aria-label="${action}，${task.title}，${statusNames[k]}">${content}</button>`;
+      aria-label="${action}，${task.title}，${statusNames[k]}${id==='atlassian'?'，负责人'+issueOwners[state.owners?.[task.id]??issueOwner(task)]:''}">${content}</button>`;
   };
   const task=shown[0],k=phase(task);
   const badge=k=>ic(['Circle','CircleDot','CircleCheck'][k]);
@@ -250,7 +305,8 @@ function coverTasks(id,shown,state){
     const headings=statusNames.map((name,i)=>`<span class="${i===k?'current':''}" data-total="${lanes[i].length}">${name}</span>`).join('');
     const issue=t=>{
       const key='<i></i>DES-'+(38+t.id);
-      const foot=`<span>${key}${authorBadge(t.id-1)}</span>`;
+      const owner=state.owners?.[t.id]??issueOwner(t);
+      const foot=`<span>${key}${authorBadge(owner)}</span><small>${issueOwners[owner]} · ${t.group}</small>`;
       return change(t,'<b>'+labels[t.id-1]+'</b>'+foot,t===task?'mc-go mc-inline':'mc-inline');
     };
     return `<div class="mc-board">${next(headings)}
@@ -302,13 +358,26 @@ function coverLesson(id,n,state){
     const label=fruit+'，'+(done===4?'四关已完成，重新挑战':'已完成 '+done+' 关，点亮下一关');
     return btn(path+instances.get(id).fruit(n,''),'next',label,'mc-figure mc-inline mc-change mc-go');
   }
-  const arcade=id==='neon-arcade',flip=id==='corporate-flat';
-  const label=arcade?'点亮奖杯，当前得分 '+n*100:flip?'翻一页':'切换表情';
-  const score=arcade?'<output>'+String(n*100).padStart(4,'0')+'</output>':'';
-  const mood=id==='playful'?instances.get(id).coverMood[n]:n;
-  const figure=quizArt(id,mood,id==='playful'?['win','','think'][mood]:'',true);
-  const main=btn(figure+score,'next',label,'mc-figure mc-inline mc-change mc-go');
-  if(flip)return main+btn(ic(state.done?'CircleCheck':'Circle')+'阅读团队手册','check','阅读团队手册','join-check',!!state.done);
-  if(arcade)return main+'<div class="arcade-pad">'+['←','↑','↓','→'].map((a,i)=>btn(state.arrow===i?'×':a,'arrow-'+i,'方向 '+a,'',i===[0,2,3,1][n])).join('')+'</div>';
+  if(id==='corporate-flat'){
+    const done=!!state.done,task='阅读团队手册';
+    const figure=quizArt(id,+done,'',true);
+    const day='<span class="join-day"><i></i><i></i><i></i>DAY 01</span>';
+    const check='<span class="join-box">'+(done?ic('Check'):'')+'</span><span>阅读<span class="join-team">团队</span>手册</span>';
+    return day+'<b class="join-title">入职<br>第一天</b>'+
+      btn(figure,'next',done?'翻回手册，取消完成':'翻过手册，标记已读','mc-figure mc-inline mc-change',done)+
+      btn(check,'check',task,'mc-go join-check',done);
+  }
+  const arcade=id==='neon-arcade';
+  const cue=arcade?instances.get(id).sequence({round:0,seed:n}):[];
+  if(id==='playful'){
+    const garden=instances.get(id),mood=garden.coverMood[n];
+    const dot='<i aria-hidden="true" class="mc-mood-dot" style="--tone:'+garden.petals[mood]+'"></i>';
+    return btn(garden.flower(mood)+dot,'next','当前'+garden.moods[mood]+'，切换心情','mc-figure mc-inline mc-change mc-go');
+  }
+  const label=arcade?'换一组方向，当前为'+cue.map(i=>'左上下右'[i]).join('、'):'切换表情';
+  const signal=arcade?'<output aria-live="polite">'+cue.map(i=>'<b>'+'←↑↓→'[i]+'</b>').join('')+'</output>':'';
+  const figure=quizArt(id,n,'',true);
+  const main=btn(figure+signal,'next',label,'mc-figure mc-inline mc-change mc-go');
+  if(arcade)return main+'<div class="arcade-pad">'+['←','↑','↓','→'].map((a,i)=>btn(a,'arrow-'+i,'首拍选'+ '左上下右'[i],'',i===cue[0])).join('')+'</div>';
   return main;
 }

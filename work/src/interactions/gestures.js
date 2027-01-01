@@ -6,7 +6,7 @@ merge-drops|融合水滴|Merge Drops|借用轮廓的黏连来表现元素靠近�
 cord|拉绳灯|Pull Cord Lamp|下拉时灯绳跟手伸长，松开达到阈值才切换灯光。|向下拉动灯绳或点一下灯具。|智能家居 开关|152137 F7BC5F FFECC4 35291B
 coin|抛硬币|Flip Coin|通过透视翻面区分硬币的正反两侧，最终结果用文字保留。|点按硬币随机投掷，观察翻转与落地。|趣味交互 随机选择|1B432C F1C353 FFEB8F 88601D
 ripple-pad|涟漪画板|Ripple Pad|多处点击各自保留波纹，能看出前后两次输入的位置。|在画板上连续点按或拖动，试试交叠的波纹。|手势反馈 互动背景|0F3A47 287884 93EBDE
-bloom-toggle|花朵开关|Bloom Toggle|通过花瓣的展开面积区分状态，文字同步说明开关结果。|点按花心，收起或展开花瓣。|状态切换 习惯养成|E8E8BE F76B34 F9CA3B 3B4318
+bloom-toggle|花朵开关|Bloom Toggle|闭合时九片花瓣围成一枚花苞，开启时依次展开，露出花心。茎叶保持原位。|轻点花苞让它盛开，再点花朵合拢。开到一半也可以随时反向。|状态切换 习惯养成|E8E8BE F76B34 F9CA3B 3B4318
 swipe-confirm|滑动确认|Swipe to Confirm|在轨道内向右拖动，松手时位移达到画布宽度的一半才确认。中途退回或取消会复位。|从箭头或轨道起拖，向右滑到提示确认后松手。键盘可按回车确认，再次点按复位。|滑动手势 确认操作|E3EEE8 174E3D CDEA76 FFFFFF
 pull-refresh|下拉刷新|Pull to Refresh|用图标旋转表示拉动距离，松手后替换列表内容。|往下拖动列表并松开，或点按刷新。|内容列表 手势|E7EBF6 FFFFFF 405FDA 223261
 elastic|弹弦|Elastic String|拖动改变曲线的控制点，释放时弦线往复回弹。|拖动横线后松手，也可以直接点按。|互动装置 形变反馈|1E192B D3A5F9 FDE48C
@@ -21,8 +21,8 @@ const dragTarget=(body,name)=>btn(body,'push',name,'mg-drag');
 function focusGrid(a,x,y){
  a.all('.mg-field i').forEach((el,i)=>{
   const dx=x*13-(i%13+.5),dy=y*7-(Math.floor(i/13)+.5),dist=Math.hypot(dx,dy);
-  const ratio=Math.max(0,1-dist/3.8);
-  el.style.transform='translate('+dx*ratio*145+'%,'+dy*ratio*145+'%) scale('+(1+ratio*1.4)+')';
+  const ratio=Math.max(0,1-dist/3.8),pull=ratio*(145+95*ratio),turn=30*ratio*ratio;
+  el.style.transform='translate('+(dx*pull-dy*turn)+'%,'+(dy*pull+dx*turn)+'%) scale('+(1+ratio*1.4)+')';
   el.classList.toggle('hot',ratio>.47)
  })
 }
@@ -51,9 +51,10 @@ demo('magnet-grid',()=>controlFrame(btn(fills(91,()=>'<i></i>'),'magnet','移动
 });
 function jiggle(a){
  a.root.style.cssText='';
- if(!softMotion.matches)a.find('button').animate([{scale:'1'},{scale:'1.28 .66'},{scale:'.86 1.19'},{scale:'1.1 .95'},{scale:'1'}],{duration:520})
+ a.s.bounce?.cancel();
+ if(!softMotion.matches)a.s.bounce=a.find('button').animate([{scale:'1'},{scale:'1.28 .66'},{scale:'.86 1.19'},{scale:'1.1 .95'},{scale:'1.06 .94'}],{duration:520})
 }
-demo('jelly-pad',()=>controlFrame(dragTarget('<i></i><i></i><b></b>','拖动果冻方块'),'拖一拖　·　松手回弹'),dragStudy({
+demo('jelly-pad',()=>controlFrame(dragTarget('<i></i><i></i><b></b>','拖动果冻方块'),'拖动后松手'),dragStudy({
  move(a,d){a.root.style.setProperty('--x',Math.min(30,Math.max(-30,d.dx))+'cqw');a.root.style.setProperty('--y',Math.min(14,Math.max(-14,d.dy))+'cqw')},finish:jiggle,press:jiggle
 }));
 function huePick(a,v){
@@ -121,10 +122,13 @@ function makeRipple(a,x,y){
 demo('ripple-pad',()=>controlFrame(dragTarget(pondLife()+'<b>轻触水面</b>','在水面上绘制涟漪')),dragStudy({
  free:true,move(a,d){const now=performance.now();if(d.last!=null&&now-d.last<80)return;d.last=now;makeRipple(a,d.x,d.y)},press(a){makeRipple(a,.5,.5)}
 }));
-demo('bloom-toggle',s=>controlFrame(momentSwitch(s,'花朵开关',fills(9,i=>`<i style="--i:${i}"></i>`)+'<b></b>'),s.n?'点按收起':'点按开花'),{
- action(a){a.step(1-a.s.n);a.find('button').setAttribute('aria-checked',!!a.s.n);a.find('small').textContent=a.s.n?'点按收起':'点按开花'}
+demo('bloom-toggle',s=>controlFrame(momentSwitch(s,'花朵开关',
+ '<span class="bloom-stem"></span><span class="bloom-rays"></span>'+
+ fills(9,i=>`<i style="--i:${i}"></i>`)+'<b></b>')),{
+ action(a){a.step(1-a.s.n);a.find('button').setAttribute('aria-checked',!!a.s.n)}
 });
 function slideCommit(a,done){
+ a.root.classList.remove('release-ready');
  a.find('output').style.removeProperty('translate');
  a.step(+done);a.root.style.setProperty('--slide',done?1:0);a.find('b').innerHTML=ic(done?'Check':'ArrowRight');liveValue(a,done?'已确认　·　复位':'向右滑动确认');
  a.find('button').setAttribute('aria-label',done?'复位':'向右滑动或按回车确认')
@@ -136,7 +140,12 @@ demo('swipe-confirm',()=>controlFrame(dragTarget('<output>向右滑动确认</ou
   a.root.style.setProperty('--slide',travel/57);
   // Center the hint in the larger free area on either side of the handle.
   a.find('output').style.translate=(travel/2+(travel<28.5?10:-38.5))+'cqw';
-  liveValue(a,d.dx>=50?'松手确认':'向右滑动确认')
+  const ready=d.dx>=50;
+  if(a.root.classList.contains('release-ready')!==ready){
+   a.root.classList.toggle('release-ready',ready);
+   a.find('b').innerHTML=ic(ready?'CircleCheck':'ArrowRight')
+  }
+  liveValue(a,ready?'松手确认':'向右滑动确认')
  },
  finish(a,d,cancel){slideCommit(a,!!a.s.n||(!cancel&&d.dx>=50))},press(a,e){if(!e.detail||a.s.n)slideCommit(a,!a.s.n);else liveValue(a,'按住箭头向右滑')}
 }));
@@ -148,7 +157,9 @@ function refreshList(a){
   a.root.style.setProperty('--pull',9);liveValue(a,'正在刷新…');
  a.later(()=>{
   a.s.completed=a.s.n;a.s.refreshing=false;
-  a.root.style.removeProperty('--pull');a.redraw()
+  a.root.style.removeProperty('--pull');a.redraw();
+  const newest=a.find('button b');
+  newest.classList.add('just-in');a.later(()=>newest.classList.remove('just-in'),1400)
  },500)
 }
 const refreshEntries=[
@@ -156,7 +167,7 @@ const refreshEntries=[
  ['Coffee','手冲记录','浅烘 · 15 g'],['BookOpen','阅读笔记','3 条摘录']
 ];
 demo('pull-refresh',s=>controlFrame(dragTarget(`<span><i aria-hidden="true">${ic('RefreshCw')}</i><output>${s.completed?'已更新 '+s.completed+' 次':'下拉刷新'}</output></span>${fills(2,i=>{
- const [icon,name,desc]=refreshEntries[((s.completed||0)+i)%refreshEntries.length];
+ const [icon,name,desc]=refreshEntries[(i+refreshEntries.length-(s.completed||0)%refreshEntries.length)%refreshEntries.length];
  return `<b>${ic(icon)}${name}<small>${desc}</small></b>`;
 })}`,'下拉或点击刷新列表')),dragStudy({
  move(a,d){a.root.style.setProperty('--pull',Math.min(14,Math.max(0,d.dy)));liveValue(a,d.dy>=8?'松开刷新':'下拉刷新')},
@@ -186,8 +197,8 @@ function pluck(a,d,cancel){
 demo('elastic',()=>controlFrame(dragTarget(stringBoard(),'拨动弦线')),dragStudy({
  move(a,d){a.cancel();bend(a,d.x*100,d.y*100-25)},finish:pluck,press:a=>pluck(a)
 }));
-demo('domino',()=>controlFrame('<div class="mg-row">'+fills(8,i=>btn('<i></i>',String(i),'推倒第 '+(i+1)+' 块'))+'</div>','点一块试试'),{
- action(a,k){a.step(1-a.s.n);a.all('button').forEach((b,i)=>{b.classList.toggle('fallen',a.s.n&&i>=+k);b.setAttribute('aria-label',a.s.n?'复原多米诺':'推倒第 '+(i+1)+' 块');b.style.setProperty('--wait',a.s.n?Math.max(i-k,0)*75+'ms':'0ms')});a.find('small').textContent=a.s.n?'点按复原':'点一块试试'}
+demo('domino',()=>controlFrame('<div class="mg-row">'+fills(8,i=>btn('<i></i>',String(i),'推倒第 '+(i+1)+' 块'))+'</div>','<span aria-live="polite"></span>'),{
+ action(a,k){a.step(1-a.s.n);a.all('button').forEach((b,i)=>{b.classList.toggle('fallen',a.s.n&&i>=+k);b.setAttribute('aria-label',a.s.n?'复原多米诺':'推倒第 '+(i+1)+' 块');b.style.setProperty('--wait',a.s.n?Math.max(i-k,0)*75+'ms':'0ms')});a.find('small span').textContent=a.s.n?'点按复原':''}
 });
 demo('rocker',s=>controlFrame(momentSwitch(s,'电源','<i></i><b>I</b><b>O</b>')),{
  action(a){a.step(1-a.s.n);a.find('button').setAttribute('aria-checked',!!a.s.n)}
@@ -222,12 +233,20 @@ function sketchTools(tool){
   '<path d="M14 25l6 -8m3 6 4 -5" stroke="#edf3f6" stroke-width="6"/>',
   '<g fill="#578db5" stroke="#fff" stroke-width="1"><circle cx="12" cy="49" r="4"/><circle cx="22" cy="49" r="4" fill="#dd723f"/><circle cx="32" cy="49" r="4" fill="#f9c064"/></g>'
  ];
- return sv('100 62.5',`<g stroke-linecap="round" stroke-linejoin="round">${blue}
+ return sv('100 62.5',`<g stroke-linecap="round" stroke-linejoin="round"><g opacity=".38">${blue}
  <path d="M68 12L98 4 103 21 73 29Z" stroke="#78ae98" stroke-width="1.2" stroke-dasharray="2 2" />
- ${yellow}${previews[tool]||''}</g>`,'full mg-paper')
+ ${yellow}</g>${previews[tool]||''}</g>`,'full mg-paper')
 }
 demo('radial-menu',s=>sketchTools(s.choice)+controlFrame(`<div class="mg-fan"><button data-act="open" aria-label="${s.n?'收起':'展开'}工具" aria-expanded="${!!s.n}">${ic(s.n?'X':radialItems[s.choice]?.[0]||'Plus')}</button>${s.n?radialItems.map(([icon,t],i)=>`<button style="--i:${i}" data-act="${i}" aria-label="${t}">${ic(icon)}</button>`).join(''):''}</div>`,s.n?'选择工具':radialItems[s.choice]?.[1]||'展开工具'),{
- action(a,k){if(k!=='open')a.s.choice=+k;a.s.n=1-a.s.n;a.redraw('open')}
+ action(a,k){if(k!=='open')a.s.choice=+k;a.s.n=1-a.s.n;a.redraw('open')},
+ on:{keydown(a,e){
+  if(!a.s.n)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();a.s.n=0;a.redraw('open');return}
+  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  const buttons=a.all('.mg-fan button:not(:first-child)'),index=buttons.indexOf(e.target);
+  buttons[(index<0?2:index+(e.key==='ArrowLeft'?-1:1)+buttons.length)%buttons.length].focus({preventScroll:true})
+ }}
 });
 demo('breath-orb',()=>controlFrame(btn('<i></i><output>开始</output>','breath','播放呼吸节奏'),'4 秒展开　·　4 秒收拢'),{
  action(a,k,el){

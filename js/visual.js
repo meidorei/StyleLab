@@ -35,7 +35,7 @@ function smile(mood){
  return sv('210 210',`<g stroke="#141313" stroke-width="4.5" stroke-linejoin="round"><path d="${flower}" transform="translate(6,6)" fill="#191716"/><path d="${flower}" fill="var(--flwr)"/><circle cx="100" cy="100" r="56" fill="#fff9e9"/><g fill="#101010" stroke="none"><ellipse cx="82" cy="88" rx="6" ry="15"/><ellipse cx="116" cy="88" rx="6" ry="15"/></g><path d="${mood==='think'?'M85 126q18-21 34-6':'M70 113q28 37 59-1M65 116l9-7m51 0 9 6'}" stroke-linecap="round" stroke-width="4.5"/></g>`,'face');
 }
 const blackStar=sv('60 60','<path d="M30 0Q34 26 60 30Q34 34 30 60Q26 34 0 30Q26 26 30 0" fill="#131313"/>','black-star');
-demo('brutal',()=>`<div class="poster-grid"></div>${btn(smile(),'mood','切换花朵表情','poster-sticker',false)}${blackStar}${blackStar}<b class="poster-type">Bold<br>Moves.</b>${btn('Get started '+ic('ArrowUpRight'),'next','Get started 切换海报','poster-cta')}${sv('70 30','<path d="M3 13 14 3l10 17 11-16 12 17L63 5" stroke-width="4.5" stroke="#111"/>','squiggle')}`,{stable:true,count:3,action(a,act,el){
+demo('brutal',()=>`<div class="poster-grid"></div>${btn(smile(),'mood','切换花朵表情','poster-sticker',false)}${blackStar}${blackStar}<b class="poster-type">Bold<br>Moves.</b>${btn('Next poster '+ic('ArrowRight'),'next','Next poster 切换海报','poster-cta')}${sv('70 30','<path d="M3 13 14 3l10 17 11-16 12 17L63 5" stroke-width="4.5" stroke="#111"/>','squiggle')}`,{stable:true,count:3,action(a,act,el){
  if(act==='next'){
   a.step((a.s.n+1)%3);
   a.find('.poster-type').innerHTML=['Bold<br>Moves.','Stay<br>Wild!','Make<br>Noise.'][a.s.n];
@@ -70,19 +70,19 @@ function balanceTick(period,n){
 demo('dark',s=>{
  const model=instances.get('dark'),{points}=model.ledger(s.n),amount=points.at(-1).total,rate=((amount/points[0].total-1)*100).toFixed(1);
  const max=points.length-1,labels=[[0,3,6],[0,2,4,6],[0,7,14,21,29]][s.n];
+ const reading=points[s.probe??max];
  return `<div class="market"><div class="between"><div class="row balance-title">${ic('Wallet')} Total balance</div>${segs(['1D','1W','1M'],s.n)}</div>
    <div class="row balance-number">$${model.money(amount)}<span>${ic('ArrowUpRight')}${rate}%</span></div>
-   <div class="market-chart">${chart(s,points)}<input type="range" min="0" max="${max}" value="${s.probe??max}" aria-label="余额曲线读数"></div>
-   <div class="between hours">${labels.map(i=>'<span>'+points[i].label+'</span>').join('')}</div>
+   <div class="market-chart">${chart(s,points)}<input type="range" min="0" max="${max}" value="${s.probe??max}" aria-label="余额曲线读数" aria-valuetext="${balanceLabel(s.n,reading)} $${model.money(reading.total)}"></div>
+   <div class="hours">${labels.map(i=>'<span style="left:'+i/max*100+'%">'+points[i].label+'</span>').join('')}</div>
  </div>`;
 },{count:3,action(a){delete a.s.probe;return false}});
 demo('clay',s=>{
- const days=['Today','Tue','Wed','Thu'],weather=['Sun showers','Partly cloudy','Light rain','Cloudy'];
- const c=[24,26,22,23][s.n];
- return `<div class="weather-card"><div class="weather-town row">${ic('MapPin')}Tokyo</div>
-  <div class="row temp"><span>${s.f?Math.round(c*1.8+32):c}°</span>${btn(s.f?'F':'C','temp','切换温度单位')}</div>
-  <div class="weather-status">${weather[s.n]}</div><div class="sunny" aria-hidden="true"></div>
-  ${btn('','forecast','下一天的天气，当前为 '+weather[s.n],'weather-sky')}${segs(days,s.n)}</div>`;
+ const days=cityOutlook.map(([day])=>day),[day,weather,c]=cityOutlook[s.n];
+ return `<div class="weather-card"><div class="weather-town row">${ic('MapPin')}杭州</div>
+  <div class="row temp"><span>${s.f?Math.round(c*1.8+32):c}°</span>${btn(s.f?'F':'C','temp',s.f?'切换为摄氏度':'切换为华氏度')}</div>
+  <div class="weather-status">${weather}</div><div class="sunny" aria-hidden="true"></div>
+  ${btn('','forecast','下一天的天气，当前为'+day+weather,'weather-sky')}${segs(days,s.n)}</div>`;
 },{action(a,act){
  if(act==='temp')a.s.f=!a.s.f;
  else if(act==='forecast')a.s.n=(a.s.n+1)%4;
@@ -181,7 +181,7 @@ demo('mesh',s=>{
 })});
 function pixelTown(){
  const tile=(x,y,w,h,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'"/>';
- return sv('100 62.5',`<g shape-rendering="crispEdges"><circle fill="var(--moon)" cx="76" cy="17" r="8"/><path d="M0 33h6v-5h5v-4h6v-4h5v3h6v5h5v4h5v4h7v-4h8v-4h6v-3h6v4h8v4h6v-4h7v-6h6v-3h8v36H0Z" fill="var(--ridge)"/><path d="M0 30h8v5h8v4h11v3h9v3h13v-4h10v-4h10v-4h9v6h10v-5h12v29H0Z" fill="var(--woods)"/>${fills(15,i=>{let x=(i*37)%103,h=10+(i%5)*3,y=49-h;return tile(x,y,2,h,'#1a1a46')+tile(x-2,y+4,6,h-6,'#201943')+tile(x-4,y+8,10,h-10,'#201943')})}${tile(0,47,100,16,'#171839')}${tile(39,31,26,18,'#843e67')}${tile(41,31,23,16,'#d27462')}${tile(43,35,7,12,'#46264a')}${tile(54,34,7,7,'#341946')}${tile(55,35,5,5,'var(--window)')}${tile(58,19,4,8,'#502148')}${fills(6,i=>tile(35+i*2,30-i*2,34-i*4,2,i===0?'#301e42':'#592446'))}${fills(5,i=>tile(42-i,48+i*3,8+i*2,2,'#543260'))}${fills(18,i=>tile((i*67)%92+3,i*11%17+3,1,1,'var(--star)'))}</g>`,'full')
+ return sv('100 62.5',`<g shape-rendering="crispEdges"><circle fill="var(--moon)" cx="76" cy="17" r="8"/><path d="M0 33h6v-5h5v-4h6v-4h5v3h6v5h5v4h5v4h7v-4h8v-4h6v-3h6v4h8v4h6v-4h7v-6h6v-3h8v36H0Z" fill="var(--ridge)"/><path d="M0 30h8v5h8v4h11v3h9v3h13v-4h10v-4h10v-4h9v6h10v-5h12v29H0Z" fill="var(--woods)"/>${fills(15,i=>{let x=(i*37)%103,h=10+(i%5)*3,y=49-h;return tile(x,y,2,h,'#1a1a46')+tile(x-2,y+4,6,h-6,'#201943')+tile(x-4,y+8,10,h-10,'#201943')})}${tile(0,47,100,16,'#171839')}${tile(39,31,26,18,'#843e67')}${tile(41,31,23,16,'#d27462')}${tile(43,35,7,12,'#46264a')}${tile(53,33,9,9,'#ffb36e')}${tile(54,34,7,7,'#341946')}${tile(55,35,5,5,'var(--window)')}${tile(57,35,1,5,'#61304d')}${tile(55,37,5,1,'#61304d')}${tile(53,42,9,1,'#8b4358')}${tile(58,19,4,8,'#502148')}${fills(6,i=>tile(35+i*2,30-i*2,34-i*4,2,i===0?'#301e42':'#592446'))}${fills(5,i=>tile(42-i,48+i*3,8+i*2,2,'#543260'))}${fills(18,i=>tile((i*67)%92+3,i*11%17+3,1,1,'var(--star)'))}</g>`,'full')
 }
 const campFire=sv('20 20',`<g shape-rendering="crispEdges">
  <path d="M1 15H19V19H1Z" fill="#5e3753"/><path d="M2 15H8V17H2ZM12 15H18V17H12Z" fill="#bd6952"/>
@@ -259,14 +259,18 @@ demo('material',s=>{
  const total=s.total||3;
  return '<div class="md-project"><div class="between"><b>今天</b><small role="status"><i aria-hidden="true" style="--done:'+done.length/total*100+'%"></i>'+done.length+' / '+total+'</small></div><div class="md-list">'+labels.slice(0,total).map((v,i)=>btn(ic(done.includes(i)?'CircleCheck':'Circle')+v,'task-'+i,'',done.includes(i)?'checked':'',done.includes(i))).join('')+'</div>'+icoBtn(total===3?'Plus':'Minus','add',total===3?'增加任务':'移除新增任务','md-plus')+'</div>'
 },{action(a,act){let list=a.s.done??=[0];if(act==='add'){a.s.total=a.s.total===4?3:4;a.s.done=list.filter(n=>n<a.s.total)}else{let i=+act.slice(5);a.s.done=list.includes(i)?list.filter(v=>v!==i):[...list,i]}a.redraw()}});
-demo('bauhaus',()=>`<div class="bau-grid">${fills(6,i=>btn('<i><svg viewBox="0 0 100 100" aria-hidden="true">'+instances.get('bauhaus').tile(i)+'</svg></i>','turn-'+i,'旋转票面第 '+(i+1)+' 格'))}</div>
- <button class="bau-text" data-act="next" aria-label="方合建筑，旋转全部拼块"><small>工作室开放日</small><strong>方合建筑</strong><span>06.22—24</span></button>`,{stable:true,count:4,action(a,act,el){
+demo('bauhaus',s=>`<div class="bau-grid">${fills(6,i=>{
+ const turn=s.turns?.[i]||0;
+ return btn('<i><svg viewBox="0 0 100 100" aria-hidden="true">'+instances.get('bauhaus').tile(i,s.palette)+'</svg></i>','turn-'+i,'旋转票面第 '+(i+1)+' 格，当前 '+turn*90+' 度').replace('<button','<button data-turns="'+turn+'" style="--angle:'+turn*90+'deg"')
+})}</div>
+ <button class="bau-text" data-act="next" aria-label="方合建筑，旋转全部拼块"><small>工作室开放日</small><strong>方合建筑</strong><span>06.22—24</span></button>`,{stable:true,count:4,mount(api){restoreStudyCover(api)},action(a,act,el){
  if(act==='next')a.step((a.s.n+1)%4);
  else if(!act.startsWith('turn-'))return false;
  for(const block of act==='next'?a.all('.bau-grid button'):[el]){
   const turns=Number(block.dataset.turns||0)+1;
   (a.s.turns??={})[block.dataset.act.slice(5)]=turns%4;
   block.dataset.turns=turns;
+  block.setAttribute('aria-label','旋转票面第 '+(+block.dataset.act.slice(5)+1)+' 格，当前 '+turns%4*90+' 度');
   block.style.setProperty('--angle',turns*90+'deg');
  }
 }});
@@ -296,14 +300,14 @@ demo('flat',s=>{
 }});
 demo('terminal',()=>`<div class="term-top between"><span class="row">${ic('Terminal')} console</span>${btn(ic('Play')+'运行','run')}</div>
  <div class="term-body"><div><i>$</i> preview --local</div>
-   <div class="term-log" role="status"><div>✓ Loaded components</div><div>✓ Ready in 0.8s</div></div>
-   <span>❯ <b>_</b></span></div>`,{action(a){
+   <div class="term-log" role="status" aria-atomic="true"><div>✓ Loaded components</div><div>✓ Rendered preview</div><div>✓ Ready in 0.8s</div></div>
+   <span>❯ <b></b></span></div>`,{action(a){
  const log=a.find('.term-log'),key=a.find('button');
  function done(cancelled){
   a.cancel();a.s.running=false;key.innerHTML=ic('Play')+'运行';
+  if(cancelled)log.lastElementChild.outerHTML='<div class="term-stop">■ Preview stopped</div>';
+  else log.innerHTML='<div>✓ Loaded components</div><div>✓ Preview complete</div><div>✓ Ready in 0.8s</div>';
   log.removeAttribute('aria-busy');
-  log.innerHTML=cancelled?'<div class="term-stop">■ Preview stopped</div>':
-   '<div>✓ Loaded components</div><div>✓ Preview complete</div><div>✓ Ready in 0.8s</div>';
  }
  if(a.s.running){done(true);return}
  a.s.running=true;key.innerHTML=ic('Square')+'停止';
@@ -336,7 +340,8 @@ function tuneHorizon(a,value){
  a.root.style.setProperty('--tune',value);
 }
 demo('vapor',s=>`<div class="v-sun"></div><span class="v-city"></span>
- <div class="v-type"><button data-act="next" aria-label="下一电台"><b>${['Sunset','Midnight','Mirage'][s.n]}</b></button><button data-act="prev" aria-label="上一电台"><span>W A V E　 /　 FM 0${s.n+1}</span></button></div>
+ <div class="v-type"><button data-act="next" aria-label="${waveStations[s.n][0]}，下一电台"><b>${waveStations[s.n][0]}</b></button>
+  <button data-act="prev" aria-label="${radioLabel(s.n)}，上一电台"><span>${ic('ChevronLeft')}${radioLabel(s.n)}<i aria-hidden="true"></i></span></button></div>
  ${btn('<span class="v-grid"></span>','horizon','移动光源与网格透视中心','v-floor')}`,{count:3,
  action(a,act,el,e){
   if(act!=='horizon')return false;
@@ -372,17 +377,19 @@ function herbBranch(){
  return sv('120 165',`<g stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><path d="M49 166Q44 103 74 28M57 107 32 78M65 63 40 48M53 129Q69 100 98 92"/>${[[65,54,-20,1],[64,57,52,1],[58,84,-58,1.1],[57,97,28,1],[48,129,-42,1.3],[67,112,67,1],[53,150,50,1.22],[43,151,-65,.84]].map(([x,y,r,k],i)=>'<g transform="translate('+x+' '+y+') rotate('+r+') scale('+k+')"><path d="M0 2Q-26-13 0-50Q21-28 0 2" fill="currentColor" opacity="'+(.59+(i%3)*.18)+'"/><path d="M0 1Q-4-21 0-44M-1-11 7-24M-2-17 -11-28" stroke="#f6fad9" stroke-width=".9"/></g>').join('')}</g>`,'botanic')
 }
 demo('organic',s=>{
- const [title,recipe,flavor]=[['Matcha','75°C　/　点茶','海苔 · 奶香'],['Oolong','95°C　/　45 秒','桂花 · 蜜香'],['Sencha','70°C　/　60 秒','嫩叶 · 鲜甜']][s.n];
- const leaves=btn(`<i class="herb-sun"></i>${herbBranch()}`,'brew','查看'+title+'冲泡方式','tea-art');
- const cup=btn(`<i class="tea-cup"><i></i><i></i><i></i></i>`,'brew','返回茶叶插画','tea-art');
- return `<div class="tea-info"><span>${ic('Leaf')} Leaf & Co.</span><strong>${title}</strong>
-  <small>${s.brew?recipe:'Single origin · 50 g'}</small>${s.brew?`<div class="tea-notes">${flavor}</div>`:''}
-  <div class="swabs">${['#35593b','#ac632c','#6b935b'].map((color,i)=>btn('<span style="background:'+color+'"></span>','pick-'+i,['抹茶','乌龙','煎茶'][i],i===s.n?'picked':'',i===s.n)).join('')}</div></div>
-  ${s.brew?cup:leaves}`;
-},{action(a,act){
+ const [title,cn,taste,,temp,seconds]=instances.get('organic').teas[s.n];
+ const label=s.brew?(seconds?seconds+' 秒':'点茶'):cn;
+ const art=s.brew?
+  '<span class="tea-cup">'+leafBowl(s.n,!s.n).replaceAll('id="leaf-','id="'+s.uid+'-leaf-').replaceAll('#leaf-','#'+s.uid+'-leaf-')+'</span>':
+  '<i class="herb-sun"></i>'+teaSprig(s.n).replace('leaf-shoot','botanic');
+ return `<div class="tea-info"><span>${ic('Leaf')} Leaf &amp; Co.</span><strong>${title}</strong>
+  <small>${label}　·　${temp}°C</small>${s.brew?`<div class="tea-notes">${taste}</div>`:''}
+  <div class="swabs" role="group" aria-label="选茶">${['#35593b','#ac632c','#6b935b'].map((color,i)=>btn('<span style="background:'+color+'"></span>','pick-'+i,['抹茶','乌龙','煎茶'][i],i===s.n?'picked':'',i===s.n)).join('')}</div></div>
+  ${btn(art,'brew',s.brew?'返回茶叶插画':'查看'+cn+'冲泡方式','tea-art',!!s.brew)}`;
+},{mount(api){restoreStudyCover(api)},action(a,act){
  if(act!=='brew')return false;
  a.s.brew=!a.s.brew;a.redraw();
- move(a,'.tea-cup,.botanic',{opacity:[0,1],scale:[.84,1]},350);
+ move(a,'.tea-cup,.botanic',{opacity:[0,1],scale:[.88,1]},300);
 }});
 demo('pop',s=>btn(sv('360 216','<path d="'+burstPath(180,108,[68,59,77][s.n],106,[13,9,18][s.n],-.1)+'" transform="translate(-87,1) scale(1.48 1)" stroke="#14111f" stroke-width="4" stroke-linejoin="round" fill="var(--pop-color)"/>','pop-burst')+'<b>'+['WOW!','POP!','YAY!'][s.n]+'</b>','next','换一句漫画拟声词','full pop-cta'),{count:3,action(a,act,el,e){
  const [x,y]=e.detail?posOf(e,el):[.5,.5];
@@ -399,7 +406,7 @@ demo('pop',s=>btn(sv('360 216','<path d="'+burstPath(180,108,[68,59,77][s.n],106
  }
  a.later(()=>a.all('.pop-spark').forEach(node=>node.remove()),480);
 }});
-demo('aurora',()=>'<div class="aur-sky"><div class="aur-light"></div></div>'+btn('<b>Breathe</b><small>A MINDFUL MOMENT</small>','next','开始模拟呼吸节奏','',false),{action(a){
+demo('aurora',()=>'<div class="aur-sky"><div class="aur-light"></div></div>'+btn('<b>Breathe</b>','next','开始模拟呼吸节奏','',false),{action(a){
  a.cancel();a.step(1-a.s.n);a.find('button').setAttribute('aria-pressed',!!a.s.n);a.find('button').setAttribute('aria-label',a.s.n?'暂停节奏':'开始模拟呼吸节奏');
  if(a.s.n){a.s.started=Date.now();delete a.s.paused}
  else a.s.paused=Date.now()-a.s.started;
@@ -410,9 +417,9 @@ demo('retro',s=>{
  const pc=s.app==='pc',title=pc?'Computer':'Trip.txt — Notepad';
  const text=s.note??'WEEKEND PLAN\n08:15　Old town\n10:30　Photo walk';
  const windowBody=pc?`<div class="oscontent osfiles">
-  <div>${ic('HardDrive')}<span>Notebook (C:)<i style="--used:${text.length/180*100}%"></i><small>1 file　·　${text.length} / 180 chars</small></span></div>
+  <div>${ic('HardDrive')}<span>Notebook (C:)<i style="--used:${text.length/240*100}%"></i><small>1 file　·　${text.length} / 240 chars</small></span></div>
   ${btn(ic('FileText')+'Trip.txt','open','打开 Trip.txt')}</div>`:
-  `<textarea class="oscontent" aria-label="旅行记事本" spellcheck="false" rows="3" maxlength="180" placeholder="Write a note…">${esc(text).replace(/^\n/,'\n\n')}</textarea>`;
+  `<textarea class="oscontent" aria-label="旅行记事本" spellcheck="false" rows="3" maxlength="240" placeholder="Write a note…">${esc(text).replace(/^\n/,'\n\n')}</textarea>`;
  return `<div class="desktop-art"${s.n===1?' inert':''}>
     ${btn(ic('Monitor')+'<span>Computer</span>','computer','打开我的电脑')}
     ${btn(ic('NotebookPen')+'<span>Notes</span>','open','打开记事本')}
@@ -425,18 +432,35 @@ demo('retro',s=>{
     btn(ic(pc?'Monitor':'FileText')+(pc?'Computer':'Notepad'),'restore',s.n===2?'恢复窗口':'最小化当前窗口',s.n===2?'':'current')}
    <time>${ic('Volume2')}10:24 AM</time>
   </div>`;
-},{action(a,act){
- const s=a.s;
+},{mount(api){restoreStudyCover(api)},action(a,act){
+ const s=a.s,field=a.find('textarea');
+ if(field)s.caret=[field.selectionStart,field.selectionEnd,field.scrollTop];
  if(act==='open'||act==='computer'){s.app=act==='open'?'notes':'pc';s.n=0;s.closed=false}
  else if(act==='max')s.n=1-s.n;
  else if(act==='close'){s.closed=true;s.n=2}
  else if(s.n===2)s.n=s.previous??0;
  else{s.previous=s.n;s.n=2}
  a.redraw(s.n===2?(s.closed?'open':'restore'):'max');
+ const next=a.find('textarea');
+ if(next&&s.caret){next.setSelectionRange(s.caret[0],s.caret[1]);next.scrollTop=s.caret[2]}
 },on:{input(a,e){if(e.target.matches('textarea'))a.s.note=e.target.value}}});
-function slab(i){
- const color=['#a99afa','#95e6da','#fff','#a89cff','#ffa87c'][i];
- return '<g stroke="#4a40a1" stroke-width=".7" stroke-linejoin="round" transform="translate(0 '+(-i*7)+')"><path d="M16 42L36 32 56 42 36 52Z" fill="'+color+'"/><path d="M16 42V46L36 56V52Z" fill="#9890e6"/><path d="M36 52V56L56 46V42Z" fill="#5e54bb"/><path d="M22 42 36 35 50 42 36 49Z" stroke-dasharray="1 1" fill="none" opacity=".55"/><path class="slab-add" d="M32 42h8M36 38.7v6.6" stroke-width="1.35" stroke-linecap="round"/></g>'
+function galleryFloors(n,rooms=[0,1,2]){
+ // Keep the centre of the full stack fixed as floors are added.
+ return fills(n,i=>slab(i,i===n-1,-12.25+(n-1)*3.5,rooms[i]??0));
+}
+function slab(i,roof=false,offset=0,room){
+ const trees=roof?`<path d="M23 42l5.5-2.7 4 2-5.5 2.8z" stroke="none" fill="#766ecd" opacity=".22"/>
+   <path d="M25 42v-4m4.6 2v-5" stroke-width=".85"/>
+   <path d="M22.8 38l2.2-5 2.2 5v1L25 40l-2.2-1zM27.2 36l2.4-5 2.4 5v1l-2.4 1-2.4-1z" fill="#62c9ad" stroke-width=".6"/>
+   <path d="M25 34v5l1.6-.8zM29.6 32v5l1.8-.8z" fill="#268877" stroke="none"/>
+   <path d="M40 46l5-2.5m-7 1.5 5-2.5m-7 1.5 5-2.5" transform="translate(3 -1)" stroke-width=".55"/>`:'';
+ const furnishing=room===1?'<path d="M23 41v3m5-1v3m4-5v2M22 40l5-2.5 5 2.5-5 2.5Z" fill="#fff2c4"/><path d="M22 40v1l5 2.5 5-2.5v-1" fill="#f9a969"/>':
+  '<path d="M22 44v-7l8-4v7Z" fill="#fff9dd"/><path d="M22 44l-1-.5v-7l1 .5" fill="#a9a4ec"/>'+
+  (room===3?'<path d="M22 40.5l8-4M24 36v6m2-7v6m2-7v6" stroke-width=".5"/>':'<path d="M24 41v-3l4-2v3Z" fill="#f48454"/>');
+ const feature=!roof?'':room===2||room==null?trees:furnishing;
+ const windows=fills(4,j=>'<path d="M'+(39+j*4)+' '+(51.3-j*2)+'l2.2-1.1v1.5l-2.2 1.1z" fill="#c9fbef" stroke="none"/>');
+ const color=room==null?['#a99afa','#95e6da','#fff','#a89cff','#ffa87c'][i]:['#bcaaff','#ffe0a9','#94e8d1','#ffb9b5'][room];
+ return '<g stroke="#4a40a1" stroke-width=".7" stroke-linejoin="round" transform="translate(0 '+(offset-i*7)+')"><path d="M16 42L36 32 56 42 36 52Z" fill="'+color+'"/><path d="M16 42V46L36 56V52Z" fill="#9890e6"/><path d="M36 52V56L56 46V42Z" fill="#5e54bb"/><path d="M22 42 36 35 50 42 36 49Z" stroke-dasharray="1 1" fill="none" opacity=".55"/>'+windows+feature+'<path class="slab-add" d="M33 41h6M36 38v6" stroke-width="1.35" stroke-linecap="round"/></g>'
 }
 // The artwork advances one step, its number goes back. Arrow keys stop at the ends.
 function artworkSteps(initial,min,max,render){
@@ -449,21 +473,25 @@ function artworkSteps(initial,min,max,render){
  return {
   action(a,act){change(a,['more','plus'].includes(act)?1:-1,true)},
   on:{keydown(a,e){
-   if(!e.key.startsWith('Arrow'))return;
+   const jump={Home:min,End:max}[e.key];
+   if(!e.key.startsWith('Arrow')&&jump==null)return;
    e.stopPropagation();e.preventDefault();
-   change(a,['ArrowUp','ArrowRight'].includes(e.key)?1:-1);
+   change(a,jump==null?['ArrowUp','ArrowRight'].includes(e.key)?1:-1:jump-(a.s.value??initial));
   }}
  };
 }
 demo('isometric',s=>{
  const n=s.value??3;
- return sv('100 62.5',fills(n,slab),'full')+btn('','more','轻点积木加一层','iso-stack')+
-  btn('<b>0'+n+'</b><small>Layers</small>','less','减少一层','iso-tools');
-},artworkSteps(3,1,5,(a,n)=>{
- a.find('svg').innerHTML=fills(n,slab);
+ return sv('100 62.5',galleryFloors(n,s.rooms),'full')+btn('','more',n===5?'已到五层，返回一层':'轻点屋顶加一层','iso-stack')+
+  btn('<b>0'+n+'</b><small>'+(n===1?'Layer':'Layers')+'</small>','less',n===1?'已到一层，返回五层':'减少一层','iso-tools');
+},{mount(api){restoreStudyCover(api)},...artworkSteps(3,1,5,(a,n)=>{
+ a.find('svg').innerHTML=galleryFloors(n,a.s.rooms);
+ a.find('small').textContent=n===1?'Layer':'Layers';
  a.find('b').textContent='0'+n;
+ a.find('.iso-stack').setAttribute('aria-label',n===5?'已到五层，返回一层':'轻点屋顶加一层');
+ a.find('.iso-tools').setAttribute('aria-label',n===1?'已到一层，返回五层':'减少一层');
  move(a,'svg g:last-child',{opacity:[.45,1]},150);
-}));
+})});
 demo('hand',s=>{
  const studio=instances.get('hand'),v=s.n?1:2;
  const note=sv('120 55','<path stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" d="M115 16Q92 66 6 6L28 5M6 6L13 25"/>');
@@ -501,14 +529,18 @@ demo('holo',s=>btn(`<div class="between"><b>Holo Pass</b>${ic('Aperture')}</div>
   }
  }
 });
-demo('cyber',()=>`<div class="cyber-box"><span class="between"><b>SYS / 004</b><i>ONLINE</i></span><div class="sensor">${ic('ScanLine')}<i></i><span aria-hidden="true"></span></div><h3>TARGET_01</h3>${btn('SCAN '+ic('ArrowRight'),'scan','开始模拟扫描')}</div>`,{action(a){
+demo('cyber',()=>`<div class="cyber-box"><span class="between"><b>SYS / 004</b><i>ONLINE</i></span><div class="sensor" aria-hidden="true">
+  <svg viewBox="0 0 320 150" preserveAspectRatio="none"><path d="M80 35 237 65 171 117Z" stroke="currentColor" fill="none" stroke-dasharray="4 5"/></svg>
+  <span>01</span><span>02</span><span>03</span><i></i>
+ </div><h3 role="status">3 DEVICES</h3>${btn('SCAN '+ic('ArrowRight'),'scan','开始模拟扫描')}</div>`,{action(a){
  a.s.scanned=true;
  a.cancel();a.root.classList.remove('scan-match','scanning');void a.root.offsetWidth;a.root.classList.add('scanning');a.find('h3').textContent='SCANNING…';
- a.later(()=>{a.root.classList.remove('scanning');a.root.classList.add('scan-match');a.find('h3').textContent='MATCH_100%'},1150);
+ const complete=()=>{a.root.classList.remove('scanning');a.root.classList.add('scan-match');a.find('h3').textContent='MATCH_100%'};
+ if(softMotion.matches)complete();else a.later(complete,1150);
 }});
 
-demo('riso',s=>btn('<span>02—09<br>PRINT FAIR</span><strong>Riso<br>club.</strong><i></i><em></em>','plus','轻点印版增加错位','riso-plate')+
- btn((s.value??1)+' mm','minus','减少错位','riso-offset'),artworkSteps(1,-8,8,(a,n)=>{
+demo('riso',s=>btn('<span>02—09<br>PRINT FAIR</span><strong>Riso<br>club.</strong><i></i><em></em>','plus','朱红版右移一毫米','riso-plate')+
+ btn((s.value??1)+' mm','minus','朱红版左移一毫米','riso-offset'),artworkSteps(1,-8,8,(a,n)=>{
   a.root.style.setProperty('--mis',n+'cqw');
   a.find('.riso-offset').textContent=n+' mm';
  }));
@@ -583,14 +615,15 @@ demo('maximal',()=>`<b>OUT<br>LOUD!</b>`+['YES!',`<svg viewBox="-76 -76 152 152"
  }
 }));
 demo('luxury',s=>{
- const [name,notes]=[['Éclat','佛手柑 · 鸢尾 · 雪松'],['Brume','青柠 · 白茶 · 海盐'],['Rosée','荔枝 · 玫瑰 · 琥珀']][s.n];
- return `<div class="frag-text"><small>MAISON</small><b>${name}</b><span>${s.open?notes:'EAU DE PARFUM'}</span>
-  <div class="swabs">${['#ddbb7d','#ccced2','#dc9888'].map((color,i)=>btn('<i class="round" style="background:'+color+'"></i>','pick-'+i,['金色','银色','玫瑰金'][i],s.n===i?'picked':'',s.n===i)).join('')}</div></div>
+ const scents=instances.get('luxury').scents,[name,,...notes]=scents[s.n];
+ return `<div class="frag-text"><small>MAISON</small><b>${name}</b><span>${s.open?notes.join(' · '):'EAU DE PARFUM'}</span>
+  <div class="swabs" role="group" aria-label="选择香水">${scents.map(([k,color],i)=>btn('<i style="--foil:'+color+'"></i>','pick-'+i,['金色','银色','玫瑰金'][i]+'，'+k,s.n===i?'picked':'',s.n===i)).join('')}</div></div>
   ${btn(`<i></i><b>${name[0]}</b><small>PARIS</small>`,'cap',s.open?'合上瓶盖':'打开瓶盖查看香调','bottle',!!s.open)}`;
-},{action(a,act){
+},{mount(api){restoreStudyCover(api)},action(a,act){
  if(act!=='cap')return false;
  a.s.open=!a.s.open;a.redraw();
- move(a,'.bottle i',{transform:a.s.open?['none','translate(3.5cqw,-8cqw) rotate(11deg)']:['translate(3.5cqw,-8cqw) rotate(11deg)','none']},330);
+ const path=['none','translate(2cqw,-5cqw) rotate(5deg)','translate(10cqw,-4cqw) rotate(18deg)'];
+ move(a,'.bottle i',{transform:a.s.open?path:path.reverse()},310);
 }});
 demo('nordic',()=>`<div class="lamp-words"><small>Studio　/　01</small><b>Luna.</b><span>Table Lamp</span>
  ${btn('<output>80%</output>','brightness','调节台灯亮度')}</div>
@@ -662,17 +695,18 @@ demo('fluent',s=>{
  const groups=['媒体','文稿','下载'],files=folderSets[s.n],folder=files[s.folder];
  const nav=groups.map((label,i)=>btn(ic(['Image','FileText','Download'][i])+label,'pick-'+i,'',s.n===i?'picked':'',s.n===i)).join('');
  const heading=folder?
-   icoBtn('ArrowLeft','up','返回'+groups[s.n])+'<b>'+folder[0]+'</b><small>'+folder[1]+' 项</small>':
+   icoBtn('ArrowLeft','up','返回'+groups[s.n])+'<small>'+groups[s.n]+'　/</small><b>'+folder[0]+'</b><small>'+folder[1]+' 项</small>':
    '<b>'+groups[s.n]+'</b>'+icoBtn(s.list?'LayoutGrid':'List','list',s.list?'切换为网格':'切换为列表');
  const body=folder?
-   `<div class="flu-recent"><small>最近项目</small>${folder.slice(3).map(name=>'<div>'+ic(folder[2])+name+'</div>').join('')}</div>`:
+   `<div class="flu-recent"><small>最近项目</small>${folder.slice(3).map((name,j)=>'<div>'+btn(ic(folder[2])+name,'file-'+j,'选择'+name,'',s.selected===j)+'</div>').join('')}</div>`:
    `<div class="flu-folders ${s.list?'simple':''}">${files.map(([name,count],i)=>btn(ic('Folder')+name+(s.list?'<small>'+count+' 项</small>':''),'folder-'+i,'打开'+name+'，'+count+'项')).join('')}</div>`;
  return `<div class="fluent-screen"><div class="flu-left">${nav}</div><div class="flu-right"><div class="between">${heading}</div>${body}</div></div>`;
 },{action(a,act){
  const s=a.s;
  if(act==='list')s.list=!s.list;
+ else if(act.startsWith('file-'))s.selected=Number(act.slice(5));
  else if(act==='up'){const i=s.folder;delete s.folder;a.redraw('folder-'+i);return}
- else if(act.startsWith('folder-')){s.folder=Number(act.slice(7));a.redraw('up');return}
+ else if(act.startsWith('folder-')){s.folder=Number(act.slice(7));s.selected=0;a.redraw('up');return}
  else{delete s.folder;return false}
  a.redraw();
 }});
@@ -692,11 +726,12 @@ demos.get('glass').on={
  },
  pointerleave(a){for(const k of ['--light-x','--light-y','--drag-angle'])a.root.style.removeProperty(k)}
 };
-function showBalance(a,event){
+const balanceLabel=(period,point)=>period===2?'Day '+point.label.slice(-2):point.label;
+function showBalance(a,event,preview){
  const plot=a.find('.market-chart'),slider=a.find('input');
- const t=a.s.n,n=+slider.value,x=n/slider.max*340;
+ const t=a.s.n,n=preview??+slider.value,x=n/slider.max*340;
  const model=instances.get('dark'),point=model.ledger(t).points[n],y=89-point.height*81;
- const value='$'+model.money(point.total),label=t===2?'Day '+point.label.slice(-2):point.label;
+ const value='$'+model.money(point.total),label=balanceLabel(t,point);
  if(event?.type==='input'||event?.type==='click')a.s.probe=n;
  if(!a.find('.price-probe'))plot.insertAdjacentHTML('beforeend','<span class="price-probe" aria-hidden="true"><b><small></small><span></span></b></span>');
  const probe=a.find('.price-probe');
@@ -706,10 +741,12 @@ function showBalance(a,event){
  probe.classList.toggle('below',y<46);
  a.find('.price-probe small').textContent=label;
  a.find('.price-probe b span').textContent=value;
- slider.setAttribute('aria-valuetext',label+' '+value);
+ if(preview==null)slider.setAttribute('aria-valuetext',label+' '+value);
 }
 function hideBalance(a){
- if(!a.find('input').matches(':focus-visible'))a.find('.price-probe')?.remove();
+ if(!a.find('.price-probe'))return;
+ if(a.find('input').matches(':focus-visible'))showBalance(a);
+ else a.find('.price-probe').remove();
 }
 demos.get('dark').on={
  input:showBalance,
@@ -725,8 +762,8 @@ demos.get('dark').on={
   if(e.pointerType==='touch'||e.buttons)return;
   const slider=a.find('input'),r=slider.getBoundingClientRect();
   if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right){hideBalance(a);return}
-  slider.value=Math.round((e.clientX-r.left)/r.width*slider.max);
-  showBalance(a);
+  // Hover previews must not move the keyboard cursor or the guide's selected day.
+  showBalance(a,e,Math.round((e.clientX-r.left)/r.width*slider.max));
  }
 };
 

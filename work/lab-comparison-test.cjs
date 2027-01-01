@@ -45,7 +45,8 @@ async function compare(p){
  const field=name=>lab.locator('[data-field="'+name+'"]');
  await field('position').press('Home');await field('position').press('ArrowRight');
  const time=await field('position').inputValue();
- assert.ok(+time>0);
+ assert.equal(time,'1');
+ assert.equal(await field('position').getAttribute('aria-valuetext'),'00:01');
  for(const id of ['neo','y2k','oled','cassette','spotify','vapor']){
   await choose(id);
   assert.equal(await scene.inputValue(),'sound');

@@ -14,9 +14,9 @@ function coverMeter(n,s){
 }
 function coverPlot(item,values,day,bars,mean){
   const id=item.id;
-  const dots=id==='linear-eng',stairs=id==='darktech';
-  const column=bars&&id!=='swiss-grid'||dots;
-  const [lo,hi]=chartScale(values,column&&!dots);
+  const stairs=id==='darktech';
+  const column=bars&&id!=='swiss-grid';
+  const [lo,hi]=chartScale(values,column);
   const span=values.length-1,step=320/(span+1),pad=column?step*.39:7;
   const yAt=v=>94-85*(v-lo)/(hi-lo);
   const pts=values.map((v,i)=>[pad+i*(320-2*pad)/span,yAt(v)]);
@@ -26,10 +26,6 @@ function coverPlot(item,values,day,bars,mean){
     .replace('<svg ','<svg preserveAspectRatio="none" ');
   // A round stroke cap stays circular when the plot stretches to fit its panel.
   const dot=(x,y,color,size)=>`<path d="M${x} ${y}h.01" stroke="${color}" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:${size}cqw"/>`;
-  if(dots){
-    return graph(pts.map(([x,y],i)=>fills(9,k=>
-      dot(x,92-k*10,92-k*10>=y?(i===day?'var(--pen)':'var(--signal)'):'var(--rule)',i===day?2.05:1.5))).join(''));
-  }
   const grid=fills(4,i=>`<path d="M0 ${4+i*30}H320" stroke="var(--rule)" stroke-width=".8"/>`);
   if(column){
     return graph(grid+pts.map(([x,y],i)=>{

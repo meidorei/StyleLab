@@ -59,6 +59,7 @@ function runTrack(s,root,isAudio){
       const caption=sleepCaption(s);
       if(timer.textContent!==caption)timer.textContent=caption;
     }
+    if(timer&&s.sleep)timer.parentElement.style.setProperty('--left',sleepRing(s));
     if(gain)gain.gain.setTargetAtTime(s.volume/100*(left?Math.min(1,s.sleep):1),labAudio.currentTime,.03);
     if(!isAudio)filmFrame(root,s);
     else markPassage(root,s);
@@ -66,7 +67,7 @@ function runTrack(s,root,isAudio){
       if(timer&&(s.sleep===-1||left&&!s.sleep)){
         s.sleep=0;s.run=false;s.sleepDone=true;
       }else if(left){
-        if(!s.repeat&&(!s.filter||s.liked.length>1))trackAction(s,'skip',1);
+        if(!s.repeat&&(!s.filter||mediaCollection(s).length>1))trackAction(s,'skip',1);
         s.at=0;
       }else if(isAudio&&s.repeat)s.at=0;
       else s.run=false;
@@ -88,6 +89,24 @@ function syncHead(timeline,seconds){
   timeline.parentElement.style.setProperty('--progress',seconds/timeline.max*100+'%');
   if(timeline.getAttribute('aria-valuetext')!==mmss(seconds))timeline.setAttribute('aria-valuetext',mmss(seconds));
 }
+// Keep the pointer's 50 ms resolution while making each key press visible on the seconds display.
+function bindTrackSeek(range,segments){
+  const part=range.max/segments;
+  const seek=seconds=>{
+    const before=range.value;
+    range.value=seconds;
+    if(range.value!==before)range.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  range.setAttribute('aria-description','方向键逐秒调整，Page Up 和 Page Down 分段定位');
+  range.onkeydown=e=>{
+    if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return;
+    const current=+range.value;
+    const target={ArrowLeft:current-1,ArrowDown:current-1,ArrowUp:current+1,ArrowRight:current+1,
+      PageUp:(Math.floor(current/part)+1)*part,PageDown:(Math.ceil(current/part)-1)*part}[e.key];
+    if(target!=null){e.preventDefault();seek(target)}
+  };
+  return seek;
+}
 function playhead(s,length,song){
   const bars=song?`<span class="pd-phrase" aria-hidden="true">${fills(64,i=>'<i style="height:'+Math.round(22+noteAt(song,i)*3.5)+'%"></i>')}</span>`:'';
   return `<div class="pd-seek"><span class="pd-time">${mmss(s.at)}</span>
@@ -107,6 +126,7 @@ function seekProduct(s,field,value,root){
     syncHead($('[data-field=position]',root),s.at);
     if(activeScene()==='cinema')filmFrame(root,s);
     else markPassage(root,s);
+    if(s.sleep===-1) $('.sleep-key',root)?.style.setProperty('--left',sleepRing(s));
     if(s.run&&$('.sleep-readout',root)&&s.at===soundLen(s.i)){
       s.run=false;
       if(s.sleep===-1){s.sleep=0;s.sleepDone=true}
@@ -133,16 +153,24 @@ function setTrack(s,i){
   if(s.positions)s.positions[s.i]=s.at<18?s.at:0;
   s.i=i;s.at=s.positions?.[i]??0;
 }
+// Only editions with the same track list share likes. Lab styles always use songs.
+function mediaCollection(s){
+  const id=studyItem?.id;
+  if(id==='vapor')return s.stations??=[];
+  if(id==='neo'||id==='y2k')return (s.releases??={})[id]??=[];
+  return s.liked;
+}
 function trackAction(s,op,k){
+  const liked=mediaCollection(s);
   if(op==='play'){if(s.at>=(activeScene()==='cinema'?18:soundLen(s.i)))s.at=0;s.run=!s.run}
   if(op==='filter'){
     s.filter=+k;
-    if(s.filter&&s.liked.length&&!s.liked.includes(s.i)&&!s.run)setTrack(s,s.liked[0]);
+    if(s.filter&&liked.length&&!liked.includes(s.i)&&!s.run)setTrack(s,liked[0]);
   }
   if(op==='favorite'||op==='collect'){
     const i=op==='favorite'?s.i:+k;
-    toggleIn(s.liked,i);
-    if(s.filter&&!s.run&&s.liked.length&&!s.liked.includes(s.i))setTrack(s,s.liked[0]);
+    toggleIn(liked,i);
+    if(s.filter&&!s.run&&liked.length&&!liked.includes(s.i))setTrack(s,liked[0]);
     if(op==='collect')return 'track/'+k;
   }
   if(op==='mute'){
@@ -150,9 +178,9 @@ function trackAction(s,op,k){
     s.volume=s.volume?0:s.previousVolume;
   }
   if(op==='skip'){
-    if(s.filter&&s.liked.length>1){
-      const n=s.liked.indexOf(s.i);
-      setTrack(s,s.liked[n<0?0:(n+(+k)+s.liked.length)%s.liked.length]);
+    if(s.filter&&liked.length>1){
+      const n=liked.indexOf(s.i);
+      setTrack(s,liked[n<0?0:(n+(+k)+liked.length)%liked.length]);
     }else{
       s.filter=0;setTrack(s,(s.i+(+k)+4)%4);
     }
@@ -160,9 +188,10 @@ function trackAction(s,op,k){
   if(op==='track')setTrack(s,+k);
 }
 function playList(s,isAudio,tracks=songs,compact=false){
-  const list=isAudio?tracks:shorts,order=s.filter?s.liked:list.map((_,i)=>i);
+  const liked=mediaCollection(s);
+  const list=isAudio?tracks:filmLibrary(),order=s.filter?liked:list.map((_,i)=>i);
   const duration=i=>isAudio?soundLen(i):18;
-  const picks=list.map(([name,,images,pic],i)=>s.liked.includes(i)?'':control('collect',i,
+  const picks=list.map(([name,,images,pic],i)=>liked.includes(i)?'':control('collect',i,
     `${artwork(isAudio?pic:images[0])}<span><b>${name}</b><small><span>${isAudio?tracks[i][1]:shorts[i][1]} · </span>${mmss(duration(i))}</small></span>${ic('Plus')}`,'','收藏'+name)).join('');
   if(!order.length){
     return `<div class="pd-uncollected">
@@ -179,7 +208,7 @@ function playList(s,isAudio,tracks=songs,compact=false){
     const progress=isAudio?'':`<i aria-hidden="true" class="pd-film-progress" style="--watched:${at/18*100}%"></i>`;
     const state=selected?(s.run?'正在播放':'当前选择'):'';
     const indicator=selected?`<i class="pd-now${s.run?' is-live':''}" aria-hidden="true">${s.run?'<i></i><i></i><i></i><i></i>':ic('Play','filled')}</i>`:'';
-    const marked=s.liked.includes(i)?ic(isAudio?'Heart':'Bookmark','filled pd-picked'):'';
+    const marked=liked.includes(i)?ic(isAudio?'Heart':'Bookmark','filled pd-picked'):'';
     return control('track',i,`<span class="pd-media-thumb">${artwork(art)}${indicator}${progress}</span>
       <span class="pd-track-label"><b>${name}</b><small>${author}</small></span>${marked}`,'',name+' · '+by+(state?'，'+state:'')+(marked?'，已收藏':'')+(resume?'，从 '+mmss(at)+' 续看':''),selected);
   }).join('')}</div>`;
@@ -283,10 +312,11 @@ const bandOrder=[3,0,1,2];
 const radioOffset=i=>(waveStations[i][1]-98)*4;
 const radioLabel=i=>'FM '+waveStations[i][1].toFixed(1);
 function stationList(s){
-  const chosen=bandOrder.filter(i=>!s.filter||s.liked.includes(i));
+  const liked=mediaCollection(s);
+  const chosen=bandOrder.filter(i=>!s.filter||liked.includes(i));
   const other=bandOrder.filter(i=>!chosen.includes(i));
   const buttons=(list,save)=>list.map(i=>{
-    const [name]=waveStations[i],current=!save&&s.i===i,kept=s.liked.includes(i);
+    const [name]=waveStations[i],current=!save&&s.i===i,kept=liked.includes(i);
     const mark=save?ic('Plus'):kept?ic('Bookmark','filled pd-picked'):'';
     return control(save?'collect':'track',i,`<span class="station-label">${radioLabel(i)}</span><span>${name}</span>${mark}
       ${current?'<i class="pd-now" aria-hidden="true"></i>':''}`,'',(save?'存台 ':'收听 ')+radioLabel(i)+' '+name+(kept?'，已存':''),save?null:current);
@@ -310,7 +340,7 @@ function tuneSky(input){
 function bindTuner(s,input){
   function tune(i){
     s.horizon=null;
-    if(!s.liked.includes(i))s.filter=0;
+    if(!mediaCollection(s).includes(i))s.filter=0;
     setTrack(s,i);
     updateProduct('field:horizon');
   }
@@ -334,8 +364,12 @@ function sleepCaption(s){
   if(s.run)return left+' 后停止';
   return s.sleepStarted?'已暂停 · '+left:'待播放 · '+s.minutes+' 分';
 }
+function sleepRing(s){
+  const left=s.sleep===-1?1-s.at/soundLen(s.i):s.sleep/(s.minutes*60);
+  return Math.min(100,Math.max(0,left*100||0)).toFixed(2)+'%';
+}
 function sleepTimer(s){
-  const button=`<button type="button" class="sleep-key" data-op="sleep" data-key="" aria-expanded="${!!s.showTimer}" data-timed="${!!s.sleep}">
+  const button=`<button type="button" class="sleep-key" data-op="sleep" data-key="" aria-expanded="${!!s.showTimer}" data-timed="${!!s.sleep}" style="--left:${sleepRing(s)}">
     ${ic('Moon')}<span class="sleep-readout">${sleepCaption(s)}</span></button>`;
   const options=[[-1,'本曲结束'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']];
   return button+(s.showTimer?`<div class="sleep-options" role="group" aria-label="播放多久后停止">
@@ -351,15 +385,10 @@ function recordLibrary(id){
   return songs.map(([,artist,kind,pic,notes],i)=>[names[i],id==='neo'?'Studio Echo':id==='y2k'?'Star Mix':artist,kind,id==='neo'?i:pic,notes]);
 }
 // The four passage starts are fixed around the rim. The centre keeps its linear fine adjustment.
-function bindDisc(disc,range){
+function bindDisc(disc,range,s,seek){
   if(disc.onpointerdown)return;
   const length=+range.max;
-  let drag;
-  const seek=seconds=>{
-    const before=range.value;
-    range.value=seconds;
-    if(range.value!==before)range.dispatchEvent(new Event('input',{bubbles:true}));
-  };
+  let drag,hintTimer;
   const turn=e=>{
     if(e.pointerId!==drag?.id)return;
     if(drag.center){
@@ -382,6 +411,11 @@ function bindDisc(disc,range){
     const box=disc.getBoundingClientRect(),x=box.x+box.width/2,y=box.y+box.height/2;
     drag={x,y,id:e.pointerId,width:box.width,left:e.clientX,top:e.clientY,at:+range.value,
       center:Math.hypot(e.clientX-x,e.clientY-y)<box.width*.17};
+    if(!s.rimHintSeen){
+      const hint=$('.disc-hint',disc);
+      s.rimHintSeen=true;hint.hidden=false;
+      hintTimer=setTimeout(()=>{hint.hidden=true},2300);
+    }
     disc.setPointerCapture(e.pointerId);
     range.focus({preventScroll:true});
     e.preventDefault();
@@ -389,14 +423,7 @@ function bindDisc(disc,range){
   };
   disc.onpointermove=turn;
   disc.onpointerup=disc.onpointercancel=disc.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null};
-  range.setAttribute('aria-label','播放进度，方向键逐秒调整，Page Up 和 Page Down 分段定位');
-  range.onkeydown=e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey)return;
-    const current=+range.value,part=length/4;
-    const target={ArrowLeft:current-1,ArrowDown:current-1,ArrowUp:current+1,ArrowRight:current+1,
-      PageUp:(Math.floor(current/part)+1)*part,PageDown:(Math.ceil(current/part)-1)*part}[e.key];
-    if(target!=null){e.preventDefault();seek(target)}
-  };
+  return ()=>clearTimeout(hintTimer);
 }
 function recordDeck(item,s,track){
   const {id}=item,[,,,pic]=track;
@@ -404,19 +431,20 @@ function recordDeck(item,s,track){
   if(id==='skeuo')return `<div class="audio-dial" aria-hidden="true" style="--level:${s.volume}">
     <span></span><b></b></div><div class="audio-led"><small>VOLUME</small><output>${s.volume}</output>
     <div aria-hidden="true">${fills(16,i=>'<i class="'+(i<Math.round(s.volume*.16)?'lit':'')+'"></i>')}</div></div>`;
-  if(id==='y2k')return `<div class="audio-disc" aria-hidden="true" style="--at:${s.at/soundLen(s.i)*360}deg"><span>✦</span></div>`;
+  if(id==='y2k')return `<div class="audio-disc" aria-hidden="true" style="--at:${s.at/soundLen(s.i)*360}deg"><i class="disc-elapsed"></i><span>✦</span><em class="disc-hint" hidden>沿盘缘选段 · 拖盘心微调</em></div>`;
   if(studyItem&&id==='vapor')return `<div class="audio-sky" data-sky="${s.i}" style="--horizon:${s.horizon??radioOffset(s.i)}%;--dial:${radioOffset(s.i)}%">
     <i></i><span></span><b>${waveStations[s.i][0]}</b><small>${radioLabel(s.i)} MHz</small>
-    <div class="fm-dial" aria-hidden="true">${bandOrder.map(i=>'<em style="left:'+(50+radioOffset(i))+'%"></em>').join('')}</div>
+    <div class="fm-dial" aria-hidden="true">${bandOrder.map(i=>'<em style="left:'+(50+radioOffset(i))+'%">'+waveStations[i][1]+'</em>').join('')}</div>
     ${fieldRange('horizon','横拖落日调台，左右键切换频道',radioOffset(s.i),-50,50,1,radioLabel(s.i)+' '+waveStations[s.i][0])}</div>`;
   return albumCover(item,s.i)+(id==='spotify'?'':'<i></i>')+
     (id==='cassette'?`<span class="pd-reels" aria-hidden="true" style="--wind:${s.at*120}deg"><i></i><i></i></span>`:'');
 }
 function audioPage(s,item){
   const {id}=item,tracks=studyItem?recordLibrary(id):songs,track=tracks[s.i],[name,artist,kind]=track;
-  const radio=studyItem?.id==='vapor',tape=studyItem?.id==='cassette',night=studyItem?.id==='oled',kept=s.liked.includes(s.i);
+  const liked=mediaCollection(s);
+  const radio=studyItem?.id==='vapor',tape=studyItem?.id==='cassette',night=studyItem?.id==='oled',kept=liked.includes(s.i);
   const label=!studyItem?'正在播放':({neo:'Studio Echo',skeuo:'立体声控制台',vapor:'Wave FM',y2k:'Star Mix',oled:'夜听',spotify:'正在播放',cassette:'磁带手记'})[id]||'Side B';
-  const lists=radio?['全部','已存 · '+s.liked.length]:['曲库','喜欢 · '+s.liked.length];
+  const lists=radio?['全部','已存 · '+liked.length]:['曲库','喜欢 · '+liked.length];
   const header=headbar(label,radio?'Radio':'AudioLines',tabs('filter',lists,s.filter,radio?'电台范围':'曲目范围'));
   const deck=`<div class="pd-deck ${s.run?'is-live':''}">${recordDeck(item,s,track)}</div>`;
   const disc=studyItem?.id==='y2k';
@@ -482,7 +510,8 @@ product('sound',{
       s.minutes=+k;s.sleep=+k<0?-1:+k*60;s.sleepStarted=s.run;s.showTimer=s.sleepDone=false;
       return 'sleep/';
     }else if(op==='skip'&&studyItem?.id==='vapor'){
-      const order=s.filter&&s.liked.length>1?bandOrder.filter(i=>s.liked.includes(i)):bandOrder;
+      const liked=mediaCollection(s);
+      const order=s.filter&&liked.length>1?bandOrder.filter(i=>liked.includes(i)):bandOrder;
       if(order===bandOrder)s.filter=0;
       s.horizon=null;
       setTrack(s,order[(order.indexOf(s.i)+Number(k)+order.length)%order.length]);
@@ -494,16 +523,18 @@ product('sound',{
   submit:saveTimedNote,input:soundInput,
   mount(s,root){
     const dial=$('.audio-dial',root),disc=$('.audio-disc',root),sky=$('[data-field=horizon]',root);
+    const range=$('[data-field=position]',root),seek=bindTrackSeek(range,passageNames.length);
+    let clearHint;
     if(dial)bindRotary(dial,$('[data-field=volume]',root));
     if(disc){
-      const range=$('[data-field=position]',root);
-      if(studyItem?.id==='y2k')bindDisc(disc,range);
+      if(studyItem?.id==='y2k')clearHint=bindDisc(disc,range,s,seek);
       else bindRotary(disc,range,180);
     }
     if(sky)bindTuner(s,sky);
     const notes=$('.pd-listen .pd-local-log',root);
     if(notes)notes.scrollTop=notes.scrollHeight;
-    return runTrack(s,root,true);
+    const stop=runTrack(s,root,true);
+    return ()=>{clearHint?.();stop?.()};
   }
 });
 const shorts=[
@@ -512,6 +543,15 @@ const shorts=[
   ['物的练习','静物',[6,9,8,10,11,16],['曲面','圆弧','透光','织物','折射','声音']],
   ['街角来信','城市',[2,13,4,1,14,7],['光落在屋顶','半杯清晨','迎面而来','离岸公路','夜骑','未读的信']]
 ];
+// Lead the monochrome edition with the night street. Its strip, captions and film use one cut.
+const noirShorts=shorts.map(([name,kind,shots,labels],i)=>{
+  if(i!==3)return shorts[i];
+  const order=[4,1,2,3,0,5];
+  return [name,kind,order.map(i=>shots[i]),order.map(i=>labels[i])];
+});
+function filmLibrary(id=studyItem?.id){
+  return id==='filmnoir'?noirShorts:shorts;
+}
 const frameAt=t=>Math.min(5,Math.floor(t/3));
 function filmFrame(root,s){
   const n=frameAt(s.at);
@@ -524,10 +564,10 @@ function filmFrame(root,s){
   const line=$('.pd-bullet',root);
   if(line)line.textContent=bulletFor(s);
   $$('[data-op=chapter]',root).forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.key)===n));
-  const pic=shorts[s.i][2][n];
+  const pic=filmLibrary()[s.i][2][n];
   $('.pd-film-art',viewport).innerHTML=artwork(pic,'',true);
   if(thumb)$('.lab-art',thumb).outerHTML=artwork(pic);
-  $('.pd-subtitle',viewport).textContent=s.sub?shorts[s.i][3][n]:'';
+  $('.pd-subtitle',viewport).textContent=s.sub?filmLibrary()[s.i][3][n]:'';
 }
 function bulletFor(s){
   const n=frameAt(s.at),list=s.remarks[s.i];
@@ -555,6 +595,7 @@ function filmDiscussion(item,list,draft){
    </div>`
 }
 function mountFilm(s,root,item){
+  bindTrackSeek($('[data-field=position]',root),filmLibrary()[s.i][2].length);
   const stop=runTrack(s,root,false);
   const log=$('.pd-local-log',root);
   if(log)log.scrollTop=log.scrollHeight;
@@ -580,7 +621,7 @@ function mountFilm(s,root,item){
 product('cinema',{
   create:()=>({i:0,at:0,run:false,sub:true,positions:shorts.map(()=>0),chapters:null,liked:[],filter:0,remarks:shorts.map(()=>[]),drafts:shorts.map(()=>'')}),
   render(s,item){
-    const [title,genre,pics,subtitles]=shorts[s.i],n=frameAt(s.at);
+    const [title,genre,pics,subtitles]=filmLibrary()[s.i],n=frameAt(s.at);
     const expanded=s.chapters??item.id==='filmnoir';
     const frames=control('frames','',`<b class="pd-scene-num">${padNumber(n+1)} / 06</b>${ic(expanded?'ChevronUp':'ChevronDown')}`,'pd-index-switch',expanded?'收起镜头列表':'展开镜头列表',expanded);
     const live=item.id==='twitch';

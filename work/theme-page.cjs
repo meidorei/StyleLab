@@ -102,6 +102,7 @@ const subjectArt={
 }
 
 const caseArt={
+ 'finance-terminal':part(source('studio/metrics'),'function metricSparkline','function metricPreview'),
  claude:[notice,copy].join('\n'),
  vscode:[titleData,part(workspace,'const noteSeeds','const noteName'),notice,copy].join('\n'),
  'skeuo-dark':[part(base,'function bindRotary'),part(play,'const lighting','const roomNames'),
@@ -235,7 +236,7 @@ function pageScript(style,all,registry,images){
   scene==='report'?'':'const splitReports=new Set();',
   scene==='chat'?'const styleNotes=new Map([[studyItem.id,'+JSON.stringify(notes)+']]),attachments='+JSON.stringify({...attachments,try:[registry[notes.other][0],notes.transfer,style.example]})+';':'',
   toolkit,images.length?part(materials,'const artLabels','function colorStrip'):'',
-  scene==='tasks'?'':model,...logic
+  scene==='tasks'?'':model,...logic,...(id==='atlassian'?[source('instances/board')]:[])
  ].join('\n')
  const main=scene==='tasks'?'replaceLabProduct(null,false);':'productHost().innerHTML=productHTML();\nmountProduct();'
  const result=[code,iconCode(code),main,''].join('\n')

@@ -34,7 +34,7 @@ const sceneSamples={
   circuit:{count:3,start:{}},
   neon:{count:4,start:{}},
   botany:{count:3,start:{}},
-  album:{count:6,start:{}},
+  album:{count:6,start:{millennium:1}},
   twilight:{count:6,start:{}},
   issue:{count:6,start:{}},
   invoice:{count:3,start:{}},

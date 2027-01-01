@@ -203,7 +203,7 @@ exhibit('sensor',{
 const poemBook=['清泉穿过石隙，远处的山还在雾中。','细雨渐密，水面收去了岸边的影子。','一叶帆转过沙洲，江上只留一线晚照。','风停得很早，初雪落满空山。'];
 exhibit('scrolls',{
  count:4,initial:()=>({saved:[],reading:false}),label:()=> '翻阅下一卷',
- picture:({i,saved})=>`<span class="wash-fan">${inkMount({uid:'XID',n:i})}<b>${inkScrolls[i][0]}</b>${saved.includes(i)?'<i>藏</i>':''}</span>`,
+ picture:({i,saved})=>`<span class="wash-fan" style="--scroll-paper:${inkScrolls[i][2]}">${inkMount({uid:'XID',n:i})}<b>${inkScrolls[i][0]}</b>${saved.includes(i)?'<i>藏</i>':''}</span>`,
  page:(s,art)=>art+'<div class="ex-stack">'+exTitle(inkScrolls[s.i][0],'远山集　卷'+inkScrolls[s.i][1])+
   exTools(exAction('read',s.reading?'收起题跋':'展开题跋',s.reading)+(s.reading?'<p>'+poemBook[s.i]+'</p>':'')+
    exAction('seal',s.saved.includes(s.i)?'移除藏印':'钤印入藏',s.saved.includes(s.i))+
@@ -221,8 +221,10 @@ exhibit('folders',{
   const folders=folderSets[s.i],f=folders[s.folder];
   const files=f?f.slice(3).map((name,i)=>control('pin',i,ic(f[2])+esc(name)+ic(s.pins.includes(name)?'Star':'Plus'),'file-item',(s.pins.includes(name)?'取消固定':'固定')+name,s.pins.includes(name))).join(''):
    folders.map(([name,count],k)=>control('folder',k,'<i></i>'+name+(s.list?'<small>'+count+' 项</small>':''),'file-item','打开'+name)).join('');
-  return art+'<div class="ex-stack"><div class="pd-between">'+exTitle(f?f[0]:filePlaces[s.i],f?filePlaces[s.i]+' / 最近项目':folders.length+' 个文件夹')+
-   (f?glyphKey('back','','ArrowLeft','返回目录'):glyphKey('list','',s.list?'LayoutGrid':'List',s.list?'网格':'列表'))+'</div>'+
+  const title=f&&studyItem?.id==='fluent'?'<div class="file-path">'+glyphKey('back','','ArrowLeft','返回'+filePlaces[s.i])+exTitle('<span>'+filePlaces[s.i]+'　/　</span>'+f[0],'最近项目')+'</div>':
+    '<div class="pd-between">'+exTitle(f?f[0]:filePlaces[s.i],f?filePlaces[s.i]+' / 最近项目':folders.length+' 个文件夹')+
+    (f?glyphKey('back','','ArrowLeft','返回目录'):glyphKey('list','',s.list?'LayoutGrid':'List',s.list?'网格':'列表'))+'</div>';
+  return art+'<div class="ex-stack">'+title+
     exTools('<div class="file-drawer '+(f||s.list?'rows':'')+'">'+files+'</div>')+
     (s.pins.length?exStatus('已固定　'+s.pins.map((name,k)=>exAction('unpin',name+' ×',null,k)).join(' ')):'')+'</div>'
  },

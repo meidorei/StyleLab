@@ -27,12 +27,12 @@ defineInstance('twitch',{
  start(){
   const chat=[['浮光摄影','今晚一起看《雨夜骑行》。'],['Kino','带了哪支镜头出门？'],['浮光摄影','只带了 35mm 定焦。'],
    ['夏木','一下雨，柏油路就变成镜子了。'],['晴川','想看车轮溅水的那张！'],['浮光摄影','片尾会讲三个镜头。'],
-   ['mori','这束光绝了'],['Yuna','刚刚好！']];
+   ['mori','这束光绝了',0],['Yuna','刚刚好！']];
   return {at:0,running:false,sub:false,program:false,back:null,draft:'',scroll:null,seen:0,
-   log:chat.map(([who,body])=>({who,body})),played:[]};
+   log:chat.map(([who,body,at])=>({who,body,at})),played:[],replayAt:null};
  },
  adopt(s,m,view,n){
-  if(m.n||m.local){s.at=this.parts[n][0];s.back=null}
+  if(m.n||m.local){s.at=this.parts[n][0];s.back=null;s.replayAt=null}
  },
  clock:t=>'00:'+String(t).padStart(2,'0'),
  still(photo,cls=''){
@@ -43,16 +43,17 @@ defineInstance('twitch',{
   const at=this.parts[n][0],i=s.log.findIndex(m=>m.cover===n);
   if(i<0)s.log.push({at,who:'我',body:'好镜头！',cheer:true,cover:n});
   else this.remove(s,i);
-  s.at=at;s.back=null;
+  s.at=at;s.back=null;s.replayAt=null;
   return i<0;
  },
  remove(s,i){
   s.log.splice(i,1);
+  if(!s.log.some(m=>m.at===s.replayAt))s.replayAt=null;
   if(i<s.seen)s.seen--;
  },
  line({who,body,at,cheer},i){
   const host=who==='浮光摄影',mine=who==='我';
-  const stamp=at==null?'':action('replay:'+i,this.clock(at),null,'tw-stamp','回看 '+this.clock(at)+' 的镜头');
+  const stamp=at==null?'':action('replay:'+i,ic('Play','filled')+this.clock(at),null,'tw-stamp','回看 '+this.clock(at)+' 的镜头');
   const badge=host?'<i aria-label="主播">'+ic('Video','filled')+'</i>':'';
   return `<p class="tw-line${mine?' tw-mine':''}" data-user="${who}">${stamp}${badge}<b>${who}</b> <span>${cheer?ic('Heart','filled'):''}${esc(body)}</span></p>`;
  },
@@ -67,7 +68,8 @@ defineInstance('twitch',{
       <span class="tw-caption" hidden></span><span class="tw-play">${ic('Play','filled')}</span>
      </button>
      <div class="tw-bar"><time class="tw-time">${this.clock(s.at)}</time> / 00:48
-      ${slider('position','模拟放映进度',s.at,0,48)}
+      <span class="tw-timeline">${slider('position','模拟放映进度',s.at,0,48)}
+       <i class="tw-marker" aria-hidden="true" hidden></i></span>
       ${action('sub',ic('Captions'),s.sub,'','字幕')}
      </div>
      <button type="button" data-choice="back" hidden>${ic('Undo2')}回到放映</button>
@@ -97,6 +99,7 @@ defineInstance('twitch',{
  },
  bind(s,r){
   const find=q=>$(q,r),choice=k=>find('[data-choice="'+k+'"]');
+  const marker=find('.tw-marker');
   const log=find('.tw-log'),latest=choice('latest'),field=find('[data-adjust=message]'),seek=find('[data-adjust=position]');
   const still=find('.tw-player .tw-still'),sub=find('.tw-caption'),time=find('.tw-time'),status=find('.tw-status b');
   let timer,start,returnTo;
@@ -142,6 +145,9 @@ defineInstance('twitch',{
    find('.tw-play').innerHTML=s.running?ic('Pause','filled'):s.at===48?ic('RotateCcw'):ic('Play','filled');
    choice('sub').setAttribute('aria-pressed',s.sub);
    choice('back').hidden=!s.back;
+   marker.hidden=s.replayAt==null;
+   if(!marker.hidden)marker.style.left='calc('+s.replayAt/48*100+'% + '+(8-s.replayAt/3)+'px)';
+   if(returnTo)returnTo.toggleAttribute('data-replaying',!!s.back);
    find('.tw-channel p').textContent=name+' · '+kind;
    $$('.tw-program button',r).forEach((button,i)=>button.setAttribute('aria-pressed',this.parts[i][0]===from));
   };
@@ -208,7 +214,8 @@ defineInstance('twitch',{
    if(op==='part'){pause();s.back=null;s.at=this.parts[key][0]}
    if(op==='play'){s.back=null;if(s.running)pause();else play()}
    if(op==='replay'){
-    returnTo=button;s.back??={at:s.at,running:s.running};pause();s.at=s.log[key].at;
+    returnTo?.removeAttribute('data-replaying');
+    returnTo=button;s.replayAt=s.log[key].at;s.back??={at:s.at,running:s.running};pause();s.at=s.log[key].at;
     choice('back').hidden=false;choice('back').focus({preventScroll:true});
     find('.tw-player').scrollIntoView({block:'nearest'});
    }
@@ -476,6 +483,30 @@ defineInstance('nordic',{
 });
 
 // Instance: organic
+function teaSprig(tea){
+ // Keep the veins on the same axis as the curved midrib, including the narrow upper leaves.
+ const leaves=[
+  [57.6,186,17,146,13],[60,172,145,138,18],[65.5,146,10,84,19],[73.1,119,140,74,15],
+  [82,96,35,38,15],[92.2,69,150,25,14],[94.45,60,78,3,13]
+ ];
+ const widths=[1,1.13,.79];
+ return `<svg class="leaf-shoot" aria-hidden="true" viewBox="0 0 160 205" fill="none" stroke-linecap="round">
+  <path d="M54 212Q63 138 82 96T94 35" stroke="currentColor" stroke-width="2.1"/>
+  ${leaves.map(([x,y,u,v,w],j)=>{
+   const length=Math.hypot(u-x,v-y),tilt=Math.atan2(v-y,u-x)*180/Math.PI+90;
+   const veins=[16,29,43,57,70].map((h,k)=>{
+    const r=[12,16,17,14,10][k];
+    return `<path d="M-1 -${h}q-${r*.72} -4 -${r} -18M0 -${h+4}q${r*.75} -4 ${r} -17"/>`;
+   }).join('');
+   return `<g transform="translate(${x} ${y}) rotate(${tilt}) scale(${w/20*widths[tea]} ${length/100})">
+     <path d="M0 0C-18-19-39-54 0-100C11-69 39-47 0 0" fill="var(--paper,#faf8e3)"/>
+     <path d="M0 0C-18-19-39-54 0-100C11-69 39-47 0 0" fill="currentColor" opacity="${[.68,.88,.78,.92,.82,.72,.89][j]}"/>
+     <path d="M0 0Q-6-45 0-100C11-69 39-47 0 0" fill="#d5e49e" opacity=".2"/>
+     <g stroke="#fffde3" opacity=".72"><path d="M0 0Q-6-45 0-95" stroke-width="1.7"/>${veins}</g>
+   </g>`;
+  }).join('')}
+ </svg>`;
+}
 function leafBowl(i,whisk){
  const [rim,fill]=[['#40591f','#a7bb48'],['#77401a','#f4b65c'],['#738336','#d8d964']][i];
  const group=(n,draw)=>Array.from({length:n},(_,k)=>draw(k)).join('');
@@ -534,8 +565,8 @@ defineInstance('organic',{
   return [Math.floor(left/60),left%60].map(n=>String(n).padStart(2,'0')).join(':');
  },
  art(s){
-  if(s.stage==='prep')return herbBranch().replace('botanic','leaf-shoot')+action('cycle','<span>换一款茶叶</span>',null,'leaf-sprig');
-  if(s.stage==='steep')return `<div class="leaf-wait" aria-hidden="true">${herbBranch().replace('botanic','leaf-shoot')}</div><div class="leaf-time">
+  if(s.stage==='prep')return teaSprig(s.i)+action('cycle','<span>换一款茶叶</span>',null,'leaf-sprig');
+  if(s.stage==='steep')return `<div class="leaf-wait" aria-hidden="true">${teaSprig(s.i)}</div><div class="leaf-time">
    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="95"/>
     <circle cx="100" cy="100" r="95" pathLength="100" class="leaf-remaining" transform="rotate(-90 100 100)"/></svg>
    <span>距离出汤</span><b role="timer" class="leaf-clock">${this.clock(s)}</b>
@@ -643,19 +674,19 @@ title:'日用器物手帖',icon:'Coffee',tip:'点杯子看釉色细节，翻阅�
   return `<header class="case-row"><small>日 用 器 物　　／　　餐 桌</small><span>手帖　〇二</span></header>
    ${action('zoom',artwork(9,'',true)+ic(s.zoom?'Minimize2':'Maximize2'),s.zoom,'cup-photo','查看釉色细节')}
    <article><div class="case-row"><h2>圆耳咖啡杯</h2><span>¥ 98</span></div>
-   <p>深海蓝　·　釉面陶瓷　·　310 ml</p>
+   <div class="cup-spec"><span>深海蓝 · 釉面陶瓷 · 310 ml</span><small>LOOP–02</small></div>
    <div class="cup-index case-wrap">${choices(['设计手记','釉色与烧制','日常养护'],s.page,'page')}</div>
-   <p>${['杯耳留出一指的余量。拿起时，拇指恰好贴着杯沿，掌心能感到温热。','蓝釉在弧面上慢慢流淌。靠近杯底的颜色更深，每只杯子的积釉都略有不同。','初次使用前用温水清洗。茶渍可浸泡后用软海绵擦去，倒扣晾干再收起。'][s.page]}</p></article>
+   <p class="cup-copy">${['杯耳留出一指的余量。拿起时，拇指恰好贴着杯沿，掌心能感到温热。','蓝釉在弧面上慢慢流淌。靠近杯底的颜色更深，每只杯子的积釉都略有不同。','初次使用前用温水清洗。茶渍可浸泡后用软海绵擦去，倒扣晾干再收起。'][s.page]}</p>
    <div class="cup-list case-row"><div class="case-row">${action('less',ic('Minus'),null,'','减少一件',s.qty===1)}<output>${s.qty}</output>${action('more',ic('Plus'),null,'','增加一件',s.qty===9)}</div>
     ${action('save',s.saved===s.qty?'移出清单':(s.saved?'更新清单':'加入清单')+'　¥'+s.qty*98,null,'cup-save')}</div>
-   <div class="cup-receipt" aria-live="polite">${s.saved?'备忘清单　圆耳咖啡杯 × '+s.saved+'　　¥ '+s.saved*98:'器物编号　LOOP–02'}</div>`;
+   <div class="cup-receipt" role="status">${s.saved?'备忘清单　圆耳咖啡杯 × '+s.saved+'　　¥ '+s.saved*98:s.removed?'已从清单移出':''}</div></article>`;
  },
  act(s,op,n){
   if(op==='zoom')s.zoom=!s.zoom;
   if(op==='page')s.page=n;
   if(op==='more')s.qty++;
   if(op==='less')s.qty--;
-  if(op==='save')s.saved=s.saved===s.qty?0:s.qty;
+  if(op==='save'){s.saved=s.saved===s.qty?0:s.qty;s.removed=!s.saved}
  }
 });
 
@@ -862,26 +893,50 @@ defineInstance('risograph',{
 defineInstance('romance',{
 title:'手写明信片',icon:'Mail',tip:'换一张旅行照片，翻到背面写几句话，再盖上邮戳。文字只保留在本次体验中。',
  places:[['Riviera','地中海岸',1,'MED'],['Terra','沙漠之城',2,'TERRA'],['Verdant','江南丘陵',3,'CHN'],['Still','京都北山',12,'JPN'],['Afterglow','上海街角',14,'SHA'],['Alpine','多洛米蒂',0,'ITA']],
- start(){return {i:0,back:false,cards:this.places.map((_,i)=>({ink:i?'':'海风吹过窗台，想寄一点夏天给你。',sealed:false}))}},
- adopt(s,mini){s.i=mini.n;s.back=!!mini.local?.back},
- render(s){
-  const [place,location,photo,mark]=this.places[s.i],{ink,sealed}=s.cards[s.i];
-  return `<header class="case-row">${action('prev',ic('ArrowLeft'),null,'','上一张明信片')}<small>POSTCARD　0${s.i+1} / 06</small>${action('next','下一张 '+ic('ArrowRight'))}</header>
-   <div class="letter-paper ${s.back?'letter-back':''}">
-    ${s.back?`<textarea rows="5" maxlength="80" placeholder="写几句话…" aria-label="明信片寄语" data-adjust="ink">${esc(ink).replace(/^\n/,'\n\n')}</textarea>`:action('flip',artwork(photo,'',true),null,'letter-image','翻看背面')}
-    <h2>${place}</h2><span class="letter-stamp">${sealed?'已盖戳':'✿'}<br>${mark}</span>
-   </div>
-   <div class="letter-tools case-row">${action('flip',s.back?'看正面':'翻面写寄语')}${s.back?action('seal',sealed?'揭开邮戳':'盖上邮戳',sealed):'<p>'+(sealed?'已盖戳 · ':'')+location+'</p>'}</div>`;
+ greetings:['见字如面，\n从海边寄一阵风。','日落之前，\n沙丘染上了金色。','雨刚停，\n茶山还披着薄雾。','山里好静，\n听得见松针落下。','在街角，\n等你一起看晚霞。','越过雪线，\n天光近在手边。'],
+ start(){return {i:0,back:false,cards:this.greetings.map(ink=>({ink,sealed:false}))}},
+ adopt(s,mini){
+  s.i=mini.n;s.back=!!mini.local?.back;
  },
- act(s,op){
-  if(op==='flip'){s.back=!s.back;if(s.back)return 'ink'}
+ dates:['07·20','08·16','04·26','06·10','09·12','11·28'],
+ mark(i,sealed){
+  return `<span class="letter-stamp" data-sealed="${sealed}"><span>${sealed?'已盖戳':'POSTE'}</span><b>${this.dates[i]}</b>${this.places[i][3]}</span>`;
+ },
+ render(s){
+  const [place,location,photo]=this.places[s.i],{ink,sealed}=s.cards[s.i];
+  const stamp=this.mark(s.i,sealed);
+  return `<header class="letter-nav">${action('prev',ic('ArrowLeft')+'上一张',null,'','上一张明信片')}<small aria-live="polite"><span>POSTCARD</span> 0${s.i+1} / 06</small>${action('next','下一张'+ic('ArrowRight'),null,'','下一张明信片')}</header>
+   <div class="letter-paper ${s.back?'letter-back':''}">
+    ${s.back?`<textarea rows="5" maxlength="80" placeholder="写几句话…" aria-label="明信片寄语" data-adjust="ink">${esc(ink).replace(/^\n/,'\n\n')}</textarea>
+     <div class="letter-margin">${stamp}<span>${location}</span><span class="letter-count">${ink.length} / 80</span></div>`:action('flip',artwork(photo,'',true)+stamp,null,'letter-image','翻看背面，'+location)}
+    <div class="letter-signature"><h2>${place}</h2>${s.back?'':'<p>'+esc(ink.trim().replace(/\s*\n\s*/g,' '))+'</p>'}</div>
+   </div>
+   <div class="letter-tools case-row">${action('flip',s.back?'看正面':'翻面写寄语')}${s.back?action('seal',sealed?'揭开邮戳':'盖上邮戳',sealed):'<p aria-live="polite">'+(sealed?'已盖戳 · ':'')+location+'</p>'}</div>`;
+ },
+ act(s,op,n,root){
   if(op==='next'||op==='prev'){s.i=(s.i+(op==='prev'?5:1))%6;s.back=false}
+  if(op==='flip')s.back=!s.back;
   if(op==='seal'){
    const card=s.cards[s.i];card.sealed=!card.sealed;
-   if(card.sealed){s.back=false;return 'flip'}
+   if(card.sealed)s.back=false;
   }
+  if(root&&!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(()=>{
+   if(!root.isConnected)return;
+   if(op==='seal'&&!s.back)$('.letter-stamp',root).animate({scale:[1.32,.94,1],opacity:[.25,1,1]},{duration:230,easing:'ease-out'});
+   if(op==='flip')$('.letter-paper',root).animate({rotate:['y '+(s.back?-42:42)+'deg','y 0deg'],opacity:[.5,1]},{duration:240,easing:'ease-out'});
+  });
+  if(op==='flip'&&s.back)return 'ink';
+  if(op==='seal'&&!s.back)return 'flip';
  },
- adjust(s,k,value,root){Object.assign(s.cards[s.i],{ink:value,sealed:false});$('.letter-stamp',root).innerHTML='✿<br>'+this.places[s.i][3];const button=$('[data-choice=seal]',root);button.textContent='盖上邮戳';button.setAttribute('aria-pressed','false')}
+ adjust(s,k,value,root){
+  const card=s.cards[s.i];
+  card.ink=value;
+  $('.letter-count',root).textContent=value.length+' / 80';
+  if(!card.sealed)return;
+  card.sealed=false;
+  $('.letter-stamp',root).outerHTML=this.mark(s.i,false);
+  const button=$('[data-choice=seal]',root);button.textContent='盖上邮戳';button.setAttribute('aria-pressed','false');
+ }
 });
 
 // Instance: mono|travel habitat
@@ -965,11 +1020,10 @@ title:'新人入职清单',icon:'ListChecks',tip:'选择工作方式，按清单
  adopt(s,m){if(m.done!=null)s.done=m.done?[...new Set([...s.done,'阅读团队手册'])]:s.done.filter(t=>t!=='阅读团队手册')},
  render(s){
   const tasks=['阅读团队手册',s.mode?'确认远程设备':'领取工位卡','约导师见面'],count=tasks.filter(t=>s.done.includes(t)).length;
-  return `<div class="join-intro"><small>WELCOME　／　DAY 01</small><h2>${count===3?'准备就绪！':'你好，新同事'}</h2>
-   <p>${count===3?'明天见，期待你的第一个作品。':'第一天的三件小事，按你的节奏来。'}</p>
+  return `<div class="join-intro"><small>WELCOME / DAY 01</small><h2>${count===3?'准备就绪！':'你好，新同事'}</h2>
+   <div class="join-progress"><div class="case-row"><strong>今日进度</strong><output>${count} / 3</output></div><div class="join-meter"><i style="width:${100*count/3}%"></i></div></div>
    ${quizArt('corporate-flat',0,count===3?'win':'')}</div>
    <div class="join-kit case-stack"><b>选择工作方式</b><div class="join-mode">${choices(['到办公室','远程办公'],s.mode,'mode')}</div>
-    <div><div class="case-row"><strong>入职进度</strong><output>${count} / 3</output></div><div class="join-meter"><i style="width:${100*count/3}%"></i></div></div>
     <div class="join-tasks">${tasks.map((t,i)=>action('check:'+i,ic(s.done.includes(t)?'CircleCheck':'Circle')+t,s.done.includes(t))).join('')}</div></div>`;
  },
  act(s,op,n){if(op==='mode')s.mode=n;else toggleChoice(s.done,['阅读团队手册',s.mode?'确认远程设备':'领取工位卡','约导师见面'][n])}
@@ -1145,12 +1199,15 @@ defineInstance('playful',{
  title:'一周心情花园',icon:'Flower2',tip:'选一天和一种心情，可以添一句小事。点大花或按回车记录。切换日期会保留每一天的草稿。',
  moods:['开心','平静','低落'],
  coverMood:[1,2,1,0],
+ petals:['#ffb42c','#64d4c6','#b59af6'],
  start(){
   const week=[{mood:1,note:'下班沿河走了一圈'},{mood:2,note:'错过了回家的末班车'},null,null,null,null,null];
   return {day:2,week,drafts:week.map(entry=>entry?{...entry}:{mood:0,note:''}),get mood(){return this.drafts[this.day].mood}};
  },
  adopt(s,m,cover,index){s.drafts[s.day].mood=this.coverMood[index]},
- flower(mood){return quizArt('playful',mood,['win','','think'][mood],true)},
+ flower(mood){
+  return `<span class="mood-bloom" style="--second:${this.petals[mood]}">${quizArt('playful',mood,['win','','think'][mood],true)}</span>`;
+ },
  changed(s,i){
   const draft=s.drafts[i],saved=s.week[i];
   return draft.mood!==(saved?.mood??0)||draft.note!==(saved?.note??'');
@@ -1159,8 +1216,9 @@ defineInstance('playful',{
   return s.week.map((entry,i)=>{
    const day='一二三四五六日'[i],pending=this.changed(s,i);
    const label='周'+day+(entry?this.moods[entry.mood]:'未记录')+(pending?'，有草稿':'');
-   const mark=entry?this.flower(entry.mood):pending?ic('Pencil'):'·';
-   return action('day:'+i,`<span>${day}</span><b>${mark}</b>`,i===s.day,'',label);
+   const mark=entry?this.flower(entry.mood):pending?this.flower(s.drafts[i].mood):'<i></i>';
+   const kind=pending?'mood-pending':entry?'mood-saved':'';
+   return action('day:'+i,`<b>${mark}</b><span>${day}</span>`,i===s.day,kind,label);
   }).join('');
  },
  status(s){
@@ -1221,7 +1279,15 @@ defineInstance('playful',{
 defineInstance('neon-arcade',{
 title:'霓虹记忆挑战',icon:'Trophy',tip:'记住方向序列，按开始后依次按下方向键。失误可以重试，通关后增加一格。',
  rounds:[[0,2,3],[1,3,0,2],[2,0,3,1,2]],
- start:()=>({round:0,at:0,mode:'ready',score:0}),
+ start:()=>({round:0,at:0,mode:'ready',score:0,seed:0}),
+ adopt(s,m){
+  if(s.round===0&&s.mode!=='won'){s.seed=m.n;s.at=0;s.mode='ready'}
+ },
+ sequence(s){
+  if(s.round)return this.rounds[s.round];
+  const order=[0,2,3,1];
+  return this.rounds[0].map((v,i)=>order[(i+s.seed)%order.length]);
+ },
  key(s,e,root){
   const i=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(e.key);
   if(i<0||s.mode!=='play'||e.altKey||e.ctrlKey||e.metaKey)return;
@@ -1230,10 +1296,10 @@ title:'霓虹记忆挑战',icon:'Trophy',tip:'记住方向序列，按开始后�
   return true;
  },
  render(s){
-  const arrows=['←','↑','↓','→'],seq=this.rounds[s.round],play=s.mode==='play';
+  const arrows=['←','↑','↓','→'],seq=this.sequence(s),play=s.mode==='play';
   return `<header class="case-row"><small>STAGE　0${s.round+1}</small><strong>${String(s.score).padStart(4,'0')}</strong></header>
    <div class="coin-award">${quizArt('neon-arcade',s.round)}</div><h2>NEON RECALL</h2>
-   <div class="coin-seq" aria-live="polite">${seq.map((v,i)=>'<b>'+(play&&i>=s.at?'?':arrows[v])+'</b>').join('')}</div>
+   <div class="coin-seq" aria-live="polite">${seq.map((v,i)=>'<b class="'+(i<s.at?'hit':i===s.at&&s.mode!=='won'?s.mode==='wrong'?'miss':'current':'')+'">'+(play&&i>=s.at?'?':arrows[v])+'</b>').join('')}</div>
    <div class="coin-pad">${play?arrows.map((v,i)=>action('tap:'+i,v,null,'','方向'+['左','上','下','右'][i])).join(''):action('go',s.mode==='ready'?'开始挑战':s.mode==='wrong'?'方向有误 · 重试':s.round===2?'已通关 · 再来一局':'完成 · 下一关')}</div>`;
  },
  act(s,op,n){
@@ -1241,7 +1307,7 @@ title:'霓虹记忆挑战',icon:'Trophy',tip:'记住方向序列，按开始后�
    if(s.mode==='won'){s.round=(s.round+1)%3;if(!s.round)s.score=0;s.mode='ready';s.at=0;return}
    s.mode='play';s.at=0;return 'tap:0';
   }
-  const seq=this.rounds[s.round];
+  const seq=this.sequence(s);
   if(n!==seq[s.at]){s.mode='wrong';return 'go'}
   if(++s.at===seq.length){s.mode='won';s.score+=seq.length*100;return 'go'}
  }
@@ -1654,17 +1720,23 @@ title:'旅行阅读列表',icon:'BookOpen',tip:'用 aA 切到阅读模式，选�
  render(s){
   const [name,photo,,...pages]=this.stories[s.i],page=s.at[s.i],marked=s.saved[s.i]===page;
   const count=s.saved.filter(n=>n!=null).length;
-  return `<div class="safari-chrome"><div class="case-row"><i>● ● ●</i>
-    <div class="safari-url">${action('reader','aA',s.reader,'','阅读模式')}<span>${ic('LockKeyhole')} field.example</span>${action('next',ic('ArrowRight'),null,'','下一篇')}</div>
-    ${action('list',ic('BookOpen')+count,s.list,'safari-list','阅读列表，已保存 '+count+' 篇')}</div>
-    <div class="safari-tabs">${s.reader?choices(['小','中','大'],s.size,'size')+action('night',s.night?'白纸':'深色',s.night):choices(this.stories.map(row=>row[0]),s.i,'tab')}</div></div>
-    <article class="safari-article ${s.reader&&s.night?'safari-night':''}">
+  const markLabel=marked?'移除本篇书签':s.saved[s.i]==null?'保存到阅读列表':'更新阅读位置';
+  const mark=action('mark',ic('Bookmark',marked?'filled':''),marked,'safari-mark',markLabel+'，'+name+'第 '+(page+1)+' 页');
+  const list=action('list',ic('BookOpen')+count,s.list,'safari-list','阅读列表，已保存 '+count+' 篇');
+  const reader=action('reader','aA',s.reader,'','阅读模式');
+  const next=action('next',ic('ArrowRight'),null,'safari-next','下一篇');
+  return `<div class="safari-chrome" data-reader="${s.reader}"><div class="case-row">
+   ${s.reader?`<div class="safari-url">${reader}<div class="safari-tabs">${choices(['小','中','大'],s.size,'size')}${action('night',s.night?'白纸':'深色',s.night)}</div>${next}</div>`:
+     `<i>● ● ●</i><div class="safari-url">${reader}<span>${ic('LockKeyhole')} field.example</span>${next}</div>`}
+   ${s.list?'':mark}${list}</div>
+   ${s.reader?'':`<div class="safari-tabs">${choices(this.stories.map(row=>row[0]),s.i,'tab')}</div>`}</div>
+   <article class="safari-article ${s.reader&&s.night?'safari-night':''}">
      ${s.list?`<h2>阅读列表</h2>${s.saved.map((n,i)=>n==null?'':'<div class="case-row safari-saved">'+
-        action('resume:'+i,this.stories[i][0]+'　·　第 '+(n+1)+' 页')+action('remove:'+i,ic('X'),null,'','移除'+this.stories[i][0])+'</div>').join('')||'<p>点文章标题旁的书签，可以把当前页留到稍后阅读。</p>'}
-        ${action('list','返回文章')}`:`${s.reader?'':artwork(photo,'',true)}
+        action('resume:'+i,this.stories[i][0]+'　·　第 '+(n+1)+' 页')+action('remove:'+i,ic('X'),null,'','移除'+this.stories[i][0])+'</div>').join('')||'<p>打开文章，点工具栏的书签即可保存当前页。</p>'}
+        ${action('back','返回文章')}`:`${s.reader?'':artwork(photo,'',true)}
      <small>${s.reader?'阅读模式':'漫游周刊'}　·　4 月 0${s.i+3} 日</small>
-     <div class="case-row"><h2>${name}</h2>${action('mark',ic('Bookmark',marked?'filled':'')+(marked?'已存':s.saved[s.i]==null?'稍后读':'更新位置'),marked)}</div>
-     <p style="font-size:${s.reader?[.95,1.15,1.42][s.size]:1}em">${pages[page]}</p>
+     <h2>${name}</h2>
+    <p style="font-size:${s.reader?[.95,1.15,1.42][s.size]:1}em">${pages[page]}</p>
      <div class="case-row safari-pages"><small>第 ${page+1} / 2 页</small>
        ${action('page',page?'←　上一页':'下一页　→')}</div>`}</article>`;
  },
@@ -2451,18 +2523,19 @@ title:'今日待办',icon:'ListChecks',tip:'点任务标记完成，按浮动加
  },
  render(s){
   const n=s.done.length,total=s.tasks.length;
-  return `<div class="today-summary" style="--progress:${n/total*100}%"><small>星期三　/　5月 14 日</small><h2>今天</h2>
-   ${action('hide','<b>'+n+' / '+total+'</b>',s.hide,'today-ring','只看待办')}
+  return `<div class="today-summary" style="--progress:${n/total*100}%"><small>星期三　/　5 月 14 日</small><div class="today-heading"><h2>今天</h2>
+   ${action('hide','<b>'+n+' / '+total+'</b>',s.hide,'today-ring','只看待办，已完成 '+n+' 项，共 '+total+' 项')}</div>
    <p role="status">${n===total?'都完成了，休息一下吧。':'还有 '+(total-n)+' 件事'}</p></div>
    <div class="today-tasks">
     ${s.tasks.map((t,i)=>s.hide&&s.done.includes(i)?'':action('task:'+i,ic(s.done.includes(i)?'CircleCheck':'Circle')+'<span>'+esc(t)+'</span>',s.done.includes(i))).join('')}
-    ${s.hide&&n===total?action('hide','查看已完成的 '+n+' 项'):''}
+    ${s.hide&&n===total?action('show','查看已完成的 '+n+' 项'):''}
     ${s.entry?`<label class="case-row"><input data-adjust="draft" value="${esc(s.draft)}" maxlength="36" aria-label="新任务" placeholder="写下要做的事">${action('add','添加',null,'','',!s.draft.trim())}</label>`:''}
     ${action('entry',ic(s.entry?'X':'Plus'),s.entry,'today-fab',s.entry?'收起输入':'新增任务')}</div>`;
  },
  adjust(s,k,v,r){s.draft=v;$('[data-choice=add]',r).disabled=!v.trim()},
  act(s,op,n){
   if(op==='task')toggleChoice(s.done,n);
+  if(op==='show'){s.hide=false;return 'hide'}
   if(op==='entry'||op==='hide')s[op]=!s[op];
   if(op==='entry'&&s.entry)return 'draft';
   if(op==='add'){s.tasks.push(s.draft.trim());s.draft='';s.entry=false;return 'task:'+(s.tasks.length-1)}
@@ -2481,8 +2554,8 @@ title:'仓库议题分派',icon:'CircleDot',tip:'筛选标签，展开一条议�
    <div class="repo-issues">${issues.map((t,i)=>{
     const closed=s.closed.includes(i),mine=s.assigned.includes(i),tag=i===1?'docs':'bug';
     if(s.filter&&s.filter!==(i===1?2:1))return '';
-    return `<article>${action('issue:'+i,ic(closed?'CircleCheck':'CircleDot')+'<span>'+t+'<small>#'+(162-i)+'　'+(mine?'已分派给我':'待分派')+'</small></span><b>'+tag+'</b>',i===s.open,'repo-title '+(closed?'is-closed':''))}
-     ${s.open===i?'<div class="case-wrap">'+action('assign:'+i,mine?'取消分派':'分派给我',mine)+action('close:'+i,closed?'重新打开':'关闭议题')+'</div>':''}</article>`;
+    return `<article>${action('issue:'+i,ic(closed?'CircleCheck':'CircleDot')+'<span>'+t+'<small>#'+(162-i)+' <em>'+(mine?'已分派给我':'待分派')+'</em></small></span><b>'+tag+'</b>',i===s.open,'repo-title '+(closed?'is-closed':''))}
+     ${s.open===i?'<div class="case-wrap">'+action('assign:'+i,mine?'取消分派':'分派给我',mine)+action('close:'+i,closed?'重新打开':'关闭议题',null,'repo-close', (closed?'重新打开':'关闭议题')+' #'+(162-i))+'</div>':''}</article>`;
    }).join('')}</div>`;
  },
  act(s,op,n){
@@ -2494,24 +2567,35 @@ title:'仓库议题分派',icon:'CircleDot',tip:'筛选标签，展开一条议�
 });
 
 // Instance: finance-terminal
+// Each mock alert has a date and 14 closes, in cents, ending on that date.
+const tradingRows=[
+ ['NTH','06.28',[3962,4053,4006,3905,3948,4028,3972,3986,4066,4066,4020,4132,4114,4238]],
+ ['MTR','06.29',[8923,8827,8782,8913,8720,8760,8831,8814,8783,8664,8684,8719,8686,8614]],
+ ['OAK','06.30',[1618,1647,1581,1634,1628,1684,1624,1679,1634,1687,1736,1642,1721,1756]],
+ ['FRM','06.30',[6274,6319,6391,6276,6383,6420,6399,6410,6438,6532,6487,6561,6545,6825]]
+].map(([name,date,history])=>[name,history.at(-1)/100,(history.at(-1)-history.at(-2))/100,history,date]);
 defineInstance('finance-terminal',{
-title:'行情自选终端',icon:'TrendingUp',tip:'用代码切换模拟行情，按涨跌列切换点数和百分比。加星后可以只看自选。',
- start:()=>({i:0,pct:true,stars:[1],only:false}),
- adopt(s,m){s.i=m.local?.day==null?m.n:m.local.day-(m.active?11:4);s.pct=!m.local?.units;s.only=false},
+ title:'行情自选终端',icon:'TrendingUp',tip:'每行是一条模拟行情记录。点代码看截至该日的走势，点表头切换 7 天或 14 天、涨跌值或涨跌幅。加星后可以只看自选。',
+ start:()=>({i:0,pct:true,stars:[1],only:false,days:7}),
+ adopt(s,m){s.i=m.n;s.days=m.active?14:7;s.pct=!m.local?.units;s.only=false},
  render(s){
-  const rows=[['NTH',42.38,1.24,'▁▃▃▂▅▃▆▇'],['MTR',86.14,-.72,'▇▆▂▃▃▄▂▁'],['OAK',17.56,.35,'▃▁▃▅▆▁▅▆'],['FRM',68.25,2.8,'▂▃▅▄▃▅▆█']];
-  const [symbol,price,diff,line]=rows[s.i],change=d=>(d>0?'+':'')+d.toFixed(2);
-  return `<header class="case-row"><small>MARKET　/　模拟行情</small>${action('only',s.only?'全部行情':'★ 自选 '+s.stars.length,s.only)}</header>
-    <div class="ticker-main"><div><h2>${symbol}</h2><strong>${price.toFixed(2)}</strong><p>${change(diff)}　${change(diff/(price-diff)*100)}%</p></div><span>${line}</span></div>
-    <div class="ticker-table"><div><b>代码</b><b>日内</b><b>最新</b>${action('unit',s.pct?'涨跌 %':'涨跌值')}</div>
-    ${rows.map(([name,v,d,l],i)=>s.only&&!s.stars.includes(i)?'':'<div>'+action('star:'+i,s.stars.includes(i)?'★':'☆',s.stars.includes(i),'','收藏 '+name)+action('symbol:'+i,'<b>'+name+'</b><span>'+l+'</span><b>'+v.toFixed(2)+'</b><b>'+change(s.pct?d/(v-d)*100:d)+(s.pct?'%':'')+'</b>',s.i===i,d<0?'ticker-fall':'')+'</div>').join('')||'<p>暂无自选，点全部行情添加。</p>'}</div>`;
+  const rows=tradingRows,empty=s.only&&!s.stars.length,plot=line=>metricSparkline(line.slice(-s.days));
+  const [symbol,price,diff,line,date]=rows[s.i],change=d=>(d>0?'+':'')+d.toFixed(2);
+  return `<header class="case-row"><small>MARKET　/　模拟行情</small>${empty?'<span>★ 自选 0</span>':action('only',s.only?'全部行情':'★ 自选 '+s.stars.length,s.only)}</header>
+    <div class="ticker-main">${empty?'<div><h2>暂无自选</h2><strong aria-hidden="true">—</strong><p class="ticker-empty">在全部行情中点 ☆ 添加</p></div><span class="ticker-placeholder" aria-hidden="true">☆</span>':
+     `<div><h2>${symbol} <time datetime="${date.replace('.','-')}">${date}</time></h2><strong>${price.toFixed(2)}</strong><p class="${diff<0?'ticker-fall':''}">${change(diff)}　${change(diff/(price-diff)*100)}%</p></div><span>${plot(line)}</span>`}</div>
+    <div class="ticker-table"><div><b>代码</b>${action('period',s.days+' 天'+ic('ChevronDown'),null,'','当前 '+s.days+' 天，切换走势图周期')}<b>报价</b>${action('unit',s.pct?'涨跌 %':'涨跌值',null,'','切换涨跌值与涨跌幅')}</div>
+    ${rows.map(([name,v,d,l,day],i)=>s.only&&!s.stars.includes(i)?'':'<div>'+action('star:'+i,s.stars.includes(i)?'★':'☆',s.stars.includes(i),'','收藏 '+name)+action('symbol:'+i,'<b>'+name+'<time datetime="'+day.replace('.','-')+'">'+day+'</time></b><span>'+plot(l)+'</span><b>'+v.toFixed(2)+'</b><b>'+change(s.pct?d/(v-d)*100:d)+(s.pct?'%':'')+'</b>',s.i===i,d<0?'ticker-fall':'')+'</div>').join('')||action('all','查看全部行情',null,'ticker-all')}</div>`;
  },
  act(s,op,n){
+  if(op==='period')s.days=s.days===7?14:7;
   if(op==='unit')s.pct=!s.pct;
   if(op==='symbol')s.i=n;
   if(op==='star')toggleChoice(s.stars,n);
   if(op==='only')s.only=!s.only;
+  if(op==='all'){s.only=false;return 'symbol:'+s.i}
   if(s.only&&!s.stars.includes(s.i)&&s.stars.length)s.i=s.stars[0];
+  if(op==='star'&&s.only)return s.stars.length?'star:'+s.i:'all';
  }
 });
 
@@ -2630,6 +2714,8 @@ defineInstance('wellness',{
   return `<span class="ryokan-photo" data-view="${i}" style="--x:${right?-100:0}%;--y:${lower?-100:0}%;--crop:${right?75:25}% ${lower?78:28}%" aria-hidden="true"></span>`;
  },
  render(s){
+  const lowest=s.leave?Math.min(...ryokanBill(s).map(n=>n.rate)):ryokanRate(s.arrival,s.guests);
+  const stay=ryokanDate(s.arrival)+(s.leave?' – '+ryokanDate(s.leave):' 入住')+' · '+s.guests+' 位';
   const times=this.hours.map(([label,time,icon],i)=>action('part:'+i,ic(icon)+'<span>'+label+'<time>'+time+'</time></span>',s.part===i)).join('');
   return `<header class="ryokan-top case-row">
     <div>${this.mark}<small>温泉旅馆</small></div>
@@ -2637,7 +2723,8 @@ defineInstance('wellness',{
    </header>
    <div class="ryokan-room">
     ${action('next',this.photo(s.part),null,'ryokan-window',this.next(s.part))}
-    <div class="ryokan-name"><h2>庭院私汤客房</h2><small>52 m²　·　1 至 3 位　·　含早晚餐</small></div>
+    <div class="ryokan-name"><h2>庭院私汤客房</h2><small>52 m²　·　1 至 3 位　·　含早晚餐</small>
+     <div class="ryokan-rate" role="status"><span>${stay}</span><b><span>${s.leave?'每晚':'首晚'} </span>${ryokanYen(lowest)}${s.leave?'<span> 起</span>':''}</b></div></div>
     <div class="ryokan-times" role="group" aria-label="客房采光">${times}</div>
    </div>
    <section class="ryokan-layout" aria-label="房型与设施">
@@ -3077,7 +3164,7 @@ defineInstance('bauhaus',{
   const p=this.projects[s.project],about=s.page==='about',detail=s.page==='detail';
   const header=`<header class="geo-nav"><b><i aria-hidden="true"></i>方合建筑</b>
    ${action('work','作品',!about&&s.page!=='visit')}${action('about','关于',about)}
-   ${action('visit',s.booked?'来访券':'开放日预约',s.page==='visit','geo-visit')}</header>`;
+   ${action('visit',s.booked||s.edit?'来访券':'开放日预约',s.page==='visit','geo-visit')}</header>`;
   if(s.page==='visit')return header+this.visit(s);
   const title=about?'方合建筑事务所':p.title;
   const copy=about?'我们在杭州工作，从美术馆到日常居所，专注建筑、室内与旧屋改造。每年六月，工作室向公众开放，设计师会带你看项目模型和材料样本。':p.text;
@@ -3110,12 +3197,12 @@ defineInstance('bauhaus',{
    <div class="geo-cells">${s.turns.map((v,i)=>action('turn:'+i,'',null,'','旋转第 '+(i+1)+' 格，当前 '+v*90+' 度')).join('')}</div></div>
    <section class="geo-heading">
     <div class="case-row"><b>杭州 · 方合工作室</b><small>免费参观</small></div>
-    <h2>${s.booked?'预约成功':'工作室开放日'}</h2>
+    <h2 aria-live="polite">${s.booked?'预约成功':s.edit?'修改预约':'工作室开放日'}</h2>
     <div class="geo-session">
      ${row('日期','day',dates,s.day)}${row('时段','slot',times,s.slot)}
      <div role="group" aria-label="参观人数"><span>人数</span>${s.booked?'<b>'+s.count+' 人</b>':action('less','−',null,'','减少人数',s.count===1)+'<b>'+s.count+' 人</b>'+action('more','＋',null,'','增加人数',s.count===4)}</div>
     </div>
-    <div class="geo-cta">${action('palette',ic('RefreshCw')+'换色',null,'','更换票面配色')}${action('reserve',s.booked?'修改预约':'确认预约　→',s.booked)}</div>
+    <div class="geo-cta">${action('palette',ic('RefreshCw')+'换色',null,'','更换票面配色')}${s.edit?action('cancel','取消修改'):''}${action('reserve',s.booked?'修改预约':s.edit?'保存修改':'确认预约　→',s.booked)}</div>
    </section></div>`;
  },
  act(s,op,n){
@@ -3126,7 +3213,16 @@ defineInstance('bauhaus',{
   if(op==='prev'||op==='next')s.project=(s.project+(op==='prev'?-1:1)+this.projects.length)%this.projects.length;
   if(op==='turn')s.turns[n]=(s.turns[n]+1)%4;
   if(op==='palette')s.palette=1-s.palette;
-  if(op==='reserve')s.booked=!s.booked;
+  if(op==='reserve'){
+   if(s.booked){
+    const {day,slot,count,turns,palette}=s;
+    s.edit={day,slot,count,turns:turns.slice(),palette};
+   }else delete s.edit;
+   s.booked=!s.booked;
+  }
+  if(op==='cancel'&&s.edit){
+   Object.assign(s,s.edit);delete s.edit;s.booked=true;return 'reserve'
+  }
   if(op==='slot'||op==='day')s[op]=n;
   if(op==='more'||op==='less'){
    s.count+=op==='more'?1:-1;
@@ -3332,31 +3428,64 @@ defineInstance('spectrum',{
 // Instance: reddit|habitat travel
 defineInstance('reddit',{
 title:'社区讨论串',icon:'MessageCircle',tip:'给帖子投票，展开不同观点，在一条评论下回复。回复只在本次预览中显示。',
- start:()=>({post:0,vote:0,reply:0,draft:'',threads:[[],[]],replies:{}}),
- adopt(s,m){s.replies[s.post]=s.threads;s.post=m.n;s.threads=s.replies[m.n]||[[],[]];s.reply=0;s.draft='';s.vote=m.votes?.[m.n]??0},
+ start:()=>({post:0,vote:0,reply:-1,drafts:['',''],threads:[[],[]],replies:{}}),
+ adopt(s,m){
+  s.replies[s.post]={threads:s.threads,drafts:s.drafts};
+  Object.assign(s,s.replies[m.n]||{threads:[[],[]],drafts:['','']},{post:m.n,reply:-1,vote:m.votes?.[m.n]??0});
+ },
  render(s){
   const [author,,time,title,,photo,votes]=postFeed[s.post];
+  const users=['小川','陶小满'];
+  const editor=i=>`<div class="thread-editor">
+    <div class="case-row"><b>回复 u/${users[i]}</b>${action('cancel','收起')}</div>
+    <div class="case-row"><input data-adjust="draft" value="${esc(s.drafts[i])}" aria-label="回复 u/${users[i]}" placeholder="写下你的看法" maxlength="80">${action('send:'+i,'回复',null,'','发送给'+users[i],!s.drafts[i].trim())}</div></div>`;
   const community=['InteriorDesign','Coffee','Travel','Photography','Cityscape','Architecture'][s.post];
   return `<header class="case-row"><b>r/${community}</b><small>u/${author}　·　${time}</small></header>
    <h2>${title}</h2>${artwork(photo,'thread-photo',true)}
    <div class="thread-votes case-wrap"><div>${action('vote:1',ic('ArrowUp'),s.vote===1,'','赞成')}<b>${votes+s.vote}</b>${action('vote:0',ic('ArrowDown'),s.vote===-1,'','反对')}</div>
    ${ic('MessageCircle')} ${2+s.threads.flat().length} 条评论</div>
-   <div class="thread-tree">${[postReplies[s.post],['这里下雨的时候，屋子也会慢慢暗下来吧。','这只杯子的釉色真好。','蓝和橘放在一起很好看。','微距镜头拍的吗？','那天的雨一直下到深夜。','阴影也有一道弧线。'][s.post]].map((msg,i)=>`<article><b>u / ${['小川','陶小满'][i]}</b><p>${msg}</p>
+   <div class="thread-tree">${[postReplies[s.post],['这里下雨的时候，屋子也会慢慢暗下来吧。','这只杯子的釉色真好。','蓝和橘放在一起很好看。','微距镜头拍的吗？','那天的雨一直下到深夜。','阴影也有一道弧线。'][s.post]].map((msg,i)=>`<article><b>u/${users[i]}</b><p>${msg}</p>
     ${s.threads[i].map(t=>'<p class="thread-reply">我　'+esc(t)+'</p>').join('')}
-    ${s.reply===i?`<div class="case-row"><input data-adjust="draft" value="${esc(s.draft)}" aria-label="回复评论" placeholder="写下你的看法" maxlength="80">${action('send:'+i,'回复',null,'','',!s.draft.trim())}</div>`:action('reply:'+i,'回复这条')}</article>`).join('')}</div>`;
+    ${s.reply===i?editor(i):action('reply:'+i,ic('MessageCircle')+(s.drafts[i]?'继续回复':'回复'),null,'','回复 u/'+users[i])}</article>`).join('')}</div>`;
  },
- adjust(s,k,v,r){s.draft=v;$('[data-choice^="send"]',r).disabled=!v.trim()},
- act(s,op,n){
+ adjust(s,k,v,r){s.drafts[s.reply]=v;$('[data-choice^="send"]',r).disabled=!v.trim()},
+ act(s,op,n,r){
   if(op==='vote'){const v=n?1:-1;s.vote=s.vote===v?0:v}
-  if(op==='reply')s.reply=n;
-  if(op==='send'){s.threads[n].push(s.draft.trim());s.draft='';s.reply=-1;return 'reply:'+n}
+  if(op==='reply'){
+   s.reply=n;
+   queueMicrotask(()=>$('.thread-editor',r)?.scrollIntoView({block:'nearest',behavior:'instant'}));
+   return 'draft';
+  }
+  if(op==='send'||op==='cancel'){
+   const i=s.reply;
+   if(op==='send'&&s.drafts[i].trim()){s.threads[i].push(s.drafts[i].trim());s.drafts[i]=''}
+   s.reply=-1;
+   return 'reply:'+i;
+  }
+ },
+ key(s,e,r){
+  if(e.key!=='Escape'||s.reply<0||e.isComposing)return;
+  e.preventDefault();e.stopPropagation();$('[data-choice=cancel]',r).click();return true;
  }
 });
 
-// Instance: weibo|habitat travel goods records
+// Instance: weibo|habitat travel goods records rain city
 defineInstance('weibo',{
  title:'摄影话题与转发',icon:'Camera',tip:'按话题看图，点开评论。写下转发语，核对原作者和内容，预览只保留在本页。',
- related:[[15,11],[12,9],[2,14],[3,1],[2,1],[12,0]],
+ album(n){
+  if(n===4)return [14,'rain0','rain2','rain1','city0','city1','city2','city3','rain3'];
+  const pair=[[15,11],[12,9],[2,14],[3,1],[],[12,0]][n];
+  return [...new Set([postFeed[n][5],...pair,12,13,14,15,3,2,1,0,7,9,11])].slice(0,9);
+ },
+ label(f){
+  return artLabels[f]||({rain0:'前轮溅起水珠',rain1:'骑进梧桐树下的夜色',rain2:'穿过雨中的斑马线',rain3:'停在橱窗前的单车',
+   city0:'骑过街角影院',city1:'檐下的玻璃窗',city2:'影院入口',city3:'散场后的放映厅'})[f];
+ },
+ photo(f){
+  if(typeof f==='number')return artwork(f);
+  const cell=Number(f.at(-1)),x=cell%2,y=cell>>1;
+  return `<span class="lab-art" aria-hidden="true" style="--art:var(--media-${f.slice(0,-1)});--cx:${-100*x}%;--cy:${-100*y}%;--cell:${25+50*x}% ${25+50*y}%"></span>`;
+ },
  start:()=>({i:4,frame:-1,comments:false,edit:false,posts:postFeed.map(()=>({liked:false,draft:'',text:''}))}),
  adopt(s,m,cover,index){
   Object.assign(s,{i:index,frame:-1,edit:false,comments:!!m.local?.comments});
@@ -3364,29 +3493,40 @@ defineInstance('weibo',{
   for(const [i,value] of Object.entries(m.reposts||{}))s.posts[i].text=value?s.posts[i].draft.trim()||'转发微博':'';
  },
  render(s){
-  const [author,role,time,title,body,photo,likes]=postFeed[s.i],post=s.posts[s.i];
-  const photos=[...new Set([photo,...this.related[s.i],12,13,14,15,3,2,1,0,7,9,11])].slice(0,9);
+  const [author,role,time,title,body,,likes]=postFeed[s.i],post=s.posts[s.i];
+  const photos=this.album(s.i);
+  const quote=`<div class="topic-quote">${this.photo(photos[0])}<div><b>@${author}</b><p>${title}</p></div></div>`;
+  const share=s.edit||post.text?`<section class="topic-share" aria-label="转发预览">
+   ${s.edit?quote+'<textarea rows="2" data-adjust="draft" aria-label="转发语" placeholder="说说这组照片…" maxlength="100">'+esc(post.draft)+'</textarea>'+
+    '<div class="case-row">'+action('cancel','收起')+action('post','生成转发预览')+'</div>':
+    '<b>我的转发预览</b><p role="status">'+esc(post.text)+'</p>'+quote+'<div class="case-row">'+action('edit','修改转发语')+action('remove','撤回预览')+'</div>'}</section>`:'';
   const topics=[4,2,0,5,3,1].map((i,j)=>action('topic:'+i,(j+1)+'　#'+postTopics[i]+'#',s.i===i)).join('');
   return `<div class="topic-main"><header>${authorBadge(s.i)}<div><b>${author}${ic('BadgeCheck')}</b><small>${time}　·　${role}</small></div></header>
    <h2>#${postTopics[s.i]}#　${title}</h2><p>${body}</p>
-    <div class="topic-photos">${s.frame<0?photos.map((f,i)=>action('photo:'+i,artwork(f),null,'','第 '+(i+1)+' 张，'+artLabels[f])).join(''):
-      action('photo:'+s.frame,artwork(photos[s.frame],'',true)+'<small>收起大图</small>',null,'topic-expand')}</div>
+    <div class="topic-photos">${s.frame<0?photos.map((f,i)=>action('photo:'+i,this.photo(f),null,'','第 '+(i+1)+' 张，'+this.label(f))).join(''):
+      action('photo:'+s.frame,this.photo(photos[s.frame])+'<small>收起大图</small>',null,'topic-expand',this.label(photos[s.frame])+'，收起大图')}</div>
     <div class="topic-actions case-row">${action('share',ic('Repeat2')+' 转发',s.edit||!!post.text)}${action('comments',ic('MessageCircle')+' 评论',s.comments)}${action('like',ic('Heart',post.liked?'filled':'')+' '+(likes+Number(post.liked)),post.liked,'','喜欢，'+(likes+Number(post.liked))+' 赞')}</div>
-    ${s.comments?'<p class="topic-comment">'+postReplies[s.i]+'</p>':''}</div>
-    <div class="topic-side">
-    ${s.edit?`<b>转发 @${author} 的微博</b><textarea rows="3" data-adjust="draft" aria-label="转发语" placeholder="分享你的看法" maxlength="100">${esc(post.draft)}</textarea>${action('post','生成转发预览')}`:post.text?'<b>我的转发预览</b><p>'+esc(post.text)+'　// @'+author+'　'+title+'</p><div class="case-wrap">'+action('share','修改转发语')+action('remove','撤回预览')+'</div>':''}
-    ${!s.edit?'<b>本周热议</b>'+topics:''}</div>`;
+    ${share}${s.comments?'<p class="topic-comment">'+postReplies[s.i]+'</p>':''}</div>
+    <div class="topic-side"><b>本周热议</b>${topics}</div>`;
  },
  adjust(s,k,v){s.posts[s.i].draft=v},
- act(s,op,n){
+ act(s,op,n,r){
   const post=s.posts[s.i];
   if(op==='topic'){s.i=n;s.frame=-1;s.comments=false;s.edit=false}
   if(op==='photo')s.frame=s.frame===n?-1:n;
   if(op==='like')post.liked=!post.liked;
   if(op==='comments')s.comments=!s.comments;
-  if(op==='share'){s.edit=!s.edit;if(s.edit)return 'draft'}
-  if(op==='post'){post.text=post.draft.trim()||'转发微博';s.edit=false;return 'share'}
-  if(op==='remove'){post.text='';return 'share'}
+  if(op==='share'||op==='edit'||op==='cancel'||op==='post'||op==='remove'){
+   if(op==='post')post.text=post.draft.trim()||'转发微博';
+   if(op==='remove')post.text='';
+   s.edit=op==='edit'||op==='share'&&!s.edit;
+   queueMicrotask(()=>($('.topic-share',r)||$('.topic-actions',r))?.scrollIntoView({block:'nearest',behavior:'instant'}));
+   return s.edit?'draft':'share';
+  }
+ },
+ key(s,e,r){
+  if(e.key!=='Escape'||!s.edit||e.isComposing)return;
+  e.preventDefault();e.stopPropagation();$('[data-choice=cancel]',r).click();return true;
  }
 });
 
@@ -3716,30 +3856,59 @@ defineInstance('academic',{
 
 // Instance: contrast
 defineInstance('contrast',{
- title:'逐段阅读器',icon:'BookOpen',tip:'按上下方向键逐段阅读，左右键换章。调整字号和行距后，标一段文字并从书签返回。',
+ title:'逐段阅读器',icon:'BookOpen',tip:'点书名换书或翻章，点 Aa 调整字号和行距。上下键逐段读，左右键换章。添加书签后，可从其他段落回签。',
  typeSamples:['.focus-paragraph p','.focus-sheet small'],
- start:()=>({i:0,at:readerBooks.map(()=>[0,0]),marks:[],size:1,lines:false}),
- adopt(s,m){s.i=(2+m.n)%readerBooks.length;s.at[s.i]=[0,m.local?.focus??0]},
+ start:()=>({i:0,at:readerBooks.map(()=>[0,0]),marks:[],size:1,lines:false,panel:''}),
+ adopt(s,m){s.i=(2+m.n)%readerBooks.length;s.at[s.i]=[0,m.local?.focus??0];s.panel=''},
  render(s){
   const [chapter,para]=s.at[s.i],books=bookChapters[s.i],[name,...lines]=books[chapter],mark=s.marks[s.i];
-  const here=mark&&mark[0]===chapter&&mark[1]===para;
-  return `<div class="focus-library case-wrap">${choices(readerBooks.map(b=>b[0]),s.i,'book')}</div>
-   <section class="focus-sheet"><small>第 ${chapter+1} / ${books.length} 章　·　${readerBooks[s.i][1]}</small>
-    <h2>${name}</h2><div class="focus-paragraph" tabindex="-1" role="group" aria-label="${name}，第 ${para+1} 段" aria-live="polite" style="--type:${[18,23,30][s.size]}px;--lead:${s.lines?2:1.6}">
-    <b>第 ${para+1} / ${lines.length} 段${here?'　✓ 已标记':''}</b><p>${lines[para]}</p></div>
-    <div class="focus-pages case-row">${action('prev','↑ 上一段',null,'','',!chapter&&!para)}${action('next','下一段 ↓',null,'','',chapter===books.length-1&&para===lines.length-1)}</div>
+  const here=mark&&mark[0]===chapter&&mark[1]===para,book=readerBooks[s.i][0],sizes=[18,23,30];
+  const toggle=(key,label,title)=>`<button type="button" data-choice="${key}" aria-label="${title}" aria-expanded="${s.panel===key}">${label}${ic(s.panel===key?'ChevronUp':'ChevronDown')}</button>`;
+  const resume=mark&&!here?action('resume','回签',null,'','回到书签，第 '+(mark[0]+1)+' 章第 '+(mark[1]+1)+' 段'):'';
+  return `<div class="focus-bar">
+    <div class="focus-library">
+     ${toggle('shelf',ic('Library')+book,'书架与章节，当前为'+book)}
+     <div class="focus-tools">
+      ${resume}
+      ${action('mark',ic('Bookmark',here?'filled':'')+'<span>'+(here?'已标记':'添加书签')+'</span>',!!here,'',here?'取消书签':'添加书签')}
+      ${toggle('format','Aa <b>'+sizes[s.size]+'</b>','阅读设置，当前字号 '+sizes[s.size])}
+     </div>
+    </div>
+    <div class="focus-shelf" ${s.panel==='shelf'?'':'hidden'}>
+     <div class="focus-books" role="group" aria-label="切换书籍">${choices(readerBooks.map(b=>b[0]),s.i,'book')}</div>
+     <div class="focus-chapters" role="group" aria-label="切换章节">
+      ${action('back',ic('ArrowLeft')+'上章',null,'','上一章',!chapter)}
+      <b>${name}</b>${action('forward','下章'+ic('ArrowRight'),null,'','下一章',chapter===books.length-1)}
+     </div>
+    </div>
+    ${s.panel==='format'?`<div class="focus-format">
+     <div role="group" aria-label="正文字号"><b>字号</b>${choices(sizes,s.size,'size')}</div>
+     ${action('lines',s.lines?'✓ 宽行距':'标准行距',s.lines,'','使用宽行距')}
+     ${action('close-tools','完成')}
+    </div>`:''}
+   </div>
+   <section class="focus-sheet">
+    <div class="focus-paragraph" tabindex="-1" role="group" aria-label="${name}，第 ${para+1} 段" aria-live="polite">
+     <div class="focus-index">
+      <small>第 ${chapter+1} / ${books.length} 章　·　${readerBooks[s.i][1]}</small>
+      <b>第 ${para+1} / ${lines.length} 段${here?'　✓ 已标记':''}</b>
+     </div>
+     <h2>${name}</h2>
+     <p style="--type:${sizes[s.size]}px;--lead:${s.lines?2:1.65}">${lines[para]}</p>
+    </div>
    </section>
-   <div class="focus-tools"><b>字号</b><div role="group" aria-label="正文字号">${choices(['18','23','30'],s.size,'size')}</div>
-    ${action('lines',s.lines?'✓ 宽行距':'标准行距',s.lines)}
-    ${action('mark',ic('Bookmark')+(here?'取消书签':'添加书签'),!!here)}
-    ${mark&&!here?action('resume','回到 '+(mark[0]+1)+' 章 '+(mark[1]+1)+' 段'):''}
-    <div>${action('back','上章',null,'','上一章',!chapter)}${action('forward','下章',null,'','下一章',chapter===books.length-1)}</div>
+   <div class="focus-pages">
+    ${action('prev',ic('ArrowUp')+'上一段',null,'','',!chapter&&!para)}
+    ${action('next','下一段'+ic('ArrowDown'),null,'','',chapter===books.length-1&&para===lines.length-1)}
    </div>`;
  },
  act(s,op,n,r){
   const at=s.at[s.i],chapters=bookChapters[s.i];
+  if(op==='shelf'||op==='format'){s.panel=s.panel===op?'':op;return}
+  if(op==='close-tools'){const current=s.panel;s.panel='';return current}
   // Recheck the first line after the renderer restores the button without scrolling.
   const reading=['book','prev','next','back','forward','resume'].includes(op);
+  if(reading)s.panel='';
   queueMicrotask(()=>{
    if(!r.isConnected||!r.contains(document.activeElement))return;
    const control=document.activeElement;
@@ -3755,18 +3924,21 @@ defineInstance('contrast',{
    const button=control.getBoundingClientRect();
    if(button.top<area.top||button.bottom>area.bottom||op==='resume')paragraph.focus({preventScroll:true});
   });
-  if(op==='book')s.i=n;
+  if(op==='book'){s.i=n;return 'shelf'}
   if(op==='size')s.size=n;
   if(op==='lines')s.lines=!s.lines;
   if(op==='mark')s.marks[s.i]=s.marks[s.i]?.join()===at.join()?null:at.slice();
   if(op==='resume'){s.at[s.i]=s.marks[s.i].slice();return 'mark'}
-  if(op==='back'||op==='forward'){at[0]+=op==='back'?-1:1;at[1]=0}
+  if(op==='back'||op==='forward'){at[0]+=op==='back'?-1:1;at[1]=0;return 'shelf'}
   if(op==='prev'&&--at[1]<0)at[1]=chapters[--at[0]].length-2;
   if(op==='next'&&++at[1]>=chapters[at[0]].length-1){at[0]++;at[1]=0}
   if((op==='prev'||op==='back')&&!at[0]&&!at[1])return 'next';
   if((op==='next'||op==='forward')&&at[0]===chapters.length-1&&at[1]===chapters[at[0]].length-2)return 'prev';
  },
  key(s,e,r){
+  if(e.key==='Escape'&&s.panel){
+   e.preventDefault();e.stopPropagation();$('[data-choice='+s.panel+']',r).click();return true;
+  }
   const op={ArrowUp:'prev',ArrowDown:'next',ArrowLeft:'back',ArrowRight:'forward'}[e.key];
   if(!op||e.altKey||e.ctrlKey||e.metaKey)return false;
   e.preventDefault();e.stopPropagation();$('[data-choice='+op+']',r).click();return true;
@@ -3910,9 +4082,12 @@ defineInstance('maximal',{
  render(s){
   return `<div class="paste-head case-row"><h2>OUT LOUD!</h2><small>巡演 T 恤定制</small>${action('fit',s.fit?'调整印花':'试穿 T 恤')}</div>
    <div class="paste-stage" data-fit="${s.fit}" data-black="${s.black}">${this.print(s)}${s.fit?this.shirt():s.pieces.map(([x,y,a],i)=>`<button data-piece="${i}" aria-label="移动${this.names[i]}贴纸" aria-pressed="${s.i===i}" data-choice="pick:${i}" style="left:${x/6}%;top:${y/4.4}%;rotate:${a}deg;z-index:${s.order.indexOf(i)+1}"></button>`).join('')}</div>
-   <div class="paste-tools case-wrap">${s.fit?this.fitting(s):`<div class="paste-pieces" role="group" aria-label="贴纸">${choices(this.names,s.i,'piece')}</div>
-    <div class="paste-edit">${action('turn',ic('RotateCw')+' 转动')}${action('paper','换纸')}${action('reset','复位',null,'','复位印花和底色')}</div>
-    <div class="paste-pad">${['←','→','↑','↓'].map((label,n)=>action('move:'+n,label,null,'',['左移','右移','上移','下移'][n])).join('')}</div>`}</div>`;
+   <div class="paste-tools case-wrap" data-active="${s.i}">${s.fit?this.fitting(s):`<div class="paste-pieces" role="group" aria-label="选择贴纸">${choices(this.names,s.i,'piece')}</div>
+    <div class="paste-pad" role="group" aria-label="微调当前贴纸">
+     <b aria-live="polite">${this.names[s.i]} · 微调</b>${action('turn',ic('RotateCw')+' 15°',null,'','顺时针转动 15 度')}
+     ${['←','→','↑','↓'].map((label,n)=>action('move:'+n,label,null,'',['左移','右移','上移','下移'][n])).join('')}
+    </div>
+    <div class="paste-edit">${action('paper','<i style="background:'+['#ff602a','#d9fa3c','#dfa0fc'][s.paper]+'"></i>换纸')}${action('reset','复位',null,'','复位印花和底色')}</div>`}</div>`;
  },
  act(s,op,n,r){
   if(op==='pick'||op==='piece'){s.i=n;s.order=s.order.filter(i=>i!==n).concat(n)}
@@ -3948,7 +4123,12 @@ defineInstance('maximal',{
    const {x,y,origin,scale,i,el}=drag,dx=e.clientX-x,dy=e.clientY-y;
    if(!drag.moved&&Math.hypot(dx,dy)<4)return;
    const ink=$('[data-ink="'+i+'"]',r);
-   if(!drag.moved){drag.moved=true;ink.parentElement.append(ink);el.style.zIndex=4}
+   if(!drag.moved){
+    drag.moved=true;ink.parentElement.append(ink);el.style.zIndex=4;
+    for(const button of $$('[data-piece],.paste-pieces button',r))button.setAttribute('aria-pressed',Number(button.dataset.choice.split(':')[1])===i);
+    $('.paste-tools',r).dataset.active=i;
+    $('.paste-pad b',r).textContent=this.names[i]+' · 微调';
+   }
    this.place(s,i,origin[0]+dx*scale,origin[1]+dy*scale);
    const [left,top,a]=s.pieces[i];
    ink.setAttribute('transform','translate('+left+' '+top+') rotate('+a+')');

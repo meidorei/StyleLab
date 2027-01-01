@@ -161,7 +161,7 @@ function miniProduct(item,offset,preview){
         return tv.still(img,'mc-wide')+top('浮光摄影','Radio',change(ic('SkipForward'),'切换节目'))+
           `<div class="mc-movie"><small>${kind} · 模拟放映</small>${name(title)}${open(ic('Play','filled')+' 放映')}</div>`;
       }
-      const short=shorts[n];
+      const short=filmLibrary(id)[n];
       return artwork(short[2][0],'mc-wide')+top('浮光','Film',change(ic('SkipForward'),'切换短片'))+
         `<div class="mc-movie"><small>0${n+1}　/　${short[1]}</small>${name(short[0])}${open(ic('Play','filled')+' 放映')}</div>
         <div class="mc-line"></div>`;
@@ -174,6 +174,8 @@ function miniProduct(item,offset,preview){
       if(s.palette)return head+coverPalette(s.tile??n,s.tone||0);
       if(preview&&(id==='zhihu'||id==='reddit'))return coverDiscussion(item,n,preview);
       const notes=preview&&id==='red',pins=preview&&id==='pinterest';
+      const following=postFeed[(n+2)%postFeed.length];
+      const edge=notes?btn(artwork(following[5]),'more-notes','继续浏览，显示'+following[3],'mc-note-edge'):'';
       const savePin=pins&&s.tile==null?btn(preview.saved?.[n]?'已保存':'保存','save','保存'+post[3],'mc-pin',!!preview.saved?.[n]):'';
       const wallHead=preview&&tiles?coverEdition(notes?'发现':postTopics[n]+' ﹀','next','下一组照片','mc-change mc-collection'):head;
       if(tiles)return wallHead+`<div class="mc-wall">${fills(notes?2:pins?postFeed.length:3,i=>{
@@ -184,7 +186,7 @@ function miniProduct(item,offset,preview){
         return `<button type="button" class="mc-tile${i?'':' mc-go'}" data-act="${preview?'tile-'+at:'visit'}" data-tile="${at}"
           aria-label="${preview?zoom?'收起':'放大':'打开'}${postFeed[at][3]}"${preview?' aria-expanded="'+zoom+'"':''}>
           ${artwork(photo,``,false,notes&&zoom?`<span class="mc-photo-dots">${postColors[at].map(([,,,hex])=>`<i style="background:${hex}"></i>`).join("")}</span>`:"")}${caption}</button>`;
-      })}${savePin}${!notes&&s.tile!=null?btn(postColors[s.tile].map(([,,,hex])=>`<i style="background:${hex}"></i>`).join(''),'palette','查看照片配色','mc-extract'):''}</div>`;
+      })}${edge}${savePin}${!notes&&s.tile!=null?btn(postColors[s.tile].map(([,,,hex])=>`<i style="background:${hex}"></i>`).join(''),'palette','查看照片配色','mc-extract'):''}</div>`;
       const photo=artwork(post[5]),subject=id==='zhihu'?discussionTitles[n]:post[3];
       const type=active?excerpt(postReplies[n]):name(subject);
       return head+`<div class="mc-post">${preview?btn(photo,'palette','从照片取色','mc-expand'):photo}<div>
@@ -220,23 +222,20 @@ function miniProduct(item,offset,preview){
     }
     case 'report':{
       if(preview&&id==='midnight')return pulseCover(preview);
+      if(preview&&id==='linear-eng')return buildCover(preview);
       const vals=series(active?1:0,n),daily=s.day!=null;
       if(preview&&id==='hud')return coverMeter(n,s);
       const total=toMetric(n,daily?vals[s.day]:vals.reduce((a,b)=>a+b)/(n===2?vals.length:1));
       const interval=daily?reportDate(vals.length,s.day)+' · '+dayChange(s.day,vals):'近 '+vals.length+' 天'+(n===2?'均值':'合计');
-      if(preview&&['finance-terminal','linear-eng'].includes(id)){
-        const stock=id==='finance-terminal',log=id==='linear-eng';
-        const day=s.day??vals.length-1,span=daily?reportDate(vals.length,day):'近 '+vals.length+' 天';
-        const i=daily?day-(vals.length-3):offset,quote=tradingRows[i];
-        const title=stock?'自选行情':'构建记录';
-        const read=stock?quote[1].toFixed(2):buildCaption(daily?day:offset+1);
-        const unit=stock?quote[0]:'CI';
-        const head=change('','下一项',title+'　'+(offset+1)+' / 3');
-        return (log?head:'<div class="mc-top">'+coverMetricTitle(id,n,s)+head+'</div>')+
-          '<div class="mc-data">'+toggle(name(read)+'<span>'+span+' · '+unit+'</span>',daily?'回到区间汇总':'切换最近 7 / 14 天')+'</div>'+coverMetrics(item,n,s,vals);
+      if(preview&&id==='finance-terminal'){
+        const [code,price,,,date]=tradingRows[offset];
+        const span=daily?date:'近 '+vals.length+' 天';
+        const head=change('','下一条模拟行情','模拟行情　'+(offset+1)+' / 3');
+        return '<div class="mc-top">'+coverMetricTitle(id,n,s)+head+'</div>'+
+          '<div class="mc-data">'+toggle(name(price.toFixed(2))+'<span>'+span+' · '+code+'</span>',daily?'回到区间走势':'切换最近 7 / 14 天')+'</div>'+coverMetrics(item,offset,s,vals);
       }
-      const solo=preview&&id==='linear-eng';
-      const header=solo?change('','切换指标',reportMeasures(id)[n]):preview?`<div class="mc-top">${coverMetricTitle(id,n,s)}${change('','切换指标',measures[n]+' ▾')}</div>`:
+      const header=preview&&id==='swiss-grid'?coverMetricTabs(item,n,s):
+        preview?`<div class="mc-top">${coverMetricTitle(id,n,s)}${change('','切换指标',measures[n]+' ▾')}</div>`:
         top('经营概览','ChartSpline',change(measures[n]+ic('ChevronsUpDown'),'切换指标'));
       return header+
         `<div class="mc-data">${preview?toggle(name(total)+'<span>'+interval+'</span>',daily?'回到区间汇总':active?'查看近 7 天':'查看近 14 天'):
@@ -294,6 +293,7 @@ function miniProduct(item,offset,preview){
           `<div class="mc-house"><div ${lampStage(room,'mc-lamp')}>${lightMeter()}
             ${preview?btn('','preview','预演灯光开关','mc-hit mc-go',room.power):''}</div>${controls}</div>`;
       }
+      if(preview&&id==='vision')return coverLight(id,n,room);
       const spot=id==='vision'&&instances.get(id).spots[n][0];
       const header=spot?change(spot+ic('ChevronDown'),'切换灯位，当前'+spot,spot+' ﹀'):
         preview&&id==='apple'?change('','切换房间',roomNames[n]+' ﹀'):top('栖居','House',change(roomNames[n]+ic('ChevronDown'),'切换房间',roomNames[n]));
@@ -391,6 +391,13 @@ function adjustCover(api,e){
   if(!key)return;
   const item=byId.get(api.view.dataset.scene),n=previewIndex(item,api.s.n);
   const value=Number(range.value),s=api.s.local??={};
+  if(item.id==='romance'&&key==='postcard'){
+    const card=instanceState(item.id).cards[api.s.n];
+    card.ink=range.value;card.sealed=false;
+    api.find('.postmark').dataset.sealed='false';
+    api.find('.postmark span').textContent='POSTE';
+    return;
+  }
   switch(key){
     case 'level':
       s.level=value;
@@ -406,15 +413,16 @@ function adjustCover(api,e){
       break;
     }
     case 'day':{
+      if(item.id==='linear-eng')return scrubBuild(api,range);
       const vals=series(api.s.active?1:0,n);
       s.day=value;
       api.find('.pd-graph').outerHTML=coverPlot(item,vals,value,s.bars??barPreview(n),s.mean);
       for(const button of api.all('.mc-extremes [data-act^=day-]'))
         button.setAttribute('aria-pressed',button.dataset.act==='day-'+value);
-      api.find('.mc-data strong').textContent=item.id==='linear-eng'?buildCaption(value):toMetric(n,vals[value]);
-      api.find('.mc-data span').textContent=reportDate(vals.length,value)+' · '+(item.id==='linear-eng'?'CI':dayChange(value,vals));
+      api.find('.mc-data strong').textContent=toMetric(n,vals[value]);
+      api.find('.mc-data span').textContent=reportDate(vals.length,value)+' · '+dayChange(value,vals);
       api.find('.mc-go').setAttribute('aria-label','回到区间汇总');
-      range.setAttribute('aria-valuetext',item.id==='linear-eng'?reportDate(vals.length,value)+' '+buildCaption(value):chartCaption(value,n,vals));
+      range.setAttribute('aria-valuetext',chartCaption(value,n,vals));
       break;
     }
     case 'seek':
@@ -434,6 +442,12 @@ function transformCoverPoster(api,turn,scale){
   api.find('[data-act=size] output').textContent=s.scale+'%';
 }
 function coverKeys(api,e){
+  if(e.target.matches('[data-adjust-cover=postcard]')){
+    if(e.key==='Escape'&&!e.isComposing){
+      e.stopPropagation();e.preventDefault();api.find('[data-act=postcard]').click();
+    }
+    return;
+  }
   if(api.view.dataset.scene==='liquid')return ferryCoverKey(api,e);
   if(api.view.dataset.scene==='pixel8'&&['ArrowLeft','ArrowRight'].includes(e.key)){
     e.preventDefault();e.stopPropagation();
@@ -441,6 +455,11 @@ function coverKeys(api,e){
   }
   if(api.view.dataset.scene==='contrast'&&['ArrowDown','ArrowUp'].includes(e.key)){
     e.preventDefault();e.stopPropagation();coverAction(api,e.key==='ArrowUp'?'above':'preview',e.target,e);return;
+  }
+  if(e.target.matches('.mc-metrics button')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+    const tabs=api.all('.mc-metrics button'),index=tabs.indexOf(e.target),count=tabs.length;
+    const target={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[e.key];
+    e.preventDefault();e.stopPropagation();tabs[target].click();return;
   }
   if(e.target.matches('.mc-vector'))return moveVectorKey(api,e);
   if(api.view.dataset.scene==='spectrum'&&['ArrowUp','ArrowDown','Home','End'].includes(e.key)){
@@ -488,7 +507,7 @@ function coverKeys(api,e){
 }
 // One set of switches resets on changing content. Marks belong to the selected item.
 const coverSwitches={
-  effect:'effect',zoom:'zoom',grid:'grid',plate:'ink','layer-ink':'ink',postcard:'back',admit:'admit','ticket-tool':'admit',
+  effect:'effect',zoom:'zoom',grid:'grid',plate:'ink','layer-ink':'ink',admit:'admit','ticket-tool':'admit',
   tint:'tint',dusk:'dusk',story:'story',caption:'muted','song-note':'notes',
   layout:'wide',contacts:'fold',concentrate:'focus','type-size':'large',format:'format',illustrate:'picture',
   comments:'comments',variant:'alt',mean:'mean',units:'units'
@@ -511,27 +530,65 @@ function coverAction(api,act,el,e){
     if(task&&!labState.tasks.some(t=>t.id===task)){notify('这条任务已移除，可在工作台查看现有任务');return}
     openExperience(item.id,el);return;
   }
-  if(state.linked)return false;
+  // Comparison keeps the shared quiz and report, which have different page counts.
+  if(state.linked){
+    if(act!=='next'||!['corporate-flat','linear-eng'].includes(item.id))return false;
+    api.step((state.n+1)%sceneSamples[scene].count);api.redraw(act);return;
+  }
   if(exhibits.has(scene))return turnExhibit(api,scene,act);
   const s=state.local??={};
   let focus;
+  if(item.id==='red'&&act==='more-notes'){
+    const next=(n+2)%postFeed.length;
+    api.cancel();state.local={};state.active=false;
+    api.step(coverOffset(item,next));
+    api.redraw('tile-'+next);return;
+  }
+  if(item.id==='claude'&&(act==='next'||act==='preview')){
+    const reply=act==='next'&&state.active?(n+1)%invitePrompts.length:0;
+    api.step(coverOffset(item,reply));
+    state.active=act==='next'||!state.active;
+    api.redraw(act);return;
+  }
+  if(item.id==='linear-eng'&&act==='next'){
+    api.step((state.n+1)%5);state.active=false;
+    api.redraw('next');return;
+  }
+  if(item.id==='finance-terminal'&&(act==='next'||act.startsWith('day-'))){
+    const day=Number(act.slice(4));
+    api.step(act==='next'?(state.n+1)%3:day-(state.active?11:4));
+    s.day=act==='next'||day===s.day?null:day;
+    api.redraw(act);return;
+  }
   if(item.id==='midnight'&&(act==='next'||act==='preview'||act==='earlier'||act.startsWith('day-')))return changePulseCover(api,act);
   if(item.id==='contrast'&&['preview','chapter','above'].includes(act)){
     const count=bookChapters[n][0].length-1;
     s.focus=((s.focus||0)+(act==='above'?count-1:1))%count;
     api.redraw(act==='above'?'preview':act);return;
   }
-  if(item.id==='neon-arcade'&&act.startsWith('arrow-')){
-    state.arrow=Number(act.slice(6));
-    if(state.arrow===[0,2,3,1][state.n]){api.step((state.n+1)%4);state.arrow=null}
-    api.redraw(act);return;
+  if(item.id==='romance'&&(act==='postcard'||act==='preview')){
+    s.back=!s.back;api.redraw(act);
+    if(s.back&&act==='preview')api.find('textarea').focus({preventScroll:true});
+    move(api,'.mc-letter',{transform:['perspective(700px) rotateY('+(s.back?-78:78)+'deg)','none']},340);
+    return;
   }
-  if(item.id==='corporate-flat'&&act==='check'){state.done=!state.done;api.redraw('check');return}
+  if(item.id==='neon-arcade'&&act.startsWith('arrow-')){
+    api.step([0,2,3,1].indexOf(Number(act.slice(6))));
+    api.redraw(act);
+    move(api,'output b:first-child',{scale:[.65,1.22,1]},260);return;
+  }
+  if(item.id==='corporate-flat'&&(act==='check'||act==='next')){
+    state.done=!state.done;
+    api.step(+state.done);
+    api.redraw(act);
+    move(api,'.lesson-sheet',{transform:['perspective(400px) rotateY(-82deg)','none']},330);
+    if(state.done)move(api,'.join-box .ico',{scale:[.3,1.2,1]},280);
+    return;
+  }
   if(scene==='quiz'&&act==='next'){
     api.step((state.n+1)%sceneSamples.quiz.count);
     api.redraw('next');
-    if(item.id==='corporate-flat')move(api,'.lesson-sheet',{transform:['perspective(400px) rotateY(-86deg)','none']},370);
-    else if(item.id==='playful'){
+    if(item.id==='playful'){
       move(api,'.lesson-art',{scale:['1.12 .76','.88 1.21','1.09 .94','1'],rotate:['-9deg','13deg','-4deg','0deg'],translate:['0 3%','0 -6%','0 0','0 0']},620);
       if(!softMotion.matches)for(let i=0;i<9;i++){
         const spark=document.createElement('i'),a=i*Math.PI*2/9;
@@ -554,7 +611,14 @@ function coverAction(api,act,el,e){
   if(act==='next'||act==='prev'||act.startsWith('pick-')){
     api.cancel();
     if(item.id==='brutal-mono')return false; // Keep the chosen type treatment on the next badge.
-    state.local=item.id==='figma'?s:scene==='report'?{mean:s.mean,bars:s.bars}:{};
+    // Compare metrics at the same date and zoom. The next tab becomes a normal pick after redraw.
+    if(item.id==='swiss-grid'){
+      const step=act.startsWith('pick-')?+act.slice(5):(state.n+(act==='prev'?measures.length-1:1))%measures.length;
+      api.step(step);
+      api.redraw('pick-'+step);
+      return;
+    }
+    state.local=item.id==='figma'?s:scene==='report'?{mean:s.mean,bars:s.bars,grid:s.grid}:{};
     if(scene!=='report'||!act.startsWith('pick-'))state.active=false;
     // Selected recommendations leave the queue. Keep keyboard focus on the new selection.
     if(act.startsWith('pick-')&&el===document.activeElement&&
@@ -588,7 +652,7 @@ function coverAction(api,act,el,e){
   }
   else if(coverMarks[act]){
     const values=state[coverMarks[act]]??={};
-    values[n]=!values[n];
+    values[n]=item.id==='spotify'?el.getAttribute('aria-pressed')!=='true':!values[n];
   }
   else if(act==='ink')s.palette=((s.palette??n)+1)%posterPalette(item).length;
   else if(act==='origin'){s.turn=n*12;s.scale=95}
@@ -673,7 +737,6 @@ function coverAction(api,act,el,e){
   if(scene==='books'&&act!=='bookmark'&&!act.startsWith('stars-'))move(api,'.mc-chapter>div:last-child,.mc-book>div:first-child',{transform:['perspective(540px) rotateY(65deg)','none']},310);
   if(act==='zoom'||act==='palette'||act.startsWith('tile-'))move(api,'.mc-full-photo,.mc-palette,.mc-tile[aria-expanded=true]',{scale:[.85,1],opacity:[.5,1]},250);
   if(act.startsWith('lens-'))move(api,'.journal-lens .lab-art',{opacity:[.5,1],scale:[.97,1]},230);
-  if(act==='postcard')move(api,'.mc-spread .mc-expand',{transform:['perspective(500px) rotateY(-85deg)','none']},310);
   if(act==='admit'||act==='ticket-tool')move(api,'.mc-admitted,.mc-blurb',{scale:[1.3,1],opacity:[.3,1]},250);
   if(act==='heart'||act==='repost')move(api,'.mc-social .mc-go .ico,.mc-spread .mc-expand .ico',{scale:[.5,1.4,1]},280);
   if(act==='fan'&&api.find('.mc-fan[aria-pressed=true]'))move(api,'.mc-fan .ico',{translate:['-.8cqw 0','.8cqw 0','0 0']},360);
@@ -690,15 +753,58 @@ function coverAction(api,act,el,e){
   if(act.startsWith('phase-'))move(api,`[data-act="${act}"] :is(.ico,.mc-state)`,{scale:[.6,1.35,1]},280);
   if(act==='preview')move(api,'.mc-reply,.mc-chapter,.mc-stub,.mc-document,.mc-quote',{translate:['0 8%','0 0'],opacity:[.4,1]},220);
 }
+// Project the latest guide edits back onto the live cover without touching comparison slots.
+const coverEdits={
+  retro(mini,s){
+    mini.note=s.draft[0];
+    if(mini.app==='pc')return;
+    mini.n=s.down?2:+s.max;mini.closed=s.closed;mini.previous=+s.max;
+  },
+  isometric(mini,s){mini.value=s.floors.length;mini.rooms=s.floors.concat(s.reserve.slice().reverse())},
+  bauhaus(mini,s){mini.turns=s.turns.slice();mini.palette=s.palette},
+  'finance-terminal'(mini,s){
+    mini.active=s.days===14;
+    // The three cover rows are the three highlighted alerts. Keep the fourth in the full list.
+    if(s.i<3)mini.n=s.i;
+    mini.local={units:!s.pct};
+  },
+  grey(mini,s){mini.n=s.i},
+  luxury(mini,s){mini.n=s.i;mini.open=s.open},
+  organic(mini,s){mini.brew=s.stage!=='prep'||(mini.n===s.i&&mini.brew);mini.n=s.i},
+  atlassian(mini,s){
+    const shown=s.tasks.filter(t=>initialTasks[t.id-1]);
+    mini.phases=Object.fromEntries(shown.map(t=>[t.id,t.status]));
+    mini.owners=Object.fromEntries(shown.map(t=>[t.id,issueOwner(t)]));
+  },
+  'corporate-flat'(mini,s){
+    mini.done=s.done.includes('阅读团队手册');mini.n=+mini.done;
+  },
+  romance(mini,s){
+    mini.n=s.i;(mini.local??={}).back=s.back;
+  },
+  'linear-eng'(mini,s){
+    const count=instances.get('linear-eng').runs.length;
+    mini.n=(s.i+count-1)%count;mini.active=false;
+  }
+};
+function restoreStudyCover(api){
+  if(!api||api.s.linked||!api.view.closest('#gallery'))return;
+  const id=api.view.dataset.scene,apply=coverEdits[id];
+  const state=id==='atlassian'?labState:sessions.get('instance/'+id);
+  if(!apply||!state)return;
+  apply(api.s,state);api.redraw();
+  changedCover(api.s);
+}
 for(const item of samples){
   if(item.category!=='visual')continue;
   if(!item.design)throw Error('No full preview for '+item.id);
   if(item.design.original)continue;
   demo(item.id,s=>exhibits.has(item.design.scene)?exhibitCover(item,s):`<div class="skin mc" ${paintStyle(item)} data-mini="${item.design.scene}"><div class="mc-window">${miniProduct(item,s.n,s.live&&(!s.linked||item.id==='notepaper')?s:null)}</div></div>`,{
-    // The ferry switches between two ports, independently of the lab's optics scene.
-    count:item.id==='liquid'?2:sceneSamples[item.design.scene].count,
+    // Cover selections can differ from the corresponding lab sequence.
+    count:({'corporate-flat':2,'linear-eng':5,liquid:2,alipay:4})[item.id]??sceneSamples[item.design.scene].count,
     mount(api){
       mountCoverLinks(api);
+      if(coverEdits[item.id])restoreStudyCover(api);
       if(item.id==='pixel8'&&!api.s.linked&&api.s.live){
         const i=instanceState('pixel8').i;
         if(i){api.step(i);api.redraw()}

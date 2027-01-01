@@ -46,7 +46,7 @@ for(const type of ['pointerdown','click','input','keydown','focusin'])$gallery.a
 // A tap on the artwork can repeat a control, but never opens the detail dialog.
 // Forms, gestures and actions such as copy or delete require their own controls.
 const wholeExampleActions={
-  glass:'next',minimal:'detail',brutal:'next',clay:'forecast',editorial:'next',swiss:'next',mesh:'next',
+  glass:'next',minimal:'detail',brutal:'next',clay:'forecast',swiss:'next',mesh:'next',
   pixel:'next',ink:'next',bauhaus:'next',flat:'next',vapor:'next',mono:'next',aurora:'next',holo:'next',
   cyber:'scan',blueprint:'next',memphis:'next',nordic:'next',aero:'next',paper:'next',y2k:'next'
 };
@@ -56,7 +56,7 @@ const galleryActions={
   bento:'pick',split:'range',masonry:'next',sidebar:'fold',master:'pick',dashboard:'pick',kanban:'move-0',
   timeline:'pick',carousel:'next',cards:'dense',table:'sort-0',holygrail:'left',reading:'next',responsive:'range',
   accordion:'pick',immersive:'hide',newspaper:'next',bottom:'pick',
-  filter:'tag-0',disclosure:'next',color:'other',compareSlider:'range','ink-switch':'toggle',
+  disclosure:'next',color:'other',compareSlider:'range','ink-switch':'toggle',
   detent:'range',odometer:'plus','leaf-tabs':'pick',notches:'range',plans:'pick',
   'download-ring':'go',bell:'toggle','magnet-grid':'magnet','jelly-pad':'push','hue-orbit':'push',
   'merge-drops':'range',cord:'pull',coin:'flip','ripple-pad':'push','bloom-toggle':'toggle',
@@ -212,11 +212,32 @@ function measureCards(){
  cards.forEach((card,i)=>card.style.containIntrinsicBlockSize=heights[i]+'px');
  $gallery.classList.add('measured');
 }
+// Reflowing hundreds of rows can move a focused control several screens away.
+// Only follow it if it was still in view before the column change.
+let galleryFocusVisible=false;
+const galleryFocusObserver=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
+ for(const entry of entries)if(entry.target===document.activeElement)galleryFocusVisible=entry.isIntersecting;
+});
+$gallery.addEventListener('focusin',e=>{
+ if(!e.target.closest('.demo-card'))return;
+ galleryFocusVisible=true;
+ galleryFocusObserver?.observe(e.target);
+});
+$gallery.addEventListener('focusout',()=>{
+ galleryFocusObserver?.disconnect();
+ galleryFocusVisible=false;
+});
 let galleryViewport=innerWidth;
 window.addEventListener('resize',()=>{
  if(galleryViewport===innerWidth)return;
  galleryViewport=innerWidth;
+ const control=galleryFocusVisible&&$gallery.contains(document.activeElement)?document.activeElement:null;
  measureCards();
+ if(control){
+  const bounds=control.getBoundingClientRect();
+  const top=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)+parseFloat(getComputedStyle(control).scrollMarginTop);
+  if(bounds.top<top||bounds.bottom>innerHeight)control.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+ }
 });
 const readList=key=>{
   const v=storage.get(key,[]);return Array.isArray(v)?[...new Set(v.map(exampleId).filter(id=>byId.has(id)))]:[]
@@ -344,8 +365,8 @@ function togglePin(id){
   if(page==='compare')renderCompare();
   notify(on?'已加入对比 · '+pins.length+'/3':'已移出对比',on&&page!=='compare'?'compare':'');
 }
-function previewSizeLabel(expanded){
- return expanded?ic('Minimize2')+'缩小预览':ic('Maximize2')+'放大预览';
+function previewSizeLabel(id,expanded){
+ return byId.get(id).zh+' · '+(expanded?'缩小预览':'放大预览');
 }
 // Apply card styles before the dialog opens so hidden play buttons never flash over the artwork.
 function cardPreview(item,frame){
@@ -355,16 +376,16 @@ function galleryCard(item){
   const {id,zh,en,desc,tags}=item,category=galleryCategory(item);
   const guide=styleNotes.get(id);
   const lead=guide?.lead??desc.replace(/。.*$/,'。');
-  const enlarge=guide?`<button class="preview-size" data-preview-size="${id}" aria-expanded="false">${previewSizeLabel(false)}</button>`:'';
+  const enlarge=iconAction('Maximize2',previewSizeLabel(id,false),'data-preview-size="'+id+'" aria-expanded="false"',null,'preview-size');
   const label=`<span class="card-kind" data-card-type="${category}" title="${categoryLabel(item)}">${ic(categories[category][1])}${shortCategory[category]}</span>`;
   return `<article class="demo-card" data-card="${id}" aria-label="${categoryLabel(item)} · ${zh}">
     ${cardPreview(item,'cover')}
     <div class="card-info"><div class="card-text">
       <div class="card-title"><div class="card-name"><h2><button id="card-title-${id}" data-open="${id}" aria-label="查看${zh}${guide?'风格指南':'示例'}">${zh}</button></h2>${label}</div><label class="card-en" for="card-title-${id}" lang="en">${en}</label></div>
       <div class="list-desc">${desc}<p>${tags.join(' / ')}</p></div></div>
-      <div class="card-buttons"><button class="study-open" data-open="${id}" aria-label="查看${zh}用法">${ic('BookOpen')}用法</button>${pin(id)}${fav(id)}</div>
+      <div class="card-buttons"><button class="study-open" data-open="${id}" aria-label="查看${zh}用法">${ic('BookOpen')}用法</button>${enlarge}${pin(id)}${fav(id)}</div>
     </div>
-    <div class="card-application">${featuredDemo(item,'visit-button')}${enlarge}<span>${lead}</span></div>
+    <div class="card-application">${featuredDemo(item,'visit-button')}<span>${lead}</span></div>
   </article>`;
 }
 // Keep the grouped view in the same order as its detail navigation.
@@ -548,7 +569,9 @@ document.addEventListener('click',e=>{
   // Keep the same live sample, including its controls and any unfinished interaction.
   const card=target.closest('.demo-card'),expanded=card.classList.toggle('large-preview');
   target.setAttribute('aria-expanded',expanded);
-  target.innerHTML=previewSizeLabel(expanded);
+  target.title=previewSizeLabel(a.previewSize,expanded);
+  target.setAttribute('aria-label',target.title);
+  target.innerHTML=ic(expanded?'Minimize2':'Maximize2');
   $('.cover',card).classList.add('engaged');
   card.scrollIntoView({block:'nearest',behavior:'instant'});
   return;

@@ -91,8 +91,9 @@
 @media(prefers-reduced-motion:no-preference){.trace-field.traced i{animation:beamScan .65s ease-out both}}
 @keyframes beamScan{0%{top:12%}70%{top:84%}}
 .ex-scrolls{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
-.wash-fan b,.wash-fan i{position:absolute;top:10%;right:9%;writing-mode:vertical-rl;font:600 5cqw serif;color:#182e2b}
-.wash-fan i{top:32%;right:17%;border:.4cqw solid;padding:.4cqw;font-size:3cqw;color:#a43228}
+.wash-fan,.wash-fan i{background:var(--scroll-paper)}
+.wash-fan b,.wash-fan i{position:absolute;top:10%;right:9%;writing-mode:vertical-rl;font:600 5cqw serif;color:#112622}
+.wash-fan i{top:32%;right:17%;border:max(1px,.4cqw) solid;padding:max(1px,.4cqw);font-size:max(12px,3cqw);line-height:1;color:#a43228}
 @container product (max-width:680px){.ex-workshop .ex-picture{order:-1}}
 
 .ex-folders{grid-template-columns:minmax(0,1fr) minmax(0,2.8fr);align-items:stretch;gap:0;border-radius:12px;overflow:hidden;box-shadow:0 1px 1px #23508833,0 12px 32px #24518b17}

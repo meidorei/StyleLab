@@ -21,6 +21,7 @@
 .mc-strip button[aria-pressed=true]{opacity:1}
 .mc-strip button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 0;height:1.35cqw;background:var(--signal)}
 [data-design=filmnoir] .mc-cinema{padding:2.4cqw 1.5cqw;background:#0a0a09}
+[data-design=filmnoir] .mc-screen:before{background:linear-gradient(115deg,#000b,transparent 54%),linear-gradient(#0006,transparent 62%)}
 [data-design=filmnoir] .mc-screen strong{font-family:var(--serif);font-style:italic;margin:1cqw 0 1.5cqw}
 [data-design=filmnoir] .mc-strip{padding:1.7cqw 1.5cqw;background:repeating-linear-gradient(90deg,#ddd8c7 0 1.6cqw,transparent 1.6cqw 3.3cqw) left top /100% 1cqw no-repeat,repeating-linear-gradient(90deg,#ddd8c7 0 1.6cqw,transparent 1.6cqw 3.3cqw) left bottom /100% 1cqw no-repeat}
 #gallery [data-design=poly] .mc-cinema{position:relative;grid-template-columns:minmax(0,1fr) 22cqw;grid-template-rows:1fr;gap:3cqw;padding:17cqw 4cqw 3cqw;background:radial-gradient(ellipse 42% 33% at 62% 17%,#ce5191,transparent),linear-gradient(#261744,#7237aa 26%,var(--ground) 28%)}
